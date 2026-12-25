@@ -1,0 +1,300 @@
+{
+  "id": "observer-judge",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#backend-observer",
+  "what": "F19: backend observer bans only on proof from three own answers (P2 mirror, P3 slots with a change)",
+  "input": {
+    "looks": [
+      {
+        "what": "P2 mirror: name and map change twice",
+        "at": "203.0.113.20:27015",
+        "rules": 10,
+        "listed": 5,
+        "answers": [
+          {
+            "name": "A",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "B",
+            "map": "de_nuke",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "C",
+            "map": "de_inferno",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "hostname plugin: only the name changes",
+        "at": "203.0.113.20:27016",
+        "rules": 10,
+        "listed": 5,
+        "answers": [
+          {
+            "name": "A | 12:00",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A | 12:01",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A | 12:02",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "one change only",
+        "at": "203.0.113.20:27017",
+        "rules": 10,
+        "listed": 5,
+        "answers": [
+          {
+            "name": "A",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "B",
+            "map": "de_nuke",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "B",
+            "map": "de_nuke",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "a lost answer proves nothing",
+        "at": "203.0.113.20:27018",
+        "rules": 10,
+        "listed": 5,
+        "answers": [
+          {
+            "name": "A",
+            "map": "de_dust2",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          },
+          null,
+          {
+            "name": "C",
+            "map": "de_inferno",
+            "players": 20,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "P3 slots over 32 with a change",
+        "at": "203.0.113.21:27015",
+        "rules": -1,
+        "listed": -1,
+        "answers": [
+          {
+            "name": "A",
+            "map": "de_nuke",
+            "players": 63,
+            "max": 64,
+            "type": "d"
+          },
+          {
+            "name": "B",
+            "map": "de_nuke",
+            "players": 63,
+            "max": 64,
+            "type": "d"
+          },
+          {
+            "name": "B",
+            "map": "de_train",
+            "players": 63,
+            "max": 64,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "33 slots, stable: stays (I2)",
+        "at": "203.0.113.21:27016",
+        "rules": -1,
+        "listed": 25,
+        "answers": [
+          {
+            "name": "Cs-ParaDise",
+            "map": "de_dust2",
+            "players": 25,
+            "max": 33,
+            "type": "d"
+          },
+          {
+            "name": "Cs-ParaDise",
+            "map": "de_dust2",
+            "players": 25,
+            "max": 33,
+            "type": "d"
+          },
+          {
+            "name": "Cs-ParaDise",
+            "map": "de_dust2",
+            "players": 25,
+            "max": 33,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "HLTV 255 slots",
+        "at": "203.0.113.21:27020",
+        "rules": 0,
+        "listed": 0,
+        "answers": [
+          {
+            "name": "TV",
+            "map": "m",
+            "players": 0,
+            "max": 255,
+            "type": "p"
+          },
+          {
+            "name": "TV",
+            "map": "m",
+            "players": 0,
+            "max": 255,
+            "type": "p"
+          },
+          null
+        ]
+      },
+      {
+        "what": "31/32, rules and players hidden: evidence only",
+        "at": "203.0.113.22:27015",
+        "rules": -1,
+        "listed": -1,
+        "answers": [
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      },
+      {
+        "what": "31/32 with rules and players: clean",
+        "at": "203.0.113.22:27016",
+        "rules": 40,
+        "listed": 31,
+        "answers": [
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          },
+          {
+            "name": "A",
+            "map": "m",
+            "players": 31,
+            "max": 32,
+            "type": "d"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "results": [
+      {
+        "ban": "mirror: name and map changed at every query",
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": "64 slots on GoldSrc, not HLTV, name or map changed within seconds",
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": false
+      },
+      {
+        "ban": null,
+        "clean": true
+      }
+    ]
+  },
+  "source": "oracle"
+}

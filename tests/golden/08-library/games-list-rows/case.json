@@ -1,0 +1,36 @@
+{
+  "id": "games-list-rows",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#entries",
+  "what": "The rows of the Games list from a library like the owner's: shown titles without engine tails, a note only where two rows share a name or for a retail launcher, mods per List mods as individual games, a Steam app entry of an install already found as a program is one row",
+  "input": {
+    "entries": [
+      {"title": "Half-Life (Steam)", "gameKey": "halflife_steam", "exe": "C:/Program Files (x86)/Steam/steamapps/common/Half-Life/hl.exe"},
+      {"title": "Half-Life (WON)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe"},
+      {"title": "Counter-Strike (WON 1.1.1.0)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe", "options": "-game cstrike"},
+      {"title": "Day of Defeat (WON 1.1.1.0)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe", "options": "-game dod", "listed": false},
+      {"title": "Team Fortress Classic (WON 1.1.1.0)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe", "options": "-game tfc"},
+      {"title": "Counter-Strike 1.5 retail (WON 1.1.1.0)", "gameKey": "halflife_won", "exe": "C:/Games/Counter-Strike/cstrike.exe"},
+      {"title": "Quake 3 Arena", "gameKey": "quake3", "exe": "C:/Games/Quake-3/quake3.exe"},
+      {"title": "Unreal Tournament", "gameKey": "ut99", "exe": "C:/Games/Unrealtournament/System/UnrealTournament.exe"},
+      {"title": "Half-Life (Steam)", "gameKey": "halflife_steam", "steamApp": 70},
+      {"title": "Counter-Strike 2", "gameKey": "counterstrike2", "steamApp": 730},
+      {"title": "Arma 3", "gameKey": "arma3", "steamApp": 107410}
+    ]
+  },
+  "expected": {
+    "rows": [
+      "Arma 3",
+      "Counter-Strike",
+      "Counter-Strike 1.5 | WON 1.1.1.0 retail",
+      "Counter-Strike 2",
+      "Half-Life | Steam",
+      "Half-Life | WON",
+      "Quake 3 Arena",
+      "Team Fortress Classic",
+      "Unreal Tournament"
+    ]
+  },
+  "source": "hand",
+  "notes": "Rules of the old app (Library.ShownTitle, VersionNote, ShownInList, ModOf, BaseOf; src/client/games/GamesStore.cs, read only) plus G6b decided 2026-11-27 (owner: two Half-Life (Steam) rows of one install). Before the fix the app showed: Counter-Strike 1.5 retail (WON 1.1.1.0) 1.1.1.0, Half-Life (Steam) 1.1.2.2, Half-Life (Steam) Steam, Half-Life (WON) 1.1.1.0."
+}

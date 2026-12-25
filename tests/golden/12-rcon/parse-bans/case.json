@@ -1,0 +1,50 @@
+{
+  "id": "parse-bans",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#panel",
+  "what": "Ban lists: listip, listid (Steam ids old and new), Quake 3 cvar g_banIPs",
+  "input": {
+    "listip": "IP filter list:\n192.168.1.50 : permanent\n10.0.0.7 : 5.00 min\nnot an ip\n",
+    "listid": "ID filter list: 2 entries\n1 STEAM_0:1:23 : permanent\n2 [U:1:4567] : 30.00 min\n",
+    "g_banIPs": "\"g_banIPs\" is:\"192.168.1.50 10.0.*.* bad^7\" default:\"\""
+  },
+  "expected": {
+    "listip": [
+      {
+        "kind": "IP",
+        "value": "192.168.1.50",
+        "info": "permanent"
+      },
+      {
+        "kind": "IP",
+        "value": "10.0.0.7",
+        "info": "5.00 min"
+      }
+    ],
+    "listid": [
+      {
+        "kind": "ID",
+        "value": "STEAM_0:1:23",
+        "info": "permanent"
+      },
+      {
+        "kind": "ID",
+        "value": "[U:1:4567]",
+        "info": "30.00 min"
+      }
+    ],
+    "q3": [
+      {
+        "kind": "IP",
+        "value": "192.168.1.50",
+        "info": ""
+      },
+      {
+        "kind": "IP",
+        "value": "10.0.*.*",
+        "info": ""
+      }
+    ]
+  },
+  "source": "oracle"
+}

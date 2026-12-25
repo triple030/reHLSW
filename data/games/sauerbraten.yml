@@ -1,0 +1,22 @@
+games:
+  sauerbraten:
+    title: 'Cube 2: Sauerbraten'
+    download: https://sourceforge.net/projects/sauerbraten/files/   # sauerbraten.org answers on http only
+    keywords: sauerbraten, cube 2, cube2, sauer
+    query:
+      family: cube
+      lan-ports: 28784, 28786
+      protocols: 0-100000
+    masters: cubem:sauerbraten.org/28787
+    join:
+      args: -xconnect <IP> <PORT>
+      template: Sauerbraten
+
+join-templates:
+  games:
+    Sauerbraten:
+      name: Sauerbraten
+      type: Parameter
+      file: sauerbraten.exe
+      connect: ['-xconnect <CONNECTIP> <CONNECTPORT> <PASSWORD>']   # one argument: -x runs it as a script
+      name_: ['-n<PLAYERNAME>']

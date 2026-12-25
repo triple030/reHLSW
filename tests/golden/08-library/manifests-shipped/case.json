@@ -1,0 +1,2262 @@
+{
+  "id": "manifests-shipped",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Every shipped client manifest passes the loader checks on Windows and Linux",
+  "input": {
+    "folder": "data/gamedownloader",
+    "files": [
+      "alienarena.yml",
+      "assaultcube.yml",
+      "counterstrike16.yml",
+      "crysis.yml",
+      "doom.yml",
+      "doom3.yml",
+      "eliteforce.yml",
+      "etlegacy.yml",
+      "jediacademy.yml",
+      "jk2.yml",
+      "luanti.yml",
+      "mohaa.yml",
+      "mta.yml",
+      "netquake.yml",
+      "nexuiz.yml",
+      "openarena.yml",
+      "openra.yml",
+      "openra_ca.yml",
+      "openra_hv.yml",
+      "openrct2.yml",
+      "openttd.yml",
+      "padman.yml",
+      "q3rally.yml",
+      "quake2.yml",
+      "quake3.yml",
+      "quakelive.yml",
+      "quakeworld.yml",
+      "redeclipse.yml",
+      "rtcw.yml",
+      "samp.yml",
+      "sauerbraten.yml",
+      "serioussam.yml",
+      "smokinguns.yml",
+      "soldat.yml",
+      "ss14.yml",
+      "teeworlds.yml",
+      "tremulous.yml",
+      "unreal.yml",
+      "unvanquished.yml",
+      "urbanterror.yml",
+      "ut2004.yml",
+      "ut99.yml",
+      "valve_hl.yml",
+      "warfork.yml",
+      "warsow.yml",
+      "xonotic.yml"
+    ]
+  },
+  "expected": {
+    "manifests": [
+      {
+        "file": "alienarena.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Alien Arena: Warriors of Mars (Steam)",
+            "games": [
+              "alienarena"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 629540,
+            "client": null,
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Alien Arena: Warriors of Mars (Steam)",
+            "games": [
+              "alienarena"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 629540,
+            "client": null,
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "assaultcube.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "AssaultCube 1.3.0.2",
+            "games": [
+              "assaultcube"
+            ],
+            "supported": true,
+            "exe": "bin_win32/ac_client.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "AssaultCube 1.3.0.2",
+            "games": [
+              "assaultcube"
+            ],
+            "supported": true,
+            "exe": "bin_unix/linux_64_client",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:assaultcube/AC/AssaultCube_v1.3.0.2_LockdownEdition_RC1.tar.bz2@v1.3.0.2#9b3118e7929253f0114fa06cad8310faab646d177b4660406011152f34086b55",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "counterstrike16.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "CS16Client (Xash3D)",
+            "games": [
+              "counterstrike16"
+            ],
+            "supported": true,
+            "exe": "xash3d.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "CS16Client (Xash3D)",
+            "games": [
+              "counterstrike16"
+            ],
+            "supported": true,
+            "exe": "xash3d",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "crysis.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "CryMP",
+            "games": [
+              "crysis"
+            ],
+            "supported": true,
+            "exe": "CryMP-Client64.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:crymp-net/crymp-client/CryMP-Client-v27.zip@v27#6876f9a984b02e79dbbefdd35aa90343b9244cff3b4cf7edcafcfa95caa4d53d",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "CryMP",
+            "games": [
+              "crysis"
+            ],
+            "supported": true,
+            "exe": "CryMP-Client64.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:crymp-net/crymp-client/CryMP-Client-v27.zip@v27#6876f9a984b02e79dbbefdd35aa90343b9244cff3b4cf7edcafcfa95caa4d53d",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "doom.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Odamex",
+            "games": [
+              "doom",
+              "doom2",
+              "odamex"
+            ],
+            "supported": true,
+            "exe": "odamex.exe",
+            "connect": "-connect <ADDRPORT> <PASSWORD>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:odamex/odamex/odamex-win64-12.4.0.zip@12.4.0#af36ec38834d0effaa9bf257ecb63b69411dc24aac1e0e553a8fa2a51a1be034",
+            "extras": 2
+          },
+          {
+            "name": "Zandronum",
+            "games": [
+              "doom",
+              "doom2",
+              "zandronum"
+            ],
+            "supported": true,
+            "exe": "zandronum.exe",
+            "connect": "-connect <ADDRPORT> +cl_password <PASSWORD> +cl_joinpassword <PASSWORD>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://zandronum.com/downloads/zandronum3.2.1-win64-base.zip#4f367e7c0e0af02d0a7d88fd4bf1d401787d093444fcfb766bf01c20ece5ed78",
+            "extras": 2
+          },
+          {
+            "name": "UZDoom",
+            "games": [
+              "doom",
+              "doom2"
+            ],
+            "supported": true,
+            "exe": "uzdoom.exe",
+            "connect": "-join <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:UZDoom/UZDoom/Windows-UZDoom-Release-x86_64.zip@5.0.4#a3d6c625698227e494b628d611033243e3fa9b6a75694197426c3246348f9cdf",
+            "extras": 2
+          },
+          {
+            "name": "LZDoom",
+            "games": [
+              "doom",
+              "doom2"
+            ],
+            "supported": true,
+            "exe": "lzdoom.exe",
+            "connect": "-join <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:drfrag666/LZDoom/lzdoom-l4.14.4-x64.zip@l4.14.4#972d049a07414c8a61f5c53493b20bdc37c7d2ffe2be1d19b399a41c2e0047a3",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "Odamex",
+            "games": [
+              "doom",
+              "doom2",
+              "odamex"
+            ],
+            "supported": true,
+            "exe": "odamex.exe",
+            "connect": "-connect <ADDRPORT> <PASSWORD>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:odamex/odamex/odamex-win64-12.4.0.zip@12.4.0#af36ec38834d0effaa9bf257ecb63b69411dc24aac1e0e553a8fa2a51a1be034",
+            "extras": 2
+          },
+          {
+            "name": "Zandronum",
+            "games": [
+              "doom",
+              "doom2",
+              "zandronum"
+            ],
+            "supported": true,
+            "exe": "zandronum",
+            "connect": "-connect <ADDRPORT> +cl_password <PASSWORD> +cl_joinpassword <PASSWORD>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://zandronum.com/downloads/zandronum3.2.1-linux-x86_64.tar.bz2#9f4b93ed99ab15d2406e697e2a06d956eb808c9ac2e53e62ae9f1affb53c86c0",
+            "extras": 2
+          },
+          {
+            "name": "UZDoom",
+            "games": [
+              "doom",
+              "doom2"
+            ],
+            "supported": true,
+            "exe": "UZDoom.AppImage",
+            "connect": "-join <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:UZDoom/UZDoom/Linux-UZDoom-Release-x86_64.AppImage@5.0.4#b96eb14442581212600408bc6e37b9a3fa809515383a6ba1a88e749deda94543",
+            "extras": 2
+          },
+          {
+            "name": "LZDoom",
+            "games": [
+              "doom",
+              "doom2"
+            ],
+            "supported": true,
+            "exe": "lzdoom.exe",
+            "connect": "-join <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:drfrag666/LZDoom/lzdoom-l4.14.4-x64.zip@l4.14.4#972d049a07414c8a61f5c53493b20bdc37c7d2ffe2be1d19b399a41c2e0047a3",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "doom3.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "dhewm3",
+            "games": [
+              "doom3"
+            ],
+            "supported": true,
+            "exe": "dhewm3.exe",
+            "connect": "+set password <PASSWORD> +connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:dhewm/dhewm3/dhewm3-1.5.5_win32.zip@1.5.5#7fb23ced41b902c2ca14fa0da37f30f7656a7087310bc70b367f3257ddb0a7f7",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "dhewm3",
+            "games": [
+              "doom3"
+            ],
+            "supported": true,
+            "exe": "dhewm3",
+            "connect": "+set password <PASSWORD> +connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:dhewm/dhewm3/dhewm3-1.5.5_Linux_amd64.tar.gz@1.5.5#793f8dbfb523f8e065b99357f438d0f23f8524c85382098264c3278ac8219290",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "eliteforce.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "ioEF cMod",
+            "games": [
+              "eliteforce"
+            ],
+            "supported": true,
+            "exe": "ioEF-cMod.x86_64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Chomenor/ioef-cmod/ioEF-cMod_v1.32_win_x86_64.zip@v1.32#c4e6d6f4a26a9353ce1c1d16c21636e878f0ed402e4f5233d502fd8fc752b449",
+            "extras": 1
+          }
+        ],
+        "linux": [
+          {
+            "name": "ioEF cMod",
+            "games": [
+              "eliteforce"
+            ],
+            "supported": true,
+            "exe": "cMod-stvoyHM",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Chomenor/ioef-cmod/ioEF-cMod_v1.32_linux_x86_64.zip@v1.32#e7eb7b6bf8c041eb316deeee22a08ed2fe477c6935bdd7923669831240af1fde",
+            "extras": 1
+          }
+        ]
+      },
+      {
+        "file": "etlegacy.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "ET: Legacy",
+            "games": [
+              "wolfenstein_et"
+            ],
+            "supported": true,
+            "exe": "etl.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://www.etlegacy.com/download/file/793#b516a01af3da376a7ec355b7c9a72675ad7cf1e06f08d3b5b2453e0250d7cf79",
+            "extras": 3
+          }
+        ],
+        "linux": [
+          {
+            "name": "ET: Legacy",
+            "games": [
+              "wolfenstein_et"
+            ],
+            "supported": true,
+            "exe": "etl.x86_64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://www.etlegacy.com/download/file/785#7f0d5aa3f630cbe6574592d1f41b2feb5542c5e7decada30f84251b3f8908018",
+            "extras": 3
+          }
+        ]
+      },
+      {
+        "file": "jediacademy.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenJK",
+            "games": [
+              "jediacademy"
+            ],
+            "supported": true,
+            "exe": "openjk.x86_64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          },
+          {
+            "name": "TaystJK",
+            "games": [
+              "jediacademy"
+            ],
+            "supported": true,
+            "exe": "taystjk.x86_64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenJK",
+            "games": [
+              "jediacademy"
+            ],
+            "supported": true,
+            "exe": "openjk.x86_64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          },
+          {
+            "name": "TaystJK",
+            "games": [
+              "jediacademy"
+            ],
+            "supported": true,
+            "exe": "taystjk.x86_64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "jk2.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "JK2MV (64 bit)",
+            "games": [
+              "jediknight2"
+            ],
+            "supported": true,
+            "exe": "jk2mvmp.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:mvdevs/jk2mv/jk2mv-v1.4.1-win32-x64-portable.zip@1.4.1#360ac64b00958e1e09a13067e78eca56ad2163e4fe165adb6d381137614e17b9",
+            "extras": 2
+          },
+          {
+            "name": "JK2MV (32 bit)",
+            "games": [
+              "jediknight2"
+            ],
+            "supported": true,
+            "exe": "jk2mvmp.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:mvdevs/jk2mv/jk2mv-v1.4.1-win32-x86-portable.zip@1.4.1#65b72a5a004e3654004561eb25664388630d9d8ac28d5bea476e8156b59f3b04",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "JK2MV (64 bit)",
+            "games": [
+              "jediknight2"
+            ],
+            "supported": true,
+            "exe": "jk2mvmp.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:mvdevs/jk2mv/jk2mv-v1.4.1-win32-x64-portable.zip@1.4.1#360ac64b00958e1e09a13067e78eca56ad2163e4fe165adb6d381137614e17b9",
+            "extras": 2
+          },
+          {
+            "name": "JK2MV (32 bit)",
+            "games": [
+              "jediknight2"
+            ],
+            "supported": true,
+            "exe": "jk2mvmp.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:mvdevs/jk2mv/jk2mv-v1.4.1-win32-x86-portable.zip@1.4.1#65b72a5a004e3654004561eb25664388630d9d8ac28d5bea476e8156b59f3b04",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "luanti.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Luanti 5.18.1",
+            "games": [
+              "luanti"
+            ],
+            "supported": true,
+            "exe": "bin/luanti.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:luanti-org/luanti/luanti-5.18.1-win64.zip@5.18.1#f83e985f3cad0ea69bc121086a15f2fdb726f282ff5e429fe998df91fa33d2fc",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Luanti 5.18.1",
+            "games": [
+              "luanti"
+            ],
+            "supported": true,
+            "exe": "luanti",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "mohaa.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenMoHAA",
+            "games": [
+              "moh_allied"
+            ],
+            "supported": true,
+            "exe": "openmohaa.exe",
+            "connect": "+password <PASSWORD> +connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:openmoh/openmohaa/openmohaa-v0.82.1-windows-x64.zip@v0.82.1#dba183f9c666928b3925e6fdd1f2a780517ef283170d14d55b7650607ca7bb6d",
+            "extras": 1
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenMoHAA",
+            "games": [
+              "moh_allied"
+            ],
+            "supported": true,
+            "exe": "openmohaa",
+            "connect": "+password <PASSWORD> +connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:openmoh/openmohaa/openmohaa-v0.82.1-linux-amd64.zip@v0.82.1#57692d057a684afb7f7e91a61fcd8c062b29ab1b639f27453830084a88cd653c",
+            "extras": 1
+          }
+        ]
+      },
+      {
+        "file": "mta.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Multi Theft Auto: San Andreas",
+            "games": [
+              "multitheftauto"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Multi Theft Auto: San Andreas",
+            "games": [
+              "multitheftauto"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "netquake.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "vkQuake",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "vkQuake.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Novum/vkQuake/vkQuake-1.38.0_windows_x64.zip@1.38.0#816d983d15ea61ceba1e2fdb0d9c42740beacd36022c353a88c10f23d23cb903",
+            "extras": 2
+          },
+          {
+            "name": "Ironwail",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "ironwail.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:andrei-drexler/ironwail/ironwail-0.8.2-win64.zip@v0.8.2#0e54e9089ce72bad73c288148cfb5474a00b05d9e1da1c8feb0b76665faf7d01",
+            "extras": 2
+          },
+          {
+            "name": "FTEQW",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "fteqw64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:fte-team/fteqw/fteqw-win64-c781d13.zip@2025-09-27#7da75f5f6a64ee8f988507bccb0081d58e119947b3132d583273840c19cc3fa9",
+            "extras": 2
+          },
+          {
+            "name": "QSS-M",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "QSS-M-w64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:timbergeron/QSS-M/QSS-M_v1.7.0_win64.zip@1.7.0#68843d04cd11994c7db931953783aa27815a8204de65d3f49b25cbc1b342e9da",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "vkQuake",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "vkQuake.AppImage",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Novum/vkQuake/vkQuake-1.38.0-x86_64.AppImage@1.38.0#e034e35a4252773beddba048b85694b5029ec824338480aadc2bb54d57b9e8bd",
+            "extras": 2
+          },
+          {
+            "name": "Ironwail",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "ironwail",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:andrei-drexler/ironwail/ironwail-0.8.2-linux-x64.tar.gz@v0.8.2#fcb0219d13c50f64728892f0558b4761ba5578319a6cc01021fad981c6333aa5",
+            "extras": 2
+          },
+          {
+            "name": "FTEQW",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "fteqw64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:fte-team/fteqw/fteqw-linux64-c781d13.zip@2025-09-27#7d74f929bf155faba6bdbf7c3d1628166d0962081d347c7ec897241259fb749d",
+            "extras": 2
+          },
+          {
+            "name": "QSS-M",
+            "games": [
+              "netquake"
+            ],
+            "supported": true,
+            "exe": "QSS-M-l64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:timbergeron/QSS-M/QSS-M_v1.7.0_linux64.zip@1.7.0#91a721adaf0640f06786b273a39ec294ee2b6d9b6ef1e5783fe3f37ab1cac419",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "nexuiz.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Nexuiz Classic 2.5.2",
+            "games": [
+              "nexuiz"
+            ],
+            "supported": true,
+            "exe": "nexuiz.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://downloads.sourceforge.net/project/nexuiz/NexuizRelease/Nexuiz%202.5.2/nexuiz-252.zip#a5e27ebcc9775c4a490d0d3536c32e4a8f8f96b038c0b6a78d1823c37a962000",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Nexuiz Classic 2.5.2",
+            "games": [
+              "nexuiz"
+            ],
+            "supported": true,
+            "exe": "nexuiz-linux-x86_64-sdl",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://downloads.sourceforge.net/project/nexuiz/NexuizRelease/Nexuiz%202.5.2/nexuiz-252.zip#a5e27ebcc9775c4a490d0d3536c32e4a8f8f96b038c0b6a78d1823c37a962000",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "openarena.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenArena 0.8.8",
+            "games": [
+              "openarena"
+            ],
+            "supported": true,
+            "exe": "openarena.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://downloads.sourceforge.net/project/oarena/openarena-0.8.8.zip#5a8faf7f5b51f351b0a1618c06b6b98a5f1a6758f1d39818de2c87df2a0bac4a",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenArena 0.8.8",
+            "games": [
+              "openarena"
+            ],
+            "supported": true,
+            "exe": "openarena.x86_64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://downloads.sourceforge.net/project/oarena/openarena-0.8.8.zip#5a8faf7f5b51f351b0a1618c06b6b98a5f1a6758f1d39818de2c87df2a0bac4a",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "openra.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenRA Red Alert",
+            "games": [
+              "openra_ra"
+            ],
+            "supported": true,
+            "exe": "RedAlert.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-release-20250330-x64-winportable.zip@release-20250330#880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc",
+            "extras": 0
+          },
+          {
+            "name": "OpenRA Tiberian Dawn",
+            "games": [
+              "openra_cnc"
+            ],
+            "supported": true,
+            "exe": "TiberianDawn.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-release-20250330-x64-winportable.zip@release-20250330#880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc",
+            "extras": 0
+          },
+          {
+            "name": "OpenRA Dune 2000",
+            "games": [
+              "openra_d2k"
+            ],
+            "supported": true,
+            "exe": "Dune2000.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-release-20250330-x64-winportable.zip@release-20250330#880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenRA Red Alert",
+            "games": [
+              "openra_ra"
+            ],
+            "supported": true,
+            "exe": "OpenRA-Red-Alert.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-Red-Alert-x86_64.AppImage@release-20250330#3cb71c7428188c8526dd8916993fc16fa17ba5f28a35968a8267f3db9f2186fe",
+            "extras": 0
+          },
+          {
+            "name": "OpenRA Tiberian Dawn",
+            "games": [
+              "openra_cnc"
+            ],
+            "supported": true,
+            "exe": "OpenRA-Tiberian-Dawn.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-Tiberian-Dawn-x86_64.AppImage@release-20250330#b3d202d1bf701be5989c41c256d19bd2b1788694df01e343ade865cf1190706b",
+            "extras": 0
+          },
+          {
+            "name": "OpenRA Dune 2000",
+            "games": [
+              "openra_d2k"
+            ],
+            "supported": true,
+            "exe": "OpenRA-Dune-2000.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:OpenRA/OpenRA/OpenRA-Dune-2000-x86_64.AppImage@release-20250330#7585986bf0cd488debaec3fadf853c1901003eff945dbad5de95b0b6bd781a67",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "openra_ca.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenRA Combined Arms 1.10",
+            "games": [
+              "openra_ca"
+            ],
+            "supported": true,
+            "exe": "CombinedArms.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Inq8/CAmod/CombinedArms-1.10-x64-winportable.zip@1.10#6810b916c5daeaccc6a59867ea9066dfcdfded9ab843357a48f9c6ebb2499ab7",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenRA Combined Arms 1.10",
+            "games": [
+              "openra_ca"
+            ],
+            "supported": true,
+            "exe": "CombinedArms.AppImage",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Inq8/CAmod/CombinedArms-1.10-x86_64.AppImage@1.10#6f1bf42950d07cb210bf31a90374abf18388db010968cc4965a67a35bc933ea3",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "openra_hv.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenHV 20250725",
+            "games": [
+              "openra_hv"
+            ],
+            "supported": true,
+            "exe": "OpenHV.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:OpenHV/OpenHV/OpenHV-20250725-x64-winportable.zip@20250725#857275bb6343213a4638735920cba9b9b2fe708f756bc0667f07d6fc598259f1",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenHV 20250725",
+            "games": [
+              "openra_hv"
+            ],
+            "supported": true,
+            "exe": "OpenHV.AppImage",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:OpenHV/OpenHV/OpenHV-20250725-x86_64.AppImage@20250725#01b1bf1cf86500f61d833e22055a035e56d07b3ddbc83b91446d684b35921aa3",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "openrct2.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenRCT2 0.5.8",
+            "games": [
+              "openrct2"
+            ],
+            "supported": true,
+            "exe": "openrct2.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:OpenRCT2/OpenRCT2/OpenRCT2-v0.5.8-windows-portable-x64.zip@v0.5.8#d8d70c506384a91b33e30625829118bd0ca76e4712f412c1a016ede0ce668ce9",
+            "extras": 1
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenRCT2 0.5.8",
+            "games": [
+              "openrct2"
+            ],
+            "supported": true,
+            "exe": "OpenRCT2.AppImage",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:OpenRCT2/OpenRCT2/OpenRCT2-v0.5.8-linux-x86_64.AppImage@v0.5.8#a9ce1c440fd80e13465148dab659fea23153542afade29780b7394c19381e2ef",
+            "extras": 1
+          }
+        ]
+      },
+      {
+        "file": "openttd.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenTTD",
+            "games": [
+              "openttd"
+            ],
+            "supported": true,
+            "exe": "openttd.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.zip#db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a",
+            "extras": 3
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenTTD",
+            "games": [
+              "openttd"
+            ],
+            "supported": true,
+            "exe": "openttd",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-linux-generic-amd64.tar.xz#a9d5e76a4fd202b1674640cba185dc42cb4032865e8c21da5d1ec931bc629edb",
+            "extras": 3
+          }
+        ]
+      },
+      {
+        "file": "padman.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "World of Padman",
+            "games": [
+              "padman"
+            ],
+            "supported": true,
+            "exe": "wop.x86_64.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:PadWorld-Entertainment/worldofpadman/wop-1.7.0-unified.zip@v1.7.0#2eb94c0d98dadc70ce0f2e87780280cdbffd4a838b267f523835dc91bed30714",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "World of Padman",
+            "games": [
+              "padman"
+            ],
+            "supported": true,
+            "exe": "wop.x86_64",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:PadWorld-Entertainment/worldofpadman/wop-1.7.0-unified.zip@v1.7.0#2eb94c0d98dadc70ce0f2e87780280cdbffd4a838b267f523835dc91bed30714",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "q3rally.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Q3Rally 0.9.1",
+            "games": [
+              "q3rally"
+            ],
+            "supported": true,
+            "exe": "q3rally.x86_64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Q3Rally-Team/q3rally/Q3Rally-v0.9.1-windows-x86_64.zip@v0.9.1#569b5348f6b487cd3f9ee6e31e5ac28337dea4d10ac58e1277c0b71d3b6c078e",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Q3Rally 0.9.1",
+            "games": [
+              "q3rally"
+            ],
+            "supported": true,
+            "exe": "q3rally.x86_64",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Q3Rally-Team/q3rally/Q3Rally-v0.9.1-linux-x86_64.zip@v0.9.1#08efbad6d45ea8f0e7f51c6fcb5f3676765c55ea14c69f8a87180fd90b7d95a4",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "quake2.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Yamagi Quake II",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "yquake2.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://deponie.yamagi.org/quake2/windows/quake2-8.81.zip#ae62e358eaf227b939b5436ece7a3638235a0b16ab4b6abab4b06abf39be8f76",
+            "extras": 3
+          },
+          {
+            "name": "Q2PRO",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "q2pro64.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 3
+          },
+          {
+            "name": "Q2REPRO",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "q2repro.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          },
+          {
+            "name": "Yamagi Quake II Remaster",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "yquake2.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:yquake2/yquake2remaster/yquake2remaster-win64-8.71RR17.tar.gz@8.71RR17#ab2a96bcfeb75185a7509c1a0b0f0a2095b345c39859adf5702e38e281fa529c",
+            "extras": 2
+          },
+          {
+            "name": "AQtion",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "aqtion.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:actionquake/distrib/aqtion-v1.3.8-windows-x86_64.zip@v1.3.8#4956c29066ba2c01bfd83d0bd8b6ac9a9901d624770919f05e50b49c768a8102",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "Yamagi Quake II",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "yquake2.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://deponie.yamagi.org/quake2/windows/quake2-8.81.zip#ae62e358eaf227b939b5436ece7a3638235a0b16ab4b6abab4b06abf39be8f76",
+            "extras": 3
+          },
+          {
+            "name": "Q2PRO",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 3
+          },
+          {
+            "name": "Q2REPRO",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          },
+          {
+            "name": "Yamagi Quake II Remaster",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "yquake2.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:yquake2/yquake2remaster/yquake2remaster-win64-8.71RR17.tar.gz@8.71RR17#ab2a96bcfeb75185a7509c1a0b0f0a2095b345c39859adf5702e38e281fa529c",
+            "extras": 2
+          },
+          {
+            "name": "AQtion",
+            "games": [
+              "quake2"
+            ],
+            "supported": true,
+            "exe": "aqtion",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:actionquake/distrib/aqtion-v1.3.8-linux-x86_64.zip@v1.3.8#dc513c0c8dc3d801a52bba252e21aaf5c90286fa86ad68346083e3a394739f58",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "quake3.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "ioquake3",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "ioquake3.x86_64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://files.ioquake3.org/Windows.zip#f1ac1a83724c68ae6766419b84e0e91689ba3b1014986af80fcf619410182960",
+            "extras": 4
+          },
+          {
+            "name": "Quake3e",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "quake3e.x64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:ec-/Quake3e/quake3e-windows-x86_64.zip@2026-10-14#33cc1017bf48de2b1256f74e063387e6e3b8507de309622a0e082c5b9b58279b",
+            "extras": 4
+          },
+          {
+            "name": "CNQ3",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "cnq3-x64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://playmorepromode.com/files/cnq3/cnq3-1.53.zip#eb8f2c294f53dfa260e02ec62087ec623653442514330a92ce99e826d5dda71e",
+            "extras": 6
+          },
+          {
+            "name": "oDFe",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "oDFe.x64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "",
+            "extras": 4
+          }
+        ],
+        "linux": [
+          {
+            "name": "ioquake3",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "ioquake3.x86_64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://files.ioquake3.org/Linux.zip#97e28e46e667b9964d61b71923577165bc5111d3a6bb6cb94c286b294213f627",
+            "extras": 4
+          },
+          {
+            "name": "Quake3e",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "quake3e.x64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:ec-/Quake3e/quake3e-linux-x86_64.zip@2026-10-14#2bb1e9e2cf6044d38995676d6c2729123a6ab48590b6ef66f9ea9c3361d643f6",
+            "extras": 4
+          },
+          {
+            "name": "CNQ3",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "cnq3-x64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "url:https://playmorepromode.com/files/cnq3/cnq3-1.53.zip#eb8f2c294f53dfa260e02ec62087ec623653442514330a92ce99e826d5dda71e",
+            "extras": 6
+          },
+          {
+            "name": "oDFe",
+            "games": [
+              "quake3"
+            ],
+            "supported": true,
+            "exe": "oDFe.x64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "",
+            "extras": 4
+          }
+        ]
+      },
+      {
+        "file": "quakelive.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "ioquakezero",
+            "games": [
+              "quakelive"
+            ],
+            "supported": true,
+            "exe": "bin/ioquakelive.x86_64.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 1
+          }
+        ],
+        "linux": [
+          {
+            "name": "ioquakezero",
+            "games": [
+              "quakelive"
+            ],
+            "supported": true,
+            "exe": "bin/ioquakelive.x86_64",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 1
+          }
+        ]
+      },
+      {
+        "file": "quakeworld.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "ezQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "ezquake.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:QW-Group/ezquake-source/ezQuake-windows-x64.zip@3.6.9#1814d2c9df12a732a5b2efb8720e67bb94094b422794e5f2550821f17a377f4d",
+            "extras": 2
+          },
+          {
+            "name": "nQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "ezquake.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:QW-Group/ezquake-source/ezQuake-windows-x64.zip@3.6.9#1814d2c9df12a732a5b2efb8720e67bb94094b422794e5f2550821f17a377f4d",
+            "extras": 3
+          },
+          {
+            "name": "unezQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "unezquake.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:dusty-qw/unezquake/unezQuake-windows-x64.zip@2.1.2#6910cf6b9d8dc21c76e5edb13a06d3c3a24fc7d45615201c4680b6fb3d3a51cc",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "ezQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "ezQuake-x86_64.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:QW-Group/ezquake-source/ezQuake-linux-x86_64.zip@3.6.9#6d5707bf9be1a8338441265f9bf03154d107488a4fed9eab4c989c29de6573ee",
+            "extras": 2
+          },
+          {
+            "name": "nQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "ezQuake-x86_64.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:QW-Group/ezquake-source/ezQuake-linux-x86_64.zip@3.6.9#6d5707bf9be1a8338441265f9bf03154d107488a4fed9eab4c989c29de6573ee",
+            "extras": 3
+          },
+          {
+            "name": "unezQuake",
+            "games": [
+              "quakeworld"
+            ],
+            "supported": true,
+            "exe": "unezQuake-x86_64.AppImage",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:dusty-qw/unezquake/unezQuake-linux-x86_64.zip@2.1.2#d7b69053ebbe0de632dd75655002ad43f10b2c9bb601aab4f7ee29786756012d",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "redeclipse.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Red Eclipse 2.0.0",
+            "games": [
+              "redeclipse"
+            ],
+            "supported": true,
+            "exe": "bin/amd64/redeclipse.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:redeclipse/base/redeclipse_2.0.0_win.zip@v2.0.0#baf9477e68359e622c8fff315d93eab703169aea7ad0b31708e84caf899371dc",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Red Eclipse 2.0.0",
+            "games": [
+              "redeclipse"
+            ],
+            "supported": true,
+            "exe": "redeclipse.sh",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:redeclipse/base/redeclipse_2.0.0_nix.tar.bz2@v2.0.0#b15c14214e4b86c232828b39d3531fa9217b41bc695892f10166aef746387190",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "rtcw.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "neoRTCW",
+            "games": [
+              "rtcw"
+            ],
+            "supported": true,
+            "exe": "iowolfmp.x86_64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:klaussilveira/neortcw/iortcw-1.1.0-windows-x86_64.zip@1.1.0#da8fe905b8c3a9d022d20507df4144759a8572c80bfc2cec960b80561b2c779c",
+            "extras": 4
+          },
+          {
+            "name": "ioRTCW",
+            "games": [
+              "rtcw"
+            ],
+            "supported": true,
+            "exe": "iortcw-1.51c-win-x64/ioWolfMP.x64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:iortcw/iortcw/iortcw-1.51c-win-x64.zip@1.51c#17315ee0ee69ed48874c5af17b31f6dc7fd7a040814b43dbc485686d261405d1",
+            "extras": 4
+          }
+        ],
+        "linux": [
+          {
+            "name": "neoRTCW",
+            "games": [
+              "rtcw"
+            ],
+            "supported": true,
+            "exe": "iowolfmp.x86_64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:klaussilveira/neortcw/iortcw-1.1.0-linux-x86_64.tar.gz@1.1.0#e500058e8c6534aeef67e41ff445d49cb516867e4ebe0c7604f44c32f028db07",
+            "extras": 4
+          },
+          {
+            "name": "ioRTCW",
+            "games": [
+              "rtcw"
+            ],
+            "supported": true,
+            "exe": "iortcw-1.51c-linux-x86_64/iowolfmp.x86_64",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:iortcw/iortcw/iortcw-1.51c-linux-x86_64.zip@1.51c#b322dcfd997c5e3e5a5b3f86d1b3525190b1fb5aee36fe4afa65a01b7cec845e",
+            "extras": 4
+          }
+        ]
+      },
+      {
+        "file": "samp.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "open.mp Launcher",
+            "games": [
+              "samp"
+            ],
+            "supported": true,
+            "exe": "omp-launcher.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "open.mp Launcher",
+            "games": [
+              "samp"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "sauerbraten.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Sauerbraten 2020 Edition",
+            "games": [
+              "sauerbraten"
+            ],
+            "supported": true,
+            "exe": "bin64/sauerbraten.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Sauerbraten 2020 Edition",
+            "games": [
+              "sauerbraten"
+            ],
+            "supported": true,
+            "exe": "bin_unix/linux_64_client",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://downloads.sourceforge.net/project/sauerbraten/sauerbraten/2020_11_29/sauerbraten_2020_12_29_linux.tar.bz2#cdba7c4a47cefd30d0afdd6a912199a1384319cf1619923cb7189e72e468be70",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "serioussam.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Classics Patch (TSE 1.07)",
+            "games": [
+              "serioussam"
+            ],
+            "supported": true,
+            "exe": "Bin/SeriousSam_Custom.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:SamClassicPatch/SuperProject/TSE1.07_2026_10_25.zip@1.10#a1e2bb947fb08ddcfecd138939d7d0e88a469c41f3d052e08da99256d2f41dba",
+            "extras": 4
+          },
+          {
+            "name": "Classics Patch (TFE 1.05)",
+            "games": [
+              "serioussam"
+            ],
+            "supported": true,
+            "exe": "Bin/SeriousSam_Custom.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:SamClassicPatch/SuperProject/TFE1.05_2026_10_25.zip@1.10#70296c1fd64706f803c85fc7c3460e05cb292a0b6a67eaf9de3465b35235f2ca",
+            "extras": 4
+          }
+        ],
+        "linux": [
+          {
+            "name": "Classics Patch (TSE 1.07)",
+            "games": [
+              "serioussam"
+            ],
+            "supported": true,
+            "exe": "Bin/SeriousSam_Custom.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:SamClassicPatch/SuperProject/TSE1.07_2026_10_25.zip@1.10#a1e2bb947fb08ddcfecd138939d7d0e88a469c41f3d052e08da99256d2f41dba",
+            "extras": 4
+          },
+          {
+            "name": "Classics Patch (TFE 1.05)",
+            "games": [
+              "serioussam"
+            ],
+            "supported": true,
+            "exe": "Bin/SeriousSam_Custom.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:SamClassicPatch/SuperProject/TFE1.05_2026_10_25.zip@1.10#70296c1fd64706f803c85fc7c3460e05cb292a0b6a67eaf9de3465b35235f2ca",
+            "extras": 4
+          }
+        ]
+      },
+      {
+        "file": "smokinguns.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Smokin' Guns 1.1",
+            "games": [
+              "smokinguns"
+            ],
+            "supported": true,
+            "exe": "smokinguns.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://www.smokin-guns.org/download/Smokin_Guns_1.1.zip#575b26742c27fb7edcf6a7e6f9ac14bbed5f8c7e9cf214cdd86659cd3fac6004",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Smokin' Guns 1.1",
+            "games": [
+              "smokinguns"
+            ],
+            "supported": true,
+            "exe": "smokinguns.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://www.smokin-guns.org/download/Smokin_Guns_1.1.zip#575b26742c27fb7edcf6a7e6f9ac14bbed5f8c7e9cf214cdd86659cd3fac6004",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "soldat.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "OpenSoldat",
+            "games": [
+              "soldat"
+            ],
+            "supported": true,
+            "exe": "OpenSoldat.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:opensoldat/opensoldat/OpenSoldat-win32-x64-1.8.0.zip@continuous-2022-08#3e1d94be9884889dc773e1e25f42f81d867db9c51a055eb662fbd4d6b3205317",
+            "extras": 0
+          },
+          {
+            "name": "Soldat on Steam",
+            "games": [
+              "soldat"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 638490,
+            "client": null,
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "OpenSoldat",
+            "games": [
+              "soldat"
+            ],
+            "supported": true,
+            "exe": "OpenSoldat",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:opensoldat/opensoldat/OpenSoldat-linux-x64-1.8.0.zip@continuous-2022-08#1e000217008ec0047b92cf9be28ec9f5e3072a1cd3a6141ce92fdafcaaa3876d",
+            "extras": 0
+          },
+          {
+            "name": "Soldat on Steam",
+            "games": [
+              "soldat"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 638490,
+            "client": null,
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "ss14.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "SS14 Launcher 0.41.1",
+            "games": [
+              "ss14"
+            ],
+            "supported": true,
+            "exe": "bin_x64/SS14.Launcher.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:space-wizards/SS14.Launcher/SS14.Launcher_Windows.zip@v0.41.1#198b0d4112110c49c1a9d3030a5373a2a067570186e3b3fe1ecab22ae088b1d5",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "SS14 Launcher 0.41.1",
+            "games": [
+              "ss14"
+            ],
+            "supported": true,
+            "exe": "SS14.Launcher",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:space-wizards/SS14.Launcher/SS14.Launcher_Linux.zip@v0.41.1#d82d93957fe610a6a85cc492949c6463025fd0c61aacb6efe3b37e65d903d468",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "teeworlds.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "DDNet 20.3",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "DDNet.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://ddnet.org/downloads/DDNet-20.3-win64.zip#31c3d361a237614fce1de9e1fb95d950a7ef046a5a1c82ba28c16fb564595b7c",
+            "extras": 0
+          },
+          {
+            "name": "Teeworlds 0.7.5",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "teeworlds.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:teeworlds/teeworlds/teeworlds-0.7.5-win64.zip@0.7.5#83cd75884a0e8339b4910da1bfe4d737af794d35600cd065e7c2222750b37585",
+            "extras": 0
+          },
+          {
+            "name": "DDNet on Steam",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": false,
+            "steamApp": 412220,
+            "client": null,
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "DDNet 20.3",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "DDNet",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://ddnet.org/downloads/DDNet-20.3-linux_x86_64.tar.xz#b99e55ba3acd1f83aa7a175ef6ec022eeabae02b3c02b37fff85a533d590691d",
+            "extras": 0
+          },
+          {
+            "name": "Teeworlds 0.7.5",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "teeworlds",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "github:teeworlds/teeworlds/teeworlds-0.7.5-linux_x86_64.tar.gz@0.7.5#20ff9664cb6de612278e697cfac6a9426ec4065a4f0a3fefaa5185df03e58b4c",
+            "extras": 0
+          },
+          {
+            "name": "DDNet on Steam",
+            "games": [
+              "teeworlds"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": false,
+            "steamApp": 412220,
+            "client": null,
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "tremulous.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "GrangerHub Tremulous",
+            "games": [
+              "tremulous"
+            ],
+            "supported": true,
+            "exe": "tremulous.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:GrangerHub/tremulous/tremulous-v1.3.0-alpha.0.15.2-Windows32.zip@v1.3.0-alpha.0.15.2#59aa519cbab962d32c28903bf7213387f2bb1ba13a2eb0f71955b577e22fde48",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "GrangerHub Tremulous",
+            "games": [
+              "tremulous"
+            ],
+            "supported": true,
+            "exe": "tremulous",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:GrangerHub/tremulous/tremulous-v1.3.0-alpha.0.15.2-Linux64.zip@v1.3.0-alpha.0.15.2#41d82fa8c4822786fc412fec91edd777ce4bb785f2beb054273e4f18f942f364",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "unreal.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Unreal Gold (OldUnreal)",
+            "games": [
+              "unreal"
+            ],
+            "supported": true,
+            "exe": "Unreal.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Unreal Gold (OldUnreal)",
+            "games": [
+              "unreal"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "unvanquished.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Unvanquished 0.56.2",
+            "games": [
+              "unvanquished"
+            ],
+            "supported": true,
+            "exe": "daemon.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Unvanquished/Unvanquished/unvanquished_0.56.2.zip@v0.56.2#81a82712e774a9c11bbe4ad9e34fc6eca0ec92e69a72cb2a9f320fadf5db66ff",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Unvanquished 0.56.2",
+            "games": [
+              "unvanquished"
+            ],
+            "supported": true,
+            "exe": "daemon",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "github:Unvanquished/Unvanquished/unvanquished_0.56.2.zip@v0.56.2#81a82712e774a9c11bbe4ad9e34fc6eca0ec92e69a72cb2a9f320fadf5db66ff",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "urbanterror.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Urban Terror 4.3.4",
+            "games": [
+              "urbanterror"
+            ],
+            "supported": true,
+            "exe": "Quake3-UrT.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://mirror2.urbanterror.info/UrbanTerror434_full.zip#716669cc6c525663b791852e51ff9c94d96f382be39279dab6084dddacb5a4e7",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Urban Terror 4.3.4",
+            "games": [
+              "urbanterror"
+            ],
+            "supported": true,
+            "exe": "Quake3-UrT.x86_64",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://mirror2.urbanterror.info/UrbanTerror434_full.zip#716669cc6c525663b791852e51ff9c94d96f382be39279dab6084dddacb5a4e7",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "ut2004.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "UT2004 (OldUnreal)",
+            "games": [
+              "ut2004"
+            ],
+            "supported": true,
+            "exe": "UT2004.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "UT2004 (OldUnreal)",
+            "games": [
+              "ut2004"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "ut99.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "UT99 GOTY (OldUnreal)",
+            "games": [
+              "ut99"
+            ],
+            "supported": true,
+            "exe": "UnrealTournament.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "UT99 GOTY (OldUnreal)",
+            "games": [
+              "ut99"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "valve_hl.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Xash3D FWGS",
+            "games": [
+              "halflife_xash3d"
+            ],
+            "supported": true,
+            "exe": "xash3d.exe",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ],
+        "linux": [
+          {
+            "name": "Xash3D FWGS",
+            "games": [
+              "halflife_xash3d"
+            ],
+            "supported": true,
+            "exe": "xash3d",
+            "connect": "",
+            "servers": true,
+            "steamApp": 0,
+            "client": "",
+            "extras": 2
+          }
+        ]
+      },
+      {
+        "file": "warfork.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Warfork (Steam)",
+            "games": [
+              "warfork"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 671610,
+            "client": null,
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Warfork (Steam)",
+            "games": [
+              "warfork"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 671610,
+            "client": null,
+            "extras": 0
+          }
+        ]
+      },
+      {
+        "file": "warsow.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Warsow 2.1.2",
+            "games": [
+              "warsow"
+            ],
+            "supported": true,
+            "exe": "warsow_x64.exe",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "",
+            "extras": 1
+          }
+        ],
+        "linux": [
+          {
+            "name": "Warsow 2.1.2",
+            "games": [
+              "warsow"
+            ],
+            "supported": true,
+            "exe": "",
+            "connect": "",
+            "servers": false,
+            "steamApp": 0,
+            "client": "",
+            "extras": 1
+          }
+        ]
+      },
+      {
+        "file": "xonotic.yml",
+        "check": null,
+        "windows": [
+          {
+            "name": "Xonotic 0.8.6",
+            "games": [
+              "xonotic"
+            ],
+            "supported": true,
+            "exe": "xonotic.exe",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://dl.xonotic.org/xonotic-0.8.6.zip#50850f8d800e7499722f6ea61e478e96464a375494b5a24da93aa0598cbe964d",
+            "extras": 0
+          }
+        ],
+        "linux": [
+          {
+            "name": "Xonotic 0.8.6",
+            "games": [
+              "xonotic"
+            ],
+            "supported": true,
+            "exe": "xonotic-linux64-sdl",
+            "connect": "+connect <ADDRPORT>",
+            "servers": true,
+            "steamApp": 0,
+            "client": "url:https://dl.xonotic.org/xonotic-0.8.6.zip#50850f8d800e7499722f6ea61e478e96464a375494b5a24da93aa0598cbe964d",
+            "extras": 0
+          }
+        ]
+      }
+    ]
+  },
+  "source": "oracle"
+}

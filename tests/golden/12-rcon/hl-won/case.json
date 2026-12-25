@@ -1,0 +1,20 @@
+{
+  "id": "hl-won",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "GoldSrc: an old WON server without challenge gets plain rcon \"PASS\" CMD",
+  "input": {
+    "server": "fake GoldSrc on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "won"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFF\\xFF\\xFFchallenge rcon\\x0A",
+      "\\xFF\\xFF\\xFF\\xFFrcon \"secret\" status\\x0A"
+    ],
+    "error": null,
+    "text": "hostname: LAN\n# 1 \"Alice\" 2 STEAM_0:1:1234 5 10:22 30 0 192.168.1.5:27005\n"
+  },
+  "source": "oracle"
+}

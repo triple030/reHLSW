@@ -1,0 +1,20 @@
+{
+  "id": "secret-wrap",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#secrets",
+  "what": "old Linux secret file: LBS1 + salt 16 + nonce 12 + tag 16 + AES-256-GCM text, key HKDF-SHA256(machine id|user, salt, 'reHLSW secret v1'), LBS1 as associated data",
+  "input": {
+    "blobBase64": "TEJTMSZL8Kr9KNtn8qDvbYEtY7dHseTr3EfeR5d65KFafQEx0QlvattjC+7tNWzNI6NukaKRfhNGecjzFxW/hbAQ",
+    "ikm": "test-machine|test-user",
+    "damaged": "last byte flipped",
+    "otherIkm": "other-machine|test-user"
+  },
+  "expected": {
+    "open": "dummy-secret-value",
+    "damaged": null,
+    "otherKey": null,
+    "length": 66,
+    "plainVisible": false
+  },
+  "source": "oracle"
+}

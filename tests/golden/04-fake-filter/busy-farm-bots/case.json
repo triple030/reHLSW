@@ -1,0 +1,356 @@
+{
+  "id": "busy-farm-bots",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F2: bots do not count as players for the busy farm",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.14",
+        "port": 27015,
+        "name": "Bots 0",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27016,
+        "name": "Bots 1",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27017,
+        "name": "Bots 2",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27018,
+        "name": "Bots 3",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27019,
+        "name": "Bots 4",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27020,
+        "name": "Bots 5",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27021,
+        "name": "Bots 6",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27022,
+        "name": "Bots 7",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27023,
+        "name": "Bots 8",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27024,
+        "name": "Bots 9",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27025,
+        "name": "Bots 10",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27026,
+        "name": "Bots 11",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27027,
+        "name": "Bots 12",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27028,
+        "name": "Bots 13",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27029,
+        "name": "Bots 14",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27030,
+        "name": "Bots 15",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27031,
+        "name": "Bots 16",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27032,
+        "name": "Bots 17",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27033,
+        "name": "Bots 18",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27034,
+        "name": "Bots 19",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27035,
+        "name": "Bots 20",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27036,
+        "name": "Bots 21",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27037,
+        "name": "Bots 22",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27038,
+        "name": "Bots 23",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27039,
+        "name": "Bots 24",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27040,
+        "name": "Bots 25",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27041,
+        "name": "Bots 26",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27042,
+        "name": "Bots 27",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27043,
+        "name": "Bots 28",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27044,
+        "name": "Bots 29",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.14",
+        "port": 27045,
+        "name": "Bots 30",
+        "players": 20,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

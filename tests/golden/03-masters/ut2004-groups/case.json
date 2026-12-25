@@ -1,0 +1,28 @@
+{
+  "id": "ut2004-groups",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#ut2k4",
+  "what": "one UT2004 master list serves three games by game group: plain ut2k4 drops KF and RO groups, ut2k4:KFGameType keeps KF groups, ut2k4:ROTeamGame its own",
+  "input": {
+    "groups": [
+      "xDeathMatch",
+      "KFGameType",
+      "KFStoryGame",
+      "ROTeamGame"
+    ]
+  },
+  "expected": {
+    "ut2k4": [
+      "xDeathMatch"
+    ],
+    "ut2k4:KFGameType": [
+      "KFGameType",
+      "KFStoryGame"
+    ],
+    "ut2k4:ROTeamGame": [
+      "ROTeamGame"
+    ]
+  },
+  "source": "oracle",
+  "note": "the master is asked once; the other games use the cached answer"
+}

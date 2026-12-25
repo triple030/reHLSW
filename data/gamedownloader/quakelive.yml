@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: quakelive
+available: no
+notes:
+  - Needs Quake Live on Steam and Steam running
+  - At the first start the game copies pak00.pk3 (917 MB) from your Quake Live
+name: ioquakezero
+servers: yes
+exe: bin/ioquakelive.x86_64.exe
+exe-linux: bin/ioquakelive.x86_64
+about: Open source Quake Live engine of Quake Club
+info: Download from GitHub releases
+items:
+  - name: ioquakezero (GitHub releases)
+    manual: yes
+    page: https://github.com/foressssst/quakezero/releases
+    required: yes
+  - name: Quake Live on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/282440/
+    group: Game data

@@ -1,0 +1,97 @@
+{
+  "id": "scan-streaming",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#refresh",
+  "what": "L0 (owner 2026-11-27): rows stream in during a scan: pending rows show '...', silent ones 'no answer'; a latency sort puts answered rows first, then no answer, pending last, in both directions; the status reads 'Scanning: N of M servers'",
+  "input": {
+    "rows": [
+      {
+        "no": 1,
+        "latency": "44",
+        "online": true,
+        "asked": true
+      },
+      {
+        "no": 2,
+        "latency": "",
+        "online": true,
+        "asked": false
+      },
+      {
+        "no": 3,
+        "latency": "",
+        "online": false,
+        "asked": true
+      },
+      {
+        "no": 4,
+        "latency": "18",
+        "online": true,
+        "asked": true
+      },
+      {
+        "no": 5,
+        "latency": "",
+        "online": true,
+        "asked": false
+      },
+      {
+        "no": 6,
+        "latency": "",
+        "online": false,
+        "asked": true
+      }
+    ],
+    "status": [
+      [
+        420,
+        1800
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1800,
+        1800
+      ],
+      [
+        12345,
+        20000
+      ]
+    ]
+  },
+  "expected": {
+    "cells": [
+      "44 ms",
+      "...",
+      "no answer",
+      "18 ms",
+      "...",
+      "no answer"
+    ],
+    "latencyAsc": [
+      4,
+      1,
+      3,
+      6,
+      2,
+      5
+    ],
+    "latencyDesc": [
+      1,
+      4,
+      3,
+      6,
+      2,
+      5
+    ],
+    "status": [
+      "Scanning: 420 of 1,800 servers",
+      "Scanning: 0 of 12 servers",
+      "Scanning: 1,800 of 1,800 servers",
+      "Scanning: 12,345 of 20,000 servers"
+    ]
+  },
+  "source": "hand"
+}

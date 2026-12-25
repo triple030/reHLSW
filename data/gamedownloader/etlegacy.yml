@@ -1,0 +1,56 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: wolfenstein_et
+clients:
+  - name: 'ET: Legacy'
+    order: 0
+    default: yes
+    open-folder: yes
+    exe: etl.exe
+    exe-linux: etl.x86_64
+    about: Maintained ET client (64 bit)
+    info: Version 2.86.2
+    notes:
+      - 'Downloads ET: Legacy and free Wolfenstein: ET 2.60b assets into etmain'
+    items:
+      - name: 'ET: Legacy 2.86.2 (64 bit)'
+        url: https://www.etlegacy.com/download/file/793
+        sha256: b516a01af3da376a7ec355b7c9a72675ad7cf1e06f08d3b5b2453e0250d7cf79
+        url-linux: https://www.etlegacy.com/download/file/785
+        sha256-linux: 7f0d5aa3f630cbe6574592d1f41b2feb5542c5e7decada30f84251b3f8908018
+        page: https://www.etlegacy.com/download
+        strip: 1
+        required: yes
+      - name: 'Wolfenstein: ET 2.60b base data (pak0.pk3)'
+        url: https://mirror.etlegacy.com/etmain/pak0.pk3
+        sha256: 712966b20e06523fe81419516500e499c86b2b4fec823856ddbd333fcb3d26e5
+        page: https://www.etlegacy.com/download
+        eula: https://raw.githubusercontent.com/etlegacy/etlegacy/master/misc/wininstaller/EULA_Wolfenstein_Enemy_Territory.txt
+        eula-name: 'Wolfenstein: Enemy Territory EULA'
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        group: Game data
+        default: yes
+        copy: yes
+        into: etmain/
+      - name: 'Wolfenstein: ET 2.60b patch 1 (pak1.pk3)'
+        url: https://mirror.etlegacy.com/etmain/pak1.pk3
+        sha256: 5610fd749024405b4425a7ce6397e58187b941d22092ef11d4844b427df53e5d
+        page: https://www.etlegacy.com/download
+        eula: https://raw.githubusercontent.com/etlegacy/etlegacy/master/misc/wininstaller/EULA_Wolfenstein_Enemy_Territory.txt
+        eula-name: 'Wolfenstein: Enemy Territory EULA'
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        group: Game data
+        default: yes
+        copy: yes
+        into: etmain/
+      - name: 'Wolfenstein: ET 2.60b patch 2 (pak2.pk3)'
+        url: https://mirror.etlegacy.com/etmain/pak2.pk3
+        sha256: a48ab749a1a12ab4d9137286b1f23d642c29da59845b2bafc8f64e052cf06f3e
+        page: https://www.etlegacy.com/download
+        eula: https://raw.githubusercontent.com/etlegacy/etlegacy/master/misc/wininstaller/EULA_Wolfenstein_Enemy_Territory.txt
+        eula-name: 'Wolfenstein: Enemy Territory EULA'
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        group: Game data
+        default: yes
+        copy: yes
+        into: etmain/

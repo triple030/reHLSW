@@ -1,0 +1,30 @@
+games:
+  arma2:
+    title: Arma 2
+    steam: 33930
+    keywords: 'arma 2, arma 2: operation arrowhead'
+    query:
+      family: goldsrc
+      lan-ports: 2303
+      query-ports: +1   # Steam query on game port + 1; community masters list the game port
+    masters: valve:appid=33930   # Operation Arrowhead 1.63+ lists on Steam (GameSpy is gone)
+    join:
+      args: -connect=<IP> -port=<PORT>
+      template: ARMA2OA
+      password-mode: dashEquals
+      steam-run: yes
+      anti-cheat: yes
+
+join-templates:
+  games:
+    ARMA2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Bohemia Interactive Studio\ArmA 2\MAIN | arma2.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Bohemia Interactive Studio\ArmA 2 Demo\MAIN | ArmA2Demo.exe'
+      name: ARMA 2
+      type: Parameter
+      file: arma2.exe
+      password: [-password=<PASSWORD>]
+      connect: [-connect=<CONNECTIP>, -port=<CONNECTPORT>]
+      name_: [-name, <PLAYERNAME>]
+      default: -nosplash

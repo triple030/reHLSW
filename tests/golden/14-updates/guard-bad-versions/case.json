@@ -1,0 +1,62 @@
+{
+  "id": "guard-bad-versions",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#guard",
+  "what": "only the first 10 valid lines of update-bad.txt count",
+  "input": {
+    "badFile": "0.3.1\n0.3.2\n0.3.3\n0.3.4\n0.3.5\n0.3.6\n0.3.7\n0.3.8\n0.3.9\n0.3.10\n0.3.11\n0.3.12\nnot a version\n"
+  },
+  "expected": {
+    "steps": [
+      {
+        "call": "IsBad(0.3.1)",
+        "returns": true,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": null,
+          "list": null,
+          "bad": "0.3.1\n0.3.2\n0.3.3\n0.3.4\n0.3.5\n0.3.6\n0.3.7\n0.3.8\n0.3.9\n0.3.10\n0.3.11\n0.3.12\nnot a version\n"
+        }
+      },
+      {
+        "call": "IsBad(0.3.10)",
+        "returns": true,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": null,
+          "list": null,
+          "bad": "0.3.1\n0.3.2\n0.3.3\n0.3.4\n0.3.5\n0.3.6\n0.3.7\n0.3.8\n0.3.9\n0.3.10\n0.3.11\n0.3.12\nnot a version\n"
+        }
+      },
+      {
+        "call": "IsBad(0.3.11)",
+        "returns": false,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": null,
+          "list": null,
+          "bad": "0.3.1\n0.3.2\n0.3.3\n0.3.4\n0.3.5\n0.3.6\n0.3.7\n0.3.8\n0.3.9\n0.3.10\n0.3.11\n0.3.12\nnot a version\n"
+        }
+      },
+      {
+        "call": "IsBad(not a version)",
+        "returns": false,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": null,
+          "list": null,
+          "bad": "0.3.1\n0.3.2\n0.3.3\n0.3.4\n0.3.5\n0.3.6\n0.3.7\n0.3.8\n0.3.9\n0.3.10\n0.3.11\n0.3.12\nnot a version\n"
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

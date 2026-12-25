@@ -1,0 +1,48 @@
+{
+  "id": "secret-file-names",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#secrets",
+  "what": "secret file names: plain safe names as they are, every other name a hash (no two names share a file, none leaves the folder)",
+  "input": {
+    "names": "the keys of expected"
+  },
+  "expected": {
+    "irc.refresh": {
+      "file": "irc.refresh",
+      "safe": "irc.refresh"
+    },
+    "steam.key": {
+      "file": "steam.key",
+      "safe": "steam.key"
+    },
+    "rcon.203.0.113.5_27960": {
+      "file": "rcon.203.0.113.5_27960",
+      "safe": "rcon.203.0.113.5_27960"
+    },
+    "rcon.[2001:db8::1]:27960": {
+      "file": "h-b3fe0939506053270830b49c9b16f931368aa18b",
+      "safe": "rcon._2001_db8__1__27960"
+    },
+    "rcon._2001_db8__1__27960": {
+      "file": "rcon._2001_db8__1__27960",
+      "safe": "rcon._2001_db8__1__27960"
+    },
+    "../evil": {
+      "file": "h-2d6afc710923ce47ddbfb2dc8b851f633a91e032",
+      "safe": "_.._evil"
+    },
+    ".hidden": {
+      "file": "h-1692419006a88aab3372cf255367e2ccbc605066",
+      "safe": "_.hidden"
+    },
+    "": {
+      "file": "h-e3b0c44298fc1c149afbf4c8996fb92427ae41e4",
+      "safe": "_"
+    },
+    "a/b\\c": {
+      "file": "h-7e65aa1c27456dec52e6a517f44f0641ed3a1ee7",
+      "safe": "a_b_c"
+    }
+  },
+  "source": "oracle"
+}

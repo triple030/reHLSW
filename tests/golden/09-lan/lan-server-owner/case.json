@@ -1,0 +1,69 @@
+{
+  "id": "lan-server-owner",
+  "area": "09-lan",
+  "spec": "docs/spec/09-lan.md#lan-server-search",
+  "what": "A LAN answer goes to one game of its query family: a rule or a GameSpy name is sure, else the game without rules, else the first that accepts it",
+  "input": {
+    "answers": [
+      {
+        "family": "q3",
+        "raw": {
+          "hostname": "Frag",
+          "mapname": "q3dm17",
+          "protocol": "68"
+        }
+      },
+      {
+        "family": "q3",
+        "raw": {
+          "hostname": "x",
+          "mapname": "mp_dome",
+          "protocol": "20604"
+        }
+      },
+      {
+        "family": "goldsrc",
+        "folder": "valve",
+        "proto": 48
+      },
+      {
+        "family": "goldsrc",
+        "folder": "valve",
+        "proto": 46
+      },
+      {
+        "family": "d3",
+        "folder": "librecoop",
+        "proto": 42,
+        "raw": {
+          "si_version": "dhewm3 1.5.4"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "owners": [
+      {
+        "game": "quake3",
+        "sure": false
+      },
+      {
+        "game": "callofduty_mw3",
+        "sure": true
+      },
+      {
+        "game": "halflife_steam",
+        "sure": false
+      },
+      {
+        "game": "halflife_won",
+        "sure": false
+      },
+      {
+        "game": "doom3",
+        "sure": false
+      }
+    ]
+  },
+  "source": "oracle"
+}

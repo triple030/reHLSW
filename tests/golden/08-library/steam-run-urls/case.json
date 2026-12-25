@@ -1,0 +1,48 @@
+{
+  "id": "steam-run-urls",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#find-installed-games",
+  "what": "Steam starts a game by app number: steam://rungameid/N, with options steam://run/N//OPTIONS/ (-game FOLDER dropped, blanks as %20)",
+  "input": {
+    "calls": [
+      {
+        "app": 70,
+        "options": ""
+      },
+      {
+        "app": 10,
+        "options": "-game cstrike"
+      },
+      {
+        "app": 240,
+        "options": "-console +map de_dust"
+      },
+      {
+        "app": 730,
+        "options": "-novid -game csgo -high"
+      }
+    ]
+  },
+  "expected": {
+    "urls": [
+      "steam://rungameid/70",
+      "steam://rungameid/10",
+      "steam://run/240//-console%20%2Bmap%20de_dust/",
+      "steam://run/730//-novid%20-high/"
+    ],
+    "goldSrcModApps": {
+      "valve": 70,
+      "cstrike": 10,
+      "czero": 80,
+      "czeror": 100,
+      "dod": 30,
+      "tfc": 20,
+      "dmc": 40,
+      "ricochet": 60,
+      "gearbox": 50,
+      "bshift": 130,
+      "svencoop": 225840
+    }
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openarena
+title: OpenArena
+name: OpenArena 0.8.8
+order: 0
+default: yes
+servers: yes
+exe: openarena.exe
+exe-linux: openarena.x86_64
+connect: +connect <ADDRPORT>
+about: Official release, free standalone arena shooter on ioquake3
+items:
+  - name: OpenArena 0.8.8 (405 MB)
+    url: https://downloads.sourceforge.net/project/oarena/openarena-0.8.8.zip
+    url-linux: https://downloads.sourceforge.net/project/oarena/openarena-0.8.8.zip
+    sha256: 5a8faf7f5b51f351b0a1618c06b6b98a5f1a6758f1d39818de2c87df2a0bac4a
+    sha256-linux: 5a8faf7f5b51f351b0a1618c06b6b98a5f1a6758f1d39818de2c87df2a0bac4a
+    page: https://sourceforge.net/projects/oarena/files/
+    required: yes
+    strip: 1
+    strip-linux: 1

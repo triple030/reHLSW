@@ -1,0 +1,19 @@
+{
+  "id": "d3-bad",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "id Tech 4: the localized error #str_...04847 is a wrong password",
+  "input": {
+    "server": "fake id Tech 4 on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "bad"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFFrcon\\x00secret\\x00status\\x00"
+    ],
+    "error": "Wrong rcon password or rcon is not enabled.",
+    "text": null
+  },
+  "source": "oracle"
+}

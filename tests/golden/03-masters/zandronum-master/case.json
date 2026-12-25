@@ -1,0 +1,25 @@
+{
+  "id": "zandronum-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#zanm",
+  "what": "Zandronum master: FF + long 5660028 + short 2; parts (long 6, number, block 8, count + IPv4 + ports little endian); long 4 ends; parts may be Huffman coded",
+  "input": {
+    "master": "127.0.0.1:43090",
+    "replies": [
+      "part0.bin",
+      "part1-huffman.bin",
+      "end.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ff7c5d56000200"
+    ],
+    "servers": [
+      "198.51.100.80:10666",
+      "198.51.100.80:10667",
+      "198.51.100.81:10670"
+    ]
+  },
+  "source": "oracle"
+}

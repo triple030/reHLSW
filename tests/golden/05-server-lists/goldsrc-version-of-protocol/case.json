@@ -1,0 +1,31 @@
+{
+  "id": "goldsrc-version-of-protocol",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#columns",
+  "what": "L13: Half-Life version shown for a GoldSrc protocol",
+  "input": {
+    "protocols": [
+      40,
+      43,
+      45,
+      46,
+      47,
+      48,
+      49,
+      12
+    ]
+  },
+  "expected": {
+    "version": [
+      "1.0.1.6 (P40)",
+      "1.1.0.7 (P43)",
+      "1.1.0.8 (P45)",
+      "1.1.1.0 (P46)",
+      "1.1.2.0 (P47)",
+      "1.1.2.x (P48)",
+      "P49",
+      "P12"
+    ]
+  },
+  "source": "oracle"
+}

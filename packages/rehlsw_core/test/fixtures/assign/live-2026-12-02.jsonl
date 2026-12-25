@@ -1,0 +1,197 @@
+{"game": "avp2", "family": "gs1", "port": 15125, "folder": "", "proto": 0, "appId": 0, "gameKey": "avp2", "raw": {}}
+{"game": "avp2", "family": "gs1", "port": 27891, "folder": "", "proto": 0, "appId": 0, "gameKey": "avp2", "raw": {}}
+{"game": "avp2", "family": "gs1", "port": 15108, "folder": "", "proto": 0, "appId": 0, "gameKey": "avp2", "raw": {}}
+{"game": "battlefield1942", "family": "gs1", "port": 14567, "folder": "", "proto": 0, "appId": 0, "gameKey": "bfield1942", "raw": {}}
+{"game": "battlefield1942", "family": "gs1", "port": 14567, "folder": "fhsweurope", "proto": 0, "appId": 0, "gameKey": "bfield1942", "raw": {}}
+{"game": "battlefield1942", "family": "gs1", "port": 14567, "folder": "", "proto": 0, "appId": 0, "gameKey": "bfield1942", "raw": {}}
+{"game": "battlefield1942", "family": "gs1", "port": 14569, "folder": "", "proto": 0, "appId": 0, "gameKey": "bfield1942", "raw": {}}
+{"game": "battlefield2", "family": "gs3", "port": 16567, "folder": "", "proto": 0, "appId": 0, "gameKey": "battlefield2", "raw": {"gamename": "battlefield2", "gamever": "1.5.3153-802.0"}}
+{"game": "battlefield2", "family": "gs3", "port": 16200, "folder": "hardjustice", "proto": 0, "appId": 0, "gameKey": "battlefield2", "raw": {"gamename": "battlefield2", "gamever": "1.5.3153-802.0"}}
+{"game": "battlefield2", "family": "gs3", "port": 16567, "folder": "", "proto": 0, "appId": 0, "gameKey": "battlefield2", "raw": {"gamename": "battlefield2", "gamever": "1.5.3153-802.0"}}
+{"game": "battlefield2", "family": "gs3", "port": 16570, "folder": "xpack", "proto": 0, "appId": 0, "gameKey": "battlefield2", "raw": {"gamename": "battlefield2", "gamever": "1.5.3153-802.0"}}
+{"game": "battlefield2142", "family": "gs3", "port": 17567, "folder": "", "proto": 0, "appId": 0, "gameKey": "stella", "raw": {"gamename": "stella", "gamever": "1.10.112.0"}}
+{"game": "battlefield2142", "family": "gs3", "port": 17567, "folder": "project_remaster_v17", "proto": 0, "appId": 0, "gameKey": "stella", "raw": {"gamename": "stella", "gamever": "1.10.112.0"}}
+{"game": "battlefield2142", "family": "gs3", "port": 17567, "folder": "", "proto": 0, "appId": 0, "gameKey": "stella", "raw": {"gamename": "stella", "gamever": "1.10.112.0"}}
+{"game": "battlefield2142", "family": "gs3", "port": 17568, "folder": "", "proto": 0, "appId": 0, "gameKey": "stella", "raw": {"gamename": "stella", "gamever": "1.10.112.0"}}
+{"game": "battlefront", "family": "gs3", "port": 3658, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.2"}}
+{"game": "battlefront", "family": "gs3", "port": 3663, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.2"}}
+{"game": "battlefront", "family": "gs3", "port": 3659, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.37"}}
+{"game": "battlefront2", "family": "gs3", "port": 3659, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "battlefront2", "family": "gs3", "port": 3657, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "2.61"}}
+{"game": "battlefront2", "family": "gs3", "port": 3661, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "bfvietnam", "family": "gs3", "port": 15567, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "v1.21", "game_id": "bfvietnam"}}
+{"game": "bfvietnam", "family": "gs3", "port": 15567, "folder": "poe", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "v1.21", "game_id": "poe"}}
+{"game": "bfvietnam", "family": "gs3", "port": 15567, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "v1.21", "game_id": "bfvietnam"}}
+{"game": "bfvietnam", "family": "gs3", "port": 15788, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "v1.21", "game_id": "bfvietnam"}}
+{"game": "callofduty", "family": "q3", "port": 1337, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty", "protocol": "1", "shortversion": "1.1"}}
+{"game": "callofduty", "family": "q3", "port": 28963, "folder": "0", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty", "protocol": "1", "shortversion": "1.1", "fs_game": "0"}}
+{"game": "callofduty", "family": "q3", "port": 28961, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty", "protocol": "1", "shortversion": "1.1"}}
+{"game": "callofduty", "family": "q3", "port": 28966, "folder": "modsrotuv1", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "modsrotuv1", "gamename": "Call of Duty", "protocol": "2", "shortversion": "1.2"}}
+{"game": "callofduty_mw3", "family": "q3", "port": 5002, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "20604"}}
+{"game": "callofduty_mw3", "family": "q3", "port": 7148, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "20604", "game": "mods/z_ch22_hcaa"}}
+{"game": "callofduty_mw3", "family": "q3", "port": 30006, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "20604", "game": "mods/editclass"}}
+{"game": "callofduty_uo", "family": "q3", "port": 28960, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "CoD:United Offensive", "protocol": "22", "shortversion": "1.51"}}
+{"game": "callofduty_uo", "family": "q3", "port": 28900, "folder": "uo", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "uo", "gamename": "CoD:United Offensive", "protocol": "22", "shortversion": "1.51"}}
+{"game": "callofduty_uo", "family": "q3", "port": 28967, "folder": "fcu_gfm2", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "fcu_gfm2", "gamename": "CoD:United Offensive", "protocol": "22", "shortversion": "1.51"}}
+{"game": "callofduty_uo", "family": "q3", "port": 28960, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "CoD:United Offensive", "protocol": "22", "shortversion": "1.51"}}
+{"game": "callofduty_waw", "family": "q3", "port": 5004, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty: World at War", "protocol": "101", "shortversion": "r5328"}}
+{"game": "callofduty_waw", "family": "q3", "port": 25572, "folder": "mods/mp_bots", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "mods/mp_bots", "gamename": "Call of Duty: World at War", "protocol": "101", "shortversion": "r5369"}}
+{"game": "callofduty_waw", "family": "q3", "port": 28976, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty: World at War", "protocol": "101", "shortversion": "r5354"}}
+{"game": "callofduty_waw", "family": "q3", "port": 20486, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty: World at War", "protocol": "101", "shortversion": "r5369"}}
+{"game": "callofduty2", "family": "q3", "port": 28961, "folder": "j4l", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "j4l", "gamename": "Call of Duty 2", "protocol": "118", "shortversion": "1.3"}}
+{"game": "callofduty2", "family": "q3", "port": 28960, "folder": "am_3615R", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "am_3615R", "gamename": "Call of Duty 2", "protocol": "118", "shortversion": "1.3"}}
+{"game": "callofduty2", "family": "q3", "port": 28961, "folder": "sourcever", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "sourcever", "gamename": "Call of Duty 2", "protocol": "117", "shortversion": "1.2"}}
+{"game": "callofduty2", "family": "q3", "port": 28801, "folder": "server1", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "server1", "gamename": "Call of Duty 2", "protocol": "115", "shortversion": "1.0"}}
+{"game": "callofduty4", "family": "q3", "port": 30065, "folder": "mods/speedfam_promod_110", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "mods/speedfam_promod_110", "version": "CoD4 X - linux-i386 build 1154 May  1 2022", "shortversion": "-", "protocol": "21", "gamename": "Call of Duty 4"}}
+{"game": "callofduty4", "family": "q3", "port": 1337, "folder": "mods/vcmm", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "mods/vcmm", "version": "CoD4 X - linux-i386 build 1154 May  1 2022", "shortversion": "-", "protocol": "21", "gamename": "Call of Duty 4"}}
+{"game": "callofduty4", "family": "q3", "port": 28979, "folder": "mods/g13ftag", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "mods/g13ftag", "gamename": "Call of Duty 4", "protocol": "6", "shortversion": "1.7"}}
+{"game": "callofduty4", "family": "q3", "port": 28960, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Call of Duty 4", "protocol": "8", "shortversion": "1.0"}}
+{"game": "crysiswars", "family": "gs3", "port": 65300, "folder": "", "proto": 0, "appId": 0, "gameKey": "crysiswars", "raw": {"gamename": "crysiswars", "gamever": "1.1.1.6729"}}
+{"game": "crysiswars", "family": "gs3", "port": 64100, "folder": "", "proto": 0, "appId": 0, "gameKey": "crysiswars", "raw": {"gamename": "crysiswars", "gamever": "1.1.1.6729"}}
+{"game": "crysiswars", "family": "gs3", "port": 65302, "folder": "", "proto": 0, "appId": 0, "gameKey": "crysiswars", "raw": {"gamename": "crysiswars", "gamever": "1.1.1.6729"}}
+{"game": "deerhunter04", "family": "gs3", "port": 23457, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "deerhunter04", "family": "gs3", "port": 23457, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "deerhunter05", "family": "gs3", "port": 23459, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.0"}}
+{"game": "deerhunter05", "family": "gs3", "port": 23459, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.0"}}
+{"game": "doom3", "family": "d3", "port": 27666, "folder": "librecoop", "proto": 42, "appId": 0, "gameKey": "", "raw": {"fs_game": "librecoop", "si_version": "dhewm3 1.5.5.1305 freebsd-x86_64 Jun 08 2026 13:37:42", "gamename": "baseDOOM-1"}}
+{"game": "doom3", "family": "d3", "port": 27666, "folder": "", "proto": 41, "appId": 0, "gameKey": "", "raw": {"si_version": "DOOM 1.3.1.1304 linux-x86 Jan 16 2007 21:53:29", "fs_game": "", "gamename": "baseDOOM-1"}}
+{"game": "doom3", "family": "d3", "port": 27665, "folder": "lms4", "proto": 41, "appId": 0, "gameKey": "", "raw": {"fs_game": "lms4", "si_version": "RWDOOM 1.3.1.1304 win-x86 Nov 22 2026 21:20:23", "gamename": "baseDOOM-1"}}
+{"game": "doom3", "family": "d3", "port": 27664, "folder": "librecoop", "proto": 42, "appId": 0, "gameKey": "", "raw": {"fs_game": "librecoop", "si_version": "dhewm3 1.5.4.1305 windows- Aug  3 2024 02:05:59", "gamename": "baseDOOM-1"}}
+{"game": "eliteforce", "family": "q3", "port": 27977, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "24", "gamename": "baseEF", "version": "cMod HM v1.20 compatible"}}
+{"game": "eliteforce", "family": "q3", "port": 27961, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "ioEF:cMod HM v1.20 compatible", "gamename": "baseEF", "protocol": "24", "com_gamename": "EliteForce"}}
+{"game": "eliteforce", "family": "q3", "port": 27971, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "cMod HM v1.20 compatible", "gamename": "Razor", "protocol": "24", "com_gamename": "EliteForce"}}
+{"game": "fear", "family": "gs3", "port": 27895, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "FEAR v1.08"}}
+{"game": "fear", "family": "gs3", "port": 27897, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "FEAR v1.08"}}
+{"game": "fear", "family": "gs3", "port": 27889, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "FEAR v1.08"}}
+{"game": "gore", "family": "gs1", "port": 27783, "folder": "", "proto": 0, "appId": 0, "gameKey": "gore", "raw": {}}
+{"game": "gore", "family": "gs1", "port": 27785, "folder": "", "proto": 0, "appId": 0, "gameKey": "gore", "raw": {}}
+{"game": "halflife_steam", "family": "goldsrc", "port": 27015, "folder": "cstrike", "proto": 47, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_steam", "family": "goldsrc", "port": 27018, "folder": "czero", "proto": 48, "appId": 10, "gameKey": "", "raw": {"folder": "czero", "version": "1.1.2.7/Stdio"}}
+{"game": "halflife_steam", "family": "goldsrc", "port": 27020, "folder": "cstrike", "proto": 48, "appId": 10, "gameKey": "", "raw": {"folder": "cstrike", "version": "1.1.2.7/Stdio"}}
+{"game": "halflife_steam", "family": "goldsrc", "port": 27024, "folder": "svencoop", "proto": 47, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_won", "family": "goldsrc", "port": 27016, "folder": "cstrike", "proto": 46, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_won", "family": "goldsrc", "port": 27015, "folder": "valve", "proto": 46, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_won", "family": "goldsrc", "port": 27001, "folder": "cstrike", "proto": 45, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_won", "family": "goldsrc", "port": 27031, "folder": "cstrike", "proto": 46, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "halflife_xash3d", "family": "goldsrc", "port": 27015, "folder": "cstrike", "proto": 48, "appId": 10, "gameKey": "", "raw": {"folder": "cstrike", "version": "1.1.2.7/Stdio"}}
+{"game": "halflife_xash3d", "family": "goldsrc", "port": 27015, "folder": "valve", "proto": 48, "appId": 70, "gameKey": "", "raw": {"folder": "valve", "version": "1.1.2.7/Stdio"}}
+{"game": "halflife_xash3d", "family": "goldsrc", "port": 27015, "folder": "cstrike", "proto": 48, "appId": 10, "gameKey": "", "raw": {"folder": "cstrike", "version": "1.1.2.7/Stdio"}}
+{"game": "halflife_xash3d", "family": "goldsrc", "port": 27023, "folder": "cstrike", "proto": 48, "appId": 10, "gameKey": "", "raw": {"folder": "cstrike", "version": "1.1.2.7/Stdio"}}
+{"game": "jediacademy", "family": "q3", "port": 29070, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JAmp: v1.0.1.0 linux-i386 May  6 2026", "protocol": "26", "gamename": "JA+ Mod v2.4 B7"}}
+{"game": "jediacademy", "family": "q3", "port": 29072, "folder": "lugormod", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JAmp: v1.0.1.0 linux-i386 Jun 15 2020", "protocol": "26", "gamename": "Lugormod", "fs_game": "lugormod"}}
+{"game": "jediacademy", "family": "q3", "port": 29070, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "(internal)JAmp: v1.0.1.0 win-x86 Oct 30 2003", "protocol": "26", "gamename": "JA+ Mod v2.4 B7"}}
+{"game": "jediacademy", "family": "q3", "port": 29071, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JAmp: v1.0.1.0 linux-i386 Jul 22 2026", "protocol": "26", "gamename": "Movie Battles II R22.5.03"}}
+{"game": "jediknight2", "family": "q3", "port": 28070, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JK2MP: v1.04mv linux-arm64-debug Oct 14 2024", "protocol": "16", "gamename": "SaberMod-3.0-rcE"}}
+{"game": "jediknight2", "family": "q3", "port": 28072, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JK2MP: v1.03mv linux-i386 Feb 15 2018", "protocol": "15", "gamename": "basemv"}}
+{"game": "jediknight2", "family": "q3", "port": 28070, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "JK2MP: v1.04mv linux-arm64 Oct 10 2026", "protocol": "16", "gamename": "basemv"}}
+{"game": "kingpin", "family": "gs1", "port": 31539, "folder": "", "proto": 0, "appId": 0, "gameKey": "kingpin", "raw": {}}
+{"game": "kingpin", "family": "gs1", "port": 31516, "folder": "", "proto": 0, "appId": 0, "gameKey": "kingpin", "raw": {}}
+{"game": "kingpin", "family": "gs1", "port": 31532, "folder": "", "proto": 0, "appId": 0, "gameKey": "kingpin", "raw": {}}
+{"game": "moh_allied", "family": "gs1", "port": 12203, "folder": "", "proto": 0, "appId": 0, "gameKey": "mohaa", "raw": {}}
+{"game": "moh_allied", "family": "gs1", "port": 12223, "folder": "", "proto": 0, "appId": 0, "gameKey": "mohaa", "raw": {}}
+{"game": "moh_allied", "family": "gs1", "port": 12222, "folder": "", "proto": 0, "appId": 0, "gameKey": "mohaas", "raw": {}}
+{"game": "neverwinter_ee", "family": "nwn", "port": 5121, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"game": "neverwinter_ee"}}
+{"game": "neverwinter_ee", "family": "nwn", "port": 5121, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"game": "neverwinter_ee"}}
+{"game": "neverwinter_ee", "family": "nwn", "port": 5123, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"game": "neverwinter_ee"}}
+{"game": "nexuiz", "family": "q3", "port": 26004, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Nexuiz", "modname": "data", "protocol": "3"}}
+{"game": "nexuiz", "family": "q3", "port": 26015, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Nexuiz", "modname": "data", "protocol": "3"}}
+{"game": "nexuiz", "family": "q3", "port": 26005, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Nexuiz", "modname": "data", "protocol": "3"}}
+{"game": "nightfire", "family": "gs1", "port": 26065, "folder": "", "proto": 0, "appId": 0, "gameKey": "jbnightfire", "raw": {}}
+{"game": "nightfire", "family": "gs1", "port": 26017, "folder": "", "proto": 0, "appId": 0, "gameKey": "jbnightfire", "raw": {}}
+{"game": "nightfire", "family": "gs1", "port": 26016, "folder": "", "proto": 0, "appId": 0, "gameKey": "jbnightfire", "raw": {}}
+{"game": "openra_cnc", "family": "", "port": 3005, "folder": "cnc", "proto": 0, "appId": 0, "gameKey": "openra_cnc", "raw": {}}
+{"game": "openra_cnc", "family": "", "port": 1235, "folder": "cnc", "proto": 0, "appId": 0, "gameKey": "openra_cnc", "raw": {}}
+{"game": "openra_cnc", "family": "", "port": 1232, "folder": "cnc", "proto": 0, "appId": 0, "gameKey": "openra_cnc", "raw": {}}
+{"game": "openra_d2k", "family": "", "port": 3003, "folder": "d2k", "proto": 0, "appId": 0, "gameKey": "openra_d2k", "raw": {}}
+{"game": "openra_d2k", "family": "", "port": 1237, "folder": "d2k", "proto": 0, "appId": 0, "gameKey": "openra_d2k", "raw": {}}
+{"game": "openra_d2k", "family": "", "port": 13372, "folder": "d2k", "proto": 0, "appId": 0, "gameKey": "openra_d2k", "raw": {}}
+{"game": "openra_ra", "family": "", "port": 3007, "folder": "ra", "proto": 0, "appId": 0, "gameKey": "openra_ra", "raw": {}}
+{"game": "openra_ra", "family": "", "port": 1234, "folder": "ra", "proto": 0, "appId": 0, "gameKey": "openra_ra", "raw": {}}
+{"game": "openra_ra", "family": "", "port": 4305, "folder": "ra", "proto": 0, "appId": 0, "gameKey": "openra_ra", "raw": {}}
+{"game": "opflashpoint", "family": "gs1", "port": 4500, "folder": "", "proto": 0, "appId": 0, "gameKey": "opflashr", "raw": {}}
+{"game": "opflashpoint", "family": "gs1", "port": 5000, "folder": "", "proto": 0, "appId": 0, "gameKey": "opflashr", "raw": {}}
+{"game": "opflashpoint", "family": "gs1", "port": 2302, "folder": "", "proto": 0, "appId": 0, "gameKey": "opflashr", "raw": {}}
+{"game": "padman", "family": "q3", "port": 27961, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "wop 1.7.0 final linux-x86_64", "com_gamename": "WorldofPadman", "gamename": "wop"}}
+{"game": "padman", "family": "q3", "port": 27973, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "wop 1.6_svn2173 ", "com_gamename": "WorldofPadman", "gamename": "wop"}}
+{"game": "padman", "family": "q3", "port": 27970, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "wop 1.6_svn2173 ", "com_gamename": "WorldofPadman", "gamename": "wop"}}
+{"game": "painkiller", "family": "gs3", "port": 3455, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.64"}}
+{"game": "painkiller", "family": "gs3", "port": 3455, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.64"}}
+{"game": "painkiller", "family": "gs3", "port": 3455, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.64"}}
+{"game": "postal2", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "postal2", "raw": {}}
+{"game": "postal2", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "postal2", "raw": {}}
+{"game": "projectigi2", "family": "gs1", "port": 26003, "folder": "", "proto": 0, "appId": 0, "gameKey": "projectigi2r", "raw": {}}
+{"game": "projectigi2", "family": "gs1", "port": 26001, "folder": "", "proto": 0, "appId": 0, "gameKey": "projectigi2r", "raw": {}}
+{"game": "projectigi2", "family": "gs1", "port": 26005, "folder": "", "proto": 0, "appId": 0, "gameKey": "projectigi2r", "raw": {}}
+{"game": "quake2", "family": "q2", "port": 27910, "folder": "openffa", "proto": 34, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "quake2", "family": "q2", "port": 27901, "folder": "action", "proto": 34, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "quake2", "family": "q2", "port": 27911, "folder": "ctf", "proto": 34, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "quake2", "family": "q2", "port": 27910, "folder": "opentdm", "proto": 34, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "quake3", "family": "q3", "port": 28200, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "The Best version ever made! stable-build Nov  8 2026", "com_gamename": "Quake3Arena", "gamename": "excessiveplus"}}
+{"game": "quake3", "family": "q3", "port": 27960, "folder": "q3js", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "q3js", "version": "ioq3 1.36 linux-x86_64 Aug  8 2026", "com_gamename": "Quake3Arena", "gamename": "baseq3"}}
+{"game": "quake3", "family": "q3", "port": 27962, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "Q3 1.32b.v6 linux-i386 Oct 30 2026", "protocol": "68", "gamename": "unfreeze"}}
+{"game": "quake3", "family": "q3", "port": 20018, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "68", "version": "Q3 1.32e linux-x86_64 Nov 25 2026", "gamename": "baseq3"}}
+{"game": "republiccommando", "family": "gs3", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "2226"}}
+{"game": "rtcw", "family": "q3", "port": 27975, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "main", "protocol": "60", "version": "Wolf 1.41-MP linux-i386 Dec  4 2002"}}
+{"game": "rtcw", "family": "q3", "port": 27961, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "rtcw^1PubJ^7", "protocol": "57", "version": "Wolf 1.0/WolfSE 1.0.0.7 win-x86 Dec 27 2025"}}
+{"game": "rtcw", "family": "q3", "port": 27964, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "osp", "protocol": "57", "version": "Wolf 1.0 v2 win-x86 Apr 26 2016"}}
+{"game": "rune", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "rune", "raw": {}}
+{"game": "rune", "family": "gs1", "port": 5656, "folder": "", "proto": 0, "appId": 0, "gameKey": "rune", "raw": {}}
+{"game": "rune", "family": "gs1", "port": 7747, "folder": "", "proto": 0, "appId": 0, "gameKey": "rune", "raw": {}}
+{"game": "openttd", "family": "openttd", "port": 3987, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "openttd", "family": "openttd", "port": 3987, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "openttd", "family": "openttd", "port": 3988, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {}}
+{"game": "sauerbraten", "family": "cube", "port": 28790, "folder": "", "proto": 260, "appId": 0, "gameKey": "", "raw": {"protocol": "260"}}
+{"game": "sauerbraten", "family": "cube", "port": 28785, "folder": "", "proto": 260, "appId": 0, "gameKey": "", "raw": {"protocol": "260"}}
+{"game": "sauerbraten", "family": "cube", "port": 28815, "folder": "", "proto": 260, "appId": 0, "gameKey": "", "raw": {"protocol": "260"}}
+{"game": "serioussam", "family": "gs1", "port": 28142, "folder": "", "proto": 0, "appId": 0, "gameKey": "serioussamse", "raw": {}}
+{"game": "serioussam", "family": "gs1", "port": 27974, "folder": "", "proto": 0, "appId": 0, "gameKey": "serioussamse", "raw": {}}
+{"game": "serioussam", "family": "gs1", "port": 28310, "folder": "", "proto": 0, "appId": 0, "gameKey": "serioussamse", "raw": {}}
+{"game": "soldierfortune2", "family": "q3", "port": 20100, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "SOF2MP GOLD V1.03 win-x86 Nov  5 2002", "protocol": "2004", "gamename": "sof2mp"}}
+{"game": "soldierfortune2", "family": "q3", "port": 20100, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "SOF2MP V1.00 linux-i386 May  6 2002", "protocol": "2002", "gamename": "sof2mp", "modname": "RPM 2 k 3 v2.27 - ^-r^,o^+x^7m^+od^,.n^-et"}}
+{"game": "soldierfortune2", "family": "q3", "port": 20100, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "SOF2MP V1.00 win-x86 May  3 2002", "protocol": "2002", "gamename": "sof2mp", "modname": "RPM 2 k 3 v2.00 ^_- ^31fxmod.org"}}
+{"game": "swat4", "family": "gs3", "port": 10480, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "swat4", "family": "gs3", "port": 10480, "folder": "FR", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "0.68"}}
+{"game": "swat4", "family": "gs3", "port": 10880, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "swat4", "family": "gs3", "port": 10480, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1.1"}}
+{"game": "tremulous", "family": "q3", "port": 30720, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "69", "version": "tremulous", "com_gamename": "Tremulous", "gamename": "base"}}
+{"game": "tremulous", "family": "q3", "port": 30721, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "70", "version": "tremulous", "com_gamename": "Tremulous", "gamename": "base"}}
+{"game": "tremulous", "family": "q3", "port": 36500, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "tremulous", "protocol": "71", "com_gamename": "Tremulous", "gamename": "base"}}
+{"game": "tribesvengeance", "family": "gs3", "port": 7777, "folder": "0", "proto": 0, "appId": 0, "gameKey": "tribesv", "raw": {"gamever": "63446", "gamename": "tribesv"}}
+{"game": "tribesvengeance", "family": "gs3", "port": 7777, "folder": "0", "proto": 0, "appId": 0, "gameKey": "tribesv", "raw": {"gamever": "63446", "gamename": "tribesv"}}
+{"game": "tribesvengeance", "family": "gs3", "port": 7783, "folder": "0", "proto": 0, "appId": 0, "gameKey": "tribesv", "raw": {"gamever": "63446", "gamename": "tribesv"}}
+{"game": "trophyhunter03", "family": "gs1", "port": 23456, "folder": "", "proto": 0, "appId": 0, "gameKey": "rmth2003", "raw": {}}
+{"game": "unreal", "family": "gs1", "port": 23005, "folder": "", "proto": 0, "appId": 0, "gameKey": "unreal", "raw": {}}
+{"game": "unreal", "family": "gs1", "port": 11205, "folder": "", "proto": 0, "appId": 0, "gameKey": "unreal", "raw": {}}
+{"game": "unreal", "family": "gs1", "port": 16005, "folder": "", "proto": 0, "appId": 0, "gameKey": "unreal", "raw": {}}
+{"game": "urbanterror", "family": "q3", "port": 22223, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "ioQ3 1.35 urt 4.3.4 linux-x86_64 Jun  7 2018", "protocol": "68", "gamename": "q3urt43"}}
+{"game": "urbanterror", "family": "q3", "port": 27961, "folder": "q3ut4", "proto": 0, "appId": 0, "gameKey": "", "raw": {"fs_game": "q3ut4", "gamename": "q3urt43", "protocol": "68", "version": "jump server protocol 68"}}
+{"game": "urbanterror", "family": "q3", "port": 20003, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "ioQ3 1.35 urt 4.3.4 linux-x86_64 Jun  7 2018", "protocol": "68", "gamename": "q3urt43"}}
+{"game": "urbanterror", "family": "q3", "port": 27961, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"protocol": "68", "version": "FTWGL linux-x86_64 Apr 15 2026", "gamename": "q3urt43"}}
+{"game": "ut2003", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2", "raw": {}}
+{"game": "ut2003", "family": "gs1", "port": 7877, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2", "raw": {}}
+{"game": "ut2003", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2", "raw": {}}
+{"game": "ut2004", "family": "gs1", "port": 7877, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2004", "raw": {}}
+{"game": "ut2004", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2004", "raw": {}}
+{"game": "ut2004", "family": "gs1", "port": 7777, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut2004", "raw": {}}
+{"game": "ut99", "family": "gs1", "port": 6510, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut", "raw": {}}
+{"game": "ut99", "family": "gs1", "port": 3539, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut", "raw": {}}
+{"game": "ut99", "family": "gs1", "port": 8000, "folder": "", "proto": 0, "appId": 0, "gameKey": "ut", "raw": {}}
+{"game": "vietcong2", "family": "gs3", "port": 5425, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1000"}}
+{"game": "vietcong2", "family": "gs3", "port": 5100, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamever": "1000"}}
+{"game": "warsow", "family": "q3", "port": 44400, "folder": "racemod", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "2.10 x86_64 Sep 30 2026 Linux", "fs_game": "racemod", "gamename": "Warsow", "protocol": "22"}}
+{"game": "warsow", "family": "q3", "port": 44401, "folder": "basewsw", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "2.10 x86_64 Mar 26 2016 Linux", "fs_game": "basewsw", "gamename": "Warsow", "protocol": "22"}}
+{"game": "warsow", "family": "q3", "port": 44401, "folder": "basewsw", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "2.10 x86_64 Mar 26 2016 Linux", "fs_game": "basewsw", "gamename": "Warsow", "protocol": "22"}}
+{"game": "warsow", "family": "q3", "port": 44400, "folder": "basewsw", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "2.10 x86_64 Mar 26 2016 Linux", "fs_game": "basewsw", "gamename": "Warsow", "protocol": "22"}}
+{"game": "wolfenstein_et", "family": "q3", "port": 26000, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "legacy", "protocol": "84", "version": "ET Legacy v2.86.0 linux-x86_64 Sep 17 2026"}}
+{"game": "wolfenstein_et", "family": "q3", "port": 27972, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "legacy", "protocol": "84", "version": "ET Legacy v2.84.0 linux-x86_64 May 18 2026"}}
+{"game": "wolfenstein_et", "family": "q3", "port": 27960, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "legacy", "protocol": "84", "version": "ET Legacy v2.84.0 linux-x86_64 May 18 2026"}}
+{"game": "xonotic", "family": "q3", "port": 26660, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Xonotic", "modname": "data", "protocol": "3"}}
+{"game": "xonotic", "family": "q3", "port": 26001, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Xonotic", "modname": "data", "protocol": "3"}}
+{"game": "xonotic", "family": "q3", "port": 26045, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "Xonotic", "modname": "data", "protocol": "3"}}
+{"game": "tremulous", "family": "q3", "port": 30743, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "tremulous", "protocol": "71", "com_gamename": "Tremulous", "gamename": "base"}}
+{"game": "soldierfortune2", "family": "q3", "port": 20100, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "SOF2MP V1.02a linux-i386 Sep 24 2002", "protocol": "2004", "gamename": "SOF2MP"}}
+{"game": "soldierfortune2", "family": "q3", "port": 20101, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "SOF2MP V1.00 linux-i386 May  6 2002", "protocol": "2002", "gamename": "sof2mp", "modname": "RPM 2 k 3 v2.27 - ^-r^,o^+x^7m^+od^,.n^-et"}}
+{"game": "rtcw", "family": "q3", "port": 27964, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"gamename": "^1F^0F^7mod", "protocol": "60", "version": "Wolf 1.41b-MP win-x86 May  7 2018"}}
+{"game": "rtcw", "family": "q3", "port": 27960, "folder": "", "proto": 0, "appId": 0, "gameKey": "", "raw": {"version": "iortcw 1.5a linux-i386 Nov 19 2016", "com_gamename": "wolfmp", "gamename": "omnibot"}}
+{"game": "sauerbraten", "family": "cube", "port": 28785, "folder": "", "proto": 260, "appId": 0, "gameKey": "", "raw": {"protocol": "260"}}
+{"game": "sauerbraten", "family": "cube", "port": 28785, "folder": "", "proto": 260, "appId": 0, "gameKey": "", "raw": {"protocol": "260"}}

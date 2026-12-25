@@ -1,0 +1,158 @@
+{
+  "id": "languages-shipped",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#languages",
+  "what": "shipped languages: file key, display name, version",
+  "input": {},
+  "expected": {
+    "languages": [
+      {
+        "key": "English",
+        "name": "English",
+        "version": null
+      },
+      {
+        "key": "German",
+        "name": "Deutsch",
+        "version": 67
+      },
+      {
+        "key": "Spanish",
+        "name": "Español",
+        "version": 67
+      },
+      {
+        "key": "Russian",
+        "name": "Русский",
+        "version": 67
+      },
+      {
+        "key": "French",
+        "name": "Français",
+        "version": 67
+      },
+      {
+        "key": "Italian",
+        "name": "Italiano",
+        "version": 67
+      },
+      {
+        "key": "Portuguese",
+        "name": "Português",
+        "version": 67
+      },
+      {
+        "key": "Turkish",
+        "name": "Türkçe",
+        "version": 67
+      },
+      {
+        "key": "Ukrainian",
+        "name": "Українська",
+        "version": 67
+      },
+      {
+        "key": "Bulgarian",
+        "name": "Български",
+        "version": 67
+      },
+      {
+        "key": "Croatian",
+        "name": "Hrvatski",
+        "version": 67
+      },
+      {
+        "key": "Czech",
+        "name": "Čeština",
+        "version": 67
+      },
+      {
+        "key": "Danish",
+        "name": "Dansk",
+        "version": 67
+      },
+      {
+        "key": "Dutch",
+        "name": "Nederlands",
+        "version": 67
+      },
+      {
+        "key": "Estonian",
+        "name": "Eesti",
+        "version": 67
+      },
+      {
+        "key": "Finnish",
+        "name": "Suomi",
+        "version": 67
+      },
+      {
+        "key": "Greek",
+        "name": "Ελληνικά",
+        "version": 67
+      },
+      {
+        "key": "Hungarian",
+        "name": "Magyar",
+        "version": 67
+      },
+      {
+        "key": "Latvian",
+        "name": "Latviešu",
+        "version": 67
+      },
+      {
+        "key": "Lithuanian",
+        "name": "Lietuvių",
+        "version": 67
+      },
+      {
+        "key": "Norwegian",
+        "name": "Norsk bokmål",
+        "version": 67
+      },
+      {
+        "key": "Polish",
+        "name": "Polski",
+        "version": 67
+      },
+      {
+        "key": "Romanian",
+        "name": "Română",
+        "version": 67
+      },
+      {
+        "key": "Serbian",
+        "name": "Српски",
+        "version": 67
+      },
+      {
+        "key": "Slovak",
+        "name": "Slovenčina",
+        "version": 67
+      },
+      {
+        "key": "Slovenian",
+        "name": "Slovenščina",
+        "version": 67
+      },
+      {
+        "key": "Swedish",
+        "name": "Svenska",
+        "version": 67
+      },
+      {
+        "key": "zh_cn",
+        "name": "中文 (简体)",
+        "version": 67
+      },
+      {
+        "key": "zh_tw",
+        "name": "中文 (繁體)",
+        "version": 67
+      }
+    ],
+    "template": "_template.txt (@name = My language)"
+  },
+  "source": "hand"
+}

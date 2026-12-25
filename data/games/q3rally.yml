@@ -1,0 +1,18 @@
+games:
+  q3rally:
+    title: Q3Rally
+    download: https://www.q3rally.com/
+    keywords: q3rally
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - dpmaster.deathmask.net:27950/Q3Rally 71
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 150
+      match:
+        - com_gamename: Q3Rally
+        - gamename: baseq3r

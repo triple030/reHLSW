@@ -1,0 +1,20 @@
+{
+  "id": "parse-players-goldsrc-bot",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#data",
+  "what": "A GoldSrc bot line has no address",
+  "input": {
+    "line": "# 3 \"Carl\" 4 BOT   0  2:00    0    0"
+  },
+  "expected": {
+    "player": {
+      "slot": "3",
+      "name": "Carl",
+      "id": "BOT",
+      "ping": "0",
+      "address": ""
+    }
+  },
+  "source": "hand",
+  "note": "fix: the old app reads it as a Source line: id 4, address 0 (oracle case parse-players)"
+}

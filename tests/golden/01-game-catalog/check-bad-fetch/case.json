@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-fetch",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "fetch in a wrong form",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    fetch: https://example.org/file.zip\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 12,
+        "detail": "\"fetch:\" must look like github:OWNER/REPO/FILE (the Windows archive of the newest release)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

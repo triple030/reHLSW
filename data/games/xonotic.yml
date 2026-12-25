@@ -1,0 +1,34 @@
+games:
+  xonotic:
+    title: Xonotic
+    download: https://xonotic.org/download/
+    keywords: xonotic
+    query:
+      family: q3
+      lan-ports: 26000
+    masters:
+      dp:
+        - dpmaster.deathmask.net:27950/Xonotic 3
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      match:
+        gamename: Xonotic.*
+    modes:   # first qcstatus field
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      ctf: Capture the Flag
+      ca: Clan Arena
+      dom: Domination
+      ft: Freeze Tag
+      ka: Keepaway
+      tka: Team Keepaway
+      kh: Key Hunt
+      lms: Last Man Standing
+      ons: Onslaught
+      as: Assault
+      rc: Race
+      cts: Race CTS
+      nb: Nexball
+      inv: Invasion
+      duel: Duel

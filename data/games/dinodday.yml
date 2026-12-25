@@ -1,0 +1,13 @@
+games:
+  dinodday:
+    title: Dino D-Day
+    steam: 70000
+    icon: dinodday.png
+    keywords: dino d-day
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=dinodday
+    join:
+      args: +connect <ADDRPORT>
+    folders: dinodday

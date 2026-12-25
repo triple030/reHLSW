@@ -1,0 +1,72 @@
+{
+  "id": "live-ase",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ase",
+  "what": "All-Seeing Eye detail: 's' to game port + 123; rules and the player list of the same answer",
+  "input": {
+    "game": "multitheftauto",
+    "family": "ase",
+    "host": "127.0.0.1",
+    "gamePort": 41330,
+    "queryPortArg": 0,
+    "serverPort": 41453,
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "73"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "mta",
+        "folder": "",
+        "game": "Multi Theft Auto",
+        "host": "127.0.0.1",
+        "map": "Desert",
+        "max": 32,
+        "mode": "race",
+        "name": "MTA Live",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 41330,
+        "proto": 0,
+        "queryPort": 41453,
+        "raw": {
+          "game": "mta",
+          "gamemode": "race",
+          "gametype": "race",
+          "map": "Desert",
+          "max": "32",
+          "name": "MTA Live",
+          "password": "0",
+          "players": "1",
+          "port": "41330",
+          "version": "1.6"
+        },
+        "version": "1.6"
+      },
+      "players": [
+        {
+          "name": "Racer",
+          "score": 5,
+          "ping": "70"
+        }
+      ],
+      "rules": [
+        [
+          "gamemode",
+          "race"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

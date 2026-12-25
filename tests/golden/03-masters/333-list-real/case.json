@@ -1,0 +1,76 @@
+{
+  "id": "333-list-real",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#gamespy",
+  "what": "a real 333networks JSON page of UT2004 (50 entries, names and addresses replaced): rows with host port, query port, name, players, map, type",
+  "input": {
+    "body": "page1.json"
+  },
+  "expected": {
+    "requests": [
+      "https://master.333networks.com/json/ut2004"
+    ],
+    "rows": [
+      {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament 2004",
+        "host": "1.1.1.1",
+        "map": "ONS-Torlan",
+        "max": 16,
+        "mode": "ONSOnslaughtGame",
+        "name": "Placeholder1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 4,
+        "port": 7777,
+        "proto": 0,
+        "queryPort": 7787,
+        "version": ""
+      },
+      {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament 2004",
+        "host": "1.1.1.2",
+        "map": "CTF-HallOfGiants2004",
+        "max": 12,
+        "mode": "xCTFGame",
+        "name": "Placeholder2xxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 8,
+        "port": 7777,
+        "proto": 0,
+        "queryPort": 7787,
+        "version": ""
+      },
+      {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament 2004",
+        "host": "1.1.1.3",
+        "map": "DM-DE-IRONIC",
+        "max": 16,
+        "mode": "xDeathMatch",
+        "name": "Placeholder3xxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 6,
+        "port": 7777,
+        "proto": 0,
+        "queryPort": 7787,
+        "version": ""
+      }
+    ],
+    "note": ""
+  },
+  "source": "oracle",
+  "note": "the backend mode of the reader (no ping) shows the rows as the master gave them"
+}

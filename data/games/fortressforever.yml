@@ -1,0 +1,13 @@
+games:
+  fortressforever:
+    title: Fortress Forever
+    steam: 253530
+    icon: fortressforever.png
+    keywords: fortress forever
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=FortressForever
+    join:
+      args: +connect <ADDRPORT>
+    folders: fortressforever, FortressForever

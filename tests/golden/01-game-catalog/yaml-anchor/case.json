@@ -1,0 +1,15 @@
+{
+  "id": "yaml-anchor",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "anchors are not supported",
+  "input": {
+    "text": "k: &x 1\n"
+  },
+  "expected": {
+    "error": "Anchors (&) are not supported.",
+    "line": 1,
+    "col": 4
+  },
+  "source": "oracle"
+}

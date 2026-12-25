@@ -1,0 +1,28 @@
+{
+  "id": "hlmaster-node-real",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#valve",
+  "what": "a UDP page of 200+ servers from an hlmaster-node master: the HTTPS list (real body, first 300, addresses in documentation nets) is read too and joined",
+  "input": {
+    "udpPage": "page.bin",
+    "httpsBody": "servers.json"
+  },
+  "expected": {
+    "requests": [
+      "https://127.0.0.1:8443/api/servers?gamedir=cstrike"
+    ],
+    "servers": 510,
+    "fromHttps": 300,
+    "first": [
+      "203.0.113.1:27015",
+      "203.0.113.2:27015",
+      "203.0.113.3:27015"
+    ],
+    "last": [
+      "198.51.100.250:27015",
+      "198.51.100.251:27015",
+      "198.51.100.252:27015"
+    ]
+  },
+  "source": "oracle"
+}

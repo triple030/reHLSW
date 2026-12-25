@@ -1,0 +1,41 @@
+{
+  "id": "master-entries",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#user-masters",
+  "what": "master entries a user writes: host, host:port, host:port+port, host:port/arg; checked strictly, kept as host/port/arg",
+  "input": [
+    "master.example.org",
+    "master.example.org:27011",
+    "ms.example.net:27010+27011",
+    "host:27950/68",
+    "bad host",
+    "-x.org",
+    "host:70000",
+    "host/27900",
+    "a:1/Warfork 22"
+  ],
+  "expected": {
+    "clean": [
+      "master.example.org",
+      "master.example.org/27011",
+      "ms.example.net/27010+27011",
+      "host/27950/68",
+      "host/27900"
+    ],
+    "show": [
+      "master.example.org",
+      "master.example.org:27011",
+      "ms.example.net:27010+27011",
+      "host:27950/68",
+      "host:27900"
+    ],
+    "portOf": [
+      1,
+      27011,
+      27010,
+      27950,
+      27900
+    ]
+  },
+  "source": "oracle"
+}

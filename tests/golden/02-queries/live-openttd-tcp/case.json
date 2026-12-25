@@ -1,0 +1,71 @@
+{
+  "id": "live-openttd-tcp",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#openttd",
+  "what": "OpenTTD detail: TCP type 7 request, type 6 game info answer",
+  "input": {
+    "game": "openttd",
+    "gamePort": 41420,
+    "reply": "reply.bin"
+  },
+  "expected": {
+    "request": [
+      "030007"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "OpenTTD",
+        "host": "127.0.0.1",
+        "map": "512x512",
+        "max": 16,
+        "mode": "Arctic",
+        "name": "TTD Live",
+        "noExtra": false,
+        "password": false,
+        "players": 4,
+        "port": 41420,
+        "proto": 0,
+        "queryPort": 41420,
+        "raw": {
+          "companies": "2/15",
+          "dedicated": "yes",
+          "game info": "4",
+          "newgrf": "0",
+          "spectators": "0"
+        },
+        "version": "14.1"
+      },
+      "players": [],
+      "rules": [
+        [
+          "companies",
+          "2/15"
+        ],
+        [
+          "spectators",
+          "0"
+        ],
+        [
+          "dedicated",
+          "yes"
+        ],
+        [
+          "newgrf",
+          "0"
+        ],
+        [
+          "game info",
+          "4"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

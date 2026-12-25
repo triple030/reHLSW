@@ -1,0 +1,65 @@
+{
+  "id": "filter-name",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L3: name: part of the plain name or title, ignoring case and colour codes",
+  "input": {
+    "filter": {
+      "name": "red serv"
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "Blue",
+        "title": "^1Red ^7Server page",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "Blue",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": true,
+    "match": [
+      true,
+      true,
+      false
+    ]
+  },
+  "source": "oracle"
+}

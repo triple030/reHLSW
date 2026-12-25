@@ -1,0 +1,24 @@
+{
+  "id": "check-gamespy-pairs",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "gamespy masters: one pair = gs1:, several = gsm:",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  ut99:\n    masters:\n      gamespy:\n        ut: Z5Nfb0\n  unreal:\n    masters:\n      gamespy:\n        unreal: DAncRK\n        unreald: DAncRK\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "ut99",
+        "source": "gs1:ut:Z5Nfb0"
+      },
+      {
+        "key": "unreal",
+        "source": "gsm:unreal:DAncRK;unreald:DAncRK"
+      }
+    ]
+  },
+  "source": "oracle"
+}

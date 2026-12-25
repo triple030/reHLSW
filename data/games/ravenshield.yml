@@ -1,0 +1,20 @@
+games:
+  ravenshield:
+    title: 'Rainbow Six 3: Raven Shield'
+    steam: 19830
+    keywords: raven shield, rainbow six 3, rvs
+    query:
+      family: gs1
+      lan-ports: 7777, 8777
+    join:
+      args: <ADDRPORT>
+      template: RvS
+
+join-templates:
+  games:
+    RvS:
+      name: 'Rainbow Six 3: Raven Shield'
+      type: URL
+      file: RavenShield.exe
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]

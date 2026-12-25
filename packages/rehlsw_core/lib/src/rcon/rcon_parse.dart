@@ -1,0 +1,438 @@
+/// Parsers of rcon answers (12-rcon R27, R35, R37 to R41): every line that does not fit is skipped; input bounded.
+library;
+
+import '../common/ip.dart';
+import '../common/json_bounded.dart';
+import '../common/text.dart';
+import '../query/q3.dart';
+
+/// Answers are parsed up to this size (the Source answer limit).
+const int rconMaxAnswer = 4 * 1024 * 1024;
+
+class RconPlayer {
+  const RconPlayer(this.slot, this.name, this.id, this.ping, this.address);
+  final String slot, name, id, ping, address;
+  Map<String, Object?> toJson() => {'slot': slot, 'name': name, 'id': id, 'ping': ping, 'address': address};
+}
+
+class RconBan {
+  const RconBan(this.kind, this.value, this.info);
+  final String kind, value, info;
+  Map<String, Object?> toJson() => {'kind': kind, 'value': value, 'info': info};
+}
+
+String _cap(String t) => t.length > rconMaxAnswer ? t.substring(0, rconMaxAnswer) : t;
+bool _digits(String s) => s.isNotEmpty && s.codeUnits.every((c) => c >= 48 && c <= 57);
+
+final RegExp _q3Line = RegExp(r'^\s*(\d+)\s+(-?\d+)\s+(\d+|CNCT|ZMBI|ACTIVE)\s+(.*?)\s+(\d+)\s+(\S+)\s+(-?\d+)\s+(\d+)\s*$');
+final RegExp _q2Line = RegExp(r'^\s*(\d+)\s+(-?\d+)\s+(\d+|CNCT|ZMBI)\s+(.*?)\s+(\d+)\s+(\S+:\d+)\s+(\d+)\s*$');
+final RegExp _codGuidLine = RegExp(r'^\s*(\d+)\s+(-?\d+)\s+(\d+|CNCT|ZMBI)\s+([0-9a-fA-F]{8,32})\s+(.*?)\s+(\d+)\s+(\S+:\d+)\s+(-?\d+)\s+(\d+)\s*$');
+final RegExp _cs2Line = RegExp(r"^\s*(\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\d+)\s+(\S+)\s+'(.*)'\s*$");
+final RegExp _bfPlayerLine = RegExp(r'^Id:\s*(\d+)\s*-\s*(.+?)\s+is\s+(?:remote\s+ip:\s*(\S+)|local)', caseSensitive: false);
+final RegExp _bfHashLine = RegExp(r'hash:\s*([0-9a-fA-F]{32})', caseSensitive: false);
+final RegExp _bePlayerLine = RegExp(r'^\s*(\d+)\s+(\d{1,3}(?:\.\d{1,3}){3}:\d+)\s+(\d+|-1)\s+([0-9a-fA-F]{32})\([^)]*\)\s+(.+?)\s*$');
+final RegExp _d3PlayerLine = RegExp(r'^\s*(\d+)\s+(-?\d+)\s+(\d+)\s+(\d{1,3}(?:\.\d{1,3}){3}:\d+)\s+(.+?)\s*$');
+final RegExp _qwPlayerLine = RegExp(r'^\s*(\d+)\s+(-?\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+"([^"]*)"\s+(\S+:\d+)\s*$');
+final RegExp _hllV1PlayerLine = RegExp(r'^(.+?)\s+:\s+([0-9]{15,20}|[0-9a-fA-F]{32}|[A-Za-z0-9\-]{16,64})\s*$');
+
+/// A run of blanks no player line holds (names are at most 32 characters): the line patterns below backtrack over a long run (16 X5a).
+final RegExp _blankRun = RegExp(r'\s{33}');
+
+/// Players of `status` / `listPlayers` / `players` / `playerlist` / `GetPlayers` (R37, R38).
+List<RconPlayer> parseRconPlayers(String text) {
+  final capped = _cap(text);
+  final trimmed = capped.trim();
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    final decoded = boundedJson(trimmed, maxChars: rconMaxAnswer, maxDepth: 16);
+    final list = decoded is List
+        ? decoded
+        : (decoded is Map ? (decoded['players'] ?? decoded['Players'] ?? decoded['result']) : null);
+    if (list is List) {
+      final out = <RconPlayer>[];
+      for (final item in list.take(512)) {
+        if (item is Map) {
+          final name = '${item['DisplayName'] ?? item['name'] ?? item['Name'] ?? ''}'.trim();
+          final id = '${item['SteamID'] ?? item['playerId'] ?? item['PlayerId'] ?? item['iD'] ?? item['id'] ?? ''}'.trim();
+          final ping = '${item['Ping'] ?? item['ping'] ?? ''}'.trim();
+          final addr = '${item['Address'] ?? item['address'] ?? ''}'.trim();
+          if (name.isNotEmpty || id.isNotEmpty) {
+            out.add(RconPlayer(id.isNotEmpty ? id : name, name, id, ping, addr));
+          }
+        }
+      }
+      if (out.isNotEmpty) return out;
+    }
+  }
+  final l = <RconPlayer>[];
+  final lines = capped.split('\n').take(4096).toList();
+  final fb = _frostbitePlayers(lines);
+  if (fb != null) return fb;
+  for (var i = 0; i < lines.length; i++) {
+    final raw = lines[i];
+    final ln = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
+    if (ln.length > 2048 || _blankRun.hasMatch(ln)) continue;
+    final q1 = ln.indexOf('"'), q2 = ln.lastIndexOf('"');
+    if (ln.trimLeft().startsWith('#') && q1 > 0 && q2 > q1) {
+      final preTrim = ln.substring(0, q1).trim();
+      final afterHash = preTrim.substring(1).trim();
+      final preTokens = afterHash.isEmpty ? const <String>[] : afterHash.split(RegExp(r'\s+'));
+      final preSlot = preTokens.isNotEmpty && _digits(preTokens.first) ? preTokens.first : '';
+      final post = ln.substring(q2 + 1).split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+      final name = ln.substring(q1 + 1, q2);
+      if (preSlot.isNotEmpty && post.length >= 5) {
+        if (_digits(post[0]) && post.length >= 7) {
+          l.add(RconPlayer(post[0], name, post[1], post[4], post.last)); // GoldSrc: userid uniqueid frag time ping loss adr
+        } else if (_digits(post[0]) && post.length == 6 && post[3].contains(':') && !post[5].contains(':')) {
+          l.add(RconPlayer(post[0], name, post[1], post[4], '')); // GoldSrc bot: no address (R38), userid is post[0]
+        } else {
+          l.add(RconPlayer(preSlot, name, post[0], post.length > 2 ? post[2] : '', post.last)); // Source
+        }
+      } else if (preSlot.isNotEmpty && post.isNotEmpty && post[0].toUpperCase() == 'BOT') {
+        l.add(RconPlayer(preSlot, name, 'BOT', '0', '')); // Source bot: `# userid "name" BOT active`
+      }
+      continue;
+    }
+    var m = _codGuidLine.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, Q3Text.strip(m.group(5)!).trim(), m.group(4)!, m.group(3)!, m.group(7)!));
+      continue;
+    }
+    m = _q3Line.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, m.group(4)!, '', m.group(3)!, m.group(6)!));
+      continue;
+    }
+    m = _q2Line.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, m.group(4)!, '', m.group(3)!, m.group(6)!));
+      continue;
+    }
+    m = _cs2Line.firstMatch(ln);
+    if (m != null && m.group(1) != '65535') {
+      final id = m.group(5) == 'BOT' ? 'BOT' : '';
+      l.add(RconPlayer(m.group(1)!, m.group(8)!, id, m.group(3)!, m.group(7)!));
+      continue;
+    }
+    m = _bfPlayerLine.firstMatch(ln);
+    if (m != null) {
+      var hash = '';
+      if (i + 1 < lines.length) {
+        final hm = _bfHashLine.firstMatch(lines[i + 1]);
+        if (hm != null) hash = hm.group(1)!;
+      }
+      l.add(RconPlayer(m.group(1)!, m.group(2)!.trim(), hash, '', m.group(3) ?? ''));
+      continue;
+    }
+    m = _bePlayerLine.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, m.group(5)!.trim(), m.group(4)!, m.group(3)!, m.group(2)!));
+      continue;
+    }
+    m = _d3PlayerLine.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, Q3Text.strip(m.group(5)!).trim(), '', m.group(3)!, m.group(4)!));
+      continue;
+    }
+    m = _qwPlayerLine.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(1)!, m.group(6)!, '', m.group(4)!, m.group(7)!));
+      continue;
+    }
+    m = _hllV1PlayerLine.firstMatch(ln);
+    if (m != null) {
+      l.add(RconPlayer(m.group(2)!, m.group(1)!.trim(), m.group(2)!, '', ''));
+    }
+  }
+  return l;
+}
+
+bool _letters(String s) =>
+    s.isNotEmpty && s.length <= 32 && s.codeUnits.every((c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122));
+
+/// Frostbite `admin.listPlayers` (Bad Company 2, Battlefield 3 and 4): one answer word per line, the field count,
+/// the field names, the player count, then the values player by player; null = not this layout.
+/// At most 32 fields and 512 players are read, whatever the wire says.
+List<RconPlayer>? _frostbitePlayers(List<String> lines) {
+  if (lines.length < 3 || lines[0].length > 2 || !_digits(lines[0])) return null;
+  final nCols = int.parse(lines[0]);
+  if (nCols < 1 || nCols > 32 || lines.length < nCols + 2) return null;
+  final cols = [for (var i = 1; i <= nCols; i++) lines[i].toLowerCase()];
+  if (!cols.every(_letters)) return null;
+  final nameCol = cols.indexOf('name');
+  final countLine = lines[nCols + 1];
+  if (nameCol < 0 || countLine.length > 4 || !_digits(countLine)) return null;
+  final guidCol = cols.indexOf('guid'), pingCol = cols.indexOf('ping');
+  final nPlayers = int.parse(countLine) > 512 ? 512 : int.parse(countLine);
+  final out = <RconPlayer>[];
+  var off = nCols + 2;
+  for (var p = 0; p < nPlayers && off + nCols <= lines.length; p++, off += nCols) {
+    final name = lines[off + nameCol].trim();
+    if (name.isEmpty) continue;
+    out.add(RconPlayer('${p + 1}', name, guidCol < 0 ? '' : lines[off + guidCol].trim(), pingCol < 0 ? '' : lines[off + pingCol].trim(), ''));
+  }
+  return out;
+}
+
+final RegExp _mapFile = RegExp(r'([A-Za-z0-9_\-\.]+)\.(bsp|d3dbsp|map|entities|pbo)\b', caseSensitive: false);
+final RegExp _mapName = RegExp(r'([A-Za-z0-9_\-\.]+)\.(?:bsp|d3dbsp|map|entities|pbo|bsp\.bz2)\b', caseSensitive: false);
+final RegExp _codRotMap = RegExp(r'\bmap\s+([A-Za-z0-9_\-]{2,64})\b', caseSensitive: false);
+final RegExp _mapWord = RegExp(r'[A-Za-z0-9_\-\.]+');
+
+/// The matches of a map pattern, word by word: on the whole text the pattern walked the rest of a
+/// long run of name characters from every position (a 300 KB answer of one letter took half a minute). A file name is one
+/// run of name characters, so each run is checked alone, and any run over 300 characters is skipped.
+Iterable<RegExpMatch> _wordMatches(RegExp rx, String text) sync* {
+  for (final w in _mapWord.allMatches(text)) {
+    if (w.end - w.start > 300) continue;
+    yield* rx.allMatches(w.group(0)!);
+  }
+}
+
+/// Map names (R39) without duplicates, in the order found.
+List<String> parseRconMaps(String text) {
+  final capped = _cap(text);
+  final out = <String>[];
+  final seen = <String>{};
+  for (final m in _wordMatches(_mapName, capped).take(20000)) {
+    if (seen.add(m.group(1)!.toLowerCase())) out.add(m.group(1)!);
+  }
+  // Battlefield 1942 `game.listMaps`: Map:N 'name' Mod:M GPM:G (R39a, seen on a real 1.61 server)
+  for (final m in _bfMap.allMatches(capped).take(20000)) {
+    if (seen.add(m.group(1)!.toLowerCase())) out.add(m.group(1)!);
+  }
+  // Battlefield 2 `mapList.list` (R14b)
+  for (final m in _bf2Map.allMatches(capped).take(20000)) {
+    if (seen.add(m.group(2)!.toLowerCase())) out.add(m.group(2)!);
+  }
+  // Frostbite `mapList.list` (BF3, BF4, BC2)
+  final fbMaps = _frostbiteMaps(capped);
+  if (fbMaps != null) {
+    for (final n in fbMaps) {
+      if (seen.add(n.toLowerCase())) out.add(n);
+    }
+  }
+  // Call of Duty `sv_maprotation`: "gametype dm map mp_crash map mp_crossfire"
+  if (capped.toLowerCase().contains('sv_maprotation')) {
+    for (final m in _codRotMap.allMatches(capped).take(2000)) {
+      if (seen.add(m.group(1)!.toLowerCase())) out.add(m.group(1)!);
+    }
+  }
+  // HLL RCON v2 JSON map lists
+  final tr = capped.trim();
+  if (tr.startsWith('{') || tr.startsWith('[')) {
+    final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);
+    final list = d is List ? d : (d is Map ? (d['mAPS'] ?? d['maps'] ?? d['Maps'] ?? d['mapRotation']) : null);
+    if (list is List) {
+      for (final item in list.take(512)) {
+        final name = item is String ? item : (item is Map ? '${item['iD'] ?? item['id'] ?? item['name'] ?? item['mapName'] ?? ''}' : '');
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) out.add(name);
+      }
+    }
+  }
+  return out;
+}
+
+final RegExp _bfMap = RegExp(r"Map:\d+ '([^'\r\n]{1,64})'");
+
+/// Battlefield 2 `mapList.list`: N: "name" MODE SIZE (R14b, seen on a real 1.5 server).
+/// Blanks before the number, never line ends (S-01: `\s*` ran through every empty line below, from every line).
+final RegExp _bf2Map = RegExp(r'^[ \t]{0,64}(\d{1,4}): "([^"\r\n]{1,64})"', multiLine: true);
+
+final RegExp _fbMapName = RegExp(r'^[A-Za-z0-9_/\-\.]{1,128}$');
+final RegExp _fbBc2Level = RegExp(r'^Levels/[A-Za-z0-9_/\-\.]{1,120}$', caseSensitive: false);
+
+/// Frostbite `mapList.list` (BF3/BF4: numMaps, wordsPerMap, map/mode/rounds tuples; BC2: `Levels/...` lines).
+/// Preserves 0-based order including duplicates so [bf3MapIndex] resolves exact list indices; null = not this layout.
+List<String>? _frostbiteMaps(String text) {
+  final rawLines = text.split('\n');
+  final lines = <String>[
+    for (final raw in rawLines.take(20000)) raw.endsWith('\r') ? raw.substring(0, raw.length - 1).trim() : raw.trim(),
+  ];
+  while (lines.isNotEmpty && lines.last.isEmpty) {
+    lines.removeLast();
+  }
+  if (lines.isEmpty) return null;
+  if (lines.length >= 2 && lines[0].length <= 4 && _digits(lines[0]) && lines[1].length <= 2 && _digits(lines[1])) {
+    final numMaps = int.parse(lines[0]);
+    final wordsPerMap = int.parse(lines[1]);
+    if (wordsPerMap >= 1 && wordsPerMap <= 16 && numMaps >= 0 && numMaps <= 2000 && lines.length == 2 + numMaps * wordsPerMap) {
+      final out = <String>[];
+      for (var i = 0; i < numMaps; i++) {
+        final name = lines[2 + i * wordsPerMap];
+        if (!_fbMapName.hasMatch(name)) return null;
+        out.add(name);
+      }
+      return out;
+    }
+  }
+  if (lines.length <= 2000 && lines.every((ln) => _fbBc2Level.hasMatch(ln))) {
+    return lines;
+  }
+  return null;
+}
+
+/// The 0-based index of [name] in a Frostbite `mapList.list` answer; null = not listed.
+int? bf3MapIndex(String text, String name) {
+  final maps = _frostbiteMaps(_cap(text));
+  if (maps == null) return null;
+  final want = name.trim().toLowerCase();
+  if (want.isEmpty) return null;
+  for (var i = 0; i < maps.length; i++) {
+    if (maps[i].toLowerCase() == want) return i;
+  }
+  return null;
+}
+
+/// The index of [name] in a Battlefield 2 `mapList.list` answer; null = not listed.
+int? bf2MapIndex(String text, String name) {
+  for (final m in _bf2Map.allMatches(_cap(text)).take(20000)) {
+    if (m.group(2)!.toLowerCase() == name.toLowerCase()) return int.parse(m.group(1)!);
+  }
+  return null;
+}
+
+/// (file, name) of the map files, sorted by name.
+List<(String, String)> parseRconMapFiles(String text) {
+  final capped = _cap(text);
+  final out = <(String, String)>[];
+  final seen = <String>{};
+  for (final m in _wordMatches(_mapFile, capped).take(20000)) {
+    final n = m.group(1)!;
+    if (seen.add(n.toLowerCase())) out.add(('$n.${m.group(2)!.toLowerCase()}', n));
+  }
+  for (final m in _bfMap.allMatches(capped).take(20000)) {
+    final n = m.group(1)!;
+    if (seen.add(n.toLowerCase())) out.add((n, n));
+  }
+  for (final m in _bf2Map.allMatches(capped).take(20000)) {
+    final n = m.group(2)!;
+    if (seen.add(n.toLowerCase())) out.add((n, n));
+  }
+  final fbMaps = _frostbiteMaps(capped);
+  if (fbMaps != null) {
+    for (final n in fbMaps) {
+      if (seen.add(n.toLowerCase())) out.add((n, n));
+    }
+  }
+  if (capped.toLowerCase().contains('sv_maprotation')) {
+    for (final m in _codRotMap.allMatches(capped).take(2000)) {
+      final n = m.group(1)!;
+      if (seen.add(n.toLowerCase())) out.add((n, n));
+    }
+  }
+  final tr = capped.trim();
+  if (tr.startsWith('{') || tr.startsWith('[')) {
+    final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);
+    final list = d is List ? d : (d is Map ? (d['mAPS'] ?? d['maps'] ?? d['Maps'] ?? d['mapRotation']) : null);
+    if (list is List) {
+      for (final item in list.take(512)) {
+        final n = item is String ? item : (item is Map ? '${item['iD'] ?? item['id'] ?? item['name'] ?? item['mapName'] ?? ''}' : '');
+        if (n.isNotEmpty && seen.add(n.toLowerCase())) out.add((n, n));
+      }
+    }
+  }
+  out.sort((a, b) => a.$2.toLowerCase().compareTo(b.$2.toLowerCase()));
+  return out;
+}
+
+final RegExp _gBan = RegExp(r'"g_banIPs"\s+is:"([^"]*)"');
+/// A SteamID64 (Rust `banlistex`) is 17 digits starting with 7656 and stands alone.
+final RegExp _idBan = RegExp(r'(STEAM_\d+:\d+:\d+|\[U:\d+:\d+\]|[0-9a-fA-F]{32}|\b7656\d{13}\b)\s*:?\s*(.*)$');
+final RegExp _ipBan = RegExp(r'(\d{1,3}(?:\.\d{1,3}){3})\s*:?\s*(.*)$');
+
+/// Frostbite `banList.list`: six words per ban (id type, id, ban type, seconds left, rounds left, reason), one per line;
+/// null = not this layout. Only guid bans are listed: a name or address ban cannot be lifted by guid.
+List<RconBan>? _frostbiteBans(String t) {
+  final lines = t.split('\n');
+  if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
+  if (lines.isEmpty || lines.length % 6 != 0 || lines.length > 6 * 2000) return null;
+  const idTypes = {'name', 'ip', 'guid'}, banTypes = {'perm', 'rounds', 'seconds'};
+  final out = <RconBan>[];
+  for (var i = 0; i < lines.length; i += 6) {
+    if (!idTypes.contains(lines[i].trim()) || !banTypes.contains(lines[i + 2].trim())) return null;
+    if (lines[i].trim() == 'guid' && lines[i + 1].trim().isNotEmpty) out.add(RconBan('ID', lines[i + 1].trim(), lines[i + 5].trim()));
+  }
+  return out;
+}
+
+/// Bans (R40): listip, listid, the Quake 3 cvar g_banIPs, HLL JSON bans.
+List<RconBan> parseRconBans(String text, String kind) {
+  final t = _cap(text);
+  final tr = t.trim();
+  if (tr.startsWith('{') || tr.startsWith('[')) {
+    final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);
+    final list = d is List ? d : (d is Map ? (d['banList'] ?? d['bans'] ?? d['permanentBans'] ?? d['temporaryBans'] ?? d['Bans']) : null);
+    if (list is List) {
+      final out = <RconBan>[];
+      for (final item in list.take(2000)) {
+        if (item is Map) {
+          final v = '${item['userId'] ?? item['playerId'] ?? item['iD'] ?? item['id'] ?? ''}'.trim();
+          final info = '${item['userName'] ?? item['reason'] ?? ''}'.trim();
+          if (v.isNotEmpty) out.add(RconBan(kind, v, info));
+        }
+      }
+      if (out.isNotEmpty) return out;
+    }
+  }
+  if (kind == 'ID') {
+    final fb = _frostbiteBans(t);
+    if (fb != null) return fb;
+  }
+  final g = _gBan.firstMatch(t);
+  if (g != null) {
+    return [
+      for (final ip in g.group(1)!.replaceAll(RegExp(r'\^\d'), '').split(' ').where((x) => x.isNotEmpty).take(1000))
+        if (parseIPv4(ip) != null || ip.contains('*')) RconBan('IP', ip, '')
+    ];
+  }
+  final out = <RconBan>[];
+  for (final ln in t.split('\n').take(20000)) {
+    if (ln.length > 1024) continue;
+    final m = (kind == 'ID' ? _idBan : _ipBan).firstMatch(ln);
+    if (m != null) out.add(RconBan(kind, m.group(1)!, m.group(2)!.trim()));
+  }
+  return out;
+}
+
+/// The server version of the answer to `version` (R41), 80 characters.
+String parseRconVersion(String text) {
+  if (text.trim().isEmpty) return '';
+  final t = Q3Text.strip(_cap(text).replaceAll('\r', ''));
+  final ev = RegExp(r'Exe version\s+([^\n]+)', caseSensitive: false).firstMatch(t);
+  if (ev != null) {
+    final b = RegExp(r'Exe build:\s*([^\n]+)', caseSensitive: false).firstMatch(t);
+    final build = b == null ? '' : ', build ${RegExp(r'\((\d+)\)').firstMatch(b.group(1)!)?.group(1) ?? ''}';
+    return TextSafe.clean('${ev.group(1)!.trim()}$build'.trim(), 80);
+  }
+  final cv = RegExp(r'"(?:version|shortversion)" is:\s*"([^"]+)"', caseSensitive: false).firstMatch(t);
+  if (cv != null) return TextSafe.clean(cv.group(1)!.trim(), 80);
+  final pv = RegExp(r'Protocol version\s+(\d+)', caseSensitive: false).firstMatch(t);
+  final first = t
+      .split('\n')
+      .map((x) => x.trim())
+      .where((x) => x.isNotEmpty && !x.toLowerCase().startsWith('print') && !x.toLowerCase().contains('unknown command') && !x.toLowerCase().contains('bad rcon'))
+      .firstOrNull;
+  return TextSafe.clean(first ?? (pv != null ? 'Protocol ${pv.group(1)}' : ''), 80);
+}
+
+final RegExp _logStamp = RegExp(r'L \d\d/\d\d/\d{4} - \d\d:\d\d:\d\d:.*', dotAll: true);
+
+/// A live log packet as a line (R27): the header up to the time stamp and control/format/Bidi characters (tab kept) go.
+String rconLogClean(String raw) {
+  var s = raw.length > 4096 ? raw.substring(0, 4096) : raw;
+  var i = 0;
+  while (i < s.length && (s.codeUnitAt(i) == 0xFFFD || s.codeUnitAt(i) == 0xFF || s.codeUnitAt(i) == 0)) {
+    i++;
+  }
+  s = s.substring(i);
+  final m = _logStamp.firstMatch(s);
+  if (m != null) s = m.group(0)!;
+  if (!s.contains('\t')) return TextSafe.clean(s, 4096).trim();
+  final parts = s.split('\t');
+  final sb = StringBuffer();
+  for (var p = 0; p < parts.length; p++) {
+    if (p > 0) sb.write('\t');
+    sb.write(TextSafe.clean(parts[p], 4096));
+  }
+  return sb.toString().trim();
+}

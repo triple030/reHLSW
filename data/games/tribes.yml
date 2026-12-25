@@ -1,0 +1,9 @@
+games:
+  tribes:
+    title: 'Starsiege: Tribes'
+    keywords: 'starsiege: tribes, tribes'
+    query:
+      family: tribes
+      lan-ports: 28001
+    join:
+      args: +connect IP:<ADDRPORT>

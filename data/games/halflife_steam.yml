@@ -1,0 +1,227 @@
+games:
+  halflife_steam:
+    title: Half-Life (Steam)
+    steam: 70
+    keywords: half-life (steam), half-life
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+      protocols: 47-48
+    masters: valve:goldsrc
+    join:
+      args: +connect <ADDRPORT>
+      template: HLSTEAM
+    identify:
+      priority: 20
+      match:
+        protoMin: 47
+        protoMax: 48
+    names:
+      - when:
+          name: .*\b(?:Counter[- ]?Strike|CS)[ _-]?v?1[.,]([0134])(?![0-9]).*
+          folder: cstrike
+          protoMax: 46
+        name: Counter-Strike 1.$1 ({folder})
+      - when:
+          folder: cstrike
+          version: 1\.1\.0\.[67]
+        name: Counter-Strike 1.1 ({folder})
+      - when:
+          folder: cstrike
+          version: 1\.1\.0\.8
+        name: Counter-Strike 1.3 ({folder})
+      - when:
+          folder: cstrike
+          version: 1\.1\.0\.9|1\.0\.1\.4
+        name: Counter-Strike 1.4 ({folder})
+      - when:
+          folder: cstrike
+          protoMin: 47
+        name: Counter-Strike 1.6 ({folder})
+      - when:
+          folder: cstrike
+          protoMin: 46
+        name: Counter-Strike 1.5 ({folder})
+      - when:
+          folder: cstr(?:ike|k)1(\d)[a-z]?
+          protoMax: 40
+        name: Counter-Strike Beta 1.$1 ({folder})
+      - when:
+          folder: cstrike1(\d)[a-z]?   # a letter behind: cstrk10r is 1.0
+        name: Counter-Strike 1.$1 ({folder})
+      - when:
+          folder: cstrk1(\d)[a-z]?
+        name: Counter-Strike 1.$1 ({folder})
+      - when:
+          folder: cstrk(\d)(\d)
+        name: Counter-Strike Beta $1.$2 ({folder})
+      - when:
+          folder: csbeta(\d)(\d)([a-z]?)
+        name: Counter-Strike Beta $1.$2$3 ({folder})
+      - when:
+          folder: cs1(\d)([a-z]?)
+        name: Counter-Strike 1.$1$2 ({folder})
+      - when:
+          folder: hc
+        name: Hazardous Course ({folder})
+      - when:
+          folder: svencoop(\d)(\d)([a-z]?)
+        name: Sven Co-op $1.$2$3 ({folder})
+      - when:
+          folder: dodbeta(\d)(\d)([a-z]?)
+        name: Day of Defeat Beta $1.$2$3 ({folder})
+      - when:
+          folder: dod(\d)(\d)([a-z]?)
+        name: Day of Defeat $1.$2$3 ({folder})
+      - when:
+          folder: ag(?:hl)?(\d)(\d)([a-z]?)
+        name: Adrenaline Gamer $1.$2$3 ({folder})
+      - when:
+          folder: ahl(\d)(\d)([a-z]?)
+        name: Action Half-Life $1.$2$3 ({folder})
+      - when:
+          folder: (?:firearms|fa)(\d)(\d)([a-z]?)
+        name: FireArms $1.$2$3 ({folder})
+      - when:
+          folder: (?:frontline|flf)(\d)(\d)([a-z]?)
+        name: Front Line Force $1.$2$3 ({folder})
+      - when:
+          folder: ns(\d)(\d)([a-z]?)
+        name: Natural Selection $1.$2$3 ({folder})
+      - when:
+          folder: si0(\d\d)([a-z]?)
+        name: Science and Industry 0.$1$2 ({folder})
+      - when:
+          folder: si(\d)(\d)([a-z]?)
+        name: Science and Industry $1.$2$3 ({folder})
+      - when:
+          folder: bg(\d)(\d)(\d)
+        name: The Battle Grounds $1.$2.$3 ({folder})
+      - when:
+          folder: bg(\d)(\d)([a-z]?)
+        name: The Battle Grounds $1.$2$3 ({folder})
+      - when:
+          folder: ts(\d)(\d)([a-z]?)
+        name: The Specialists $1.$2$3 ({folder})
+      - when:
+          folder: vs(\d)(\d)([a-z]?)
+        name: Vampire Slayer $1.$2$3 ({folder})
+      - when:
+          folder: esf(\d)(\d)(\d)
+        name: Earths Special Forces $1.$2.$3 ({folder})
+      - when:
+          folder: esf(\d)(\d)([a-z]?)
+        name: Earths Special Forces $1.$2$3 ({folder})
+    versions:
+      35: 1.0.0.5
+      38: 1.0.1.0
+      39: 1.0.1.3
+      40: 1.0.1.6
+      41: 1.1.0.0
+      42: 1.1.0.1
+      43: 1.1.0.7
+      45: 1.1.0.8
+      46: 1.1.1.0
+      47: 1.1.2.0
+      48: 1.1.2.x
+    builds:
+      1.0.0.5: 35
+      1.0.0.9: 38
+      1.0.1.0: 38
+      1.0.1.3: 39
+      1.0.1.6: 40
+      1.1.0.0: 41
+      1.1.0.1: 42
+      1.1.0.4: 43
+      1.1.0.6: 43
+      1.1.0.7: 43
+      1.1.0.8: 45
+      1.1.0.9: 45
+      1.0.1.4: 46
+      1.1.1.0: 46
+      1.1.1.1: 46
+      1.1.2.0: 47
+      1.1.2.5: 47
+      1.1.2.2: 48
+      1.1.2.6: 48
+      1.1.2.7: 48
+    # launchers other than hl.exe: program and its file version -> engine version (the hw.dll of Counter-Strike retail 1.0.0.5 is the one of Half-Life 1.1.1.0)
+    launchers:
+      cstrike.exe 1.0.0.5: 1.1.1.0
+
+join-templates:
+  games:
+    HLSTEAM:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | hl.exe | SteamApps\common\Half-Life\hl.exe'
+        - 'HKEY_LOCAL_MACHINE\Software\WOW6432Node\Valve\Steam\InstallPath | hl.exe | SteamApps\common\Half-Life\hl.exe'
+        - 'HKEY_CURRENT_USER\Software\Valve\Steam\SteamPath | hl.exe | steamapps\common\Half-Life\hl.exe'
+      name: Half-Life (Steam)
+      type: HL
+      noMod: valve
+      file: hl.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid -noforcemaccel -noforcemparms -noforcemspd
+      list: HLSteam
+  lists:
+    HLSteam:
+      - name: Enable console
+        values: [-console]
+        desc: Enables the developer console
+      - name: Skip intro video
+        values: [-novid]
+        desc: Skips the intro video
+      - name: Numeric ping
+        values: [-numericping]
+        desc: Shows numeric ping values in the scoreboard
+      - name: 4 MB memory zone
+        values: [-zone, '4096']
+        desc: Allocates 4 MB for scripts and console variables
+      - name: Direct3D renderer
+        values: [-d3d]
+        incompatible: OpenGL renderer
+        desc: Uses the Direct3D renderer (builds before 2013)
+      - name: OpenGL renderer
+        values: [-gl]
+        incompatible: Direct3D renderer
+        desc: Uses the OpenGL renderer
+      - name: Disable joystick
+        values: [-nojoy]
+        desc: Disables joystick input
+      - name: Windowed
+        values: [-win]
+        incompatible: Fullscreen
+        desc: Starts in a window instead of fullscreen
+      - name: Fullscreen
+        values: [-full]
+        incompatible: Windowed
+        desc: Starts in fullscreen
+      - name: Disable IPX
+        values: [-noipx]
+        desc: Disables the IPX network protocol
+      - name: Set rcon_password
+        values: [+rcon_password, <RCONPASSWORD>]
+      - name: Set rcon_port
+        values: [+rcon_port, <SERVERPORT>]
+      - name: Set rcon_address
+        values: [+rcon_address, <SERVERIP>]
+      - name: Windows mouse accel
+        values: [-noforcemaccel]
+        desc: Uses the Windows mouse acceleration setting
+      - name: Windows mouse settings
+        values: [-noforcemparms]
+        desc: Uses the Windows mouse button settings
+      - name: Windows mouse speed
+        values: [-noforcemspd]
+        desc: Uses the Windows mouse speed setting
+      - name: Set rate to max
+        values: [+rate, <RULE(sv_maxrate)>]
+        desc: Set rate to sv_maxrate
+      - name: No font antialiasing
+        values: [-noaafonts]
+        desc: Disables font antialiasing
+      - name: 100 Hz refresh rate
+        values: [-freq, '100']
+        desc: Sets the display refresh rate to 100 Hz

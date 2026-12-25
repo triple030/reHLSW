@@ -1,0 +1,55 @@
+{
+  "id": "banlist-lifetimes",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F18: proven again after 7 days, lifted by a clean look, ended 30 days after the last proof; survives a restart",
+  "input": {
+    "clock": "days before now (now = the time the case runs)",
+    "steps": [
+      "A mirror proof 8 days ago",
+      "B mirror proof 3 days ago",
+      "A proven again now",
+      "B looks clean now (3 answers, 12 rules, 5 players)",
+      "file: C proof now, D 31 days ago, E 29 days ago; saved, read again, pruned now"
+    ]
+  },
+  "expected": {
+    "recordedNew": [
+      true,
+      true
+    ],
+    "afterTwo": {
+      "autoA": true,
+      "dueA": true,
+      "dueB": false
+    },
+    "afterProvenAgain": {
+      "recordAgainIsNew": false,
+      "dueA": false,
+      "counts": [
+        1,
+        0
+      ]
+    },
+    "afterCleanLook": {
+      "recordCleanIsNew": false,
+      "bBanned": false,
+      "aBanned": true,
+      "counts": [
+        0,
+        1
+      ]
+    },
+    "restartBeforePrune": {
+      "fresh": true,
+      "days31": true,
+      "days29": true
+    },
+    "afterPrune": {
+      "fresh": true,
+      "days31": false,
+      "days29": true
+    }
+  },
+  "source": "oracle"
+}

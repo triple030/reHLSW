@@ -1,0 +1,13 @@
+games:
+  ageofchivalry:
+    title: Age of Chivalry
+    steam: 17510
+    icon: ageofchivalry.png
+    keywords: age of chivalry
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=ageofchivalry
+    join:
+      args: +connect <ADDRPORT>
+    folders: ageofchivalry

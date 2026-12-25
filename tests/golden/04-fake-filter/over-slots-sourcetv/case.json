@@ -1,0 +1,26 @@
+{
+  "id": "over-slots-sourcetv",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F4: SourceTV is exempt",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.21",
+        "port": 27017,
+        "name": "My SourceTV relay",
+        "players": 40,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

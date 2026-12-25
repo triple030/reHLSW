@@ -1,0 +1,17 @@
+{
+  "id": "address-no-port",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L18: hosts typed without a port (the port is looked for, 27015 is only a guess)",
+  "input": {
+    "text": "1.2.3.4 host.example:27015 udp://srv.example/ 1.2.3.4 bad_host"
+  },
+  "expected": {
+    "hosts": [
+      "1.2.3.4",
+      "srv.example"
+    ],
+    "listOnly": []
+  },
+  "source": "oracle"
+}

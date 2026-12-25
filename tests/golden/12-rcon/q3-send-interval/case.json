@@ -1,0 +1,20 @@
+{
+  "id": "q3-send-interval",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#data",
+  "what": "Commands of a set with SendInterval wait that long after the previous answer; backslash n splits commands",
+  "input": {
+    "sendInterval": 600,
+    "command": "say one\\nsay two"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFF\\xFF\\xFFrcon secret say one",
+      "\\xFF\\xFF\\xFF\\xFFrcon secret say two"
+    ],
+    "gapAtLeastMs": true,
+    "joinedAnswer": "ok\nok\n"
+  },
+  "source": "oracle",
+  "note": "gap measured at the fake server; exact value depends on timing, the rule is at least SendInterval after the previous answer"
+}

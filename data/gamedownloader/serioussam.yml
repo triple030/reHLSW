@@ -1,0 +1,55 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: serioussam
+title: Serious Sam
+open-folder: yes
+available: no
+start-in: install
+notes:
+  - Needs Serious Sam Classic (Steam or GOG)
+  - Install into your Serious Sam Classic folder (beside Bin and *.gro)
+clients:
+  - name: Classics Patch (TSE 1.07)
+    order: 0
+    default: yes
+    servers: yes
+    exe: Bin/SeriousSam_Custom.exe
+    connect: +connect <ADDRPORT>
+    about: Maintained GPL v2 patch for Serious Sam Classic The Second Encounter
+    info: Version 1.10 (TSE 1.07)
+    items:
+      - name: Classics Patch 1.10 for TSE 1.07
+        url: https://github.com/SamClassicPatch/SuperProject/releases/download/1.10/TSE1.07_2026_10_25.zip
+        sha256: a1e2bb947fb08ddcfecd138939d7d0e88a469c41f3d052e08da99256d2f41dba
+        page: https://github.com/SamClassicPatch/SuperProject
+        required: yes
+  - name: Classics Patch (TFE 1.05)
+    order: 1
+    servers: yes
+    exe: Bin/SeriousSam_Custom.exe
+    connect: +connect <ADDRPORT>
+    about: Maintained GPL v2 patch for Serious Sam Classic The First Encounter
+    info: Version 1.10 (TFE 1.05)
+    items:
+      - name: Classics Patch 1.10 for TFE 1.05
+        url: https://github.com/SamClassicPatch/SuperProject/releases/download/1.10/TFE1.05_2026_10_25.zip
+        sha256: 70296c1fd64706f803c85fc7c3460e05cb292a0b6a67eaf9de3465b35235f2ca
+        page: https://github.com/SamClassicPatch/SuperProject
+        required: yes
+extras:
+  - name: 'Serious Sam Classic: The Second Encounter on Steam'
+    manual: yes
+    page: https://store.steampowered.com/app/41060/
+    group: Game data
+  - name: 'Serious Sam Classic: The Second Encounter on GOG'
+    manual: yes
+    page: https://www.gog.com/en/game/serious_sam_the_second_encounter
+    group: Game data
+  - name: 'Serious Sam Classic: The First Encounter on Steam'
+    manual: yes
+    page: https://store.steampowered.com/app/41050/
+    group: Game data
+  - name: 'Serious Sam Classic: The First Encounter on GOG'
+    manual: yes
+    page: https://www.gog.com/en/game/serious_sam_the_first_encounter
+    group: Game data

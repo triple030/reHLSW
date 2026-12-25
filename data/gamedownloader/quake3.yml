@@ -1,0 +1,155 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: quake3
+open-folder: yes
+available: no
+notes:
+  - Copy pak0.pk3 of your Quake 3 into baseq3
+game-data:
+  label: Quake III Arena
+  games: [quake3]
+  require-all: [baseq3/pak0.pk3]
+  copy: [baseq3/]
+clients:
+  - name: ioquake3
+    order: 0
+    default: yes
+    exe: ioquake3.x86_64.exe
+    exe-linux: ioquake3.x86_64
+    about: Maintained Quake 3 engine
+    info: Newest build from ioquake3.org
+    game-data:
+      into: ioquake3/
+    items:
+      - name: ioquake3
+        url: https://files.ioquake3.org/Windows.zip
+        sha256: f1ac1a83724c68ae6766419b84e0e91689ba3b1014986af80fcf619410182960
+        url-linux: https://files.ioquake3.org/Linux.zip
+        sha256-linux: 97e28e46e667b9964d61b71923577165bc5111d3a6bb6cb94c286b294213f627
+        page: https://ioquake3.org/get-it/
+        required: yes
+      - name: Patch data pak1 to pak8 (id Software)
+        url: https://files.ioquake3.org/quake3-latest-pk3s.zip
+        sha256: 95a811825a43260b2c52af97ef6f2c26fcc16d0032b3a132d6c4b20457a10ced
+        page: https://ioquake3.org/extras/patch-data/
+        eula: https://ioquake3.org/extras/patch-data/
+        eula-name: id Software EULA
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        eula-end: I Agree
+        strip: 1
+        into: ioquake3/
+        group: Game data
+        default: yes
+      - name: DeFRaG 1.91.31
+        url: https://q3defrag.org/files/defrag/defrag_1.91.31.zip
+        sha256: 7a27d56918f315638f507df60adabcd823d0a518488a718bf2a73a75eba36f53
+        page: https://q3defrag.org/files/defrag/
+        into: ioquake3/
+        group: DeFRaG
+  - name: Quake3e
+    order: 1
+    exe: quake3e.x64.exe
+    exe-linux: quake3e.x64
+    about: Fast engine. Needs pak0 to pak8 in baseq3 next to it
+    info: Release 2026-10-14
+    items:
+      - name: Quake3e
+        url: https://github.com/ec-/Quake3e/releases/download/2026-10-14/quake3e-windows-x86_64.zip
+        sha256: 33cc1017bf48de2b1256f74e063387e6e3b8507de309622a0e082c5b9b58279b
+        url-linux: https://github.com/ec-/Quake3e/releases/download/2026-10-14/quake3e-linux-x86_64.zip
+        sha256-linux: 2bb1e9e2cf6044d38995676d6c2729123a6ab48590b6ef66f9ea9c3361d643f6
+        page: https://github.com/ec-/Quake3e/releases/tag/2026-10-14
+        required: yes
+      - name: Patch data pak1 to pak8 (id Software)
+        url: https://files.ioquake3.org/quake3-latest-pk3s.zip
+        sha256: 95a811825a43260b2c52af97ef6f2c26fcc16d0032b3a132d6c4b20457a10ced
+        page: https://ioquake3.org/extras/patch-data/
+        eula: https://ioquake3.org/extras/patch-data/
+        eula-name: id Software EULA
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        eula-end: I Agree
+        strip: 1
+        group: Game data
+        default: yes
+      - name: DeFRaG 1.91.31
+        url: https://q3defrag.org/files/defrag/defrag_1.91.31.zip
+        sha256: 7a27d56918f315638f507df60adabcd823d0a518488a718bf2a73a75eba36f53
+        page: https://q3defrag.org/files/defrag/
+        group: DeFRaG
+  - name: CNQ3
+    order: 2
+    exe: cnq3-x64.exe
+    exe-linux: cnq3-x64
+    about: Engine of the CPMA team. Needs pak0 to pak8 in baseq3, see the patch data
+    info: Version 1.53
+    items:
+      - name: CNQ3 1.53
+        url: https://playmorepromode.com/files/cnq3/cnq3-1.53.zip
+        url-linux: https://playmorepromode.com/files/cnq3/cnq3-1.53.zip
+        sha256: eb8f2c294f53dfa260e02ec62087ec623653442514330a92ce99e826d5dda71e
+        sha256-linux: eb8f2c294f53dfa260e02ec62087ec623653442514330a92ce99e826d5dda71e
+        page: https://playmorepromode.com/downloads
+        required: yes
+      - name: CPMA 1.53
+        url: https://playmorepromode.com/files/cpma/cpma-1.53-nomaps.zip
+        sha256: edfffa0c1a0375ba46a5b42257a168fb15086712245733526ab2d9ccdd821ca0
+        page: https://playmorepromode.com/downloads
+        group: CPMA
+      - name: CPMA maps
+        url: https://playmorepromode.com/files/cpma-mappack-full.zip
+        sha256: 5db933fc92c41f2e0941ab65725586d4d0c30fe84727427bb6b265e4d941a226
+        page: https://playmorepromode.com/downloads
+        into: baseq3/
+        group: CPMA
+      - name: Patch data pak1 to pak8 (id Software)
+        url: https://files.ioquake3.org/quake3-latest-pk3s.zip
+        sha256: 95a811825a43260b2c52af97ef6f2c26fcc16d0032b3a132d6c4b20457a10ced
+        page: https://ioquake3.org/extras/patch-data/
+        eula: https://ioquake3.org/extras/patch-data/
+        eula-name: id Software EULA
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        eula-end: I Agree
+        strip: 1
+        group: Game data
+        default: yes
+      - name: DeFRaG 1.91.31
+        url: https://q3defrag.org/files/defrag/defrag_1.91.31.zip
+        sha256: 7a27d56918f315638f507df60adabcd823d0a518488a718bf2a73a75eba36f53
+        page: https://q3defrag.org/files/defrag/
+        group: DeFRaG
+  - name: oDFe
+    order: 3
+    exe: oDFe.x64.exe
+    exe-linux: oDFe.x64
+    about: Engine of the DeFRaG community. Needs pak0 to pak8 in baseq3, see the patch data
+    info: Manual download from GitHub releases (rolling build)
+    items:
+      - name: oDFe (GitHub releases)
+        manual: yes
+        page: https://github.com/Defrag-racing/oDFe/releases
+        required: yes
+      - name: Patch data pak1 to pak8 (id Software)
+        url: https://files.ioquake3.org/quake3-latest-pk3s.zip
+        sha256: 95a811825a43260b2c52af97ef6f2c26fcc16d0032b3a132d6c4b20457a10ced
+        page: https://ioquake3.org/extras/patch-data/
+        eula: https://ioquake3.org/extras/patch-data/
+        eula-name: id Software EULA
+        eula-start: LIMITED USE SOFTWARE LICENSE AGREEMENT
+        eula-end: I Agree
+        strip: 1
+        group: Game data
+        default: yes
+      - name: DeFRaG 1.91.31
+        url: https://q3defrag.org/files/defrag/defrag_1.91.31.zip
+        sha256: 7a27d56918f315638f507df60adabcd823d0a518488a718bf2a73a75eba36f53
+        page: https://q3defrag.org/files/defrag/
+        group: DeFRaG
+extras:
+  - name: Quake III Arena on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/2200/
+    group: Game data
+  - name: Quake III Arena on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/quake_iii_arena
+    group: Game data

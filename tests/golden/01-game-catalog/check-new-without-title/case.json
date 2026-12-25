@@ -1,0 +1,21 @@
+{
+  "id": "check-new-without-title",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a new key without a title is refused",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  notagame:\n    icon: x.png\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 2,
+        "col": 3,
+        "detail": "\"notagame\" is not a game of games/, so it needs a \"title:\" to be added as a new game."
+      }
+    ],
+    "entries": []
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,39 @@
+games:
+  jediacademy:
+    title: 'Jedi Knight: Jedi Academy'
+    steam: 6020
+    steam-exe: jamp.exe
+    keywords: jedi academy, jedi knight 3, jedi knight jedi academy
+    query:
+      family: q3
+      lan-ports: 29070
+    masters:
+      dp:
+        - master.jkhub.org:29060/26
+        - master.jkhub.org:29060/25   # 1.00
+        - master.jk2mv.org:29060/26
+        - master.jk2mv.org:29060/25
+    join:
+      args: +connect <ADDRPORT>
+      template: JK3
+    identify:
+      priority: 115
+      match:
+        - version: \(internal\)JAmp:.*
+        - version: JAmp:.*
+
+join-templates:
+  games:
+    JK3:
+      name: 'Jedi Knight: Jedi Academy'
+      type: Parameter
+      noMod: base
+      file: JAMP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: mp\jampconfig.cfg
+        type: 3Param
+        param: seta name

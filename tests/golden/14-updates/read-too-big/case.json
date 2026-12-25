@@ -1,0 +1,16 @@
+{
+  "id": "read-too-big",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#limits",
+  "what": "a list over 64 KiB is refused before the signature",
+  "input": {
+    "listLength": 88511,
+    "list": "signed list with 66000 note characters (made by the harness)",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFtc82T31KcKGQ2esytgX+Z2QF5MdVbAdYgCt0/KYxub575O/INsKgMwta/9eTiyyuHYIfUmAdCtKtJ1PXUdzQA=="
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update list is too big."
+  },
+  "source": "oracle"
+}

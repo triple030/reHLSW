@@ -1,0 +1,30 @@
+{
+  "id": "ipc-commands",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#ipc",
+  "what": "requests of a second start, read from ipc.cmd",
+  "input": {
+    "lines": [
+      "show",
+      "open Servers",
+      "open Join:#x",
+      "open ../x",
+      "quit",
+      "rm -rf",
+      "open Rooms",
+      "link rehlsw://join/203.0.113.5:27960?game=quake3"
+    ]
+  },
+  "expected": {
+    "show": "running program to the front",
+    "open Servers": "front, opens Servers",
+    "open Join:#x": "front only (not letters and digits)",
+    "open ../x": "front only",
+    "quit": "ends the program",
+    "rm -rf": "front only",
+    "open Rooms": "front only",
+    "link rehlsw://join/203.0.113.5:27960?game=quake3": "front, the link is parsed again and asks before joining"
+  },
+  "source": "hand",
+  "note": "the file is read every 600 ms, at most 10 lines, then deleted; a second start writes show, open NAME (letters and digits, under 20), quit or link CANONICAL"
+}

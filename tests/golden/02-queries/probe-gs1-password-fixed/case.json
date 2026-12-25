@@ -1,0 +1,19 @@
+{
+  "id": "probe-gs1-password-fixed",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "GameSpy 1 probe: answers of the first two probes that come late are skipped; the status answer gives password True and mod BunnyTrack",
+  "input": {
+    "game": "ut99",
+    "from": "probe-gs1-password"
+  },
+  "expected": {
+    "password": true,
+    "folder": "BunnyTrack",
+    "name": "Locked UT",
+    "port": 41480,
+    "queryPort": 41481
+  },
+  "source": "hand",
+  "note": "the old app gives password false and folder empty"
+}

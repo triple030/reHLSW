@@ -1,0 +1,59 @@
+{
+  "id": "q3-colour-codes",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3-colours",
+  "what": "colour codes: '^' + a printable non '^' char is a code; strip removes it; '^^' is no code",
+  "input": [
+    "^1Red^7White",
+    "a^^1b",
+    "^",
+    "x^",
+    "^ space",
+    "plain",
+    "^^^2x",
+    "Name^9"
+  ],
+  "expected": [
+    {
+      "text": "^1Red^7White",
+      "has": true,
+      "strip": "RedWhite"
+    },
+    {
+      "text": "a^^1b",
+      "has": true,
+      "strip": "a^b"
+    },
+    {
+      "text": "^",
+      "has": false,
+      "strip": "^"
+    },
+    {
+      "text": "x^",
+      "has": false,
+      "strip": "x^"
+    },
+    {
+      "text": "^ space",
+      "has": false,
+      "strip": "^ space"
+    },
+    {
+      "text": "plain",
+      "has": false,
+      "strip": "plain"
+    },
+    {
+      "text": "^^^2x",
+      "has": true,
+      "strip": "^^x"
+    },
+    {
+      "text": "Name^9",
+      "has": true,
+      "strip": "Name"
+    }
+  ],
+  "source": "oracle"
+}

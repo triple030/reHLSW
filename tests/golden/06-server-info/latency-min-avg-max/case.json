@@ -1,0 +1,26 @@
+{
+  "id": "latency-min-avg-max",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#latency",
+  "what": "S11 (D7): latency tooltip over the graph: last N answers, min, average rounded, max; gaps not counted",
+  "input": {
+    "answers": [
+      41,
+      44,
+      43,
+      52,
+      47,
+      44,
+      45,
+      61,
+      44,
+      42,
+      44,
+      43
+    ]
+  },
+  "expected": {
+    "tooltip": "Last 12 queries: min 41, avg 46, max 61 ms"
+  },
+  "source": "hand"
+}

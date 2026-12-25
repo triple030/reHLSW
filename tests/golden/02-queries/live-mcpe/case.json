@@ -1,0 +1,99 @@
+{
+  "id": "live-mcpe",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mcpe",
+  "what": "Bedrock detail: one unconnected ping, the pong fields as rules",
+  "input": {
+    "game": "minecraft_be",
+    "family": "mcpe",
+    "host": "127.0.0.1",
+    "gamePort": 41390,
+    "queryPortArg": 0,
+    "serverPort": 41390,
+    "replies": [
+      "pong.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "01xxxxxxxxxxxxxxxx00ffff00fefefefefdfdfdfd123456780000000000000000"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Minecraft: Bedrock Edition",
+        "host": "127.0.0.1",
+        "map": "Level",
+        "max": 20,
+        "mode": "Creative",
+        "name": "Live BE",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41390,
+        "proto": 649,
+        "queryPort": 41390,
+        "version": "1.20.62 (P649)"
+      },
+      "players": [],
+      "rules": [
+        [
+          "edition",
+          "MCPE"
+        ],
+        [
+          "motd",
+          "Live BE"
+        ],
+        [
+          "protocol",
+          "649"
+        ],
+        [
+          "version",
+          "1.20.62"
+        ],
+        [
+          "online",
+          "2"
+        ],
+        [
+          "max",
+          "20"
+        ],
+        [
+          "server id",
+          "1"
+        ],
+        [
+          "level name",
+          "Level"
+        ],
+        [
+          "game mode",
+          "Creative"
+        ],
+        [
+          "game mode id",
+          "1"
+        ],
+        [
+          "port IPv4",
+          "19132"
+        ],
+        [
+          "port IPv6",
+          "19133"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "the request holds a time stamp: only its first byte is fixed"
+}

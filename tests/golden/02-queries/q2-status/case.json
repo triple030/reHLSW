@@ -1,0 +1,34 @@
+{
+  "id": "q2-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q2",
+  "what": "Quake 2 status answer ('print'): variables and player lines with a quote",
+  "input": {
+    "game": "quake2",
+    "family": "q2",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27910",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "baseq2",
+    "game": "Quake 2",
+    "host": "203.0.113.10",
+    "map": "q2dm1",
+    "max": 8,
+    "mode": "baseq2",
+    "name": "Q2 Box",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 1,
+    "port": 27910,
+    "proto": 34,
+    "queryPort": 0,
+    "version": "R1Q2 b8012 i386 Jun 27 2009 Linux"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,95 @@
+{
+  "id": "details-q3-cod-live",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S2: Call of Duty 1.5: Friendly Fire from scr_friendlyfire",
+  "input": {
+    "game": "callofduty",
+    "family": "q3",
+    "info": {
+      "name": "LinuxGSM",
+      "version": "1.5 (P6)",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "g_gametype",
+        "value": "dm"
+      },
+      {
+        "key": "gamename",
+        "value": "Call of Duty"
+      },
+      {
+        "key": "mapname",
+        "value": "mp_carentan"
+      },
+      {
+        "key": "protocol",
+        "value": "6"
+      },
+      {
+        "key": "scr_friendlyfire",
+        "value": "0"
+      },
+      {
+        "key": "scr_killcam",
+        "value": "1"
+      },
+      {
+        "key": "shortversion",
+        "value": "1.5"
+      },
+      {
+        "key": "sv_hostname",
+        "value": "LinuxGSM"
+      },
+      {
+        "key": "sv_maxclients",
+        "value": "16"
+      },
+      {
+        "key": "sv_punkbuster",
+        "value": "0"
+      },
+      {
+        "key": "pswrd",
+        "value": "0"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "No"
+      },
+      {
+        "label": "Mod",
+        "value": "Call of Duty"
+      },
+      {
+        "label": "Version",
+        "value": "v1.5 (Protocol 6)"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "status rules of a local Call of Duty 1.5 server (LinuxGSM, tools/gameservers/cod.ps1), 2026-11-30; old app: Friendly Fire Not set"
+}

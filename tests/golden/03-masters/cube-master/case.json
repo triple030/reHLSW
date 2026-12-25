@@ -1,0 +1,20 @@
+{
+  "id": "cube-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#cubem",
+  "what": "Sauerbraten master: TCP 'list\\n'; lines 'addserver IP PORT', public IPv4, port 1 to 65534; the info port (game port + 1) is listed",
+  "input": {
+    "master": "127.0.0.1:43100",
+    "reply": "reply.txt"
+  },
+  "expected": {
+    "request": [
+      "list\n"
+    ],
+    "servers": [
+      "198.51.100.90:28786",
+      "198.51.100.93:28791"
+    ]
+  },
+  "source": "oracle"
+}

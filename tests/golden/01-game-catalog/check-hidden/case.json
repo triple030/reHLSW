@@ -1,0 +1,20 @@
+{
+  "id": "check-hidden",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "hidden: yes on a game",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  ark_evolved:\n    hidden: yes\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "ark_evolved",
+        "hidden": true
+      }
+    ]
+  },
+  "source": "oracle"
+}

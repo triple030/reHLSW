@@ -1,0 +1,717 @@
+# Rcon data per game.
+rcon:
+  sets:
+    BF1942:
+      RconProtocol: BF
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: true
+      bExtraPort: true
+      bUTF8: false
+      PermBanTime: Perm
+      BanTimeMult: 60
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        test: 'echo reHLSW: Test'
+        say: game.sayAll "<ARG>"
+        listplayers: game.listPlayers
+        listmaps: game.listMaps
+        changemap: admin.changeMap <ARG>
+        kick: admin.kickPlayer <PLAYERSLOT>
+        listipbans: admin.listBannedAddresses
+        listidbans: admin.listBannedKeys
+        banip: admin.addAddressToBanList <BAN> <BANTIME>
+        banid: admin.addKeyToBanList <BAN> <BANTIME>
+        removebanip: admin.removeAddressFromBanList <BAN>
+        removebanid: admin.removeKeyFromBanList <BAN>
+        complete: /complete <ARG>
+    BF2:
+      RconProtocol: BF2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      bUTF8: false
+      PermBanTime: Perm
+      BanTimeMult: 60
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        test: 'echo "reHLSW: Test"'
+        say: game.sayAll "<ARG>"
+        listplayers: admin.listPlayers
+        listmaps: mapList.list
+        changemap: admin.nextLevel <ARG>\nadmin.runNextLevel
+        kick: admin.kickPlayer <PLAYERSLOT>
+        listipbans: admin.listBannedAddresses
+        listidbans: admin.listBannedKeys
+        banip: admin.addAddressToBanList <BAN> <BANTIME>
+        banid: admin.addKeyToBanList <BAN> <BANTIME>
+        removebanip: admin.removeAddressFromBanList <BAN>
+        removebanid: admin.removeKeyFromBanList <BAN>
+        complete: help
+    CoD:
+      RconProtocol: Q3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/mp bsp
+        changemap: map <ARG>
+        kick: kick "<PLAYERNAME>"
+        listipbans: g_banIPs
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: g_password
+        connectpassword:set: g_password "<ARG>"
+        connectpassword:clear: g_password ""
+        rconpassword:get: rconPassword
+        rconpassword:set: rconPassword "<ARG>"
+        complete: cmdlist "<ARG>"
+    CoD2:
+      RconProtocol: Q3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: rehlsw_test
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/mp d3dbsp
+        changemap: map <ARG>
+        kick: onlykick "<PLAYERNAME>"
+        listipbans: g_banIPs
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: g_password
+        connectpassword:set: g_password "<ARG>"
+        connectpassword:clear: g_password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cmdlist "<ARG>"
+    CoD4:
+      RconProtocol: Q3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: rehlsw_test
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: sv_maprotation
+        changemap: map <ARG>
+        kick: onlykick "<PLAYERNAME>"
+        listipbans: g_banIPs
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: g_password
+        connectpassword:set: g_password "<ARG>"
+        connectpassword:clear: g_password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cmdlist "<ARG>"
+    D3:
+      RconProtocol: D3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/game/mp .map
+        changemap: si_map "game/mp/<ARG>"\nnextMap
+        kick: gamekick "<PLAYERNAME>"
+        connectpassword:get: g_password
+        connectpassword:set: g_password  "<ARG>"\nsi_usepass 1
+        connectpassword:clear: g_password  ""\nsi_usepass 0
+        rconpassword:get: net_serverRemoteConsolePassword
+        rconpassword:set: net_serverRemoteConsolePassword  "<ARG>"
+        complete: listcmds "<ARG>"
+    ETQW:
+      RconProtocol: D3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps .entities
+        changemap: spawnserver <ARG>
+        kick: gamekick "<PLAYERNAME>"
+        connectpassword:get: g_password
+        connectpassword:set: g_password  "<ARG>"\nsi_needPass 1
+        connectpassword:clear: g_password  ""\nsi_needPass 0
+        rconpassword:get: net_serverRemoteConsolePassword
+        rconpassword:set: net_serverRemoteConsolePassword  "<ARG>"
+        complete: listcmds "<ARG>"
+    HL:
+      RconProtocol: HL
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: true
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: maps *
+        changemap: changelevel <ARG>
+        changemapkick: map <ARG>
+        kick: 'kick #<PLAYERSLOT>'
+        kickreason: 'kick #<PLAYERSLOT> "<REASON>"'
+        listipbans: listip
+        listidbans: listid
+        banip: addip <BANTIME> <BAN>
+        banipkick: 'addip <BANTIME> <BAN>\nkick #<PLAYERSLOT>'
+        banid: banid <BANTIME> <BAN>
+        banidkick: banid <BANTIME> <BAN> kick
+        removebanip: removeip <BAN>
+        removebanid: removeid <BAN>
+        banipwrite: writeip
+        banidwrite: writeid
+        banipload: exec listip.cfg
+        banidload: exec banned.cfg
+        connectpassword:get: sv_password
+        connectpassword:set: sv_password "<ARG>"
+        connectpassword:clear: sv_password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cmdlist "<ARG>"
+    HL2:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: true
+      bUsername: false
+      bExtraPort: false
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: maps *
+        changemap: changelevel <ARG>
+        changemapkick: map <ARG>
+        kick: kickid <PLAYERSLOT>
+        kickreason: kickid <PLAYERSLOT> "<REASON>"
+        listipbans: listip
+        listidbans: listid
+        banip: addip <BANTIME> <BAN>
+        banipkick: addip <BANTIME> <BAN>\nkickid <PLAYERSLOT>
+        banid: banid <BANTIME> <BAN>
+        banidkick: banid <BANTIME> <BAN> kick
+        removebanip: removeip <BAN>
+        removebanid: removeid <BAN>
+        banipwrite: writeip
+        banidwrite: writeid
+        banipload: exec banned_ip.cfg
+        banidload: exec banned_user.cfg
+        connectpassword:get: sv_password
+        connectpassword:set: sv_password "<ARG>"
+        connectpassword:clear: sv_password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cvarlist "<ARG>"
+    MoHAA:
+      RconProtocol: MoHAA
+      SendInterval: 600
+      bSecondPortRcon: true
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: fdir *.bsp
+        changemap: map <ARG>
+        kick: kick "<PLAYERNAME>"
+        listipbans: g_banIPs
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: sv_privatepassword
+        connectpassword:set: sv_privatepassword "<ARG>"
+        connectpassword:clear: sv_privatepassword ""
+        rconpassword:get: rconPassword
+        rconpassword:set: rconPassword "<ARG>"
+        complete: cmdlist "<ARG>"
+    PREY:
+      RconProtocol: D3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/game .map
+        changemap: si_map "game/<ARG>"\nNextMap
+        kick: gamekick "<PLAYERNAME>"
+        connectpassword:get: g_password
+        connectpassword:set: g_password  "<ARG>"\nsi_usepass 1
+        connectpassword:clear: g_password  ""\nsi_usepass 0
+        rconpassword:get: net_serverRemoteConsolePassword
+        rconpassword:set: net_serverRemoteConsolePassword  "<ARG>"
+        complete: listcmds "<ARG>"
+    Q3:
+      RconProtocol: Q3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: fdir *.bsp
+        changemap: map <ARG>
+        kick: kick "<PLAYERNAME>"
+        listipbans: g_banIPs
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: g_password
+        connectpassword:set: g_password "<ARG>"
+        connectpassword:clear: g_password ""
+        rconpassword:get: rconPassword
+        rconpassword:set: rconPassword "<ARG>"
+        complete: cmdlist "<ARG>"
+    Q4:
+      RconProtocol: D3
+      SendInterval: 600
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/mp .map
+        changemap: si_map <ARG>\nserverNextMap
+        kick: gamekick "<PLAYERNAME>"
+        connectpassword:get: g_password
+        connectpassword:set: g_password  "<ARG>"\nsi_usepass 1
+        connectpassword:clear: g_password  ""\nsi_usepass 0
+        rconpassword:get: net_serverRemoteConsolePassword
+        rconpassword:set: net_serverRemoteConsolePassword  "<ARG>"
+        complete: listcmds "<ARG>"
+    PBUCON:
+      RconProtocol: PBUCON
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: true
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: pb_sv_ver
+        say: pb_sv_say "<ARG>"
+        listplayers: pb_sv_plist
+        listidbans: pb_sv_banlist
+        kick: pb_sv_kick <PLAYERSLOT> 0
+        banid: pb_sv_ban <PLAYERSLOT>
+        removebanid: pb_sv_unban <BAN>
+    BF3:
+      RconProtocol: BF3
+      SendInterval: 0
+      bSecondPortRcon: true
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 47200
+      bUTF8: true
+      PermBanTime: perm
+      BanTimeMult: 60
+      Command:
+        test: admin.eventsEnabled true
+        say: admin.say "<ARG>" all
+        listplayers: admin.listPlayers all
+        listmaps: mapList.list
+        changemap: mapList.setNextMapIndex <ARG>\nmapList.runNextRound
+        kick: admin.kickPlayer "<PLAYERNAME>"
+        listidbans: banList.list
+        banid: banList.add guid "<BAN>" <BANTIME>
+        removebanid: banList.remove guid "<BAN>"
+        connectpassword:get: vars.gamePassword
+        connectpassword:set: vars.gamePassword "<ARG>"
+        connectpassword:clear: vars.gamePassword ""
+        rconpassword:get: admin.password
+        rconpassword:set: admin.password "<ARG>"
+        complete: admin.help
+    QW:
+      RconProtocol: QW
+      SendInterval: 300
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: maplist
+        changemap: map <ARG>
+        kick: kick <PLAYERSLOT>
+        listipbans: listip
+        banip: addip <BAN>
+        removebanip: removeip <BAN>
+        connectpassword:get: password
+        connectpassword:set: password "<ARG>"
+        connectpassword:clear: password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cmdlist "<ARG>"
+    Q2:
+      RconProtocol: Q3
+      SendInterval: 500
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: false
+      bUTF8: false
+      PermBanTime: ''
+      BanTimeMult: 1
+      Command:
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: dir maps/*.bsp
+        changemap: map <ARG>
+        kick: kick <PLAYERSLOT>
+        listipbans: sv listip
+        banip: sv addip <BAN>
+        removebanip: sv removeip <BAN>
+        connectpassword:get: password
+        connectpassword:set: password "<ARG>"
+        connectpassword:clear: password ""
+        rconpassword:get: rcon_password
+        rconpassword:set: rcon_password "<ARG>"
+        complete: cmdlist
+    BE:
+      RconProtocol: BE
+      SendInterval: 200
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 2306
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: version
+        say: say -1 <ARG>
+        listplayers: players
+        listmaps: missions
+        changemap: '#mission <ARG>'
+        kick: kick <PLAYERSLOT>
+        listidbans: bans
+        banid: addBan <BAN> <BANTIME>
+        banip: addBan <BAN> <BANTIME>
+        removebanid: removeBan <BAN>
+        removebanip: removeBan <BAN>
+    HL2_EXTRA:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 27015
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        test: 'echo reHLSW: Test'
+        say: say "<ARG>"
+        listplayers: status
+        listmaps: maps *
+        changemap: changelevel <ARG>
+        kick: kickid <PLAYERSLOT>
+        kickreason: kickid <PLAYERSLOT> "<REASON>"
+    SOURCE_RCON_CONSOLE:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: false
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      bKnowsStatus: false
+      DefaultPort: 27015
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+    HLL:
+      RconProtocol: HLL
+      SendInterval: 100
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 27015
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: GetServerInformation {"Name":"session","Value":""}
+        say: broadcast <ARG>
+        listplayers: get players
+        listmaps: get mapsforrotation
+        changemap: map <ARG>
+        kick: kick <PLAYERSLOT>
+        listidbans: get permabans
+        banid: permaban <BAN>
+        removebanid: unban <BAN>
+    WEBRCON:
+      RconProtocol: WEBRCON
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 28016
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: status
+        say: say "<ARG>"
+        listplayers: playerlist
+        kick: kick <PLAYERSLOT>
+        listidbans: banlistex
+        banid: banid <BAN> "Banned via reHLSW"
+        removebanid: unban <BAN>
+  games:
+    BF1942: BF1942
+    BF2: BF2
+    BF2142: BF2
+    BFV: BF1942
+    BF3: BF3
+    battlefield3: BF3
+    battlefield_bc2: BF3
+    CNQ3: Q3
+    CoD: CoD
+    CoD2: CoD2
+    CoD4: CoD4
+    CoDWW: CoD4
+    CoDBO: CoD4
+    CoDUO: CoD
+    callofduty_mw2: CoD4
+    callofduty_mw3: CoD4
+    callofduty_bo: CoD4
+    callofduty_bo2: CoD4
+    CS2: HL2
+    counterstrike2: HL2
+    counterstrike16: HL
+    cs_cz: HL
+    dod_13: HL
+    tfc: HL
+    svencoop: HL
+    SVEN: HL
+    halflife_xash3d: HL
+    D3: D3
+    EF: Q3
+    EF2: Q3
+    ET: Q3
+    ETQW: ETQW
+    HL: HL
+    HL2: HL2
+    HLSTEAM: HL
+    L4D: HL2
+    L4D2: HL2
+    HLWON: HL
+    ioQ3: Q3
+    JK2: Q3
+    JK3: Q3
+    MoHA: none
+    moh_airborne: none
+    MoHAA: MoHAA
+    MoHAAB: MoHAA
+    MoHAAS: MoHAA
+    MoHPA: MoHAA
+    Nexuiz: Q3
+    openarena: Q3
+    padman: Q3
+    Padman: Q3
+    q3rally: Q3
+    smokinguns: Q3
+    unvanquished: Q3
+    warfork: Q3
+    xonotic: Q3
+    fivem: Q3
+    PREY: PREY
+    Q2: Q2
+    alienarena: Q2
+    Q3: Q3
+    Q3Comp: Q3
+    Q4: Q4
+    QW: QW
+    EZQ: QW
+    quakeworld: QW
+    RtCW: Q3
+    SoF2: Q3
+    Tremulous: Q3
+    UrT: Q3
+    WSW: Q3
+    Wolf09: ETQW
+    arma2: BE
+    ARMA2: BE
+    arma3: BE
+    dayz: BE
+    projectzomboid: SOURCE_RCON_CONSOLE
+    minecraft: SOURCE_RCON_CONSOLE
+    ark: SOURCE_RCON_CONSOLE
+    ark_evolved: SOURCE_RCON_CONSOLE
+    postscriptum: SOURCE_RCON_CONSOLE
+    7daystodie: none
+    spaceengineers: none
+    valheim: none
+    unturned: none
+    barotrauma: none
+    blackmesa: HL2
+    dod_source: HL2
+    fistfulfrags: HL2
+    halflife2dm: HL2
+    insurgency: HL2
+    nmrih: HL2
+    zombiepanic: HL2
+    vrising: SOURCE_RCON_CONSOLE
+    hellletloose: HLL
+    rust: WEBRCON
+    quakelive: none
+    killingfloor2: none
+    risingstorm2: none
+    natselection2: none
+    automobilista2: none

@@ -1,0 +1,30 @@
+games:
+  halflife_xash3d:
+    title: Half-Life (Xash3D)
+    keywords: half-life (xash3d), xash3d, xash3d fwgs
+    query:
+      family: goldsrc
+      lan-ports: 27015-27030
+      protocols: 48-49   # 49 = Xash, 48 = GoldSrc servers that let Xash in
+    masters: xash:*
+    join:
+      args: +connect <ADDRPORT>
+      template: XASH3D
+    identify:
+      priority: 25
+      match:
+        protoMin: 49
+        protoMax: 49
+
+join-templates:
+  games:
+    XASH3D:
+      name: Half-Life (Xash3D)
+      type: Parameter
+      noMod: valve
+      file: xash3d.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -nointro -console
+      list: XASH3D

@@ -1,0 +1,55 @@
+{
+  "id": "count-text",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#counts",
+  "what": "L23: under the Internet list: \"N servers (M fake hidden)   Last updated: yyyy-MM-dd HH:mm:ss\"; while scanning the master and the answers; L23a: a count of one in the singular",
+  "input": {
+    "cases": [
+      {
+        "shown": 812,
+        "fakeHidden": 4310,
+        "lastUpdated": "2026-11-27 09:30:00",
+        "scanning": false
+      },
+      {
+        "shown": 812,
+        "fakeHidden": 0,
+        "lastUpdated": "2026-11-27 09:30:00",
+        "scanning": false
+      },
+      {
+        "scanning": true,
+        "master": "hl2master.steampowered.com",
+        "answered": 120,
+        "listed": 900
+      },
+      {
+        "tab": "Favorites",
+        "lastRefresh": "2026-11-27 09:31:12"
+      },
+      {
+        "shown": 1,
+        "fakeHidden": 0,
+        "lastUpdated": "2026-11-27 09:30:00",
+        "scanning": false
+      },
+      {
+        "shown": 1,
+        "fakeHidden": 1,
+        "lastUpdated": "2026-11-27 09:30:00",
+        "scanning": false
+      }
+    ]
+  },
+  "expected": {
+    "text": [
+      "812 servers (4310 fake hidden)   Last updated: 2026-11-27 09:30:00",
+      "812 servers   Last updated: 2026-11-27 09:30:00",
+      "Asking hl2master.steampowered.com   120 of 900 servers answered",
+      "Last refresh: 2026-11-27 09:31:12",
+      "1 server   Last updated: 2026-11-27 09:30:00",
+      "1 server (1 fake hidden)   Last updated: 2026-11-27 09:30:00"
+    ]
+  },
+  "source": "hand"
+}

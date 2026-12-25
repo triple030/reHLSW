@@ -1,0 +1,13 @@
+games:
+  empires:
+    title: Empires
+    steam: 17740
+    icon: empires.png
+    keywords: empires mod, empires source
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=empires
+    join:
+      args: +connect <ADDRPORT>
+    folders: empires

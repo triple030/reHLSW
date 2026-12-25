@@ -1,0 +1,44 @@
+games:
+  quake3:
+    title: Quake 3 Arena
+    download: https://ioquake3.org/
+    steam: 2200
+    keywords: quake 3, quake iii, quake3, cnq3, odfe   # cnq3-x64.exe and oDFe.x64.exe name Quake 3 in any folder
+    query:
+      family: q3
+      lan-ports: 27960-27965
+    masters: dpmaster
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 144
+      match:
+        - version: GTV\ \-\ Gamers\ TV\ \-\ www\.gamerstv\.net\ \-\ Version.*
+        - version: CNQ3.*
+        - version: ioQ3.*
+        - version: GTD.*
+        - version: Q3.*
+        - com_gamename: Quake3Arena   # excessiveplus servers
+
+join-templates:
+  games:
+    Q3:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | ioquake3.x86_64.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | quake3e-vulkan.x64.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | quake3e.x64.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | ioquake3.x86.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | Quake3.exe'
+      name: Quake 3 Arena
+      type: Parameter
+      noMod: baseq3
+      file: Quake3.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: q3config.cfg
+        type: 3Param
+        param: seta name

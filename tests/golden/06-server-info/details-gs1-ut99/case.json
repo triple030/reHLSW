@@ -1,0 +1,87 @@
+{
+  "id": "details-gs1-ut99",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S3: GameSpy 1 (Unreal Tournament): limits, friendly fire unspecified, mode, version with server mode, admin, mutators",
+  "input": {
+    "game": "ut99",
+    "family": "gs1",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "timelimit",
+        "value": "20"
+      },
+      {
+        "key": "fraglimit",
+        "value": "50"
+      },
+      {
+        "key": "gametype",
+        "value": "CTFGame"
+      },
+      {
+        "key": "gamever",
+        "value": "451"
+      },
+      {
+        "key": "ServerMode",
+        "value": "dedicated"
+      },
+      {
+        "key": "AdminName",
+        "value": "Admin"
+      },
+      {
+        "key": "mutators",
+        "value": "InstaGib, NoRedeemer"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "20 min, 50 frags"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Not set"
+      },
+      {
+        "label": "Mode",
+        "value": "CTFGame"
+      },
+      {
+        "label": "Version",
+        "value": "v451 (Dedicated)"
+      },
+      {
+        "label": "Admin",
+        "value": "Admin"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      },
+      {
+        "label": "Mutators",
+        "value": "InstaGib, NoRedeemer"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: 20 min, 50 frags; Friendly Fire: Unspecified; Mode: CTFGame; Version: v451 (Dedicated); Admin: Admin; AddOns: None; Anticheat Tool: None; Mutators: InstaGib, NoRedeemer"
+}

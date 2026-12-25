@@ -1,0 +1,25 @@
+{
+  "id": "player-list-hints",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#players",
+  "what": "S8: player list texts when there are no rows; third column Time for GoldSrc, Ping else",
+  "input": {
+    "cases": [
+      "no answer",
+      "answer, 0 players",
+      "answer, 5 players, empty list"
+    ]
+  },
+  "expected": {
+    "hint": [
+      "The server did not answer.",
+      "Nobody is playing.",
+      "The server does not list its players."
+    ],
+    "thirdColumn": {
+      "goldsrc": "Time",
+      "other": "Ping"
+    }
+  },
+  "source": "hand"
+}

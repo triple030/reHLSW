@@ -1,0 +1,43 @@
+{
+  "id": "notes-shapes",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#whats-new",
+  "what": "entries of the wrong shape are skipped",
+  "input": {
+    "notes": [
+      1,
+      "x",
+      {
+        "version": 3,
+        "text": "a"
+      },
+      {
+        "version": "0.3.0"
+      },
+      {
+        "version": "v0.3.0",
+        "text": "a"
+      },
+      {
+        "version": "0.2.34",
+        "text": "   "
+      },
+      {
+        "version": "0.2.35",
+        "text": "kept"
+      }
+    ],
+    "from": "0.2.33",
+    "to": "0.3.0",
+    "note": "notes field of a list signed by the test key"
+  },
+  "expected": {
+    "result": [
+      {
+        "version": "0.2.35",
+        "text": "kept"
+      }
+    ]
+  },
+  "source": "oracle"
+}

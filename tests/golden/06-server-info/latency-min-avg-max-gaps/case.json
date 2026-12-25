@@ -1,0 +1,24 @@
+{
+  "id": "latency-min-avg-max-gaps",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#latency",
+  "what": "S11 (D7): lost answers are not queries with a time; no answer at all shows no tooltip",
+  "input": {
+    "answers": [
+      40,
+      300,
+      42,
+      -1,
+      41
+    ],
+    "none": [
+      -1,
+      -1
+    ]
+  },
+  "expected": {
+    "tooltip": "Last 4 queries: min 40, avg 106, max 300 ms",
+    "noneTooltip": null
+  },
+  "source": "hand"
+}

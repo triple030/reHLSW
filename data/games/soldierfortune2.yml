@@ -1,0 +1,43 @@
+games:
+  soldierfortune2:
+    title: Soldier of Fortune 2
+    keywords: soldier of fortune 2
+    query:
+      family: q3
+      lan-ports: 20100
+    masters:
+      dp:
+        - master.1fxmod.org:20110/2004
+        - master.1fxmod.org:20110/2002
+        - master.1fxmod.org:20110/2001
+    join:
+      args: +connect <ADDRPORT>
+      template: SoF2
+    identify:
+      priority: 106
+      match:
+        - version: SOF2MP.*
+    modes:   # g_gametype words
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      ctf: Capture the Flag
+      inf: Infiltration
+      elim: Elimination
+
+join-templates:
+  games:
+    SoF2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Soldier of Fortune II - Double Helix\InstallPath | SoF2MP.exe'
+      name: Soldier of Fortune 2
+      type: Parameter
+      noMod: base
+      file: SoF2MP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: mp\sof2mp.cfg
+        type: 3Param
+        param: seta name

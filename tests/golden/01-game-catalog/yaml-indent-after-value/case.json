@@ -1,0 +1,15 @@
+{
+  "id": "yaml-indent-after-value",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a line indented below a key that has its value",
+  "input": {
+    "text": "a: 1\n  b: 2\n"
+  },
+  "expected": {
+    "error": "This line is indented below \"a\", but \"a\" already has its value on its own line.",
+    "line": 2,
+    "col": 3
+  },
+  "source": "oracle"
+}

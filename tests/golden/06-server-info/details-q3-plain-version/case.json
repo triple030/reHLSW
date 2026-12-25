@@ -1,0 +1,59 @@
+{
+  "id": "details-q3-plain-version",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S2: Quake 3 without short version: the version text as sent",
+  "input": {
+    "game": "quake3",
+    "family": "q3",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "version",
+        "value": "ioq3 1.36_GIT_ba68b99c-2018-01-23 linux-x86_64 Jan 23 2018"
+      },
+      {
+        "key": "gamename",
+        "value": "baseq3"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Not set"
+      },
+      {
+        "label": "Mod",
+        "value": "baseq3"
+      },
+      {
+        "label": "Version",
+        "value": "ioq3 1.36_GIT_ba68b99c-2018-01-23 linux-x86_64 Jan 23 2018"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: None; Friendly Fire: Unspecified; Mod: baseq3; Version: ioq3 1.36_GIT_ba68b99c-2018-01-23 linux-x86_64 Jan 23 2018; AddOns: None; Anticheat Tool: None"
+}

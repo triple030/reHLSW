@@ -1,0 +1,44 @@
+{
+  "id": "q3-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "getstatus answer: cvars line, one line per player (ping 0 = bot), colour codes kept, mode from g_gametype",
+  "input": {
+    "game": "quake3",
+    "family": "q3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27960",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 1,
+    "desc": "baseq3",
+    "folder": "",
+    "game": "Quake 3 Arena",
+    "host": "203.0.113.10",
+    "map": "q3dm17",
+    "max": 16,
+    "mode": "Capture the Flag",
+    "name": "^1Red ^7Arena",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 2,
+    "port": 27960,
+    "proto": 0,
+    "queryPort": 0,
+    "raw": {
+      "g_gametype": "4",
+      "g_needpass": "0",
+      "gamename": "baseq3",
+      "mapname": "q3dm17",
+      "protocol": "68",
+      "sv_hostname": "^1Red ^7Arena",
+      "sv_maxclients": "16",
+      "version": "ioq3 1.36_GIT_f2c61c14-2020-02-11 linux-x86_64 Feb 11 2020"
+    },
+    "version": "P68"
+  },
+  "source": "oracle"
+}

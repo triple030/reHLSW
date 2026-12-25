@@ -1,0 +1,218 @@
+{
+  "id": "identify-by-rules",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#identify",
+  "what": "which shipped game the facts of an answer belong to (the highest priority among the matching rules; null = none)",
+  "input": [
+    {
+      "label": "CoD 1 says Q3",
+      "facts": {
+        "version": "Q3 1.5 win-x86",
+        "gamename": "Call of Duty"
+      }
+    },
+    {
+      "label": "CoD 2",
+      "facts": {
+        "version": "Q3 1.3 win-x86",
+        "gamename": "Call of Duty 2"
+      }
+    },
+    {
+      "label": "instagib server",
+      "facts": {
+        "version": "Q3 1.32c linux-i386 May  8 2006",
+        "gamename": "excessiveplus",
+        "g_gametype": "0",
+        "protocol": "68"
+      }
+    },
+    {
+      "label": "ioquake3",
+      "facts": {
+        "version": "ioq3 1.36 linux-x86_64"
+      }
+    },
+    {
+      "label": "ET proxy",
+      "facts": {
+        "version": "ETTV 2.60b linux-i386"
+      }
+    },
+    {
+      "label": "Elite Force 1",
+      "facts": {
+        "version": "ST:V HM 1.0 linux"
+      }
+    },
+    {
+      "label": "Elite Force 2",
+      "facts": {
+        "version": "Elite Force II 1.0 win"
+      }
+    },
+    {
+      "label": "UrT by mod folder",
+      "facts": {
+        "version": "ioq3 1.35urt linux",
+        "fs_game": "q3ut4"
+      }
+    },
+    {
+      "label": "unknown engine",
+      "facts": {
+        "version": "SomethingNew 1.0"
+      }
+    },
+    {
+      "label": "MW3 by protocol",
+      "facts": {
+        "protocol": "20604"
+      }
+    },
+    {
+      "label": "CS2",
+      "facts": {
+        "appid": "730",
+        "folder": "csgo",
+        "desc": "Counter-Strike 2",
+        "proto": "17",
+        "version": "1.40.4.2"
+      }
+    },
+    {
+      "label": "CS:GO legacy",
+      "facts": {
+        "appid": "730",
+        "folder": "csgo",
+        "desc": "Counter-Strike: Global Offensive",
+        "proto": "13",
+        "version": "1.38.8.1"
+      }
+    },
+    {
+      "label": "Half-Life Steam",
+      "facts": {
+        "folder": "valve",
+        "proto": "48",
+        "appid": "70"
+      }
+    },
+    {
+      "label": "Half-Life WON",
+      "facts": {
+        "folder": "valve",
+        "proto": "46"
+      }
+    },
+    {
+      "label": "Doom 3",
+      "facts": {
+        "si_version": "DOOM 1.3.1.1304 linux-x86"
+      }
+    },
+    {
+      "label": "Quake 4",
+      "facts": {
+        "si_version": "Quake4  V1.4.2 linux-x86"
+      }
+    },
+    {
+      "label": "Prey",
+      "facts": {
+        "si_version": "Prey 1.4.119 linux-x86"
+      }
+    },
+    {
+      "label": "dhewm3 unknown",
+      "facts": {
+        "si_version": "dhewm3 1.5.2 linux"
+      }
+    },
+    {
+      "label": "MoHAA",
+      "facts": {
+        "version": "Medal of Honor Allied Assault 1.11 win-x86"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "label": "CoD 1 says Q3",
+      "game": "callofduty"
+    },
+    {
+      "label": "CoD 2",
+      "game": "callofduty2"
+    },
+    {
+      "label": "instagib server",
+      "game": "quake3"
+    },
+    {
+      "label": "ioquake3",
+      "game": "quake3"
+    },
+    {
+      "label": "ET proxy",
+      "game": "wolfenstein_et"
+    },
+    {
+      "label": "Elite Force 1",
+      "game": "eliteforce"
+    },
+    {
+      "label": "Elite Force 2",
+      "game": "eliteforce2"
+    },
+    {
+      "label": "UrT by mod folder",
+      "game": "urbanterror"
+    },
+    {
+      "label": "unknown engine",
+      "game": null
+    },
+    {
+      "label": "MW3 by protocol",
+      "game": "callofduty_mw3"
+    },
+    {
+      "label": "CS2",
+      "game": "counterstrike2"
+    },
+    {
+      "label": "CS:GO legacy",
+      "game": "counterstrike_go"
+    },
+    {
+      "label": "Half-Life Steam",
+      "game": "halflife_steam"
+    },
+    {
+      "label": "Half-Life WON",
+      "game": "halflife_won"
+    },
+    {
+      "label": "Doom 3",
+      "game": "doom3"
+    },
+    {
+      "label": "Quake 4",
+      "game": "quake4"
+    },
+    {
+      "label": "Prey",
+      "game": "prey"
+    },
+    {
+      "label": "dhewm3 unknown",
+      "game": null
+    },
+    {
+      "label": "MoHAA",
+      "game": "moh_allied"
+    }
+  ],
+  "source": "oracle"
+}

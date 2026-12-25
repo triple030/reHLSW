@@ -1,0 +1,26 @@
+{
+  "id": "goldsrc-slots-64",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F3: GoldSrc with 64 slots",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.20",
+        "port": 27015,
+        "name": "CSVERNEM.RU PUBLIC",
+        "players": 63,
+        "max": 64,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      "64 slots (more than GoldSrc can have)"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,8 @@
+addserver 198.51.100.90 28785
+foo
+addserver 10.0.0.1 28785
+addserver 198.51.100.91 70000
+addserver 198.51.100.92 abc
+addserver ::1 5
+addserver 198.51.100.93 28790 extra
+

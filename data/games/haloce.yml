@@ -1,0 +1,23 @@
+games:
+  haloce:
+    title: Halo Custom Edition
+    keywords: halo custom edition, halo ce
+    query:
+      family: gs1
+      lan-ports: 2302
+    masters: gs2:halom:e4Rd9J   # hosthpc.com
+    join:
+      args: -connect <ADDRPORT>
+      template: HALOCE
+
+join-templates:
+  games:
+    HALOCE:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Microsoft Games\Halo CE\EXE Path | haloce.exe'
+      name: Halo Custom Edition
+      type: Parameter
+      file: haloce.exe
+      password: [-password, <PASSWORD>]
+      connect: [-connect, <CONNECTADDRPORT>]
+      name_: [-name, <PLAYERNAME>]

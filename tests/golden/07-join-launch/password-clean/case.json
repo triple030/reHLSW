@@ -1,0 +1,13 @@
+{
+  "id": "password-clean",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#passwords",
+  "what": "J3: a typed password loses control characters and double quotes before it reaches a command line",
+  "input": {
+    "typed": "pa\"ss\u0007wd"
+  },
+  "expected": {
+    "used": "passwd"
+  },
+  "source": "hand"
+}

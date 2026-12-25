@@ -1,0 +1,18 @@
+games:
+  ss14:
+    title: Space Station 14
+    download: https://spacestation14.com/
+    keywords: space station 14, ss14, spacestation14
+    masters: ss14:https://hub.spacestation14.com/api/servers
+    join:
+      args: ss14://<ADDRPORT>
+      template: SS14
+      password-mode: none
+
+join-templates:
+  games:
+    SS14:
+      name: Space Station 14
+      type: Parameter
+      file: SS14.Launcher.exe
+      connect: [ss14://<CONNECTADDRPORT>]

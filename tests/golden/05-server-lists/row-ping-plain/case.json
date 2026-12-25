@@ -1,0 +1,35 @@
+{
+  "id": "row-ping-plain",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#rows",
+  "what": "L1: latency text to a number (-1 when none); the plain name drops Quake 3 colour codes",
+  "input": {
+    "latency": [
+      "40",
+      "",
+      "0",
+      "abc",
+      "-5"
+    ],
+    "names": [
+      "^1Red ^7Server",
+      "a^^b",
+      "^xNo^9code"
+    ]
+  },
+  "expected": {
+    "ping": [
+      40,
+      -1,
+      0,
+      -1,
+      -5
+    ],
+    "plain": [
+      "Red Server",
+      "a^",
+      "Nocode"
+    ]
+  },
+  "source": "oracle"
+}

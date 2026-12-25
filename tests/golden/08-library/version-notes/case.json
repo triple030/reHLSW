@@ -1,0 +1,57 @@
+{
+  "id": "version-notes",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#entries",
+  "what": "The note behind a shown name of the Games list: a Steam install with a read version says Steam where the tail would show, a program outside Steam keeps its read version, a shown version of the options wins, a client name is cleaned (08 G6e); Choose a version shows the same note for each install (choose: library order, title | label)",
+  "input": {
+    "entries": [
+      {"title": "Half-Life (WON)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe"},
+      {"title": "Sven Co-op", "gameKey": "svencoop", "exe": "C:/Program Files (x86)/Steam/steamapps/common/Sven Co-op/svencoop.exe", "steamApp": 225840, "build": "5.0.1.8"},
+      {"title": "Sven Co-op (WON 1.1.1.0)", "gameKey": "halflife_won", "exe": "C:/Games/Half-Life 1.1.1.0/hl.exe", "options": "-game svencoop"},
+      {"title": "Arma 3", "gameKey": "arma3", "steamApp": 107410},
+      {"title": "Arma 3", "gameKey": "arma3", "exe": "D:/Games/Arma 3/arma3_x64.exe", "build": "2.22"},
+      {"title": "Counter-Strike 2", "gameKey": "counterstrike2", "exe": "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/game/bin/win64/cs2.exe", "steamApp": 730, "build": "1.40.5.4"},
+      {"title": "Unreal Tournament 2004", "gameKey": "ut2004", "exe": "C:/Games/UT2004/System/UT2004.exe", "build": "3369"},
+      {"title": "Quake II", "gameKey": "quake2", "exe": "C:/Games/Quake2/quake2.exe", "build": "3.20", "custom": "3.20 LAN party"},
+      {"title": "Warsow", "gameKey": "warsow", "exe": "C:/Games/Warsow/warsow_x64.exe", "client": "Warsow 2.1.2"},
+      {"title": "Jedi Knight 2", "gameKey": "jediknight2", "exe": "C:/Games/JK2 64/jk2mvmp_x86_64.exe", "client": "JK2MV (64 bit)"},
+      {"title": "Jedi Knight 2", "gameKey": "jediknight2", "exe": "C:/Games/JK2 32/jk2mvmp.exe", "client": "JK2MV (32 bit)"},
+      {"title": "Wolfenstein - Enemy Territory", "gameKey": "et", "exe": "C:/Games/ET/etl.exe", "build": "2.83.2", "client": "ET: Legacy"},
+      {"title": "Unreal Tournament", "gameKey": "ut99", "exe": "C:/Games/UT/System/UnrealTournament.exe", "client": "UT99 GOTY (OldUnreal)"}
+    ]
+  },
+  "expected": {
+    "rows": [
+      "Arma 3 | 2.22",
+      "Arma 3 | Steam",
+      "Counter-Strike 2",
+      "Half-Life",
+      "Jedi Knight 2 | JK2MV (32 bit)",
+      "Jedi Knight 2 | JK2MV (64 bit)",
+      "Quake II | 3.20 LAN party",
+      "Sven Co-op | Steam",
+      "Sven Co-op | WON 1.1.1.0",
+      "Unreal Tournament",
+      "Unreal Tournament 2004 | 3369",
+      "Warsow | 2.1.2",
+      "Wolfenstein - Enemy Territory | ET: Legacy"
+    ],
+    "choose": [
+      "Half-Life | WON",
+      "Sven Co-op | Steam",
+      "Sven Co-op | WON 1.1.1.0",
+      "Arma 3 | Steam",
+      "Arma 3 | 2.22",
+      "Counter-Strike 2 | Steam",
+      "Unreal Tournament 2004 | 3369",
+      "Quake II | 3.20 LAN party",
+      "Warsow | 2.1.2",
+      "Jedi Knight 2 | JK2MV (64 bit)",
+      "Jedi Knight 2 | JK2MV (32 bit)",
+      "Wolfenstein - Enemy Territory | ET: Legacy",
+      "Unreal Tournament"
+    ]
+  },
+  "source": "hand",
+  "notes": "Steam installs with a read version show Steam when multiple rows share a name and hide it when alone (Counter-Strike 2). Standalone installs keep their read version (Arma 3, UT2004), custom options version overrides it (Quake II). Client names drop repeated titles (Warsow), bit suffixes when unique (JK2MV keeps both when two installs collide), and OldUnreal wrappers (Unreal Tournament). ET: Legacy shows its client name in both the list and Choose a version."
+}

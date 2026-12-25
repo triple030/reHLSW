@@ -1,0 +1,15 @@
+{
+  "id": "yaml-nested-flow",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a list inside a one line list",
+  "input": {
+    "text": "k: [a, [b]]\n"
+  },
+  "expected": {
+    "error": "A list inside a list in one line is not supported, write it as lines with \"- \".",
+    "line": 1,
+    "col": 8
+  },
+  "source": "oracle"
+}

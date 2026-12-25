@@ -1,0 +1,44 @@
+{
+  "id": "game-choice",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#game-choice",
+  "what": "L14: Internet needs a game; Counter-Strike 1.5 and 1.6 are entries of their own; a GoldSrc game with several mods shows them as sub entries",
+  "input": {
+    "internetWithoutGame": true,
+    "virtualEntries": [
+      "Counter-Strike 1.5"
+    ],
+    "mods": [
+      {
+        "folder": "cstrike",
+        "rows": 40
+      },
+      {
+        "folder": "dod",
+        "rows": 12
+      }
+    ]
+  },
+  "expected": {
+    "hint": "Choose a game in the filter below to list its internet servers.",
+    "virtualEntries": [
+      {
+        "entry": "Counter-Strike 1.5",
+        "game": "Half-Life (WON)",
+        "mod": "cstrike|cstrk*"
+      }
+    ],
+    "modEntries": [
+      "Counter-Strike (cstrike)  [40]",
+      "Day of Defeat (dod)  [12]"
+    ],
+    "modEntriesAtMost": 20,
+    "changeOfGameClears": [
+      "Version",
+      "Mode",
+      "Map",
+      "Name"
+    ]
+  },
+  "source": "hand"
+}

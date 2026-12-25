@@ -1,0 +1,19 @@
+{
+  "id": "password-store-names",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#safety",
+  "what": "A remembered rcon password lives in the protected store under rconpw.HOST_PORT (host lower case)",
+  "input": {
+    "servers": [
+      "192.0.2.5:27015",
+      "CS.Example.NET:27016"
+    ]
+  },
+  "expected": {
+    "names": [
+      "rconpw.192.0.2.5_27015",
+      "rconpw.cs.example.net_27016"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,252 @@
+# reHLSW game files: this index and the files it lists. They ship with the program and every update replaces them.
+# Your own games and changes go into usergames/ of the data folder (one .yml per game, listed in usergames/index.yml).
+# reHLSW writes games_user.yml in the data folder root ("New game", Settings > Master Servers). You may edit it and it wins.
+# Your files are read at the start and again when they change. A new key is a new game, and a key of these files changes
+# only the fields you name. A mistake is shown with file, line and character.
+#
+# Format: a safe subset of YAML
+#   - blocks by indentation: 2 spaces per level, never a TAB
+#   - "key: value", "- value" for a list item, "key: a, b, c" or "key: [a, b, c]" for a short list
+#   - "#" starts a comment (a whole line, or after a space)
+#   - a text with ": " or starting with one of  & * ! | > % @ ' "  or a backtick goes in quotes
+#     (single quotes keep backslashes: good for patterns)
+#   - not supported: anchors, aliases, tags, multi line texts (| >), { } maps, several documents (---)
+#
+# A game (the name of the block is its key):
+#
+#   <key>:
+#     title: shown name                   required for a new game
+#     steam: 440                          Steam app number
+#     download: https://ioquake3.org/     page of a free client (https only), offered by "Game required"
+#     config: nwconfig.exe                config program below the game folder (up to 4, the first found)
+#     redist: directx9                    runtimes the game needs (redist/redist.yml), asked for before a start
+#     heading-style: plain                headings in the windows of this game: caps-colon, caps, plain, plain-colon
+#     icon: q3.png                        picture of the game, or your own file in usergames/usericons/
+#     keywords: quake 3, q3               a library entry with such a word in its title belongs to this game
+#     query:
+#       family: q3                        how a server is asked (goldsrc, q3, q2, qw, d3, gs1, gs3 ...)
+#       lan-ports: 27960-27963, 27970     ports of the LAN search
+#       protocols: 47-48                  only servers with these protocol numbers
+#       query-ports: +1                   query port: offset to the game port, or a fixed port (up to 4)
+#     masters: ...                        where the Internet list comes from (below)
+#     join:
+#       args: +connect <ADDRPORT>         arguments to join a server
+#       template: Q3                      join template (program file, password form, mods, launch parameters)
+#     folders: cstrike, czero             accepted game folders of a mod based game
+#     identify:                           how a server answer is recognised as this game
+#       priority: 500                     the higher one wins when an answer fits several games
+#       strict: yes                       the lists of this game show only matching servers
+#       match: ...                        conditions on the facts of the answer (list of blocks)
+#     names: ...                          how the game column names a server
+#     modes:                              game type number -> name
+#     versions:                           protocol number -> version of the game
+#     builds:                             exact version of the program (hl.exe) -> protocol number
+#     launchers:                          another launcher: program and file version -> engine version
+#
+# masters (one of):
+#     masters: valve:appid=440        Steam list of an app (built-in feed, or your own Steam Web API key), valve:mod=dystopia for a Source mod by folder
+#     masters: won2                   a shared list of _masters.yml (won2, dpmaster, ut2k4:KFGameType ...)
+#     masters: xash:*                 the Xash3D FWGS lists: every game folder (*) or one (xash:cstrike)
+#     masters: pws:opflashr:KEY       PowerServer masters, avp2m:HOST for the AvP2 master, w3d:ren for the W3D Hub list
+#     masters:                        own lists, Quake 3 style: host:port or host:port/protocol
+#       dp:
+#         - codmaster.activision.com:20510/1
+#     masters:                        QuakeWorld (qwm), Quake 2 (q2m), Doom 3 (d3m): host or host:port
+#       q2m:
+#         - master.quakeservers.net
+#     masters:                        GameSpy: game name and key
+#       gamespy:
+#         bfield1942: HpWx9z
+#
+# In your own files a field name with a plus adds instead of replacing: keywords+, lan-ports+, folders+,
+# versions+, builds+, masters: dp+. "hidden: yes" removes a game.
+#
+# Data sections stand beside "games:" (the files starting with "_", or below a game). games_user.yml may hold the
+# same sections, merged key by key, yours wins. Whole numbers and true/false are numbers and booleans there.
+#   join-templates:  how a game starts: program file, arguments for server, password, player name, mods (games:),
+#                    launch parameters offered in the game options (lists:, the same name replaces an entry)
+#   launchers:       how a game starts or joins through Steam, EA app, Epic, GOG, Ubisoft: {id} the game's id there,
+#                    {options}, {address}, {host}, {port}, {joinargs}. Only launcher schemes are opened.
+#   rcon:            remote console commands per protocol
+#   addons:          what the Add-ons and anti-cheat columns show
+#   icons:           which picture a game or a mod folder uses
+
+files:
+  - _launchers.yml
+  - _masters.yml
+  - _join-templates.yml
+  - _rcon.yml
+  - _addons.yml
+  - _icons.yml
+  - 7daystodie.yml
+  - ageofchivalry.yml
+  - alienarena.yml
+  - americasarmy.yml
+  - ark_evolved.yml
+  - arma2.yml
+  - arma3.yml
+  - armedassault.yml
+  - assaultcube.yml
+  - automobilista2.yml
+  - avp2.yml
+  - barotrauma.yml
+  - battlefield_bc2.yml
+  - battlefield1942.yml
+  - battlefield2.yml
+  - battlefield2142.yml
+  - battlefield3.yml
+  - battlefield4.yml
+  - battlefront.yml
+  - battlefront2.yml
+  - bfvietnam.yml
+  - blackmesa.yml
+  - callofduty.yml
+  - callofduty_bo.yml
+  - callofduty_bo2.yml
+  - callofduty_mw2.yml
+  - callofduty_mw3.yml
+  - callofduty_uo.yml
+  - callofduty_waw.yml
+  - callofduty2.yml
+  - callofduty4.yml
+  - conanexiles.yml
+  - counterstrike_go.yml
+  - counterstrike16.yml
+  - counterstrike2.yml
+  - crysis.yml
+  - crysiswars.yml
+  - cs_cz.yml
+  - cs_source.yml
+  - dayz.yml
+  - dinodday.yml
+  - dod_13.yml
+  - dod_source.yml
+  - doom.yml
+  - doom2.yml
+  - doom3.yml
+  - dystopia.yml
+  - eliteforce.yml
+  - eliteforce2.yml
+  - empires.yml
+  - farcry.yml
+  - fear.yml
+  - fistfulfrags.yml
+  - fivem.yml
+  - flatout2.yml
+  - fortressforever.yml
+  - garrysmod.yml
+  - halflife_steam.yml
+  - halflife_won.yml
+  - halflife_xash3d.yml
+  - halflife2dm.yml
+  - halo.yml
+  - haloce.yml
+  - hellletloose.yml
+  - insurgency.yml
+  - jediacademy.yml
+  - jediknight2.yml
+  - killingfloor.yml
+  - killingfloor2.yml
+  - kingpin.yml
+  - left4dead.yml
+  - left4dead2.yml
+  - luanti.yml
+  - minecraft.yml
+  - minecraft_be.yml
+  - moh_airborne.yml
+  - moh_allied.yml
+  - moh_pacific.yml
+  - mordhau.yml
+  - multitheftauto.yml
+  - natselection2.yml
+  - netquake.yml
+  - neverwinter.yml
+  - neverwinter_ee.yml
+  - neverwinter2.yml
+  - nexuiz.yml
+  - nightfire.yml
+  - nmrih.yml
+  - nucleardawn.yml
+  - odamex.yml
+  - openarena.yml
+  - openra_ca.yml
+  - openra_cnc.yml
+  - openra_d2k.yml
+  - openra_hv.yml
+  - openra_ra.yml
+  - openrct2.yml
+  - openttd.yml
+  - opflashpoint.yml
+  - padman.yml
+  - painkiller.yml
+  - piratesvikings.yml
+  - postal2.yml
+  - postscriptum.yml
+  - prey.yml
+  - projectigi2.yml
+  - projectzomboid.yml
+  - q3rally.yml
+  - quake2.yml
+  - quake3.yml
+  - quake4.yml
+  - quakelive.yml
+  - quakewars.yml
+  - quakeworld.yml
+  - ravenshield.yml
+  - redeclipse.yml
+  - redm.yml
+  - redorchestra.yml
+  - redorchestra2.yml
+  - renegade.yml
+  - republiccommando.yml
+  - risingstorm2.yml
+  - rtcw.yml
+  - rune.yml
+  - rust.yml
+  - samp.yml
+  - sandstorm.yml
+  - sauerbraten.yml
+  - savage.yml
+  - serioussam.yml
+  - smokinguns.yml
+  - soldat.yml
+  - soldierfortune2.yml
+  - spaceengineers.yml
+  - squad.yml
+  - ss14.yml
+  - stalker.yml
+  - svencoop.yml
+  - swat4.yml
+  - synergy.yml
+  - teamfortress2.yml
+  - teeworlds.yml
+  - tfc.yml
+  - theforest.yml
+  - trackmania_eswc.yml
+  - trackmania_nf.yml
+  - trackmania_uf.yml
+  - tremulous.yml
+  - tribes.yml
+  - tribes2.yml
+  - tribesvengeance.yml
+  - unreal.yml
+  - unreal2.yml
+  - unturned.yml
+  - unvanquished.yml
+  - urbanterror.yml
+  - ut2003.yml
+  - ut2004.yml
+  - ut3.yml
+  - ut99.yml
+  - valheim.yml
+  - vietcong.yml
+  - vietcong2.yml
+  - vrising.yml
+  - wardogs.yml
+  - warfork.yml
+  - warsow.yml
+  - wolfenstein_et.yml
+  - wolfenstein09.yml
+  - xonotic.yml
+  - zandronum.yml
+  - zombiepanic.yml

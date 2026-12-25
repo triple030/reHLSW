@@ -1,0 +1,384 @@
+{
+  "id": "start-plan",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#launch",
+  "what": "J10b to J10d, J10i: one function plans every start (Launch, a join): the program with arguments and folder, the Steam link, or the reason",
+  "input": {
+    "windows": true,
+    "calls": [
+      {
+        "what": "Launch of a program: launch options one by one, the folder of the program",
+        "entry": {
+          "exe": "C:\\Games\\Quake3\\quake3.exe",
+          "options": "+set r_mode 4"
+        },
+        "game": "quake3"
+      },
+      {
+        "what": "a join that names -game drops the -game X of the launch options",
+        "entry": {
+          "exe": "C:\\Games\\Half-Life\\hl.exe",
+          "options": "-console -game cstrike"
+        },
+        "game": "halflife_won",
+        "join": {
+          "args": [
+            "-game",
+            "cstrike",
+            "+connect",
+            "192.0.2.7:27015"
+          ]
+        }
+      },
+      {
+        "what": "a client that starts in its install folder keeps it",
+        "entry": {
+          "exe": "C:\\Games\\RedEclipse\\bin\\amd64\\redeclipse.exe",
+          "workDir": "C:\\Games\\RedEclipse"
+        },
+        "game": "redeclipse"
+      },
+      {
+        "what": "Launch of a Steam copy: the Steam link with the launch options",
+        "entry": {
+          "exe": "D:\\SteamLibrary\\steamapps\\common\\Counter-Strike Source\\hl2.exe",
+          "options": "-console +map de_dust",
+          "steamApp": 240,
+          "startSteam": true
+        },
+        "game": "cs_source"
+      },
+      {
+        "what": "Launch of hl.exe in a Steam folder without an app: the app of its mod folder, -game left out",
+        "entry": {
+          "exe": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\hl.exe",
+          "options": "-game cstrike -console",
+          "startSteam": true
+        },
+        "game": "halflife_steam"
+      },
+      {
+        "what": "a mod of Half-Life without an app of its own keeps -game",
+        "entry": {
+          "exe": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\hl.exe",
+          "options": "-game ns",
+          "startSteam": true
+        },
+        "game": "halflife_steam"
+      },
+      {
+        "what": "Start game with Steam and a typed id on a program added by hand",
+        "entry": {
+          "exe": "C:\\Games\\X\\x.exe",
+          "startSteam": true,
+          "launcherId": "12345"
+        },
+        "game": ""
+      },
+      {
+        "what": "by Steam with no app known: the program starts",
+        "entry": {
+          "exe": "C:\\Games\\X\\x.exe",
+          "options": "-w",
+          "startSteam": true
+        },
+        "game": ""
+      },
+      {
+        "what": "no program and no Steam app",
+        "entry": {},
+        "game": "quake3"
+      },
+      {
+        "what": "an install that did not finish",
+        "entry": {
+          "exe": "C:\\Games\\Quake3\\quake3.exe",
+          "incomplete": true
+        },
+        "game": "quake3"
+      },
+      {
+        "what": "a join by Steam of a game Steam checks itself: steam://connect, no options",
+        "entry": {
+          "steamApp": 70,
+          "options": "-console",
+          "joinSteam": true,
+          "startSteam": true
+        },
+        "game": "halflife_steam",
+        "join": {
+          "args": [
+            "+password",
+            "abc",
+            "+connect",
+            "192.0.2.7:27015"
+          ],
+          "ipv4": "192.0.2.7",
+          "port": 27015,
+          "password": "abc"
+        }
+      },
+      {
+        "what": "a join by Steam of a game Steam starts with arguments: launch options, then the join arguments",
+        "entry": {
+          "steamApp": 107410,
+          "options": "-nosplash",
+          "joinSteam": true,
+          "startSteam": true
+        },
+        "game": "arma3",
+        "join": {
+          "args": [
+            "-connect=192.0.2.7",
+            "-port=2302"
+          ],
+          "ipv4": "192.0.2.7",
+          "port": 2303
+        }
+      },
+      {
+        "what": "Join servers with Game executable on a Steam copy: the program",
+        "entry": {
+          "exe": "D:\\SteamLibrary\\steamapps\\common\\Counter-Strike Source\\hl2.exe",
+          "options": "-console",
+          "steamApp": 240,
+          "startSteam": true,
+          "joinSteam": false
+        },
+        "game": "cs_source",
+        "join": {
+          "args": [
+            "+connect",
+            "192.0.2.7:27015"
+          ],
+          "ipv4": "192.0.2.7",
+          "port": 27015
+        }
+      },
+      {
+        "what": "a launcher game set to Start the game directly starts its program",
+        "entry": {
+          "exe": "D:\\SteamLibrary\\steamapps\\common\\Arma 3\\arma3_x64.exe",
+          "steamApp": 107410,
+          "startSteam": true,
+          "joinSteam": true
+        },
+        "game": "arma3",
+        "launcherDirect": true,
+        "join": {
+          "args": [
+            "-connect=192.0.2.7",
+            "-port=2302"
+          ],
+          "ipv4": "192.0.2.7",
+          "port": 2303
+        }
+      },
+      {
+        "what": "J10i: launch options are read as a command line: quotes keep blanks together",
+        "entry": {
+          "exe": "C:\\Games\\Quake3\\quake3.exe",
+          "options": "+set r_mode 4  +set name \"Old Fox\" -cfg \"C:\\My Games\\q3.cfg\""
+        },
+        "game": "quake3"
+      },
+      {
+        "what": "J10i: a quote inside quotes, an empty argument, a join after them",
+        "entry": {
+          "exe": "C:\\Games\\Quake3\\quake3.exe",
+          "options": "+set name \"Fox \\\"Old\\\"\" +set clan \"\""
+        },
+        "game": "quake3",
+        "join": {
+          "args": [
+            "+connect",
+            "192.0.2.7:27960"
+          ]
+        }
+      },
+      {
+        "what": "J10i, J10d: the Steam link carries the same arguments, quoted again",
+        "entry": {
+          "steamApp": 240,
+          "startSteam": true,
+          "options": "-console +name \"Old Fox\""
+        },
+        "game": "cs_source"
+      },
+      {
+        "what": "J10d: a ~ in the options is escaped, the link carries them (was: no link, the options dropped)",
+        "entry": {
+          "steamApp": 2200,
+          "startSteam": true,
+          "options": "-basedir C:\\PROGRA~1\\Q3 +set name ~Fox~"
+        },
+        "game": "quake3"
+      },
+      {
+        "what": "J10c: an entry with only a typed launcher id joins by Steam",
+        "entry": {
+          "joinSteam": true,
+          "startSteam": true,
+          "launcherId": "240"
+        },
+        "game": "cs_source",
+        "join": {
+          "args": [
+            "+connect",
+            "192.0.2.7:27015"
+          ],
+          "ipv4": "192.0.2.7",
+          "port": 27015
+        }
+      },
+      {
+        "what": "J10d: options over the limit of a link: Launch by rungameid (the note says so)",
+        "entry": {
+          "steamApp": 240,
+          "startSteam": true,
+          "options": "-abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd -abcd"
+        },
+        "game": "cs_source"
+      }
+    ]
+  },
+  "expected": {
+    "plans": [
+      {
+        "kind": "program",
+        "file": "C:\\Games\\Quake3\\quake3.exe",
+        "args": [
+          "+set",
+          "r_mode",
+          "4"
+        ],
+        "workDir": "C:\\Games\\Quake3"
+      },
+      {
+        "kind": "program",
+        "file": "C:\\Games\\Half-Life\\hl.exe",
+        "args": [
+          "-console",
+          "-game",
+          "cstrike",
+          "+connect",
+          "192.0.2.7:27015"
+        ],
+        "workDir": "C:\\Games\\Half-Life"
+      },
+      {
+        "kind": "program",
+        "file": "C:\\Games\\RedEclipse\\bin\\amd64\\redeclipse.exe",
+        "args": [],
+        "workDir": "C:\\Games\\RedEclipse"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/240//-console%20%2Bmap%20de_dust/"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/10//-console/"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/70//-game%20ns/"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://rungameid/12345"
+      },
+      {
+        "kind": "program",
+        "file": "C:\\Games\\X\\x.exe",
+        "args": [
+          "-w"
+        ],
+        "workDir": "C:\\Games\\X"
+      },
+      {
+        "kind": "none",
+        "reason": "No program to start. Choose it in Options."
+      },
+      {
+        "kind": "none",
+        "reason": "The install is not finished."
+      },
+      {
+        "kind": "steam",
+        "url": "steam://connect/192.0.2.7:27015/abc"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/107410//-nosplash%20-connect%3D192.0.2.7%20-port%3D2302/"
+      },
+      {
+        "kind": "program",
+        "file": "D:\\SteamLibrary\\steamapps\\common\\Counter-Strike Source\\hl2.exe",
+        "args": [
+          "-console",
+          "+connect",
+          "192.0.2.7:27015"
+        ],
+        "workDir": "D:\\SteamLibrary\\steamapps\\common\\Counter-Strike Source"
+      },
+      {
+        "kind": "program",
+        "file": "D:\\SteamLibrary\\steamapps\\common\\Arma 3\\arma3_x64.exe",
+        "args": [
+          "-connect=192.0.2.7",
+          "-port=2302"
+        ],
+        "workDir": "D:\\SteamLibrary\\steamapps\\common\\Arma 3"
+      },
+      {
+        "kind": "program",
+        "file": "C:\\Games\\Quake3\\quake3.exe",
+        "args": [
+          "+set",
+          "r_mode",
+          "4",
+          "+set",
+          "name",
+          "Old Fox",
+          "-cfg",
+          "C:\\My Games\\q3.cfg"
+        ],
+        "workDir": "C:\\Games\\Quake3"
+      },
+      {
+        "kind": "program",
+        "file": "C:\\Games\\Quake3\\quake3.exe",
+        "args": [
+          "+set",
+          "name",
+          "Fox \"Old\"",
+          "+set",
+          "clan",
+          "",
+          "+connect",
+          "192.0.2.7:27960"
+        ],
+        "workDir": "C:\\Games\\Quake3"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/240//-console%20%2Bname%20%22Old%20Fox%22/"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://run/2200//-basedir%20C%3A%5CPROGRA%7E1%5CQ3%20%2Bset%20name%20%7EFox%7E/"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://connect/192.0.2.7:27015"
+      },
+      {
+        "kind": "steam",
+        "url": "steam://rungameid/240",
+        "note": "Started without the launch options: they do not fit a Steam link."
+      }
+    ]
+  },
+  "source": "hand"
+}

@@ -1,0 +1,158 @@
+{
+  "id": "real-q3-players",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3-live",
+  "what": "a real Quake 3 statusResponse with players (names replaced)",
+  "input": {
+    "game": "quake3",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "ffffffff6765747374617475730a",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 3,
+        "desc": "",
+        "folder": "",
+        "game": "Quake 3 Arena",
+        "host": "127.0.0.1",
+        "map": "Q3DM1",
+        "max": 30,
+        "mode": "Free For All",
+        "name": "Server Name Plac",
+        "noExtra": false,
+        "password": false,
+        "players": 3,
+        "port": 48020,
+        "proto": 0,
+        "queryPort": 0,
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Player1",
+          "score": 26,
+          "ping": "0"
+        },
+        {
+          "name": "Player",
+          "score": 26,
+          "ping": "0"
+        },
+        {
+          "name": "Playe",
+          "score": 29,
+          "ping": "0"
+        }
+      ],
+      "rules": [
+        [
+          "capturelimit",
+          "8"
+        ],
+        [
+          "g_maxGameClients",
+          "0"
+        ],
+        [
+          "bot_minplayers",
+          "4"
+        ],
+        [
+          "sv_floodProtect",
+          "1"
+        ],
+        [
+          "sv_maxPing",
+          "0"
+        ],
+        [
+          "sv_minPing",
+          "0"
+        ],
+        [
+          "sv_dlRate",
+          "100"
+        ],
+        [
+          "sv_maxRate",
+          "0"
+        ],
+        [
+          "sv_minRate",
+          "0"
+        ],
+        [
+          "sv_maxclients",
+          "30"
+        ],
+        [
+          "sv_hostname",
+          "Server Name Plac"
+        ],
+        [
+          "g_gametype",
+          "0"
+        ],
+        [
+          "timelimit",
+          "25"
+        ],
+        [
+          "fraglimit",
+          "60"
+        ],
+        [
+          "dmflags",
+          "0"
+        ],
+        [
+          "version",
+          "ioq3 1.36_GIT_4d82b8b5-2019-08-22 linux-arm Sep  4 2019"
+        ],
+        [
+          "com_gamename",
+          "Quake3Arena"
+        ],
+        [
+          "com_protocol",
+          "71"
+        ],
+        [
+          "mapname",
+          "Q3DM1"
+        ],
+        [
+          "sv_privateClients",
+          "0"
+        ],
+        [
+          "sv_allowDownload",
+          "0"
+        ],
+        [
+          "gamename",
+          "baseq3"
+        ],
+        [
+          "g_needpass",
+          "0"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

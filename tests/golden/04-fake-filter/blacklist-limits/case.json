@@ -1,0 +1,16 @@
+{
+  "id": "blacklist-limits",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#curated-blacklists",
+  "what": "F12: text over 4000000 characters is ignored; at most 200000 entries are read",
+  "input": {
+    "maxText": 4000000,
+    "maxEntries": 200000,
+    "overLongText": "4000001 characters"
+  },
+  "expected": {
+    "overLongEntries": 0,
+    "normalEntries": 1
+  },
+  "source": "oracle"
+}

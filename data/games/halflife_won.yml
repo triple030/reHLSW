@@ -1,0 +1,149 @@
+games:
+  halflife_won:
+    title: Half-Life (WON)
+    keywords: half-life (won2), half-life (won), counter-strike 1.5, counter-strike beta, counter-strike 1.3
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+      protocols: 35-46
+    masters: won2
+    join:
+      args: +connect <ADDRPORT>
+      template: HLWON
+    identify:
+      priority: 20
+      match:
+        protoMin: 35
+        protoMax: 46
+    names:
+      - when:
+          folder: csbeta(\d)(\d)([a-z]?)
+        name: Counter-Strike Beta $1.$2$3 ({folder})
+      - when:
+          folder: cs1(\d)([a-z]?)
+        name: Counter-Strike 1.$1$2 ({folder})
+      - when:
+          folder: hc
+        name: Hazardous Course ({folder})
+      - when:
+          folder: svencoop(\d)(\d)([a-z]?)
+        name: Sven Co-op $1.$2$3 ({folder})
+      - when:
+          folder: dodbeta(\d)(\d)([a-z]?)
+        name: Day of Defeat Beta $1.$2$3 ({folder})
+      - when:
+          folder: dod(\d)(\d)([a-z]?)
+        name: Day of Defeat $1.$2$3 ({folder})
+      - when:
+          folder: ag(?:hl)?(\d)(\d)([a-z]?)
+        name: Adrenaline Gamer $1.$2$3 ({folder})
+      - when:
+          folder: ahl(\d)(\d)([a-z]?)
+        name: Action Half-Life $1.$2$3 ({folder})
+      - when:
+          folder: (?:firearms|fa)(\d)(\d)([a-z]?)
+        name: FireArms $1.$2$3 ({folder})
+      - when:
+          folder: (?:frontline|flf)(\d)(\d)([a-z]?)
+        name: Front Line Force $1.$2$3 ({folder})
+      - when:
+          folder: ns(\d)(\d)([a-z]?)
+        name: Natural Selection $1.$2$3 ({folder})
+      - when:
+          folder: si0(\d\d)([a-z]?)
+        name: Science and Industry 0.$1$2 ({folder})
+      - when:
+          folder: si(\d)(\d)([a-z]?)
+        name: Science and Industry $1.$2$3 ({folder})
+      - when:
+          folder: bg(\d)(\d)(\d)
+        name: The Battle Grounds $1.$2.$3 ({folder})
+      - when:
+          folder: bg(\d)(\d)([a-z]?)
+        name: The Battle Grounds $1.$2$3 ({folder})
+      - when:
+          folder: ts(\d)(\d)([a-z]?)
+        name: The Specialists $1.$2$3 ({folder})
+      - when:
+          folder: vs(\d)(\d)([a-z]?)
+        name: Vampire Slayer $1.$2$3 ({folder})
+      - when:
+          folder: esf(\d)(\d)(\d)
+        name: Earths Special Forces $1.$2.$3 ({folder})
+      - when:
+          folder: esf(\d)(\d)([a-z]?)
+        name: Earths Special Forces $1.$2$3 ({folder})
+
+join-templates:
+  games:
+    HLWON:
+      install:
+        - 'HKEY_CURRENT_USER\Software\Valve\Half-Life\InstallPath | hl.exe'
+        - 'HKEY_CURRENT_USER\Software\Valve\CounterStrike\InstallPath | cstrike.exe'
+        - 'HKEY_LOCAL_MACHINE\Software\Sierra OnLine\Setup\CSTRIKE\Directory | cstrike.exe'
+      name: Half-Life (WON)
+      type: HL
+      noMod: valve
+      file: hl.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -noforcemaccel -noforcemparms -noforcemspd
+      list: HL
+  lists:
+    HL:
+      - name: Enable console
+        values: [-console]
+        desc: Enables the developer console
+      - name: Numeric ping
+        values: [-numericping]
+        desc: Shows numeric ping values in the scoreboard
+      - name: 4 MB memory zone
+        values: [-zone, '4096']
+        desc: Allocates 4 MB for scripts and console variables
+      - name: Direct3D renderer
+        values: [-d3d]
+        incompatible: OpenGL renderer
+        desc: Uses the Direct3D renderer
+      - name: OpenGL renderer
+        values: [-gl]
+        incompatible: Direct3D renderer
+        desc: Uses the OpenGL renderer
+      - name: Disable joystick
+        values: [-nojoy]
+        desc: Disables joystick input
+      - name: Windowed
+        values: [-win]
+        incompatible: Fullscreen
+        desc: Starts in a window instead of fullscreen
+      - name: Fullscreen
+        values: [-full]
+        incompatible: Windowed
+        desc: Starts in fullscreen
+      - name: Disable IPX
+        values: [-noipx]
+        desc: Disables the IPX network protocol
+      - name: Set rcon_password
+        values: [+rcon_password, <RCONPASSWORD>]
+      - name: Set rcon_port
+        values: [+rcon_port, <SERVERPORT>]
+      - name: Set rcon_address
+        values: [+rcon_address, <SERVERIP>]
+      - name: Windows mouse accel
+        values: [-noforcemaccel]
+        desc: Uses the Windows mouse acceleration setting
+      - name: Windows mouse settings
+        values: [-noforcemparms]
+        desc: Uses the Windows mouse button settings
+      - name: Windows mouse speed
+        values: [-noforcemspd]
+        desc: Uses the Windows mouse speed setting
+      - name: Set rate to max
+        values: [+rate, <RULE(sv_maxrate)>]
+        desc: Set rate to sv_maxrate
+      - name: No font antialiasing
+        values: [-noaafonts]
+        desc: Disables font antialiasing
+      - name: 100 Hz refresh rate
+        values: [-freq, '100']
+        desc: Sets the display refresh rate to 100 Hz

@@ -1,0 +1,13 @@
+games:
+  tfc:
+    title: Team Fortress Classic
+    steam: 20
+    keywords: team fortress classic, tfc
+    query:
+      family: goldsrc
+      lan-ports: 27015-27025
+      protocols: 47-48
+    masters: valve:appid=20
+    join:
+      args: +connect <ADDRPORT>
+    folders: tfc

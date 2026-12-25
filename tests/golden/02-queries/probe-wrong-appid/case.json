@@ -1,0 +1,14 @@
+{
+  "id": "probe-wrong-appid",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "a probe for Team Fortress 2 answered with AppID 240 gives no row (AppID check)",
+  "input": {
+    "game": "teamfortress2",
+    "queryPort": 41451
+  },
+  "expected": {
+    "found": null
+  },
+  "source": "oracle"
+}

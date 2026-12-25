@@ -1,0 +1,30 @@
+{
+  "id": "invite-code",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-templates",
+  "what": "J2: OpenTTD joins by invite code (+ and 1 to 32 letters or digits)",
+  "input": {
+    "game": "openttd",
+    "codes": [
+      "+abc123",
+      "+",
+      "abc",
+      "+a b",
+      "+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "expected": {
+    "args": [
+      [
+        "-n",
+        "+abc123"
+      ],
+      null,
+      null,
+      null,
+      null
+    ],
+    "otherGame": null
+  },
+  "source": "oracle"
+}

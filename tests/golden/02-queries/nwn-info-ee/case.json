@@ -1,0 +1,45 @@
+{
+  "id": "nwn-info-ee",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "NWN BNXR: levels, players, PvP, module; the Enhanced Edition block names the build",
+  "input": {
+    "game": "neverwinter_ee",
+    "family": "nwn",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:5121",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Neverwinter Nights: Enhanced Edition",
+    "host": "203.0.113.10",
+    "map": "Arelith",
+    "max": 64,
+    "mode": "",
+    "name": "Arelith",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 3,
+    "port": 5121,
+    "proto": 0,
+    "queryPort": 5121,
+    "raw": {
+      "description": "",
+      "elc": "yes",
+      "expansions": "XP1, XP2",
+      "game": "neverwinter_ee",
+      "levels": "1 - 40",
+      "module": "Arelith",
+      "nwsync": "https://nwsync.example.org",
+      "pause allowed": "yes",
+      "pvp": "full"
+    },
+    "version": "8193.37.17"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,53 @@
+games:
+  urbanterror:
+    title: Urban Terror
+    download: https://www.urbanterror.info/downloads/
+    keywords: urban terror, urbanterror, quake3-urt   # Quake3-UrT.exe of 4.3 names Urban Terror, not Quake 3
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - master.urbanterror.info:27900/68
+    join:
+      args: +connect <ADDRPORT>
+      template: UrT
+    identify:
+      priority: 400
+      match:
+        - fs_game: q3ut4
+        - gamename: q3ut.*
+        - gamename: q3urt.*
+        - version: .* urt .*
+    modes:
+      0: Free For All
+      1: Last Man Standing
+      3: Team Deathmatch
+      4: Team Survivor
+      5: Follow the Leader
+      6: Capture and Hold
+      7: Capture the Flag
+      8: Bomb and Defuse
+      9: Jump
+      10: Freeze Tag
+      11: Gun Game
+
+join-templates:
+  games:
+    UrT:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\ioUrbanTerror\InstallDir | Quake3-UrT.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\ioUrbanTerror\InstallDir | ioUrbanTerror.exe'
+      name: Urban Terror
+      type: Parameter
+      noMod: q3ut4
+      file: Quake3-UrT.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: q3config.cfg
+        type: 3Param
+        param: seta name

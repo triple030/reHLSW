@@ -1,0 +1,29 @@
+{
+  "id": "redist-catalog",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#redistributables",
+  "what": "The pinned redistributables of data/redist/redist.yml as the program reads them",
+  "input": {
+    "file": "data/redist/redist.yml"
+  },
+  "expected": {
+    "entries": [
+      {
+        "key": "directx9",
+        "name": "DirectX 9.0c (June 2010)",
+        "url": "https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe",
+        "size": 100275120,
+        "sha256": "053f76dcbb28802e23341b6a787e3b0791c0fa5c8d4d011b1044172dbf89c73b",
+        "signer": "Microsoft Corporation",
+        "check": [
+          "d3dx9_43.dll",
+          "xinput1_3.dll",
+          "x3daudio1_7.dll"
+        ],
+        "zipFile": "",
+        "unpack": "DXSETUP.exe"
+      }
+    ]
+  },
+  "source": "oracle"
+}

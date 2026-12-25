@@ -1,0 +1,16 @@
+{
+  "id": "client-json-broken",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#edge-cases",
+  "what": "a broken client.json is ignored (the values in memory stay)",
+  "input": {
+    "clientJson": "{ not json"
+  },
+  "expected": {
+    "loadThrows": false,
+    "Language": "English",
+    "ZoomStep": 7
+  },
+  "source": "oracle",
+  "note": "the values are those of the load before (client-json-load-bounds)"
+}

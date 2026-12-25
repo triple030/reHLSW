@@ -1,0 +1,83 @@
+{
+  "id": "details-q3",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S2: Quake 3: limits, friendly fire, mod, version with protocol",
+  "input": {
+    "game": "quake3",
+    "family": "q3",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "timelimit",
+        "value": "15"
+      },
+      {
+        "key": "fraglimit",
+        "value": "30"
+      },
+      {
+        "key": "capturelimit",
+        "value": "8"
+      },
+      {
+        "key": "g_friendlyFire",
+        "value": "0"
+      },
+      {
+        "key": "fs_game",
+        "value": "osp"
+      },
+      {
+        "key": "shortversion",
+        "value": "1.32"
+      },
+      {
+        "key": "protocol",
+        "value": "68"
+      },
+      {
+        "key": "sv_punkbuster",
+        "value": "1"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "15 min, 30 frags, 8 caps"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "No"
+      },
+      {
+        "label": "Mod",
+        "value": "osp"
+      },
+      {
+        "label": "Version",
+        "value": "v1.32 (Protocol 68)"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "PunkBuster"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: 15 min, 30 frags, 8 caps; Friendly Fire: No; Mod: osp; Version: v1.32 (Protocol 68); AddOns: None; Anticheat Tool: PunkBuster"
+}

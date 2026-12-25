@@ -1,0 +1,27 @@
+{
+  "id": "proc-tree",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#process-tracking",
+  "what": "J12: the game runs while a process of its tree runs: children of tracked ones join, a reused pid (other start time), zombies and wineserver do not count; at most 512 tracked",
+  "input": {
+    "root": "pid 10 start 100",
+    "step1": "10 (root), 11 child of 10 start 105, 12 child of 11 start 106, 13 unrelated, 14 child of 10 but started 50 (before the root)",
+    "step2": "10 ended, 11 moved to init, 12 runs",
+    "step3": "pid 11 reused (start 900), 12 a zombie",
+    "wine": "root 20 with wineserver 21; then root ends",
+    "bound": "5000 children of the root"
+  },
+  "expected": {
+    "trackedAfterStep1": [
+      10,
+      11,
+      12
+    ],
+    "runningAfterStep2": true,
+    "runningAfterStep3": false,
+    "wineWithRoot": true,
+    "wineAlone": false,
+    "boundedCount": 512
+  },
+  "source": "oracle"
+}

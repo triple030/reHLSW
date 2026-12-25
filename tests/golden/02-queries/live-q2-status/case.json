@@ -1,0 +1,81 @@
+{
+  "id": "live-q2-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q2",
+  "what": "Quake 2 detail: 'status', players 'score ping \"name\"'",
+  "input": {
+    "game": "quake2",
+    "family": "q2",
+    "host": "127.0.0.1",
+    "gamePort": 41090,
+    "queryPortArg": 0,
+    "serverPort": 41090,
+    "replies": [
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff7374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "baseq2",
+        "game": "Quake 2",
+        "host": "127.0.0.1",
+        "map": "q2dm8",
+        "max": 16,
+        "mode": "",
+        "name": "Q2 Live",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41090,
+        "proto": 34,
+        "queryPort": 41090,
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Major",
+          "score": 5,
+          "ping": "30"
+        },
+        {
+          "name": "Lag",
+          "score": -2,
+          "ping": "999"
+        }
+      ],
+      "rules": [
+        [
+          "hostname",
+          "Q2 Live"
+        ],
+        [
+          "mapname",
+          "q2dm8"
+        ],
+        [
+          "maxclients",
+          "16"
+        ],
+        [
+          "gamedir",
+          "baseq2"
+        ],
+        [
+          "protocol",
+          "34"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "mirror-two-changes",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#mirrors",
+  "what": "F7: name and map both change twice within 3 minutes: mirror",
+  "input": {
+    "answers": [
+      {
+        "name": "PRO.LALEAGANE.RO",
+        "map": "de_aztec"
+      },
+      {
+        "name": "CS.RED-LINE.RO",
+        "map": "de_dust2"
+      },
+      {
+        "name": "SUPERHERO MOD",
+        "map": "cs_office"
+      }
+    ],
+    "host": "203.0.113.7",
+    "port": 27131
+  },
+  "expected": {
+    "mirrorAfter2": false,
+    "mirrorAfter3": true,
+    "reason": "answers as other servers (name and map change at every query)"
+  },
+  "source": "oracle"
+}

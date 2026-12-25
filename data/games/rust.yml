@@ -1,0 +1,16 @@
+# rust
+games:
+  rust:
+    title: Rust
+    steam: 252490
+    keywords: rust
+    query:
+      family: goldsrc
+      lan-ports: 28015-28017
+      query-ports: +10, +1, +2   # masters list the game port; common query port offsets
+    masters: valve:appid=252490
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+      steam-run: yes
+      anti-cheat: yes

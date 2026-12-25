@@ -1,0 +1,11 @@
+name: rehlsw_core
+description: Core logic of reHLSW without UI (game catalog, server queries).
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+
+# No runtime packages. Licences in DEPENDENCIES.md.
+dev_dependencies:
+  test: ^1.29.0

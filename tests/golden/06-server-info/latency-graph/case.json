@@ -1,0 +1,31 @@
+{
+  "id": "latency-graph",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#latency",
+  "what": "S10: one bar per answer, newest right; green under 60 ms, amber 60 to 120, red above 120 (design, every skin); scale at least 150 ms",
+  "input": {
+    "widthPx": 92,
+    "answers": [
+      1,
+      99,
+      100,
+      199,
+      200,
+      -1
+    ]
+  },
+  "expected": {
+    "barsAtMost": 29,
+    "colours": [
+      "green",
+      "amber",
+      "amber",
+      "red",
+      "red",
+      "gap"
+    ],
+    "minBarPx": 2
+  },
+  "source": "hand",
+  "note": "old app: green under 100, yellow from 100, red from 200"
+}

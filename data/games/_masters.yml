@@ -1,0 +1,37 @@
+# Default master server lists.
+master-lists:
+  won2:
+    - master.won2.steamlessproject.nl
+    - hlmaster.baseq.fr
+    - hlmaster.order-of-phalanx.net
+    - hlmaster3.order-of-phalanx.net
+  dpmaster:
+    - master.quake3arena.com
+    - master.ioquake3.org
+    - master0.excessiveplus.net
+    - dpmaster.deathmask.net
+  gamespy:
+    - master.333networks.com
+    - master.gonespy.com
+    - gsm.qtracker.com
+    - master.oldunreal.com
+    - master.errorist.eu
+    - ms4u.gs4u.net
+    - master.hypercoop.tk
+  gamespy-skip:             # master/name: that master answers the name with another game's list (03 rule 26a)
+    - ms4u.gs4u.net/unreal
+  gamespy2:                 # GameSpy 2 lists (enctypeX): Halo after GameSpy
+    - hosthpc.com/28910
+  ut2k4:
+    - ut2004master.333networks.com
+    - ut2004master.gonespy.com
+    - ut2004master.errorist.eu
+    - master.frag-net.com
+    - ut2004master.noccer.de
+  powerserver:              # Operation Flashpoint: Resistance after GameSpy (PowerServer)
+    - master.ofpisnotdead.com
+  w3dhub:                   # C&C Renegade and the W3D Hub games
+    - https://gsh.w3dhub.com/listings/getAll/v2?statusLevel=2
+  steam:
+    - ms.cs16.net:27010
+    - ms.gs4u.net:27010+27011

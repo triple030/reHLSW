@@ -1,0 +1,18 @@
+{
+  "id": "auto-retry-toolbar",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#auto-retry",
+  "what": "S12 (vector skins): the toolbar check box Auto-retry next to Connect: Connect on a full server with it ticked waits (S12) instead of asking; Server info keeps its own Auto-retry",
+  "input": {
+    "autoRetryTicked": true,
+    "selected": "16 / 16",
+    "action": "Connect"
+  },
+  "expected": {
+    "asks": false,
+    "waits": true,
+    "joinsWhen": "online and not full",
+    "unticked": "asks Server is full (Auto-retry, Join anyway, Cancel)"
+  },
+  "source": "hand"
+}

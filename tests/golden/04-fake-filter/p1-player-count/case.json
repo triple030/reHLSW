@@ -1,0 +1,80 @@
+{
+  "id": "p1-player-count",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#second-stage",
+  "what": "F9: player count not believable: 8+ claimed, list not empty, list a quarter or less",
+  "input": {
+    "pairs": [
+      {
+        "claimed": 63,
+        "listed": 3
+      },
+      {
+        "claimed": 254,
+        "listed": 3
+      },
+      {
+        "claimed": 9,
+        "listed": 1
+      },
+      {
+        "claimed": 8,
+        "listed": 2
+      },
+      {
+        "claimed": 9,
+        "listed": 2
+      },
+      {
+        "claimed": 9,
+        "listed": 3
+      },
+      {
+        "claimed": 31,
+        "listed": 31
+      },
+      {
+        "claimed": 27,
+        "listed": 27
+      },
+      {
+        "claimed": 7,
+        "listed": 1
+      },
+      {
+        "claimed": 9,
+        "listed": 0
+      },
+      {
+        "claimed": 100,
+        "listed": 0
+      },
+      {
+        "claimed": 16,
+        "listed": 4
+      },
+      {
+        "claimed": 16,
+        "listed": 5
+      }
+    ]
+  },
+  "expected": {
+    "notBelievable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "source": "oracle"
+}

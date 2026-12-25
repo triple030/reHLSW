@@ -1,0 +1,56 @@
+{
+  "id": "field-config",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "config: up to 4 folders deep below the game folder, ends .exe, no '..', no drive",
+  "input": [
+    "setup.exe",
+    "System\\Setup.exe",
+    "a/b/c/d.exe",
+    "a/b/c/d/e.exe",
+    "..\\x.exe",
+    "C:\\x.exe",
+    "x.bat",
+    " .exe",
+    "dir/../x.exe"
+  ],
+  "expected": [
+    {
+      "c": "setup.exe",
+      "valid": true
+    },
+    {
+      "c": "System\\Setup.exe",
+      "valid": true
+    },
+    {
+      "c": "a/b/c/d.exe",
+      "valid": true
+    },
+    {
+      "c": "a/b/c/d/e.exe",
+      "valid": false
+    },
+    {
+      "c": "..\\x.exe",
+      "valid": false
+    },
+    {
+      "c": "C:\\x.exe",
+      "valid": false
+    },
+    {
+      "c": "x.bat",
+      "valid": false
+    },
+    {
+      "c": " .exe",
+      "valid": true
+    },
+    {
+      "c": "dir/../x.exe",
+      "valid": false
+    }
+  ],
+  "source": "oracle"
+}

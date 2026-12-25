@@ -1,0 +1,13 @@
+{
+  "id": "yaml-limits",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "limits of the YAML reader",
+  "input": {},
+  "expected": {
+    "maxBytes": 4194304,
+    "maxDepth": 24,
+    "maxNodes": 100000
+  },
+  "source": "oracle"
+}

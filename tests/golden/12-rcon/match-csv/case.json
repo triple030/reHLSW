@@ -1,0 +1,17 @@
+{
+  "id": "match-csv",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#stats",
+  "what": "CSV export: one row per player; a text a spreadsheet would run as a formula gets a leading apostrophe",
+  "input": {
+    "matches": [
+      "the cs16 match",
+      "a map with players named =cmd|... and +bad"
+    ]
+  },
+  "expected": {
+    "cs16": "Server,Map,Start,End,Name,SteamID,Team,Kills,Deaths,TeamKills,Suicides,Headshots,Assists,Seconds\r\n,de_dust2,2026-11-24 20:00:01,2026-11-24 20:05:00,Alice,STEAM_0:1:1234,CT,1,0,0,0,0,0,295\r\n,de_dust2,2026-11-24 20:00:01,2026-11-24 20:05:00,Bob,,TERRORIST,0,2,0,0,0,0,113\r\n,de_dust2,2026-11-24 20:00:01,2026-11-24 20:05:00,Carl,,TERRORIST,0,1,1,1,0,0,292\r\n",
+    "formulaNames": "Server,Map,Start,End,Name,SteamID,Team,Kills,Deaths,TeamKills,Suicides,Headshots,Assists,Seconds\r\n,x,2026-11-24 20:00:00,,'=cmd|' /C calc'!A0,STEAM_0:0:1,CT,1,0,0,0,0,0,0\r\n,x,2026-11-24 20:00:00,,'+bad,STEAM_0:0:2,TERRORIST,0,1,0,0,0,0,0\r\n"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "details-qw",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S5: QuakeWorld: limits, mod, version, deathmatch mode",
+  "input": {
+    "game": "quakeworld",
+    "family": "qw",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "timelimit",
+        "value": "10"
+      },
+      {
+        "key": "fraglimit",
+        "value": "0"
+      },
+      {
+        "key": "*gamedir",
+        "value": "qw"
+      },
+      {
+        "key": "*version",
+        "value": "MVDSV 0.36"
+      },
+      {
+        "key": "deathmatch",
+        "value": "3"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "10 min"
+      },
+      {
+        "label": "Mod",
+        "value": "qw"
+      },
+      {
+        "label": "Version",
+        "value": "MVDSV 0.36"
+      },
+      {
+        "label": "Mode",
+        "value": "Deathmatch 3"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: 10 min; Mod: qw; Version: MVDSV 0.36; Mode: Deathmatch 3; AddOns: None; Anticheat Tool: None"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "a2s-info-cs2-edf",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-info",
+  "what": "A2S_INFO with every extra data field: port, SteamID, keywords, 64 bit game id; password and VAC set",
+  "input": {
+    "game": "counterstrike2",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 730,
+    "bots": 1,
+    "desc": "Counter-Strike 2",
+    "folder": "csgo",
+    "game": "Counter-Strike 2",
+    "host": "203.0.113.10",
+    "map": "de_mirage",
+    "max": 10,
+    "mode": "",
+    "name": "CS2 Retakes #1",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 9,
+    "port": 27015,
+    "proto": 17,
+    "queryPort": 0,
+    "raw": {
+      "appid": "730",
+      "desc": "Counter-Strike 2",
+      "folder": "csgo",
+      "gameport": "27015",
+      "name": "CS2 Retakes #1",
+      "proto": "17",
+      "vac": "1",
+      "version": "1.40.4.2"
+    },
+    "version": "1.40.4.2 (P17)"
+  },
+  "source": "oracle"
+}

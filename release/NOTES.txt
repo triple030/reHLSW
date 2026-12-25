@@ -1,0 +1,8 @@
+First public release of reHLSW for Windows and Linux.
+
+### Downloads
+- Windows (Installer): [rehlsw-1.0.0-setup.exe](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-setup.exe)
+- Windows (Portable): [rehlsw-1.0.0-win-x64.zip](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-win-x64.zip)
+- Debian / Ubuntu: [rehlsw_1.0.0_amd64.deb](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw_1.0.0_amd64.deb) ([ARM64](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw_1.0.0_arm64.deb))
+- Fedora / RHEL: [rehlsw-1.0.0-1.x86_64.rpm](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-1.x86_64.rpm) ([ARM64](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-1.aarch64.rpm))
+- Linux (Portable): [rehlsw-1.0.0-linux-x64.tar.gz](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-linux-x64.tar.gz) ([ARM64](https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-linux-arm64.tar.gz))

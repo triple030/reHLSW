@@ -1,0 +1,70 @@
+{
+  "id": "merge-source-append-same-kind",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#merge",
+  "what": "masters dp+: on a dp game appends after a comma; on another kind it replaces",
+  "input": {
+    "game": "wolfenstein_et",
+    "user": "games:\n  wolfenstein_et:\n    masters:\n      dp+:\n        - et.example:27950/84\n"
+  },
+  "expected": {
+    "problems": [],
+    "before": {
+      "Key": "wolfenstein_et",
+      "Name": "Wolfenstein - Enemy Territory",
+      "Family": "q3",
+      "lanPorts": [
+        27960
+      ],
+      "titles": [
+        "wolfenstein - enemy territory"
+      ],
+      "join": [
+        "+connect",
+        "<ADDRPORT>"
+      ],
+      "source": "dp:etmaster.idsoftware.com/27950/84,master.etlegacy.com/27950/84,etmaster.idsoftware.com/27950/82,etmaster.idsoftware.com/27950/83,master0.etmaster.net/27950/84,master0.etmaster.net/27950/82",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "ET",
+      "Icon": null,
+      "steam": 1873030,
+      "Priority": 104,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    },
+    "after": {
+      "Key": "wolfenstein_et",
+      "Name": "Wolfenstein - Enemy Territory",
+      "Family": "q3",
+      "lanPorts": [
+        27960
+      ],
+      "titles": [
+        "wolfenstein - enemy territory"
+      ],
+      "join": [
+        "+connect",
+        "<ADDRPORT>"
+      ],
+      "source": "dp:etmaster.idsoftware.com/27950/84,master.etlegacy.com/27950/84,etmaster.idsoftware.com/27950/82,etmaster.idsoftware.com/27950/83,master0.etmaster.net/27950/84,master0.etmaster.net/27950/82,et.example/27950/84",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "ET",
+      "Icon": null,
+      "steam": 1873030,
+      "Priority": 104,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    }
+  },
+  "source": "oracle"
+}

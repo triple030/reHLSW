@@ -1,0 +1,136 @@
+{
+  "id": "master-kinds",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#sources",
+  "what": "the master kinds the program knows (the reader class); unknown kinds have none",
+  "input": [
+    "won2",
+    "dpmaster",
+    "dp",
+    "qwm",
+    "q2m",
+    "d3m",
+    "odamexm",
+    "zanm",
+    "cubem",
+    "ottd",
+    "valve",
+    "steam",
+    "gs1",
+    "gsm",
+    "333",
+    "ut2k4",
+    "mta",
+    "mta05",
+    "nwnm",
+    "plutonium",
+    "openra",
+    "xash",
+    "tpl",
+    "ftp",
+    ""
+  ],
+  "expected": [
+    {
+      "kind": "won2",
+      "reader": "Won2Master"
+    },
+    {
+      "kind": "dpmaster",
+      "reader": "Quake3DefaultMaster"
+    },
+    {
+      "kind": "dp",
+      "reader": "DpMaster"
+    },
+    {
+      "kind": "qwm",
+      "reader": "QuakeWorldMaster"
+    },
+    {
+      "kind": "q2m",
+      "reader": "Quake2Master"
+    },
+    {
+      "kind": "d3m",
+      "reader": "IdTech4Master"
+    },
+    {
+      "kind": "odamexm",
+      "reader": "OdamexMaster"
+    },
+    {
+      "kind": "zanm",
+      "reader": "ZandronumMaster"
+    },
+    {
+      "kind": "cubem",
+      "reader": "CubeMaster"
+    },
+    {
+      "kind": "ottd",
+      "reader": "OpenTtdMaster"
+    },
+    {
+      "kind": "valve",
+      "reader": "ValveMaster"
+    },
+    {
+      "kind": "steam",
+      "reader": "SteamNoListMaster"
+    },
+    {
+      "kind": "gs1",
+      "reader": "GamespyMaster"
+    },
+    {
+      "kind": "gsm",
+      "reader": "GamespyMaster"
+    },
+    {
+      "kind": "333",
+      "reader": "Networks333Master"
+    },
+    {
+      "kind": "ut2k4",
+      "reader": "Ut2004Master"
+    },
+    {
+      "kind": "mta",
+      "reader": "MtaSaMaster"
+    },
+    {
+      "kind": "mta05",
+      "reader": "Mta05Master"
+    },
+    {
+      "kind": "nwnm",
+      "reader": "NwnMaster"
+    },
+    {
+      "kind": "plutonium",
+      "reader": "PlutoniumMaster"
+    },
+    {
+      "kind": "openra",
+      "reader": "OpenRaMaster"
+    },
+    {
+      "kind": "xash",
+      "reader": "XashMaster"
+    },
+    {
+      "kind": "tpl",
+      "reader": "TemplateMaster"
+    },
+    {
+      "kind": "ftp",
+      "reader": null
+    },
+    {
+      "kind": "",
+      "reader": null
+    }
+  ],
+  "source": "oracle"
+}

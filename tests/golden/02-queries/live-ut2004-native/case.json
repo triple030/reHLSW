@@ -1,0 +1,69 @@
+{
+  "id": "live-ut2004-native",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ut2004",
+  "what": "UT2004 detail: native query 79 00 00 00 00 (info) and 79 00 00 00 01 (rules) on game port + 1; ServerVersion is the version, mutators joined",
+  "input": {
+    "game": "ut2004",
+    "family": "gs1",
+    "host": "127.0.0.1",
+    "gamePort": 41130,
+    "queryPortArg": 0,
+    "serverPort": 41131,
+    "replies": [
+      "info.bin",
+      "rules.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "7900000000",
+      "7900000001",
+      "7900000002"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament 2004",
+        "host": "127.0.0.1",
+        "map": "DM-Rankin",
+        "max": 16,
+        "mode": "xDeathMatch",
+        "name": "UT2004 Live",
+        "noExtra": false,
+        "password": false,
+        "players": 3,
+        "port": 41130,
+        "proto": 0,
+        "queryPort": 41131,
+        "version": "3369"
+      },
+      "players": [],
+      "rules": [
+        [
+          "gametype",
+          "xDeathMatch"
+        ],
+        [
+          "ServerVersion",
+          "3369"
+        ],
+        [
+          "Mutator",
+          "MutInstaGib"
+        ],
+        [
+          "mutators",
+          "MutInstaGib"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "hand"
+}

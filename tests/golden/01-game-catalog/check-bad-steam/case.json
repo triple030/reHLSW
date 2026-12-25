@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-steam",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "steam not a number",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    steam: abc\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 12,
+        "detail": "\"steam:\" must be the number of the Steam app (for example 440)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

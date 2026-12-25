@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-priority",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "priority not a whole number",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    identify:\n      priority: high\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 17,
+        "detail": "\"priority\" must be a whole number."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

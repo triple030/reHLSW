@@ -1,0 +1,44 @@
+{
+  "id": "gamespy-validate",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#gamespy",
+  "what": "the \\validate\\ answer to a \\secure\\ challenge (gsmsalg, enctype 0)",
+  "input": [
+    {
+      "secure": "IQXEFR",
+      "key": "Z5Nfb0"
+    },
+    {
+      "secure": "abcdef",
+      "key": "Gn3a9c"
+    },
+    {
+      "secure": "AAAAAA",
+      "key": "xyz"
+    },
+    {
+      "secure": "Q",
+      "key": "k"
+    }
+  ],
+  "expected": [
+    {
+      "secure": "IQXEFR",
+      "validate": "Yu4h5v0e"
+    },
+    {
+      "secure": "abcdef",
+      "validate": "ldvz5Gq9"
+    },
+    {
+      "secure": "AAAAAA",
+      "validate": "L2gWzrUb"
+    },
+    {
+      "secure": "Q",
+      "validate": "mQAA"
+    }
+  ],
+  "source": "oracle",
+  "note": "keys are made up test keys"
+}

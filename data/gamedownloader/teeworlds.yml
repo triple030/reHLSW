@@ -1,0 +1,41 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: teeworlds
+title: Teeworlds
+clients:
+  - name: DDNet 20.3
+    order: 0
+    default: yes
+    servers: yes
+    exe: DDNet.exe
+    exe-linux: DDNet
+    about: Official DDNet client, joins Teeworlds 0.6 and 0.7 servers
+    items:
+      - name: DDNet 20.3 (61 MB)
+        url: https://ddnet.org/downloads/DDNet-20.3-win64.zip
+        sha256: 31c3d361a237614fce1de9e1fb95d950a7ef046a5a1c82ba28c16fb564595b7c
+        url-linux: https://ddnet.org/downloads/DDNet-20.3-linux_x86_64.tar.xz
+        sha256-linux: b99e55ba3acd1f83aa7a175ef6ec022eeabae02b3c02b37fff85a533d590691d
+        page: https://ddnet.org/downloads/
+        required: yes
+        strip: 1
+        strip-linux: 1
+  - name: Teeworlds 0.7.5
+    order: 1
+    exe: teeworlds.exe
+    exe-linux: teeworlds
+    about: Official Teeworlds client, joins 0.7 servers only
+    items:
+      - name: Teeworlds 0.7.5 (10 MB)
+        url: https://github.com/teeworlds/teeworlds/releases/download/0.7.5/teeworlds-0.7.5-win64.zip
+        url-linux: https://github.com/teeworlds/teeworlds/releases/download/0.7.5/teeworlds-0.7.5-linux_x86_64.tar.gz
+        sha256: 83cd75884a0e8339b4910da1bfe4d737af794d35600cd065e7c2222750b37585
+        sha256-linux: 20ff9664cb6de612278e697cfac6a9426ec4065a4f0a3fefaa5185df03e58b4c
+        page: https://github.com/teeworlds/teeworlds
+        required: yes
+        strip: 1
+        strip-linux: 1
+  - name: DDNet on Steam
+    order: 2
+    steam: 412220
+    about: Free on Steam

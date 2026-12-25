@@ -1,0 +1,41 @@
+{
+  "id": "ini-values",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data",
+  "what": "Ini values: only \"1\" is true, a bad number is the default, unknown keys are kept",
+  "input": {
+    "Ini": {
+      "b.one": "1",
+      "b.zero": "0",
+      "b.true": "true",
+      "b.yes": "yes",
+      "b.empty": "",
+      "i.ok": "42",
+      "i.neg": "-7",
+      "i.bad": "4x",
+      "i.big": "99999999999",
+      "own.unknown.key": "kept"
+    }
+  },
+  "expected": {
+    "GetBool(b.one, default false)": true,
+    "GetBool(b.one, default true)": true,
+    "GetBool(b.zero, default false)": false,
+    "GetBool(b.zero, default true)": false,
+    "GetBool(b.true, default false)": false,
+    "GetBool(b.true, default true)": false,
+    "GetBool(b.yes, default false)": false,
+    "GetBool(b.yes, default true)": false,
+    "GetBool(b.empty, default false)": false,
+    "GetBool(b.empty, default true)": false,
+    "GetBool(b.missing, default false)": false,
+    "GetBool(b.missing, default true)": true,
+    "GetInt(i.ok, default 180)": 42,
+    "GetInt(i.neg, default 180)": -7,
+    "GetInt(i.bad, default 180)": 180,
+    "GetInt(i.big, default 180)": 180,
+    "GetInt(i.missing, default 180)": 180,
+    "unknown key after save": "kept"
+  },
+  "source": "oracle"
+}

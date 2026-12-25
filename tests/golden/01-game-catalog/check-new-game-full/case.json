@@ -1,0 +1,81 @@
+{
+  "id": "check-new-game-full",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a complete new game: every field translated to the catalog entry",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  hutmod:\n    title: Example Shooter\n    steam: 123\n    download: https://example.org/get\n    icon: hutmod.png\n    keywords: exampleshooter, hut shooter\n    heading-style: plain\n    config: setup.exe, System\\Config.exe\n    redist: directx9\n    query:\n      family: q3\n      probe: getinfo\n      lan-ports: 27970-27972, 27980\n      query-ports: +1, 27016\n      protocols: 68-71\n    masters:\n      dp:\n        - master.exampleshooter.example:27950/68\n    join:\n      args: +connect <ADDRPORT>\n      template: Q3\n    folders: hut, hutx\n    identify:\n      priority: 300\n      strict: yes\n      match:\n        - gamename: hut.*\n          protocolMin: 68\n    names:\n      - when:\n          gamename: hut(\\d)\n        name: Hut $1\n    modes:\n      1: Duel\n    versions:\n      68: 1.0\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "hutmod",
+        "name": "Example Shooter",
+        "steam": 123,
+        "download": "https://example.org/get",
+        "icon": "hutmod.png",
+        "titles": [
+          "exampleshooter",
+          "hut shooter"
+        ],
+        "heading-style": "plain",
+        "config": [
+          "setup.exe",
+          "System\\Config.exe"
+        ],
+        "redist": [
+          "directx9"
+        ],
+        "family": "q3",
+        "probe": "getinfo",
+        "lanPorts": [
+          27970,
+          27971,
+          27972,
+          27980
+        ],
+        "queryPorts": [
+          "+1",
+          "27016"
+        ],
+        "protoMin": 68,
+        "protoMax": 71,
+        "source": "dp:master.exampleshooter.example/27950/68",
+        "join": [
+          "+connect",
+          "<ADDRPORT>"
+        ],
+        "template": "Q3",
+        "folders": [
+          "hut",
+          "hutx"
+        ],
+        "priority": 300,
+        "strict": true,
+        "match": [
+          {
+            "gamename": "hut.*",
+            "protocolMin": 68
+          }
+        ],
+        "names": [
+          {
+            "when": {
+              "gamename": "hut(\\d)"
+            },
+            "name": "Hut $1"
+          }
+        ],
+        "modes": {
+          "1": "Duel"
+        },
+        "versions": {
+          "68": "1.0"
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

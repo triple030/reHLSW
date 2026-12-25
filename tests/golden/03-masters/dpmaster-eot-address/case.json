@@ -1,0 +1,21 @@
+{
+  "id": "dpmaster-eot-address",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#dpmaster",
+  "what": "a server address that starts with the bytes 'E' 'O' 'T' (69.79.84.x) is a server, not the end mark",
+  "input": {
+    "master": "127.0.0.1",
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "servers": [
+      "198.51.100.30:27960",
+      "69.79.84.10:27960",
+      "198.51.100.31:27960"
+    ]
+  },
+  "source": "hand",
+  "note": "fix: the old app stops at '\\EOT' anywhere and gives 198.51.100.30:27960; the end mark is '\\EOT' followed by 3 zero bytes or the packet end"
+}

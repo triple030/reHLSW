@@ -1,0 +1,42 @@
+{
+  "id": "d3-info-q4",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#d3",
+  "what": "Quake 4 version 'V1.4.2' and password",
+  "input": {
+    "game": "quake4",
+    "family": "d3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28004",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "Quake4  V1.4.2 linux-x86 Feb 12 2007 12:00:00",
+    "folder": "",
+    "game": "Quake 4",
+    "host": "203.0.113.10",
+    "map": "mp/q4dm7",
+    "max": 2,
+    "mode": "Tourney",
+    "name": "Q4 Duel",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 0,
+    "port": 28004,
+    "proto": 86,
+    "queryPort": 0,
+    "raw": {
+      "si_gameType": "Tourney",
+      "si_map": "mp/q4dm7",
+      "si_maxPlayers": "2",
+      "si_name": "Q4 Duel",
+      "si_usepass": "1",
+      "si_version": "Quake4  V1.4.2 linux-x86 Feb 12 2007 12:00:00"
+    },
+    "version": "1.4.2 (P2.86)"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,21 @@
+games:
+  moh_airborne:
+    title: Medal of Honor Airborne
+    steam: 24840
+    keywords: medal of honor airborne
+    query:
+      family: gs1
+      lan-ports: 12300
+    join:
+      args: +connect <ADDRPORT>
+      template: MoHA
+
+join-templates:
+  games:
+    MoHA:
+      name: Medal of Honor Airborne
+      type: URL
+      file: MOHA.exe
+      sub: \UnrealEngine3\Binaries
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]

@@ -1,0 +1,25 @@
+{
+  "id": "valve-0x31-paged",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#valve",
+  "what": "Valve master protocol 0x31: region FF, last address, filter; paged until 0.0.0.0:0",
+  "input": {
+    "master": "127.0.0.1:43020",
+    "replies": [
+      "page1.bin",
+      "page2.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "31ff302e302e302e303a30005c67616d656469725c63737472696b6500",
+      "31ff3139382e35312e3130302e31313a3237303135005c67616d656469725c63737472696b6500"
+    ],
+    "servers": [
+      "198.51.100.10:27015",
+      "198.51.100.11:27015",
+      "198.51.100.12:27020"
+    ]
+  },
+  "source": "oracle"
+}

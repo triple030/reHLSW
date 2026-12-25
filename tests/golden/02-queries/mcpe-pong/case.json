@@ -1,0 +1,34 @@
+{
+  "id": "mcpe-pong",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mcpe",
+  "what": "RakNet unconnected pong 0x1C: MCPE;motd;protocol;version;online;max;... colour codes '§x' removed",
+  "input": {
+    "game": "minecraft_be",
+    "family": "mcpe",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:19132",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Minecraft: Bedrock Edition",
+    "host": "203.0.113.10",
+    "map": "Bedrock level",
+    "max": 10,
+    "mode": "Survival",
+    "name": "Bedrock Hub",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 3,
+    "port": 19132,
+    "proto": 649,
+    "queryPort": 19132,
+    "version": "1.20.62 (P649)"
+  },
+  "source": "oracle"
+}

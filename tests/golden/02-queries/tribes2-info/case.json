@@ -1,0 +1,37 @@
+{
+  "id": "tribes2-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Tribes 2 first answer (0x10): query version and name; mod, map, players need the second request",
+  "input": {
+    "game": "tribes2",
+    "family": "tribes2",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28000",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Tribes 2",
+    "host": "203.0.113.10",
+    "map": "",
+    "max": 0,
+    "mode": "",
+    "name": "T2 Classic",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 0,
+    "port": 28000,
+    "proto": 0,
+    "queryPort": 28000,
+    "raw": {
+      "mod": ""
+    },
+    "version": "v25034"
+  },
+  "source": "oracle"
+}

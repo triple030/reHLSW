@@ -1,0 +1,12 @@
+games:
+  nightfire:
+    title: 'James Bond: Nightfire'
+    icon: nightfire.png
+    keywords: 'james bond: nightfire'
+    query:
+      family: gs1
+    masters:
+      gamespy:
+        jbnightfire: S9j3L2
+    join:
+      args: +connect <ADDRPORT>

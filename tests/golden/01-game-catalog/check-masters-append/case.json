@@ -1,0 +1,20 @@
+{
+  "id": "check-masters-append",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "masters dp+: adds to the list",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  wolfenstein_et:\n    masters:\n      dp+:\n        - etmaster.example:27950/84\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "wolfenstein_et",
+        "source+": "dp:etmaster.example/27950/84"
+      }
+    ]
+  },
+  "source": "oracle"
+}

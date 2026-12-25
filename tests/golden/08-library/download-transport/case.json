@@ -1,0 +1,74 @@
+{
+  "id": "download-transport",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Downloads: size above 600 MB refused from the header, at most 5 redirects, ranges only as exact 206 parts up to 4 MB, checksum SHA-256 else MD5, install folder checks",
+  "input": {
+    "server": "local HTTP server on 127.0.0.1 (the real program only reaches GitHub and the allowed https hosts; the spec check stops a local address first)",
+    "body": "client archive bytes"
+  },
+  "expected": {
+    "opened": {
+      "ok": {
+        "status": 200,
+        "body": "client archive bytes"
+      },
+      "biggerThanAllowed": {
+        "error": "InvalidDataException: The file is bigger than allowed."
+      },
+      "fiveRedirects": {
+        "status": 200,
+        "body": "client archive bytes"
+      },
+      "sixRedirects": {
+        "status": 302,
+        "body": ""
+      },
+      "notFound": {
+        "status": 404,
+        "body": ""
+      }
+    },
+    "ranges": {
+      "exact": "archive",
+      "serverSendsMore": null,
+      "serverIgnoresRange": null,
+      "overFourMegabytes": null
+    },
+    "verified": {
+      "sha256Right": {
+        "check": "SHA-256",
+        "got": "sha256 of the file"
+      },
+      "sha256Wrong": {
+        "check": null,
+        "got": "sha256 of the file"
+      },
+      "md5Right": {
+        "check": null,
+        "got": "sha256 of the file"
+      },
+      "md5Wrong": {
+        "check": null,
+        "got": "sha256 of the file"
+      },
+      "sha256WinsOverMd5": {
+        "check": null,
+        "got": "sha256 of the file"
+      },
+      "none": {
+        "check": null,
+        "got": "sha256 of the file"
+      }
+    },
+    "targets": {
+      "empty": "Choose a folder.",
+      "relative": "Give the full path of a folder.",
+      "foreignFiles": "The folder Busy already has other files. Choose another folder.",
+      "ownMarker": null,
+      "fresh": null
+    }
+  },
+  "source": "oracle",
+  "note": "the 600 MB limit is also counted while reading when no length is sent (GameDownload); not recorded here"
+}

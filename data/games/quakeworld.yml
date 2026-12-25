@@ -1,0 +1,42 @@
+games:
+  quakeworld:
+    title: QuakeWorld
+    icon: qw.png
+    download: https://ezquake.com/
+    fetch: github:QW-Group/ezquake-source/ezQuake-windows-x64.zip
+    keywords: quakeworld, quake 1, quake
+    query:
+      family: qw
+      lan-ports: 27500-27505   # a second server on the next ports
+    masters:
+      qwm:
+        - master.quakeservers.net:27000
+        - qwmaster.fodquake.net:27000
+        - master.quakeworld.nu:27000
+    join:
+      args: +set cl_onload console +connect <ADDRPORT>
+      template: EZQ
+
+join-templates:
+  games:
+    Q1:
+      name: Quake 1
+      type: Parameter
+      noMod: ID1
+      file: Quake1.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      list: Q1
+      player:
+        file: config.cfg
+        type: 2Param
+        param: _cl_name
+  lists:
+    Q1:
+      - name: Windows mouse settings
+        values: [-noforcemparms]
+        desc: Uses the Windows mouse button settings
+      - name: Windows mouse accel
+        values: [-noforcemaccel]
+        desc: Uses the Windows mouse acceleration setting

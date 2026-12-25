@@ -1,0 +1,113 @@
+{
+ "game": "zandronum",
+ "host": "192.168.0.100",
+ "port": 10666,
+ "qport": 0,
+ "pw": "qapw",
+ "rconPw": "",
+ "rconCmd": "",
+ "rconUser": "",
+ "rconPort": 0,
+ "probeLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10666,
+   "ev": [
+    [
+     "o",
+     "ffc7000000f906080001000000"
+    ],
+    [
+     "i",
+     "055313f1d22e69b565b2a5abb971f2a78775cf5ff364d75f8f8f42ca577e911a73c49f5b565bfe9a579bd74e3637461a3b6ac498b591d47ad634e2c8e9a39b22e5e38d911cab4bb83891f43ccba44911a96d63a4481b478dda30d932b5e946ed02"
+    ]
+   ]
+  }
+ ],
+ "liveLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10666,
+   "ev": [
+    [
+     "o",
+     "ffc7000000f90608000b2b0000"
+    ],
+    [
+     "i",
+     "075313f1d2c4525a6d996ce96a6e9cfce961ddf3d73cd9f5d7e3a390f2955fa4c61cf1e796d596bfe6d5e6b593cd8d91c68e1a31666d24b59e358d3872fae8a648f9786324c7ea122e4e243dcf326952446adb1829d2c651a3364cb64c6dba51bb00"
+    ]
+   ]
+  }
+ ],
+ "detectLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10666,
+   "ev": [
+    [
+     "o",
+     "ffc7000000f906080028580000"
+    ],
+    [
+     "i",
+     "055313f1125b4669b565b2a5abb971f2a78775cf5ff364d75f8f8f42ca577e911a73c49f5b565bfe9a579bd74e3637461a3b6ac498b591d47ad634e2c8e9a39b22e5e38d911cab4bb83891f43ccba44911a96d63a4481b478dda30d932b5e946ed02"
+    ]
+   ]
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10667,
+   "ev": []
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10676,
+   "ev": []
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 10789,
+   "ev": []
+  }
+ ],
+ "expect": {
+  "probe": {
+   "game": "Zandronum",
+   "name": "QA Zan Gre #1",
+   "map": "MAP07",
+   "players": 0,
+   "max": 10,
+   "password": true,
+   "mode": "Deathmatch",
+   "version": "3.2.1-r250804-2140"
+  },
+  "live": {
+   "name": "QA Zan Gre #1",
+   "map": "MAP07",
+   "max": 10,
+   "password": true
+  },
+  "lines": [
+   "Mode: Deathmatch"
+  ],
+  "detectKey": "zandronum",
+  "detect": {
+   "name": "QA Zan Gre #1",
+   "map": "MAP07",
+   "password": true
+  },
+  "join": [
+   "+password",
+   "qapw",
+   "-connect",
+   "192.168.0.100:10666"
+  ]
+ }
+}

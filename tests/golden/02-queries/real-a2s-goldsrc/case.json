@@ -1,0 +1,77 @@
+{
+  "id": "real-a2s-goldsrc",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-info",
+  "what": "a real A2S_INFO answer of an empty CS 1.6 server (protocol 48, extra data with the port)",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "parsed": {
+      "appId": 10,
+      "bots": 0,
+      "desc": "Zombie Escape",
+      "folder": "cstrike",
+      "game": "Half-Life (Steam)",
+      "host": "203.0.113.10",
+      "map": "ze_paperworld",
+      "max": 32,
+      "mode": "",
+      "name": "Server Name Placeholder xxxxxxxxx",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 25,
+      "players": 0,
+      "port": 27015,
+      "proto": 48,
+      "queryPort": 0,
+      "raw": {
+        "appid": "10",
+        "desc": "Zombie Escape",
+        "folder": "cstrike",
+        "gameport": "27015",
+        "name": "Server Name Placeholder xxxxxxxxx",
+        "proto": "48",
+        "vac": "1",
+        "version": "1.1.2.7/Stdio"
+      },
+      "version": "1.1.2.7/Stdio (P48)"
+    },
+    "quickFinish": {
+      "appId": 10,
+      "bots": 0,
+      "desc": "Zombie Escape",
+      "folder": "cstrike",
+      "game": "Half-Life (Steam)",
+      "host": "203.0.113.10",
+      "map": "ze_paperworld",
+      "max": 32,
+      "mode": "",
+      "name": "Server Name Placeholder xxxxxxxxx",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 25,
+      "players": 0,
+      "port": 27015,
+      "proto": 48,
+      "queryPort": 0,
+      "raw": {
+        "appid": "10",
+        "desc": "Zombie Escape",
+        "folder": "cstrike",
+        "gameport": "27015",
+        "name": "Server Name Placeholder xxxxxxxxx",
+        "proto": "48",
+        "vac": "1",
+        "version": "1.1.2.7/Stdio"
+      },
+      "version": "1.1.2.x (P48)"
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server (one query, no players); source address and server name replaced"
+}

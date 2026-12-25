@@ -1,0 +1,18 @@
+games:
+  openra_cnc:
+    title: OpenRA Tiberian Dawn
+    download: https://www.openra.net/download/
+    keywords: tiberian dawn, openra tiberian dawn, command and conquer
+    masters: openra:cnc
+    join:
+      args: Launch.Connect=<ADDRPORT>
+      template: OpenRACnC
+
+join-templates:
+  games:
+    OpenRACnC:
+      name: OpenRA Tiberian Dawn
+      type: Parameter
+      file: TiberianDawn.exe
+      connect: [Launch.Connect=<CONNECTADDRPORT>]
+      name_: [Player.Name=<PLAYERNAME>]

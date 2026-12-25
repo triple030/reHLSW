@@ -1,0 +1,26 @@
+{
+  "id": "text-int",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#text",
+  "what": "a number from foreign text never throws: anything but an optional sign and digits in int range is 0",
+  "input": {
+    "texts": "the keys of expected"
+  },
+  "expected": {
+    "12": 12,
+    "-12": -12,
+    "+7": 7,
+    " 5": 0,
+    "5 ": 0,
+    "99999999999": 0,
+    "2147483647": 2147483647,
+    "-2147483648": -2147483648,
+    "2147483648": 0,
+    "1e3": 0,
+    "0x10": 0,
+    "x": 0,
+    "": 0,
+    "\\u0661\\u0662": 0
+  },
+  "source": "oracle"
+}

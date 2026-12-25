@@ -1,0 +1,14 @@
+games:
+  projectzomboid:
+    title: Project Zomboid
+    steam: 108600
+    keywords: project zomboid
+    query:
+      family: goldsrc
+      lan-ports: 16261, 16262
+    masters: valve:appid=108600
+    folders: zomboid   # game folder of the Web API rows (03 rule 10c)
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+      steam-run: yes

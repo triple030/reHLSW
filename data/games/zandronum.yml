@@ -1,0 +1,23 @@
+games:
+  zandronum:
+    title: Zandronum
+    download: https://zandronum.com/
+    keywords: zandronum, skulltag, doom online, doom multiplayer
+    query:
+      family: zandronum
+      lan-ports: 10666
+    masters: zanm:master.zandronum.com/15300
+    join:
+      args: -connect <ADDRPORT>
+      template: ZAN
+
+join-templates:
+  games:
+    ZAN:
+      name: Zandronum
+      type: Parameter
+      list: DOOM
+      file: zandronum.exe
+      password: [+cl_password, <PASSWORD>, +cl_joinpassword, <PASSWORD>]
+      connect: [-connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]

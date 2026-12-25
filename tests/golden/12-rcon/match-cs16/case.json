@@ -1,0 +1,97 @@
+{
+  "id": "match-cs16",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#stats",
+  "what": "A Counter-Strike 1.6 map from the live log: rounds, team score, kills, deaths, team kills, suicides, bots, time played",
+  "input": {
+    "lines": [
+      "L 11/24/2026 - 20:00:00: Log file started (file \"logs/L1124000.log\") (game \"cstrike\") (version \"48/1.1.2.7/Stdio/8684\")",
+      "L 11/24/2026 - 20:00:00: Loading map \"de_dust2\"",
+      "L 11/24/2026 - 20:00:01: Started map \"de_dust2\" (CRC \"1159425449\")",
+      "L 11/24/2026 - 20:00:05: \"Alice<2><STEAM_0:1:1234><>\" entered the game",
+      "L 11/24/2026 - 20:00:06: \"Alice<2><STEAM_0:1:1234><>\" joined team \"CT\"",
+      "L 11/24/2026 - 20:00:07: \"Bob<3><STEAM_ID_LAN><>\" entered the game",
+      "L 11/24/2026 - 20:00:07: \"Bob<3><STEAM_ID_LAN><>\" joined team \"TERRORIST\"",
+      "L 11/24/2026 - 20:00:08: \"Carl<4><BOT><>\" entered the game",
+      "L 11/24/2026 - 20:00:08: \"Carl<4><BOT><>\" joined team \"TERRORIST\"",
+      "L 11/24/2026 - 20:00:10: World triggered \"Round_Start\"",
+      "L 11/24/2026 - 20:00:30: \"Alice<2><STEAM_0:1:1234><CT>\" killed \"Bob<3><STEAM_ID_LAN><TERRORIST>\" with \"m4a1\"",
+      "L 11/24/2026 - 20:00:40: \"Carl<4><BOT><TERRORIST>\" killed \"Bob<3><STEAM_ID_LAN><TERRORIST>\" with \"hegrenade\"",
+      "L 11/24/2026 - 20:00:50: \"Carl<4><BOT><TERRORIST>\" committed suicide with \"worldspawn\" (world)",
+      "L 11/24/2026 - 20:00:50: Team \"CT\" triggered \"CTs_Win\" (CT \"1\") (T \"0\")",
+      "L 11/24/2026 - 20:00:50: World triggered \"Round_End\"",
+      "L 11/24/2026 - 20:01:00: World triggered \"Round_Start\"",
+      "L 11/24/2026 - 20:01:20: Team \"TERRORIST\" triggered \"Target_Bombed\" (CT \"1\") (T \"1\")",
+      "L 11/24/2026 - 20:01:20: World triggered \"Round_End\"",
+      "L 11/24/2026 - 20:02:00: \"Bob<3><STEAM_ID_LAN><TERRORIST>\" disconnected (reason \"Client sent 'drop'\")",
+      "L 11/24/2026 - 20:05:00: Log file closed"
+    ]
+  },
+  "expected": {
+    "finished": {
+      "Format": 1,
+      "Server": "",
+      "Game": "cstrike",
+      "Map": "de_dust2",
+      "Start": "2026-11-24 20:00:01",
+      "End": "2026-11-24 20:05:00",
+      "FromStart": true,
+      "ToEnd": true,
+      "Rounds": 2,
+      "Seconds": 299,
+      "Teams": [
+        {
+          "Name": "CT",
+          "Score": 1
+        },
+        {
+          "Name": "TERRORIST",
+          "Score": 1
+        }
+      ],
+      "Players": [
+        {
+          "Name": "Alice",
+          "Id": "STEAM_0:1:1234",
+          "Team": "CT",
+          "Bot": false,
+          "Kills": 1,
+          "Deaths": 0,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 295
+        },
+        {
+          "Name": "Bob",
+          "Id": "",
+          "Team": "TERRORIST",
+          "Bot": false,
+          "Kills": 0,
+          "Deaths": 2,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 113
+        },
+        {
+          "Name": "Carl",
+          "Id": "",
+          "Team": "TERRORIST",
+          "Bot": true,
+          "Kills": 0,
+          "Deaths": 1,
+          "TeamKills": 1,
+          "Suicides": 1,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 292
+        }
+      ]
+    },
+    "score": "CT 1 : 1 T"
+  },
+  "source": "oracle"
+}

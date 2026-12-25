@@ -1,0 +1,72 @@
+{
+  "id": "live-mc-java",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mc",
+  "what": "Minecraft Java status: handshake (protocol 765, host, port, next state 1) + status request; JSON description flattened, colour codes removed, two motd lines joined",
+  "input": {
+    "game": "minecraft",
+    "gamePort": 41410,
+    "reply": "reply.bin"
+  },
+  "expected": {
+    "request": [
+      "1000fd05093132372e302e302e31a1c2010100"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Minecraft: Java Edition",
+        "host": "127.0.0.1",
+        "map": "",
+        "max": 100,
+        "mode": "",
+        "name": "Hello WorldSecond line",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41410,
+        "proto": 765,
+        "queryPort": 41410,
+        "version": "Paper 1.20.4 (P765)"
+      },
+      "players": [
+        {
+          "name": "Steve",
+          "score": 0,
+          "ping": ""
+        },
+        {
+          "name": "Alex",
+          "score": 0,
+          "ping": ""
+        }
+      ],
+      "rules": [
+        [
+          "version",
+          "Paper 1.20.4 (P765)"
+        ],
+        [
+          "motd",
+          "Hello WorldSecond line"
+        ],
+        [
+          "online",
+          "2"
+        ],
+        [
+          "max players",
+          "100"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "fix: each JSON part is trimmed before joining, so the line break and the space are lost (Hello WorldSecond line); see live-mc-java-motd-fixed"
+}

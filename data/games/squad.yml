@@ -1,0 +1,21 @@
+games:
+  squad:
+    title: Squad
+    steam: 393380
+    keywords: squad
+    query:
+      family: goldsrc
+      lan-ports: 27165-27167
+      query-ports: +19378, +1, 27165
+    join:
+      password-mode: none
+      steam-run: yes
+    identify:
+      strict: yes
+      match:
+        - appid: 393380
+        - folder: squad
+
+rcon:
+  games:
+    squad: SOURCE_RCON_CONSOLE

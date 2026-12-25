@@ -1,0 +1,19 @@
+# mordhau
+games:
+  mordhau:
+    title: Mordhau
+    steam: 629760
+    keywords: mordhau
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+      query-ports: +19238
+    masters: valve:appid=629760
+    join:
+      args: <ADDRPORT>
+      password-mode: serverPassword
+      steam-run: yes
+
+rcon:
+  games:
+    mordhau: SOURCE_RCON_CONSOLE

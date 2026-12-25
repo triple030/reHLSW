@@ -1,0 +1,32 @@
+{
+  "id": "ut2004-native-rules",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ut2004",
+  "what": "UT2004 rules answer (80 00 00 00 01): pairs of compact strings, ServerVersion, repeated Mutator",
+  "input": {
+    "packet": "rules.bin"
+  },
+  "expected": [
+    [
+      "ServerMode",
+      "dedicated"
+    ],
+    [
+      "ServerVersion",
+      "3369"
+    ],
+    [
+      "Mutator",
+      "MutInstaGib"
+    ],
+    [
+      "Mutator",
+      "MutQuadJump"
+    ],
+    [
+      "GamePassword",
+      "False"
+    ]
+  ],
+  "source": "oracle"
+}

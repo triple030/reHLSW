@@ -1,0 +1,33 @@
+{
+  "id": "check-bad-config",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "config with .. or not .exe",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    config: ..\\evil.exe\n  quake2:\n    config: setup.bat\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 13,
+        "detail": "\"config:\" is up to 4 program files below the game folder, for example: nwconfig.exe, System\\Setup.exe."
+      },
+      {
+        "line": 5,
+        "col": 13,
+        "detail": "\"config:\" is up to 4 program files below the game folder, for example: nwconfig.exe, System\\Setup.exe."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      },
+      {
+        "key": "quake2"
+      }
+    ]
+  },
+  "source": "oracle"
+}

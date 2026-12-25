@@ -1,0 +1,29 @@
+{
+  "id": "proc-stat",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#process-tracking",
+  "what": "J12: Linux /proc/PID/stat line: pid, name in brackets (may hold blanks and brackets), state, parent, start time; bounded",
+  "input": {
+    "lines": [
+      "1234 (hl (2).exe) S 1000 1234 1000 0 -1 4194304 1 0 0 0 0 0 0 0 20 0 1 0 98765 0 0",
+      "garbage",
+      "12 (x) S",
+      "5000 times 1"
+    ]
+  },
+  "expected": {
+    "parsed": [
+      {
+        "pid": 1234,
+        "ppid": 1000,
+        "start": 98765,
+        "state": "S",
+        "name": "hl (2).exe"
+      },
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

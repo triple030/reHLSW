@@ -1,0 +1,79 @@
+{
+  "id": "details-gs3-bf2",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S4: GameSpy 3 (Battlefield 2): mode, version, anticheat",
+  "input": {
+    "game": "battlefield2",
+    "family": "gs3",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "timelimit",
+        "value": "0"
+      },
+      {
+        "key": "gametype",
+        "value": "gpm_cq"
+      },
+      {
+        "key": "gamever",
+        "value": "1.5.3153-802.0"
+      },
+      {
+        "key": "anticheat",
+        "value": "1"
+      },
+      {
+        "key": "bf2_anticheat",
+        "value": "1"
+      },
+      {
+        "key": "bf2_ranked",
+        "value": "1"
+      },
+      {
+        "key": "friendlyfire",
+        "value": "1"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Yes"
+      },
+      {
+        "label": "Mode",
+        "value": "gpm_cq"
+      },
+      {
+        "label": "Version",
+        "value": "1.5.3153-802.0"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "PunkBuster"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: None; Friendly Fire: Yes; Mode: gpm_cq; Version: 1.5.3153-802.0; Anticheat: Yes; AddOns: None; Anticheat Tool: PunkBuster"
+}

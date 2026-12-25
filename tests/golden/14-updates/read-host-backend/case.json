@@ -1,0 +1,19 @@
+{
+  "id": "read-host-backend",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a file on the backend host is refused",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vMTk4LjUxLjEwMC43Ojg0NDUvdjEvdXBkYXRlL2ZpbGVzL3JlSExTVy0wLjMuMC5leGUiLCJzaXplIjoxMjM0NTYsInNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifX0sInVudGlsIjoiMjAyNy0wNS0xOVQwMDowMDowMFoifQ==\",\"sig\":\"EqFJyzoZOvfC/Ur9e4LFKK9AT9TxXyD90T5bhrmj9mKqKXzp6ghf1yw8u0AVwerRSA7B3zYCOHvfFo5oDTssig==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update file is on a host reHLSW does not load from."
+  },
+  "source": "hand"
+}

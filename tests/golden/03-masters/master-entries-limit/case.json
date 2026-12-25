@@ -1,0 +1,13 @@
+{
+  "id": "master-entries-limit",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#user-masters",
+  "what": "at most 20 entries per slot, duplicates (case blind) once",
+  "input": {
+    "entries": 30
+  },
+  "expected": {
+    "kept": 20
+  },
+  "source": "oracle"
+}

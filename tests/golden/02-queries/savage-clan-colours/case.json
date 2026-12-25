@@ -1,0 +1,53 @@
+{
+  "id": "savage-clan-colours",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Savage: clan icons ^clan N^ and three digit colours are removed, a NUL inside the time value is dropped",
+  "input": {
+    "game": "savage",
+    "family": "savage",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:11237",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Savage: The Battle for Newerth",
+    "host": "203.0.113.10",
+    "map": "eden2",
+    "max": 80,
+    "mode": "RTSS",
+    "name": "Placeholder's Server",
+    "noExtra": false,
+    "password": false,
+    "players": 0,
+    "port": 11237,
+    "proto": 0,
+    "queryPort": 11237,
+    "raw": {
+      "bal": "1",
+      "cmax": "80",
+      "cnum": "0",
+      "demo": "0",
+      "gametype": "RTSS",
+      "needcmdr": "1",
+      "notes": "Visit savagedrx.com",
+      "pass": "0",
+      "pure": "0",
+      "race1": "human",
+      "race2": "beast",
+      "time": "14374",
+      "timelimit": "0",
+      "ver": "RETRO",
+      "vnum": "0",
+      "world": "eden2"
+    },
+    "version": "RETRO",
+    "pingMs": 25
+  },
+  "source": "hand",
+  "note": "captured 2026-11-30 from a public Savage DRX server (read-only query); server name replaced by a placeholder with the same colour codes"
+}

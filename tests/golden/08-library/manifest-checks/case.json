@@ -1,0 +1,175 @@
+{
+  "id": "manifest-checks",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Client manifest checks: one required item, https GitHub release or allowed host with checksum, safe names, at most 40 items, 64 KB",
+  "input": {
+    "manifests": [
+      {
+        "what": "valid minimal",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "no required item",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n"
+      },
+      {
+        "what": "two required items",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n  - name: Second\n    url: https://github.com/owner/repo/releases/latest/download/b.zip\n    required: yes\n"
+      },
+      {
+        "what": "http url",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: http://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "foreign host",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://evil.example/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "direct host without checksum",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://files.ioquake3.org/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "direct host with sha256",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://files.ioquake3.org/client.zip\n    required: yes\n    sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      {
+        "what": "bad sha256",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n    sha256: xyz\n"
+      },
+      {
+        "what": "exe with path",
+        "text": "game: quake3\nname: Test\nexe: ..\\evil.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "connect without ADDRPORT",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\nconnect: +connect\n"
+      },
+      {
+        "what": "connect with ADDRPORT",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\nconnect: +connect <ADDRPORT>\n"
+      },
+      {
+        "what": "options not starting with dash",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\noptions: rm -rf\n"
+      },
+      {
+        "what": "bad game key",
+        "text": "game: ../q3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n"
+      },
+      {
+        "what": "only path with ..",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n    only:\n      - ../x/\n"
+      },
+      {
+        "what": "41 items",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n  - name: E0\n    url: https://github.com/owner/repo/releases/latest/download/e0.zip\n  - name: E1\n    url: https://github.com/owner/repo/releases/..."
+      },
+      {
+        "what": "over 64 KB",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n# xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+      },
+      {
+        "what": "not a map",
+        "text": "- a\n- b\n"
+      },
+      {
+        "what": "steam app",
+        "text": "game: quake3\nname: On Steam\nsteam: 2200\n"
+      },
+      {
+        "what": "preset prefix wrong",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\npreset-prefix: exec\n"
+      },
+      {
+        "what": "manual item without allowed page",
+        "text": "game: quake3\nname: Test\nexe: test.exe\nitems:\n  - name: Client\n    url: https://github.com/owner/repo/releases/latest/download/client.zip\n    required: yes\n  - name: Manual\n    manual: yes\n    page: https://evil.example/x\n"
+      }
+    ]
+  },
+  "expected": {
+    "results": [
+      {
+        "what": "valid minimal",
+        "check": null
+      },
+      {
+        "what": "no required item",
+        "check": "Exactly one item must have required: yes (the client)."
+      },
+      {
+        "what": "two required items",
+        "check": "Exactly one item must have required: yes (the client)."
+      },
+      {
+        "what": "http url",
+        "check": "The url is not a GitHub release download: http://github.com/owner/repo/releases/download/v1.0/client.zip"
+      },
+      {
+        "what": "foreign host",
+        "check": "The url is not a GitHub release download: https://evil.example/client.zip"
+      },
+      {
+        "what": "direct host without checksum",
+        "check": "The url is not a GitHub release download: https://files.ioquake3.org/client.zip"
+      },
+      {
+        "what": "direct host with sha256",
+        "check": null
+      },
+      {
+        "what": "bad sha256",
+        "check": "sha256 is not valid."
+      },
+      {
+        "what": "exe with path",
+        "check": "exe is not a file name."
+      },
+      {
+        "what": "connect without ADDRPORT",
+        "check": "connect is not valid."
+      },
+      {
+        "what": "connect with ADDRPORT",
+        "check": null
+      },
+      {
+        "what": "options not starting with dash",
+        "check": "options is not valid."
+      },
+      {
+        "what": "bad game key",
+        "check": "game is not valid."
+      },
+      {
+        "what": "only path with ..",
+        "check": "An only path is not valid."
+      },
+      {
+        "what": "41 items",
+        "check": "Too many items."
+      },
+      {
+        "what": "over 64 KB",
+        "check": "The manifest is larger than 64 KB."
+      },
+      {
+        "what": "not a map",
+        "check": "Not a map."
+      },
+      {
+        "what": "steam app",
+        "check": null
+      },
+      {
+        "what": "preset prefix wrong",
+        "check": "preset-prefix is seta or set."
+      },
+      {
+        "what": "manual item without allowed page",
+        "check": "A manual item needs a page on an allowed host."
+      }
+    ]
+  },
+  "source": "oracle"
+}

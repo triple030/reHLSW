@@ -1,0 +1,19 @@
+{
+  "id": "q3-silent",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "Quake 3: no answer to status names the likely causes",
+  "input": {
+    "server": "fake Quake 3 on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "silent"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFF\\xFF\\xFFrcon secret status"
+    ],
+    "error": "No answer: wrong password, rcon not enabled, or the port is wrong.",
+    "text": null
+  },
+  "source": "oracle"
+}

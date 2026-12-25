@@ -1,0 +1,11 @@
+games:
+  dod_source:
+    title: 'Day of Defeat: Source'
+    steam: 300
+    keywords: 'day of defeat: source, day of defeat source'
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=300
+    join:
+      args: +connect <ADDRPORT>

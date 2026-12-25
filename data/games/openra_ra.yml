@@ -1,0 +1,18 @@
+games:
+  openra_ra:
+    title: OpenRA Red Alert
+    download: https://www.openra.net/download/
+    keywords: red alert, openra red alert, command and conquer red alert
+    masters: openra:ra
+    join:
+      args: Launch.Connect=<ADDRPORT>
+      template: OpenRARA
+
+join-templates:
+  games:
+    OpenRARA:
+      name: OpenRA Red Alert
+      type: Parameter
+      file: RedAlert.exe
+      connect: [Launch.Connect=<CONNECTADDRPORT>]
+      name_: [Player.Name=<PLAYERNAME>]

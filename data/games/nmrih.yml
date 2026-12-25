@@ -1,0 +1,18 @@
+games:
+  nmrih:
+    title: No More Room in Hell
+    steam: 224260
+    keywords: no more room in hell, nmrih
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=224260
+    folders: nmrih
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: plus
+    identify:
+      priority: 10
+      match:
+        - appid: 224260
+        - folder: nmrih

@@ -1,0 +1,15 @@
+{
+  "id": "game-end",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#process-tracking",
+  "what": "J12: the game counts as running while its job (Windows) or tree (Linux) runs, then while one of its program names runs; a launcher start is watched by name, 3 minutes to appear",
+  "input": {},
+  "expected": {
+    "pollJobSeconds": 2,
+    "pollNameSeconds": 5,
+    "nameWatchAtMostHours": 70,
+    "launcherAppearMinutes": 3,
+    "onEnd": "playing status cleared"
+  },
+  "source": "hand"
+}

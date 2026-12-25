@@ -1,0 +1,60 @@
+{
+  "id": "sidebar-game-rows",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sidebar",
+  "what": "L29 (D1): a sidebar game row: icon, name, count pill when known; dim when not installed; \"free\" when a free client can be installed",
+  "input": {
+    "games": [
+      {
+        "game": "Quake 3 Arena",
+        "installed": true,
+        "freeClient": false,
+        "count": 20
+      },
+      {
+        "game": "Counter-Strike 1.6",
+        "installed": false,
+        "freeClient": false,
+        "count": 812
+      },
+      {
+        "game": "Xonotic",
+        "installed": false,
+        "freeClient": true,
+        "count": 41
+      },
+      {
+        "game": "Doom",
+        "installed": true,
+        "freeClient": false,
+        "count": null
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "text": "Quake 3 Arena",
+        "dim": false,
+        "pill": "20"
+      },
+      {
+        "text": "Counter-Strike 1.6",
+        "dim": true,
+        "pill": "812"
+      },
+      {
+        "text": "Xonotic free",
+        "dim": false,
+        "pill": "41"
+      },
+      {
+        "text": "Doom",
+        "dim": false,
+        "pill": null
+      }
+    ],
+    "thousands": "2,310"
+  },
+  "source": "hand"
+}

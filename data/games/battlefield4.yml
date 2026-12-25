@@ -1,0 +1,16 @@
+games:
+  battlefield4:
+    title: Battlefield 4
+    steam: 1238860
+    icon: bf4.png
+    keywords: battlefield 4, bf4
+    query:
+      family: frostbite
+      lan-ports: 47200
+      query-ports: +22000, 47200
+    join:
+      password-mode: none
+
+rcon:
+  games:
+    battlefield4: BF3

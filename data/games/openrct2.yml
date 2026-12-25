@@ -1,0 +1,18 @@
+games:
+  openrct2:
+    title: OpenRCT2
+    download: https://openrct2.io/download
+    keywords: openrct2, rollercoaster tycoon 2, rct2
+    masters: openrct2:https://servers.openrct2.io/
+    join:
+      args: join <IP> --port <PORT>
+      template: OpenRCT2
+      password-mode: doubleDashAfter
+
+join-templates:
+  games:
+    OpenRCT2:
+      name: OpenRCT2
+      type: Parameter
+      file: openrct2.exe
+      connect: [join, <CONNECTIP>, --port, <CONNECTPORT>]

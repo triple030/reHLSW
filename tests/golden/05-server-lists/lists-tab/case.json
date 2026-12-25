@@ -1,0 +1,48 @@
+{
+  "id": "lists-tab",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#tabs",
+  "what": "L24 (D4): Lists tab: the sidebar shows the named lists with a count pill each and \"+ New list\"; the list shows the entries of the selected list",
+  "input": {
+    "lists": [
+      {
+        "name": "Favorites",
+        "entries": 5,
+        "games": 4
+      },
+      {
+        "name": "Clan war",
+        "entries": 2,
+        "games": 1
+      },
+      {
+        "name": "LAN party",
+        "entries": 3,
+        "games": 2
+      },
+      {
+        "name": "Scratch",
+        "entries": 7,
+        "games": 3
+      }
+    ],
+    "selected": "Favorites"
+  },
+  "expected": {
+    "sidebar": [
+      "Favorites 5",
+      "Clan war 2",
+      "LAN party 3",
+      "Scratch 7",
+      "+ New list"
+    ],
+    "status": "5 servers in 4 games   Last updated: 21:14:05",
+    "buttons": [
+      "Add a server",
+      "Remove",
+      "Rcon"
+    ],
+    "pasteField": "Add servers: paste IP:port, one or many"
+  },
+  "source": "hand"
+}

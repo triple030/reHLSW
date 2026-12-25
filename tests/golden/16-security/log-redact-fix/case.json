@@ -1,0 +1,15 @@
+{
+  "id": "log-redact-fix",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#logging",
+  "what": "fix: every secret of the session stays hidden",
+  "input": {
+    "hidden": "Dummy Pw/1, then 45 more secrets",
+    "line": "join with Dummy Pw/1"
+  },
+  "expected": {
+    "logged": "join with ****"
+  },
+  "source": "hand",
+  "note": "old: after 40 forms the first password shows again (case log-redact-cap)"
+}

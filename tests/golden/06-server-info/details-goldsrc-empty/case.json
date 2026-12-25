@@ -1,0 +1,46 @@
+{
+  "id": "details-goldsrc-empty",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S1: GoldSrc without rules: Limits None, Friendly Fire Unspecified, AddOns None, Anticheat Tool None",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "info": {
+      "name": "srv",
+      "version": "1.1.2.7/Stdio (P48)",
+      "proto": 48,
+      "raw": null
+    },
+    "rules": [],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Not set"
+      },
+      {
+        "label": "Version",
+        "value": "1.1.2.7/Stdio (Protocol 48)"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: None; Friendly Fire: Unspecified; Version: 1.1.2.7/Stdio (Protocol 48); AddOns: None; Anticheat Tool: None"
+}

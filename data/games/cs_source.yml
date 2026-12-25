@@ -1,0 +1,17 @@
+games:
+  cs_source:
+    title: 'Counter-Strike: Source'
+    steam: 240
+    keywords: 'counter-strike: source, counter-strike source'
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=240
+    join:
+      args: +connect <ADDRPORT>
+    folders: cstrike, cspromod
+    identify:
+      priority: 5
+      match:
+        folder: cspromod
+        modeFrom: desc

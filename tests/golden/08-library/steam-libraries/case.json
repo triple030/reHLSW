@@ -1,0 +1,24 @@
+{
+  "id": "steam-libraries",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#find-installed-games",
+  "what": "Steam libraries: steamapps of Steam itself plus every existing path of libraryfolders.vdf; app manifests read by key",
+  "input": {
+    "libraryfolders": "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"<steam>\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"<lib2>\"\n\t}\n\t\"2\"\n\t{\n\t\t\"path\"\t\t\"Z:\\\\gone\"\n\t}\n}\n",
+    "appmanifest": "\"AppState\"\n{\n\t\"appid\"\t\t\"70\"\n\t\"name\"\t\t\"Half-Life\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Half-Life\"\n}\n"
+  },
+  "expected": {
+    "libraries": [
+      "<steam>\\steamapps",
+      "<lib2>\\steamapps"
+    ],
+    "fields": {
+      "appid": "70",
+      "name": "Half-Life",
+      "StateFlags": "4",
+      "installdir": "Half-Life",
+      "missing": ""
+    }
+  },
+  "source": "oracle"
+}

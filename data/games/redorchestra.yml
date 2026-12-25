@@ -1,0 +1,28 @@
+games:
+  redorchestra:
+    title: 'Red Orchestra: Ostfront 41-45'
+    steam: 1200
+    keywords: red orchestra
+    query:
+      family: gs1
+      lan-ports: 7757-7767
+    masters: ut2k4:ROTeamGame
+    join:
+      args: <ADDRPORT>
+
+join-templates:
+  games:
+    ROO:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\red orchestra\System\RedOrchestra.exe'
+      name: 'Red Orchestra: Ostfront 41-45'
+      type: URL
+      file: steam.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=

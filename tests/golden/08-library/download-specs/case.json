@@ -1,0 +1,88 @@
+{
+  "id": "download-specs",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Download specs: github:OWNER/REPO/FILE (newest), @TAG (pinned), url:https://HOST/PATH#CHECKSUM only for the allowed hosts",
+  "input": {
+    "urls": [
+      {
+        "url": "https://github.com/ioquake/ioq3/releases/latest/download/ioquake3.zip",
+        "sha256": "",
+        "md5": ""
+      },
+      {
+        "url": "https://github.com/ioquake/ioq3/releases/download/v1.36/ioquake3.zip",
+        "sha256": "",
+        "md5": ""
+      },
+      {
+        "url": "https://github.com/ioquake/ioq3/releases/latest/download/ioquake3-*.zip",
+        "sha256": "",
+        "md5": ""
+      },
+      {
+        "url": "https://files.ioquake3.org/quake3-latest-pk3s.zip",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "md5": ""
+      },
+      {
+        "url": "https://files.ioquake3.org/quake3-latest-pk3s.zip",
+        "sha256": "",
+        "md5": ""
+      },
+      {
+        "url": "https://archive.org/download/x/y.zip",
+        "sha256": "",
+        "md5": "cccccccccccccccccccccccccccccccc"
+      },
+      {
+        "url": "http://github.com/a/b/releases/latest/download/c.zip",
+        "sha256": "",
+        "md5": ""
+      },
+      {
+        "url": "https://evil.example/c.zip",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "md5": ""
+      },
+      {
+        "url": "https://github.com/a/b/archive/main.zip",
+        "sha256": "",
+        "md5": ""
+      }
+    ],
+    "allowedDirectHosts": [
+      "www.etlegacy.com",
+      "mirror.etlegacy.com",
+      "archive.org",
+      "files.ioquake3.org",
+      "download.tuxfamily.org",
+      "warsow.net",
+      "cdn.openttd.org",
+      "deponie.yamagi.org",
+      "dl.xonotic.org",
+      "zandronum.com",
+      "www.smokin-guns.org",
+      "ddnet.org",
+      "mirror2.urbanterror.info",
+      "downloads.sourceforge.net",
+      "playmorepromode.com",
+      "q3defrag.org",
+      "raw.githubusercontent.com"
+    ]
+  },
+  "expected": {
+    "specs": [
+      "github:ioquake/ioq3/ioquake3.zip",
+      "github:ioquake/ioq3/ioquake3.zip@v1.36",
+      "github:ioquake/ioq3/ioquake3-*.zip",
+      "url:https://files.ioquake3.org/quake3-latest-pk3s.zip#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

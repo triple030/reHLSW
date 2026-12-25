@@ -1,0 +1,36 @@
+{
+  "id": "steam-api-random-token",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "generated names (12 to 32 letters and digits, the kind switches at least every third character) mark farm IPs",
+  "input": [
+    "g1dLhYJdo8j0YFF8",
+    "Hello World Server",
+    "abcdefghijklmnop",
+    "A1b2C3d4E5f6",
+    "short1A"
+  ],
+  "expected": [
+    {
+      "n": "g1dLhYJdo8j0YFF8",
+      "random": true
+    },
+    {
+      "n": "Hello World Server",
+      "random": false
+    },
+    {
+      "n": "abcdefghijklmnop",
+      "random": false
+    },
+    {
+      "n": "A1b2C3d4E5f6",
+      "random": true
+    },
+    {
+      "n": "short1A",
+      "random": false
+    }
+  ],
+  "source": "oracle"
+}

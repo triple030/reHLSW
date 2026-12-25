@@ -1,0 +1,123 @@
+{
+  "id": "game-column",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#columns",
+  "what": "L13: Game column: Half-Life shows the mod name and folder, games named by the server use the name rules",
+  "input": {
+    "rows": [
+      {
+        "game": "Half-Life (WON)",
+        "folder": "cstrk71",
+        "proto": 46,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Half-Life (Steam)",
+        "folder": "cstrike",
+        "proto": 48,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Half-Life (WON)",
+        "folder": "cstrike",
+        "proto": 46,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Half-Life (WON)",
+        "folder": "cstrike",
+        "proto": 46,
+        "version": "",
+        "mode": "",
+        "name": "Old CS 1.3 server"
+      },
+      {
+        "game": "Half-Life (Steam)",
+        "folder": "",
+        "proto": 0,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Quake 3 Arena",
+        "folder": "baseq3",
+        "proto": 0,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Half-Life (Steam)",
+        "folder": "dod",
+        "proto": 48,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Half-Life (Steam)",
+        "folder": "unknownmod",
+        "proto": 48,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Multi Theft Auto",
+        "folder": "",
+        "proto": 0,
+        "version": "0.5",
+        "mode": "gta3",
+        "name": "srv"
+      },
+      {
+        "game": "Multi Theft Auto",
+        "folder": "",
+        "proto": 0,
+        "version": "0.5r2",
+        "mode": "mta:vc",
+        "name": "srv"
+      },
+      {
+        "game": "Multi Theft Auto",
+        "folder": "",
+        "proto": 0,
+        "version": "1.6",
+        "mode": "",
+        "name": "srv"
+      },
+      {
+        "game": "Multi Theft Auto",
+        "folder": "",
+        "proto": 0,
+        "version": "",
+        "mode": "",
+        "name": "srv"
+      }
+    ]
+  },
+  "expected": {
+    "cell": [
+      "Counter-Strike Beta 7.1 (cstrk71)",
+      "Counter-Strike 1.6 (cstrike)",
+      "Counter-Strike 1.5 (cstrike)",
+      "Counter-Strike 1.3 (cstrike)",
+      "Half-Life (Steam)",
+      "Quake 3 Arena",
+      "Day of Defeat (dod)",
+      "unknownmod",
+      "Multi Theft Auto 0.5: GTA III",
+      "Multi Theft Auto 0.5: Vice City",
+      "Multi Theft Auto: San Andreas",
+      "Multi Theft Auto"
+    ]
+  },
+  "source": "oracle"
+}

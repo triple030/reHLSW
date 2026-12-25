@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: luanti
+title: Luanti
+name: Luanti 5.18.1
+order: 0
+default: yes
+servers: yes
+exe: bin/luanti.exe
+exe-linux: luanti
+about: Free open-source voxel game engine (formerly Minetest)
+about-linux: Free open-source voxel game engine (install via Flatpak or distro packages)
+info: Version 5.18.1
+info-linux: Manual download or Flatpak on Linux
+items:
+  - name: Luanti 5.18.1 (64 bit portable)
+    url: https://github.com/luanti-org/luanti/releases/download/5.18.1/luanti-5.18.1-win64.zip
+    sha256: f83e985f3cad0ea69bc121086a15f2fdb726f282ff5e429fe998df91fa33d2fc
+    manual-linux: yes
+    page: https://github.com/luanti-org/luanti/releases
+    required: yes
+    strip: 1

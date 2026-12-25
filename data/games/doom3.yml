@@ -1,0 +1,34 @@
+games:
+  doom3:
+    title: Doom 3
+    steam: 9050
+    keywords: doom 3, doom3
+    query:
+      family: d3
+      lan-ports: 27666-27668
+    masters:
+      d3m:
+        - idnet.ua-corp.com:27650
+    join:
+      args: +connect <ADDRPORT>
+      template: D3
+    identify:
+      priority: 104
+      match:
+        - si_version: DOOM.*
+        - gamename: baseDOOM-1   # dhewm3 servers
+
+join-templates:
+  games:
+    D3:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\id\Doom 3\MPexe | doom3.exe'
+      name: Doom 3
+      type: Parameter
+      file: doom3.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+ui_name, <PLAYERNAME>]
+      default: +com_allowconsole 1
+      list: Doom3

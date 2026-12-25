@@ -1,0 +1,18 @@
+{
+  "id": "paste-favorites",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L17: paste into Favorites: valid addresses are added, known ones counted, at most 500 hand entries",
+  "input": {
+    "clipboard": "198.51.100.1:27015 198.51.100.2:27960 198.51.100.1:27015 nonsense",
+    "alreadyThere": [
+      "198.51.100.2:27960"
+    ]
+  },
+  "expected": {
+    "added": 1,
+    "existing": 1,
+    "note": "1 server added, 1 already there"
+  },
+  "source": "hand"
+}

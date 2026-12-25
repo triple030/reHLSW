@@ -1,0 +1,46 @@
+{
+  "id": "ase-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ase",
+  "what": "All-Seeing Eye answer EYE1: length prefixed strings (length counts itself), port field is the game port",
+  "input": {
+    "game": "multitheftauto",
+    "family": "ase",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:22126",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "mta",
+    "folder": "",
+    "game": "Multi Theft Auto",
+    "host": "203.0.113.10",
+    "map": "San Andreas",
+    "max": 64,
+    "mode": "Freeroam",
+    "name": "MTA Freeroam",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 2,
+    "port": 22003,
+    "proto": 0,
+    "queryPort": 22126,
+    "raw": {
+      "game": "mta",
+      "gamemode": "freeroam",
+      "gametype": "Freeroam",
+      "map": "San Andreas",
+      "max": "64",
+      "name": "MTA Freeroam",
+      "password": "0",
+      "players": "2",
+      "port": "22003",
+      "version": "1.6n"
+    },
+    "version": "1.6n"
+  },
+  "source": "oracle"
+}

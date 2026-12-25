@@ -1,0 +1,41 @@
+{
+  "id": "refresh-timer",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#refresh",
+  "what": "S13: the details band tracks its one server: a tick 1 s after each answer or timeout (never two at once); after 2 timeouts in a row 5 s, after 5 timeouts 15 s, 1 s again on the first answer; the rules (cvars) on the first tick and every 30 s; fix of the old app (every 3 s, full details every 4th), owner request 2026-11-27",
+  "input": {
+    "ticks": [
+      "answer",
+      "timeout",
+      "timeout",
+      "timeout",
+      "timeout",
+      "timeout",
+      "timeout",
+      "answer"
+    ],
+    "rulesLastMs": 0,
+    "nowMs": [
+      29999,
+      30000
+    ]
+  },
+  "expected": {
+    "waitMs": [
+      1000,
+      1000,
+      5000,
+      5000,
+      5000,
+      15000,
+      15000,
+      1000
+    ],
+    "rulesFirstTick": true,
+    "rulesDue": [
+      false,
+      true
+    ]
+  },
+  "source": "hand"
+}

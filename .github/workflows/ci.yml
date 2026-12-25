@@ -1,0 +1,352 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Guard against tracked private tools and secret files
+        run: |
+          set -euo pipefail
+          bad_dirs="$(git ls-files | grep -E '^(tools/master_sync/|tools/master_edge/|server/(secrets|config)/|(.*/)?\.cloudflare(/|$))' || true)"
+          bad_env="$(git ls-files | grep -E '(^|/)(\.env|\.dev\.vars)' | grep -Ev '\.example$' || true)"
+          bad_keys="$(git ls-files | grep -Ei '\.(pem|key|pfx|p12|jks|kdbx)$' || true)"
+          if [ -n "$bad_dirs" ] || [ -n "$bad_env" ] || [ -n "$bad_keys" ]; then
+            echo "Error: forbidden private or secret files are tracked in git:" >&2
+            [ -n "$bad_dirs" ] && echo "$bad_dirs" >&2
+            [ -n "$bad_env" ] && echo "$bad_env" >&2
+            [ -n "$bad_keys" ] && echo "$bad_keys" >&2
+            exit 1
+          fi
+
+  windows-build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        shell: pwsh
+        run: |
+          Push-Location app
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+      - name: Language file check
+        shell: pwsh
+        run: |
+          python -I tools/qa/lang_check.py .
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Windows C++ runner unit tests
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/qa/run_win_runner_tests.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build Windows release
+        shell: pwsh
+        run: |
+          Push-Location app
+          flutter build windows --release --no-pub --dart-define-from-file=release.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+  windows-core:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        shell: pwsh
+        run: |
+          foreach ($p in 'packages/rehlsw_core', 'packages/rehlsw_platform') {
+            Push-Location $p
+            dart pub get --enforce-lockfile
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+          }
+
+      - name: Analyze and test core
+        shell: pwsh
+        run: |
+          Push-Location packages/rehlsw_core
+          dart analyze
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dart test -r failures-only
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+      - name: Analyze and test platform
+        shell: pwsh
+        run: |
+          Push-Location packages/rehlsw_platform
+          dart analyze
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dart test -r failures-only
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+  windows-app:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        shell: pwsh
+        run: |
+          Push-Location app
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+      - name: Analyze app
+        if: matrix.shard == 0
+        shell: pwsh
+        run: |
+          Push-Location app
+          flutter analyze --no-fatal-infos
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+      - name: Test app (shard ${{ matrix.shard }})
+        shell: pwsh
+        run: |
+          Push-Location app
+          $root = (Get-Location).Path
+          $all = Get-ChildItem -Path test -Recurse -Filter '*_test.dart' |
+            ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } |
+            Sort-Object
+          $shard = ${{ matrix.shard }}
+          $files = for ($i = 0; $i -lt $all.Count; $i++) {
+            if (($i % 3) -eq $shard) { $all[$i] }
+          }
+          Write-Host "Running $($files.Count) of $($all.Count) test files (shard $shard)"
+          flutter test -j 2 -r failures-only --exclude-tags ux-crawl,slow,live,rcon-live @files
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Linux build and packaging libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libepoxy-dev liblzma-dev dpkg-dev rpm createrepo-c gnupg
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: |
+          for p in app packages/rehlsw_core packages/rehlsw_platform; do
+            (cd "$p" && if [ "$p" = "app" ]; then flutter pub get --enforce-lockfile; else dart pub get --enforce-lockfile; fi)
+          done
+
+      - name: Analyze and test core
+        run: |
+          (cd packages/rehlsw_core && dart analyze && dart test -r failures-only)
+
+      - name: Analyze and test platform
+        run: |
+          (cd packages/rehlsw_platform && dart analyze && dart test -r failures-only)
+
+      - name: Analyze and test app
+        run: |
+          (cd app && flutter analyze --no-fatal-infos && flutter test -j 2 -r failures-only \
+            test/linux_*_test.dart \
+            test/install_linux_cancel_test.dart \
+            test/desktop_test.dart \
+            test/smoke_test.dart \
+            test/wiring_test.dart \
+            test/app_security_test.dart \
+            test/clean_exit_test.dart \
+            test/services_test.dart \
+            test/lang_test.dart \
+            test/texts_plain_test.dart \
+            test/texts_consistency_test.dart \
+            test/credits_test.dart \
+            test/queries_adapter_test.dart \
+            test/rcon_link_test.dart \
+            test/system_fonts_test.dart \
+            test/web_responsive_test.dart \
+            test/web_stage_test.dart \
+            test/web_net_test.dart \
+            test/web_desktop_notice_test.dart \
+            test/web_preview_test.dart)
+
+      - name: Language file check
+        run: |
+          python3 -I tools/qa/lang_check.py .
+
+      - name: Build Linux release
+        run: |
+          (cd app && flutter build linux --release --no-pub)
+
+      - name: Smoke test Linux packaging and signed repo
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n "s/.*appVersion = '\([0-9.]*\)'.*/\1/p" app/lib/core/version.dart | head -n 1)
+          STAGE="dist/ci-stage/reHLSW"
+          OUT="dist/ci-pkg"
+          REPO="dist/ci-repo"
+          rm -rf "$STAGE" "$OUT" "$REPO"
+          mkdir -p "$STAGE" "$OUT"
+          cp -a "app/build/linux/x64/release/bundle/." "$STAGE/"
+          bash tools/package_linux_deb.sh \
+            --version "$VERSION" \
+            --arch amd64 \
+            --bundle "$STAGE" \
+            --out-dir "$OUT"
+          bash tools/package_linux_rpm.sh \
+            --version "$VERSION" \
+            --arch x86_64 \
+            --bundle "$STAGE" \
+            --out-dir "$OUT"
+          bash tools/build_pkg_repo.sh \
+            --input-dir "$OUT" \
+            --out-dir "$REPO" \
+            --ephemeral-gpg
+          test -s "$REPO/rehlsw.gpg"
+          test -s "$REPO/rehlsw.asc"
+          test -s "$REPO/apt/dists/stable/InRelease"
+          gpgv --keyring "$(pwd)/$REPO/rehlsw.gpg" "$REPO/apt/dists/stable/InRelease"
+          test -s "$REPO/rpm/rehlsw.repo"
+          test -s "$REPO/rpm/x86_64/repodata/repomd.xml.asc"
+          test ! -e "$REPO/index.html"
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Web asset build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Build web assets
+        run: |
+          python3 -I tools/build_web_assets.py
+
+      - name: Dependencies
+        run: |
+          (cd app && flutter pub get --enforce-lockfile)
+
+      - name: Analyze app
+        run: |
+          (cd app && flutter analyze --no-fatal-infos)
+
+      - name: Web unit and widget tests
+        run: |
+          (cd app && flutter test -r failures-only \
+            test/web_imports_test.dart \
+            test/web_shell_test.dart \
+            test/web_responsive_test.dart \
+            test/web_stage_test.dart \
+            test/web_net_test.dart \
+            test/web_file_names_test.dart \
+            test/web_preview_test.dart \
+            test/web_desktop_notice_test.dart)
+
+      - name: Web browser tests
+        run: |
+          flutter config --enable-web
+          (cd app && flutter test -r failures-only --platform chrome test/web_browser_test.dart)
+
+      - name: Build web release
+        run: |
+          (cd app && flutter build web --no-web-resources-cdn --release --no-pub --target lib/main_web.dart)
+          python3 -I tools/build_web_assets.py --prune-build app/build/web
+
+      - name: Verify web build output
+        run: |
+          set -euo pipefail
+          test -s app/build/web/_headers
+          test -s app/build/web/index.html
+          test -s app/build/web/web_assets/shipped_catalog.json
+          if find app/build/web -name '_rcon.yml' | grep -q .; then
+            echo "Error: _rcon.yml must not be present in app/build/web" >&2
+            exit 1
+          fi
+          if grep -Fq '_rcon.yml' app/build/web/web_assets/shipped_catalog.json; then
+            echo "Error: _rcon.yml must not appear in shipped_catalog.json" >&2
+            exit 1
+          fi

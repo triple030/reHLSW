@@ -1,0 +1,34 @@
+{
+  "id": "gs1-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "GameSpy 1 \\info\\ answer: hostname needed, hostport is the game port",
+  "input": {
+    "game": "ut99",
+    "family": "gs1",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:7778",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Unreal Tournament",
+    "host": "203.0.113.10",
+    "map": "DM-Deck16][",
+    "max": 16,
+    "mode": "DeathMatchPlus",
+    "name": "UT99 Siege",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 3,
+    "port": 7777,
+    "proto": 0,
+    "queryPort": 7778,
+    "version": "451"
+  },
+  "source": "oracle"
+}

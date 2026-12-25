@@ -1,0 +1,34 @@
+{
+  "id": "zan-info-huffman",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#zandronum",
+  "what": "the same answer Huffman coded with the fixed tree (first byte = padding bits)",
+  "input": {
+    "game": "zandronum",
+    "family": "zandronum",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:10666",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Zandronum",
+    "host": "203.0.113.10",
+    "map": "MAP07",
+    "max": 16,
+    "mode": "Survival",
+    "name": "Zan Survival",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 4,
+    "port": 10666,
+    "proto": 0,
+    "queryPort": 10666,
+    "version": "3.1"
+  },
+  "source": "oracle"
+}

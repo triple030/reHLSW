@@ -1,0 +1,53 @@
+{
+  "id": "game-order",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#game-choice",
+  "what": "L14: game list order: roman numerals count as numbers, QuakeWorld sorts as Quake 1",
+  "input": {
+    "names": [
+      "Doom",
+      "Doom II",
+      "Doom 3",
+      "Quake 2",
+      "QuakeWorld",
+      "Quake 3 Arena",
+      "Quake",
+      "Half-Life (Steam)",
+      "Battlefield 1942",
+      "Rome II",
+      "Unreal Tournament 2004",
+      "Call of Duty 4: Modern Warfare"
+    ]
+  },
+  "expected": {
+    "sortKey": [
+      "Doom",
+      "Doom 2",
+      "Doom 3",
+      "Quake 2",
+      "Quake 1 QuakeWorld",
+      "Quake 3 Arena",
+      "Quake",
+      "Half-Life (Steam)",
+      "Battlefield 1942",
+      "Rome 2",
+      "Unreal Tournament 2004",
+      "Call of Duty 4: Modern Warfare"
+    ],
+    "ordered": [
+      "Battlefield 1942",
+      "Call of Duty 4: Modern Warfare",
+      "Doom",
+      "Doom II",
+      "Doom 3",
+      "Half-Life (Steam)",
+      "Quake",
+      "QuakeWorld",
+      "Quake 2",
+      "Quake 3 Arena",
+      "Rome II",
+      "Unreal Tournament 2004"
+    ]
+  },
+  "source": "oracle"
+}

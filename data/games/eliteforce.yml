@@ -1,0 +1,38 @@
+games:
+  eliteforce:
+    title: Elite Force
+    keywords: elite force
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - master.stvef.org:27953/24
+        - efmaster.tjps.eu:27953/24
+        - master.stef1.daggolin.de:27953/24
+    join:
+      args: +connect <ADDRPORT>
+      template: EF
+    identify:
+      priority: 107
+      match:
+        - version: ST:V\ HM.*
+        - com_gamename: EliteForce   # Lilium Voyager, cMod
+        - version: Lilium\ Voyager\ HM.*
+        - version: cMod\ HM.*
+
+join-templates:
+  games:
+    EF:
+      name: Elite Force
+      type: Parameter
+      noMod: baseEF
+      file: STVoyHM.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: hmconfig.cfg
+        type: 3Param
+        param: seta name

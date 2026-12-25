@@ -1,0 +1,6441 @@
+[
+  {
+    "Key": "7daystodie",
+    "Name": "7 Days to Die",
+    "Family": "goldsrc",
+    "LanPorts": [
+      26900,
+      26901,
+      26902,
+      26903,
+      26904,
+      26905
+    ],
+    "Titles": [
+      "7 days to die"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=251570",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 251570,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ageofchivalry",
+    "Name": "Age of Chivalry",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "age of chivalry"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=ageofchivalry",
+    "Folders": [
+      "ageofchivalry"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "ageofchivalry.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17510,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "americasarmy",
+    "Name": "America's Army: Operations",
+    "Family": "gs1",
+    "LanPorts": [
+      1717
+    ],
+    "Titles": [
+      "america's army: operations"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>/Index.unr"
+    ],
+    "OnlineSource": "gs1:armygame:g3sR2b",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "AAO",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ark_evolved",
+    "Name": "ARK: Survival Evolved",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020
+    ],
+    "Titles": [
+      "ark: survival evolved"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=346110",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 346110,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "arma2",
+    "Name": "Arma 2",
+    "Family": "gs3",
+    "LanPorts": [
+      2303
+    ],
+    "Titles": [
+      "arma 2",
+      "arma 2: operation arrowhead"
+    ],
+    "JoinArgs": [
+      "-connect=<IP>",
+      "-port=<PORT>"
+    ],
+    "OnlineSource": "gsm:arma2pc:zbMmN3;arma2pcd:zbMmN3;arma2oapc:sGKWik;arma2oapcd:sGKWik",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ARMA2",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 33900,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "arma3",
+    "Name": "Arma 3",
+    "Family": "goldsrc",
+    "LanPorts": [
+      2303,
+      2304,
+      2305
+    ],
+    "Titles": [
+      "arma 3"
+    ],
+    "JoinArgs": [
+      "-noLauncher",
+      "-useBE",
+      "-connect=<IP>",
+      "-port=<PORT>"
+    ],
+    "OnlineSource": "valve:appid=107410",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 107410,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": [
+      "+1"
+    ],
+    "Strict": false
+  },
+  {
+    "Key": "armedassault",
+    "Name": "Armed Assault",
+    "Family": "gs3",
+    "LanPorts": [
+      2303
+    ],
+    "Titles": [
+      "armed assault"
+    ],
+    "JoinArgs": [
+      "-connect=<IP>",
+      "-port=<PORT>"
+    ],
+    "OnlineSource": "gs1:armedass:peprUy",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ArmA",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2780,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "atlas",
+    "Name": "ATLAS",
+    "Family": "goldsrc",
+    "LanPorts": [
+      57561,
+      57562
+    ],
+    "Titles": [
+      "atlas"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=834910",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 834910,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "avorion",
+    "Name": "Avorion",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27000,
+      27003
+    ],
+    "Titles": [
+      "avorion"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=445220",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 445220,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "avp2",
+    "Name": "Alien vs. Predator 2",
+    "Family": "gs1",
+    "LanPorts": [
+      27888
+    ],
+    "Titles": [
+      "alien vs. predator 2",
+      "alien vs. predator 2: primal hunt"
+    ],
+    "JoinArgs": [
+      "+gsa",
+      "1",
+      "+gsa_ip",
+      "<IP>",
+      "+gsa_port",
+      "<PORT>"
+    ],
+    "OnlineSource": "gsm:avp2:Df3M6Z;avp2demo:Df3M6Z;avp2ph:P4fR9w",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "AvP2",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "barotrauma",
+    "Name": "Barotrauma",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "barotrauma"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "<ADDRPORT>",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=602960",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 602960,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlefield1942",
+    "Name": "Battlefield 1942",
+    "Family": "gs1",
+    "LanPorts": [
+      22000,
+      23000,
+      14567
+    ],
+    "Titles": [
+      "battlefield 1942",
+      "bf1942"
+    ],
+    "JoinArgs": [
+      "+restart",
+      "1",
+      "+joinServer",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:bfield1942:HpWx9z",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlefield2",
+    "Name": "Battlefield 2",
+    "Family": "gs3",
+    "LanPorts": [
+      29900,
+      16567
+    ],
+    "Titles": [
+      "battlefield 2",
+      "bf2"
+    ],
+    "JoinArgs": [
+      "+restart",
+      "1",
+      "+joinServer",
+      "<IP>",
+      "+port",
+      "<PORT>"
+    ],
+    "OnlineSource": "gs1:battlefield2:hW6m9a",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlefield2142",
+    "Name": "Battlefield 2142",
+    "Family": "gs3",
+    "LanPorts": [
+      29900
+    ],
+    "Titles": [
+      "battlefield 2142"
+    ],
+    "JoinArgs": [
+      "+joinServer",
+      "<IP>",
+      "+port",
+      "<PORT>"
+    ],
+    "OnlineSource": "gsm:stella:M8o1Qw;stellad:M8o1Qw",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "BF2142",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlefront",
+    "Name": "Star Wars: Battlefront",
+    "Family": "gs3",
+    "LanPorts": [
+      3658
+    ],
+    "Titles": [
+      "star wars: battlefront (pc)",
+      "star wars: battlefront",
+      "star wars: battlefront (ps2)"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:swbfrontpc:y3Hd2d;swbfrontps2:y3Hd2d",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "SWBF",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1058020,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlefront2",
+    "Name": "Star Wars: Battlefront II",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "star wars battlefront 2 (ps2)",
+      "star wars: battlefront ii",
+      "star wars battlefront 2 pc"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:swbfront2ps2:hMO2d4;swbfront2pc:hMO2d4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "swbf2.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 6060,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "battlegrounds2",
+    "Name": "Battle Grounds 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "battle grounds 2",
+      "battlegrounds 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=bg2",
+    "Folders": [
+      "bg2"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "bfvietnam",
+    "Name": "Battlefield Vietnam",
+    "Family": "gs3",
+    "LanPorts": [
+      22000
+    ],
+    "Titles": [
+      "battlefield vietnam"
+    ],
+    "JoinArgs": [
+      "+restart",
+      "1",
+      "+joinServer",
+      "<ADDRPORT>",
+      "+isInternet",
+      "1"
+    ],
+    "OnlineSource": "gs1:bfvietnam:h2P9dJ",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "BFV",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "blackmesa",
+    "Name": "Black Mesa",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "black mesa"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=362890",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 362890,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty",
+    "Name": "Call of Duty",
+    "Family": "q3",
+    "LanPorts": [
+      28960
+    ],
+    "Titles": [
+      "call of duty"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:codmaster.activision.com/20510/1,codmaster.activision.com/20510/6,codmaster.activision.com/20510/5,codmaster.activision.com/20510/4,codmaster.activision.com/20510/2,master.cod.pm/20510/1,master.cod.pm/20510/6,master.cod.pm/20510/5,master.cod.pm/20510/4,master.cod.pm/20510/2",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CoD",
+    "Match": [
+      {
+        "gamename": "Call\\ of\\ Duty"
+      },
+      {
+        "gamename": "main",
+        "shortversion": "1\\.[1-5].*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2620,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty_mw3",
+    "Name": "Call of Duty: Modern Warfare 3",
+    "Family": "q3",
+    "LanPorts": [
+      27016,
+      27017
+    ],
+    "Titles": [
+      "call of duty: modern warfare 3",
+      "modern warfare 3",
+      "iw5mp",
+      "plutonium iw5"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "plutonium:iw5mp",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "protocol": "20604"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "iw5.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 42690,
+    "Priority": 500,
+    "Probe": "getinfo",
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty_uo",
+    "Name": "Call of Duty: United Offensive",
+    "Family": "q3",
+    "LanPorts": [
+      28960
+    ],
+    "Titles": [
+      "call of duty: united offensive"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:coduomaster.activision.com/20610/22,coduomaster.activision.com/20610/21,master.cod.pm/20610/22,master.cod.pm/20610/21",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CoDUO",
+    "Match": [
+      {
+        "gamename": "CoD:United\\ Offensive"
+      },
+      {
+        "gamename": "Call\\ of\\ Duty",
+        "protocol": "2[12]"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2640,
+    "Priority": 501,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty_waw",
+    "Name": "Call of Duty: World at War",
+    "Family": "q3",
+    "LanPorts": [
+      28960
+    ],
+    "Titles": [
+      "call of duty: world at war"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "plutonium:t4mp",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CoDWW",
+    "Match": [
+      {
+        "gamename": "Call\\ of\\ Duty:\\ World\\ at\\ War"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": [
+      "directx9"
+    ],
+    "SteamApp": 10090,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty2",
+    "Name": "Call of Duty 2",
+    "Family": "q3",
+    "LanPorts": [
+      28960
+    ],
+    "Titles": [
+      "call of duty 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:cod2master.activision.com/20710/118,cod2master.activision.com/20710/115,cod2master.activision.com/20710/117,cod2master.activision.com/20710/120,cod2master.activision.com/20710/119,master.cod.pm/20710/118,master.cod.pm/20710/115,master.cod.pm/20710/117,master.cod.pm/20710/120,master.cod.pm/20710/119",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CoD2",
+    "Match": [
+      {
+        "gamename": "Call\\ of\\ Duty\\ 2"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2630,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "callofduty4",
+    "Name": "Call of Duty 4",
+    "Family": "q3",
+    "LanPorts": [
+      28960
+    ],
+    "Titles": [
+      "call of duty 4"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:cod4master.activision.com/20810/6,cod4master.activision.com/20810/7,cod4master.activision.com/20810/1,cod4master.activision.com/20810/5,cod4master.activision.com/20810/8,cod4master.activision.com/20810/4,master.cod.pm/20810/6,master.cod.pm/20810/7,master.cod.pm/20810/1,master.cod.pm/20810/5,master.cod.pm/20810/8,master.cod.pm/20810/4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CoD4",
+    "Match": [
+      {
+        "gamename": "Call\\ of\\ Duty\\ 4"
+      },
+      {
+        "ki": ".*",
+        "protocol": "[1-8]"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": [
+      "directx9"
+    ],
+    "SteamApp": 7940,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "conanexiles",
+    "Name": "Conan Exiles",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      7777
+    ],
+    "Titles": [
+      "conan exiles"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=440900",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 440900,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "counterstrike_go",
+    "Name": "Counter-Strike: Global Offensive",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "counter-strike: global offensive"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=730",
+    "Folders": [
+      "csgo"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "folder": "csgo"
+      },
+      {
+        "appid": "730"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 4465480,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": true
+  },
+  {
+    "Key": "counterstrike2",
+    "Name": "Counter-Strike 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "counter-strike 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=730",
+    "Folders": [
+      "csgo"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "folder": "csgo",
+        "desc": "Counter-Strike 2.*"
+      },
+      {
+        "appid": "730",
+        "desc": "Counter-Strike 2.*"
+      },
+      {
+        "folder": "csgo",
+        "desc": "",
+        "version": "1\\.(39|[4-9]\\d)\\..*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 730,
+    "Priority": 10,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": true
+  },
+  {
+    "Key": "crysis",
+    "Name": "Crysis",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "crysis"
+    ],
+    "JoinArgs": [
+      "+connect_crynet",
+      "<IP>",
+      "<PORT>"
+    ],
+    "OnlineSource": "crymp",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Crysis",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": [
+      "directx9"
+    ],
+    "SteamApp": 17300,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "crysiswars",
+    "Name": "Crysis Wars",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "crysis wars"
+    ],
+    "JoinArgs": [
+      "+connect_crynet",
+      "<IP>",
+      "<PORT>"
+    ],
+    "OnlineSource": "gs1:crysiswars:zKbZiM",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CrysisWars",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": [
+      "directx9"
+    ],
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "cs_source",
+    "Name": "Counter-Strike: Source",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "counter-strike: source",
+      "counter-strike source"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=240",
+    "Folders": [
+      "cstrike",
+      "cspromod"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": {
+      "folder": "cspromod",
+      "modeFrom": "desc"
+    },
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 240,
+    "Priority": 5,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "dayz",
+    "Name": "DayZ",
+    "Family": "goldsrc",
+    "LanPorts": [
+      2303,
+      2304,
+      27016
+    ],
+    "Titles": [
+      "dayz"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=221100",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 221100,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": [
+      "+1",
+      "+3",
+      "27016"
+    ],
+    "Strict": false
+  },
+  {
+    "Key": "deerhunter04",
+    "Name": "Deer Hunter 2004",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "deer hunter 2004"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:dh2004:E8j4fP",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "deerhunter2004.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "deerhunter05",
+    "Name": "Deer Hunter 2005",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "deer hunter 2005"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:dh2005:qW56m4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "deerhunter2005.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "devastation",
+    "Name": "Devastation",
+    "Family": "gs1",
+    "LanPorts": [
+      7778
+    ],
+    "Titles": [
+      "devastation"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:devastation:b6Eo3S",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "DVS",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "dinodday",
+    "Name": "Dino D-Day",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "dino d-day"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=dinodday",
+    "Folders": [
+      "dinodday"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "dinodday.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 70000,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "dod_source",
+    "Name": "Day of Defeat: Source",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "day of defeat: source",
+      "day of defeat source"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=300",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 300,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "dontstarve",
+    "Name": "Don't Starve Together",
+    "Family": "goldsrc",
+    "LanPorts": [
+      10999,
+      11000
+    ],
+    "Titles": [
+      "don't starve together"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=322330",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 322330,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "doom",
+    "Name": "Doom",
+    "Family": "goldsrc",
+    "LanPorts": [],
+    "Titles": [
+      "doom",
+      "ultimate doom",
+      "doom 1",
+      "gzdoom",
+      "zandronum",
+      "odamex",
+      "chocolate doom",
+      "prboom",
+      "dsda-doom"
+    ],
+    "JoinArgs": [],
+    "OnlineSource": "odamexm:master1.odamex.net/15000;zanm:master.zandronum.com/15300",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "GZD",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "doom.png",
+    "HeadingStyle": "",
+    "Download": "https://zdoom.org/downloads",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2280,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "doom2",
+    "Name": "Doom II",
+    "Family": "goldsrc",
+    "LanPorts": [],
+    "Titles": [
+      "doom ii",
+      "doom 2",
+      "doom ii hell on earth",
+      "final doom"
+    ],
+    "JoinArgs": [],
+    "OnlineSource": "odamexm:master1.odamex.net/15000;zanm:master.zandronum.com/15300",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "GZD",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "doom2.png",
+    "HeadingStyle": "",
+    "Download": "https://zdoom.org/downloads",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2300,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "doom3",
+    "Name": "Doom 3",
+    "Family": "d3",
+    "LanPorts": [
+      27666,
+      27667,
+      27668
+    ],
+    "Titles": [
+      "doom 3",
+      "doom3"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "d3m:idnet.ua-corp.com/27650",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "D3",
+    "Match": [
+      {
+        "si_version": "DOOM.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 208200,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "dystopia",
+    "Name": "Dystopia",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "dystopia"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=dystopia",
+    "Folders": [
+      "dystopia"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "dystopia.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17580,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "eliteforce",
+    "Name": "Elite Force",
+    "Family": "q3",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "elite force"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.stvef.org/27953/24,efmaster.tjps.eu/27953/24,master.stef1.daggolin.de/27953/24",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "EF",
+    "Match": [
+      {
+        "version": "ST:V\\ HM.*"
+      },
+      {
+        "com_gamename": "EliteForce"
+      },
+      {
+        "version": "Lilium\\ Voyager\\ HM.*"
+      },
+      {
+        "version": "cMod\\ HM.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 107,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "eliteforce2",
+    "Name": "Elite Force II",
+    "Family": "q3",
+    "LanPorts": [
+      29253
+    ],
+    "Titles": [
+      "elite force ii"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "EF2",
+    "Match": [
+      {
+        "version": "Elite\\ Force\\ II.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 114,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "empires",
+    "Name": "Empires",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "empires mod",
+      "empires source"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=empires",
+    "Folders": [
+      "empires"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "empires.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17740,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "empyrion",
+    "Name": "Empyrion - Galactic Survival",
+    "Family": "goldsrc",
+    "LanPorts": [
+      30000
+    ],
+    "Titles": [
+      "empyrion"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=383120",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 383120,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "farcry",
+    "Name": "Far Cry",
+    "Family": "ase",
+    "LanPorts": [
+      49124
+    ],
+    "Titles": [
+      "far cry",
+      "farcry"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "game": "farcry"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13520,
+    "Priority": 300,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "fear",
+    "Name": "F.E.A.R.",
+    "Family": "gs3",
+    "LanPorts": [
+      27888
+    ],
+    "Titles": [
+      "f.e.a.r.",
+      "fear perseus mandate (pc)",
+      "f.e.a.r. perseus mandate"
+    ],
+    "JoinArgs": [
+      "+join",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:fear:n3V8cj;fearxp2:rDAg9r",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "FEAR",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 21090,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "fistfulfrags",
+    "Name": "Fistful of Frags",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "fistful of frags"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=265630",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 265630,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "fortressforever",
+    "Name": "Fortress Forever",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "fortress forever"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=FortressForever",
+    "Folders": [
+      "FortressForever"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "fortressforever.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 253530,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "garrysmod",
+    "Name": "Garry's Mod",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "garry's mod"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=4000",
+    "Folders": [
+      "garrysmod"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "garrysmod.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 4000,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "gore",
+    "Name": "Gore: Ultimate Soldier",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "gore: ultimate soldier",
+      "gore ultimate soldier",
+      "gore"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:gore:Mbz942",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Gore",
+    "Match": [
+      {
+        "version": "Gore.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "halflife_steam",
+    "Name": "Half-Life (Steam)",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "half-life (steam)",
+      "half-life",
+      "counter-strike 1.6",
+      "counter-strike"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:goldsrc",
+    "Folders": null,
+    "MinProto": 47,
+    "MaxProto": 48,
+    "TemplateKey": "HLSTEAM",
+    "Match": {
+      "protoMin": 47,
+      "protoMax": 48
+    },
+    "Names": [
+      {
+        "when": {
+          "name": ".*\\b(?:Counter[- ]?Strike|CS)[ _-]?v?1[.,]([0134])(?![0-9]).*",
+          "folder": "cstrike",
+          "protoMax": 46
+        },
+        "name": "Counter-Strike 1.$1 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike",
+          "version": "1\\.1\\.0\\.[67]"
+        },
+        "name": "Counter-Strike 1.1 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike",
+          "version": "1\\.1\\.0\\.8"
+        },
+        "name": "Counter-Strike 1.3 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike",
+          "version": "1\\.1\\.0\\.9|1\\.0\\.1\\.4"
+        },
+        "name": "Counter-Strike 1.4 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike",
+          "protoMin": 47
+        },
+        "name": "Counter-Strike 1.6 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike",
+          "protoMin": 46
+        },
+        "name": "Counter-Strike 1.5 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstr(?:ike|k)1(\\d)[a-z]?",
+          "protoMax": 40
+        },
+        "name": "Counter-Strike Beta 1.$1 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrike1(\\d)[a-z]?"
+        },
+        "name": "Counter-Strike 1.$1 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrk1(\\d)[a-z]?"
+        },
+        "name": "Counter-Strike 1.$1 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "cstrk(\\d)(\\d)"
+        },
+        "name": "Counter-Strike Beta $1.$2 ({folder})"
+      },
+      {
+        "when": {
+          "folder": "hc"
+        },
+        "name": "Hazardous Course ({folder})"
+      }
+    ],
+    "Modes": null,
+    "Versions": {
+      "35": "1.0.0.5",
+      "38": "1.0.1.0",
+      "39": "1.0.1.3",
+      "40": "1.0.1.6",
+      "41": "1.1.0.0",
+      "42": "1.1.0.1",
+      "43": "1.1.0.7",
+      "45": "1.1.0.8",
+      "46": "1.1.1.0",
+      "47": "1.1.2.0",
+      "48": "1.1.2.x"
+    },
+    "Builds": {
+      "1.0.0.5": "35",
+      "1.0.0.9": "38",
+      "1.0.1.0": "38",
+      "1.0.1.3": "39",
+      "1.0.1.6": "40",
+      "1.1.0.0": "41",
+      "1.1.0.1": "42",
+      "1.1.0.4": "43",
+      "1.1.0.6": "43",
+      "1.1.0.7": "43",
+      "1.1.0.8": "45",
+      "1.1.0.9": "45",
+      "1.0.1.4": "46",
+      "1.1.1.0": "46",
+      "1.1.1.1": "46",
+      "1.1.2.0": "47",
+      "1.1.2.5": "47",
+      "1.1.2.2": "48",
+      "1.1.2.6": "48",
+      "1.1.2.7": "48"
+    },
+    "Launchers": {
+      "cstrike.exe 1.0.0.5": "1.1.1.0"
+    },
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 70,
+    "Priority": 20,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "halflife_won",
+    "Name": "Half-Life (WON)",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "half-life (won2)",
+      "half-life (won)",
+      "counter-strike 1.5",
+      "counter-strike beta",
+      "counter-strike 1.3"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "won2",
+    "Folders": null,
+    "MinProto": 35,
+    "MaxProto": 46,
+    "TemplateKey": "HLWON",
+    "Match": {
+      "protoMin": 35,
+      "protoMax": 46
+    },
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 20,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "halflife_xash3d",
+    "Name": "Half-Life (Xash3D)",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "half-life (xash3d)",
+      "xash3d",
+      "xash3d fwgs"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "xash:*",
+    "Folders": null,
+    "MinProto": 48,
+    "MaxProto": 49,
+    "TemplateKey": "XASH3D",
+    "Match": {
+      "protoMin": 49,
+      "protoMax": 49
+    },
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 25,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "halflife2dm",
+    "Name": "Half-Life 2: Deathmatch",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "half-life 2: deathmatch",
+      "half-life 2 deathmatch"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=320",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 320,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "halo",
+    "Name": "HALO",
+    "Family": "gs1",
+    "LanPorts": [
+      2302
+    ],
+    "Titles": [
+      "halo"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs2:halor:e4Rd9J",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "HALO",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "hellletloose",
+    "Name": "Hell Let Loose",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "hell let loose"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=686810",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 686810,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "insurgency",
+    "Name": "Insurgency",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016,
+      27017
+    ],
+    "Titles": [
+      "insurgency"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=222880",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 222880,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "jediacademy",
+    "Name": "Jedi Knight: Jedi Academy",
+    "Family": "q3",
+    "LanPorts": [
+      29070
+    ],
+    "Titles": [
+      "jedi academy",
+      "jedi knight 3",
+      "jedi knight jedi academy"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.jkhub.org/29060/26,master.jkhub.org/29060/25,master.jk2mv.org/29060/26,master.jk2mv.org/29060/25",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "JK3",
+    "Match": [
+      {
+        "version": "\\(internal\\)JAmp:.*"
+      },
+      {
+        "version": "JAmp:.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 6020,
+    "Priority": 115,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "jediknight2",
+    "Name": "Jedi Knight 2",
+    "Family": "q3",
+    "LanPorts": [
+      28070
+    ],
+    "Titles": [
+      "jedi knight 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.jk2mv.org/28060/16,master.jk2mv.org/28060/15,master.jkhub.org/28060/16,master.jkhub.org/28060/15",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "JK2",
+    "Match": [
+      {
+        "version": "JK2MP:.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://jk2mv.org/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 6030,
+    "Priority": 106,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "killingfloor",
+    "Name": "Killing Floor",
+    "Family": "gs1",
+    "LanPorts": [
+      7707,
+      7708,
+      7709,
+      7710,
+      7711,
+      7712,
+      7713,
+      7714,
+      7715,
+      7716,
+      7717
+    ],
+    "Titles": [
+      "killing floor"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "ut2k4:KFGameType",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1250,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "killingfloor2",
+    "Name": "Killing Floor 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "killing floor 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=232090",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 232090,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "kingpin",
+    "Name": "Kingpin",
+    "Family": "gs1",
+    "LanPorts": [
+      31510
+    ],
+    "Titles": [
+      "kingpin"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:kingpin:QFWxY2",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "kingpin.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 38430,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "landofdead",
+    "Name": "Land Of The Dead: Road to Fiddler's Green",
+    "Family": "gs1",
+    "LanPorts": [
+      7778
+    ],
+    "Titles": [
+      "land of the dead: road to fiddler's green"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "LOTD",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "left4dead2",
+    "Name": "Left 4 Dead 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "left 4 dead 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=550",
+    "Folders": [
+      "left4dead2"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 550,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "minecraft",
+    "Name": "Minecraft: Java Edition",
+    "Family": "mc",
+    "LanPorts": [
+      25565
+    ],
+    "Titles": [
+      "minecraft: java",
+      "minecraft java",
+      "minecraft"
+    ],
+    "JoinArgs": [],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.minecraft.net/en-us/download",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "minecraft_be",
+    "Name": "Minecraft: Bedrock Edition",
+    "Family": "mcpe",
+    "LanPorts": [
+      19132
+    ],
+    "Titles": [
+      "minecraft: bedrock",
+      "minecraft bedrock",
+      "minecraft for windows"
+    ],
+    "JoinArgs": [],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "moh_airborne",
+    "Name": "Medal of Honor Airborne",
+    "Family": "gs1",
+    "LanPorts": [
+      12300
+    ],
+    "Titles": [
+      "medal of honor airborne"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "MoHA",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 24840,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "moh_allied",
+    "Name": "Medal of Honor: Allied Assault",
+    "Family": "gs1",
+    "LanPorts": [
+      12300
+    ],
+    "Titles": [
+      "medal of honor allied assault",
+      "medal of honor: allied assault",
+      "medal of honor: allied assault spearhead",
+      "medal of honor: allied assault breakthrough"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:mohaa:M5Fdwc;mohaad:M5Fdwc;mohaas:h2P1c9;mohaasd:2vPkJy;mohaab:y32FDc;mohaabd:y32FDc",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "MoHAA",
+    "Match": [
+      {
+        "version": "Medal\\ of\\ Honor\\ Allied\\ Assault.*"
+      },
+      {
+        "version": "Medal\\ of\\ Honor:\\ Breakthrough.*"
+      },
+      {
+        "version": "Medal\\ of\\ Honor\\ Spearhead.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 129,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "moh_pacific",
+    "Name": "Medal of Honor: Pacific Assault",
+    "Family": "gs1",
+    "LanPorts": [
+      1302
+    ],
+    "Titles": [
+      "medal of honor: pacific assault"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:mohpa:S6v8Lm",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "MoHPA",
+    "Match": [
+      {
+        "version": "Medal\\ of\\ Honor\\ Pacific\\ Assault.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 130,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "mordhau",
+    "Name": "Mordhau",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "mordhau"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=629760",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 629760,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "multitheftauto",
+    "Name": "Multi Theft Auto",
+    "Family": "ase",
+    "LanPorts": [
+      22126,
+      2126,
+      2127,
+      2128
+    ],
+    "Titles": [
+      "multi theft auto",
+      "mta:sa",
+      "mta san andreas",
+      "mta:vc",
+      "gta3:mta"
+    ],
+    "JoinArgs": [
+      "mtasa://<ADDRPORT>"
+    ],
+    "OnlineSource": "mta:master.mtasa.com/ase/mta/?v=1.6;mta05:master.retro-core.de",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "game": "mta"
+      }
+    ],
+    "Names": [
+      {
+        "when": {
+          "version": "0\\..*",
+          "gametype": "(?i)gta3.*"
+        },
+        "name": "Multi Theft Auto 0.5: GTA III"
+      },
+      {
+        "when": {
+          "version": "0\\..*",
+          "gametype": "(?i)mta:vc.*|.*vice.*"
+        },
+        "name": "Multi Theft Auto 0.5: Vice City"
+      },
+      {
+        "when": {
+          "version": "0\\..*"
+        },
+        "name": "Multi Theft Auto 0.5"
+      },
+      {
+        "when": {
+          "version": ".*"
+        },
+        "name": "Multi Theft Auto: San Andreas"
+      }
+    ],
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://multitheftauto.com/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 300,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "natselection2",
+    "Name": "Natural Selection 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "natural selection 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=4920",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 4920,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "neverwinter",
+    "Name": "Neverwinter Nights",
+    "Family": "nwn",
+    "LanPorts": [
+      5121
+    ],
+    "Titles": [
+      "neverwinter nights"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": [
+      "nwconfig.exe"
+    ],
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "neverwinter_ee",
+    "Name": "Neverwinter Nights: Enhanced Edition",
+    "Family": "nwn",
+    "LanPorts": [
+      5121
+    ],
+    "Titles": [
+      "neverwinter nights: enhanced",
+      "neverwinter nights enhanced"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "nwnm:https://api.nwn.beamdog.net/v1/servers",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 704450,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "neverwinter2",
+    "Name": "Neverwinter Nights 2",
+    "Family": "nwn",
+    "LanPorts": [
+      5121
+    ],
+    "Titles": [
+      "neverwinter nights 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "nexuiz",
+    "Name": "Nexuiz",
+    "Family": "q3",
+    "LanPorts": [
+      26000
+    ],
+    "Titles": [
+      "nexuiz"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:dpmaster.deathmask.net/27950/Nexuiz 3",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Nexuiz",
+    "Match": [
+      {
+        "gamename": "Nexuiz"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "nfs_hotpursuit2",
+    "Name": "Need For Speed: Hot Pursuit 2",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "need for speed: hot pursuit 2"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:nfs6:ZIr1wX",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "nfshp2.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "nightfire",
+    "Name": "James Bond: Nightfire",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "james bond: nightfire"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:jbnightfire:S9j3L2",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "nightfire.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "nucleardawn",
+    "Name": "Nuclear Dawn",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "nuclear dawn"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=nucleardawn",
+    "Folders": [
+      "nucleardawn"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "nucleardawn.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17710,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "obsidian",
+    "Name": "Obsidian Conflict",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "obsidian conflict"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=obsidian",
+    "Folders": [
+      "obsidian"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "obsidian.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17750,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "odamex",
+    "Name": "Odamex",
+    "Family": "odamex",
+    "LanPorts": [
+      10666
+    ],
+    "Titles": [
+      "odamex",
+      "doom multiplayer",
+      "doom online"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "odamexm:master1.odamex.net/15000",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ODA",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://odamex.net/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "openra_cnc",
+    "Name": "OpenRA Tiberian Dawn",
+    "Family": "goldsrc",
+    "LanPorts": [],
+    "Titles": [
+      "tiberian dawn",
+      "openra tiberian dawn",
+      "command and conquer"
+    ],
+    "JoinArgs": [
+      "Launch.Connect=<ADDRPORT>"
+    ],
+    "OnlineSource": "openra:cnc",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "OpenRACnC",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.openra.net/download/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "openra_d2k",
+    "Name": "OpenRA Dune 2000",
+    "Family": "goldsrc",
+    "LanPorts": [],
+    "Titles": [
+      "dune 2000",
+      "openra dune 2000"
+    ],
+    "JoinArgs": [
+      "Launch.Connect=<ADDRPORT>"
+    ],
+    "OnlineSource": "openra:d2k",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "OpenRAD2K",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.openra.net/download/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "openra_ra",
+    "Name": "OpenRA Red Alert",
+    "Family": "goldsrc",
+    "LanPorts": [],
+    "Titles": [
+      "red alert",
+      "openra red alert",
+      "command and conquer red alert"
+    ],
+    "JoinArgs": [
+      "Launch.Connect=<ADDRPORT>"
+    ],
+    "OnlineSource": "openra:ra",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "OpenRARA",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.openra.net/download/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "opflashpoint",
+    "Name": "Operation Flashpoint",
+    "Family": "gs1",
+    "LanPorts": [
+      2235
+    ],
+    "Titles": [
+      "operation flashpoint",
+      "operation flashpoint resistance"
+    ],
+    "JoinArgs": [
+      "-connect=<IP>",
+      "-port=<PORT>"
+    ],
+    "OnlineSource": "gsm:opflash:h28Doi;opflashr:Y3k7x1",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "OPF",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "padman",
+    "Name": "World of Padman",
+    "Family": "q3",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "world of padman",
+      "padman",
+      "wop"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.worldofpadman.com/27955/WorldofPadman 72,master.worldofpadman.com/27955/WorldofPadman 71",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Padman",
+    "Match": [
+      {
+        "com_gamename": "WorldofPadman"
+      },
+      {
+        "gamename": "wop"
+      },
+      {
+        "version": "wop .*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 300,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "painkiller",
+    "Name": "Painkiller",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "painkiller",
+      "painkiller overdose"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:painkiller:k7F4d2;painkillerod:zW4TsZ",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 39530,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "pariah",
+    "Name": "Pariah",
+    "Family": "gs1",
+    "LanPorts": [
+      7777
+    ],
+    "Titles": [
+      "pariah"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:pariahpc:D3Kcm4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Pariah",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "piratesvikings",
+    "Name": "Pirates, Vikings, and Knights II",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "pirates vikings and knights ii",
+      "pvkii"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=pvkii",
+    "Folders": [
+      "pvkii"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "piratesvikings.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17570,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "postal2",
+    "Name": "Postal 2",
+    "Family": "gs1",
+    "LanPorts": [
+      7777
+    ],
+    "Titles": [
+      "postal 2"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:postal2:yw3R9c",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Postal2",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 223470,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "postscriptum",
+    "Name": "Post Scriptum",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27165,
+      27166
+    ],
+    "Titles": [
+      "post scriptum"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=736220",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 736220,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "prey",
+    "Name": "Prey",
+    "Family": "d3",
+    "LanPorts": [
+      27719
+    ],
+    "Titles": [
+      "prey"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "PREY",
+    "Match": [
+      {
+        "si_version": "Prey.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "projectigi2",
+    "Name": "Project IGI2: Covert Strike",
+    "Family": "gs1",
+    "LanPorts": [
+      26001
+    ],
+    "Titles": [
+      "project igi2: covert strike"
+    ],
+    "JoinArgs": [
+      "ip<IP>",
+      "port<PORT>"
+    ],
+    "OnlineSource": "gsm:projectigi2:j4F9cY;projectigi2r:j4F9cY",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "IGI2",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "projectzomboid",
+    "Name": "Project Zomboid",
+    "Family": "goldsrc",
+    "LanPorts": [
+      16261,
+      16262
+    ],
+    "Titles": [
+      "project zomboid"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=108600",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 108600,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quake2",
+    "Name": "Quake 2",
+    "Family": "q2",
+    "LanPorts": [
+      27910
+    ],
+    "Titles": [
+      "quake 2",
+      "quake ii",
+      "quakeii"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "q2m:master.quakeservers.net/27900",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Q2",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2320,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quake3",
+    "Name": "Quake 3 Arena",
+    "Family": "q3",
+    "LanPorts": [
+      27960,
+      27961,
+      27962,
+      27963,
+      27964,
+      27965
+    ],
+    "Titles": [
+      "quake 3",
+      "quake iii",
+      "quake3",
+      "cnq3",
+      "odfe"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dpmaster",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "version": "GTV\\ \\-\\ Gamers\\ TV\\ \\-\\ www\\.gamerstv\\.net\\ \\-\\ Version.*"
+      },
+      {
+        "version": "CNQ3.*"
+      },
+      {
+        "version": "ioQ3.*"
+      },
+      {
+        "version": "GTD.*"
+      },
+      {
+        "version": "Q3.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://ioquake3.org/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2200,
+    "Priority": 144,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quake4",
+    "Name": "Quake 4",
+    "Family": "d3",
+    "LanPorts": [
+      28004
+    ],
+    "Titles": [
+      "quake 4",
+      "quake4"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "d3m:master.quakehub.net/27650",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Q4",
+    "Match": [
+      {
+        "si_version": "Quake4\\ Demo\\ Final.*"
+      },
+      {
+        "si_version": "Quake4\\ Final.*"
+      },
+      {
+        "si_version": "Quake4.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 2210,
+    "Priority": 117,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quakelive",
+    "Name": "Quake Live",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "quake live"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=282440",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 282440,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quakewars",
+    "Name": "Enemy Territory: Quake Wars",
+    "Family": "d3",
+    "LanPorts": [
+      27733
+    ],
+    "Titles": [
+      "enemy territory: quake wars",
+      "quake wars",
+      "etqw"
+    ],
+    "JoinArgs": [
+      "+set",
+      "net_autoConnectServer",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ETQW",
+    "Match": [
+      {
+        "si_version": "ETQW.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "quakeworld",
+    "Name": "QuakeWorld",
+    "Family": "qw",
+    "LanPorts": [
+      27500
+    ],
+    "Titles": [
+      "quakeworld",
+      "quake 1",
+      "quake"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "qwm:master.quakeservers.net/27000,qwmaster.fodquake.net/27000,master.quakeworld.nu/27000",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "EZQ",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "qw.png",
+    "HeadingStyle": "",
+    "Download": "https://ezquake.com/",
+    "Fetch": "github:QW-Group/ezquake-source/ezQuake-windows-x64.zip",
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "redorchestra",
+    "Name": "Red Orchestra: Ostfront 41-45",
+    "Family": "gs1",
+    "LanPorts": [
+      7757,
+      7758,
+      7759,
+      7760,
+      7761,
+      7762,
+      7763,
+      7764,
+      7765,
+      7766,
+      7767
+    ],
+    "Titles": [
+      "red orchestra"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "ut2k4:ROTeamGame",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1200,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "renegade",
+    "Name": "C&C Renegade",
+    "Family": "gs1",
+    "LanPorts": [
+      25300
+    ],
+    "Titles": [
+      "c&c renegade"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:ccrenegade:tY1S8q",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "CCR",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": [
+      "wwconfig.exe"
+    ],
+    "Redist": null,
+    "SteamApp": 2229890,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "republiccommando",
+    "Name": "Star Wars Republic Commando",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "star wars republic commando"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:swrcommando:y2s8Fh",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "SWRC",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "swrc.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 6000,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "risingstorm2",
+    "Name": "Rising Storm 2: Vietnam",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "rising storm 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=418460",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 418460,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "rtcw",
+    "Name": "Return to Castle Wolfenstein",
+    "Family": "q3",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "return to castle wolfenstein"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:wolfmaster.idsoftware.com/27950/60,wolfmaster.idsoftware.com/27950/57,wolfmaster.idsoftware.com/27950/59,wolfmaster.idsoftware.com/27950/50,wolfmaster.idsoftware.com/27950/58,wolfmaster.idsoftware.com/27950/61,master.iortcw.org/27950/60",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "RtCW",
+    "Match": [
+      {
+        "version": "Wolf.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 9010,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "rune",
+    "Name": "Rune",
+    "Family": "gs1",
+    "LanPorts": [
+      7778
+    ],
+    "Titles": [
+      "rune"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:rune:BnA4a3",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Rune",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 210950,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "openttd",
+    "Name": "OpenTTD",
+    "Family": "openttd",
+    "LanPorts": [
+      3979
+    ],
+    "Titles": [
+      "openttd",
+      "transport tycoon",
+      "transport tycoon deluxe",
+      "ttd",
+      "tycoon"
+    ],
+    "JoinArgs": [
+      "-n",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "ottd:coordinator.openttd.org/3976",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "OpenTTD",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.openttd.org/downloads/openttd-releases/latest",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "sauerbraten",
+    "Name": "Cube 2: Sauerbraten",
+    "Family": "cube",
+    "LanPorts": [
+      28784,
+      28786
+    ],
+    "Titles": [
+      "sauerbraten",
+      "cube 2",
+      "cube2",
+      "sauer"
+    ],
+    "JoinArgs": [
+      "-xconnect",
+      "<IP>",
+      "<PORT>"
+    ],
+    "OnlineSource": "cubem:sauerbraten.org/28787",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 100000,
+    "TemplateKey": "Sauerbraten",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://sourceforge.net/projects/sauerbraten/files/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "rust",
+    "Name": "Rust",
+    "Family": "goldsrc",
+    "LanPorts": [
+      28015,
+      28016
+    ],
+    "Titles": [
+      "rust"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=252490",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 252490,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "sandstorm",
+    "Name": "Insurgency: Sandstorm",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27131,
+      27132,
+      27133,
+      27134
+    ],
+    "Titles": [
+      "insurgency: sandstorm"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=581320",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 581320,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "serioussam",
+    "Name": "Serious Sam",
+    "Family": "gs1",
+    "LanPorts": [
+      25600
+    ],
+    "Titles": [
+      "serious sam: the second encounter",
+      "serious sam",
+      "serious sam: the first encounter"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:serioussamse:AKbna4;serioussam:AKbna4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "SS:TSE",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "soldierfortune2",
+    "Name": "Soldier of Fortune 2",
+    "Family": "q3",
+    "LanPorts": [
+      20100
+    ],
+    "Titles": [
+      "soldier of fortune 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.1fxmod.org/20110/2004,master.1fxmod.org/20110/2002,master.1fxmod.org/20110/2001",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "SoF2",
+    "Match": [
+      {
+        "version": "SOF2MP.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 106,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "sonsoftheforest",
+    "Name": "Sons of the Forest",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27016
+    ],
+    "Titles": [
+      "sons of the forest"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=1326470",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1326470,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "spaceengineers",
+    "Name": "Space Engineers",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27016
+    ],
+    "Titles": [
+      "space engineers"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=244850",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 244850,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "squad",
+    "Name": "Squad",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27165,
+      27166,
+      27167
+    ],
+    "Titles": [
+      "squad"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=393380",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 393380,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "stalker",
+    "Name": "S.T.A.L.K.E.R. - Shadow of Chernobyl",
+    "Family": "gs3",
+    "LanPorts": [
+      5447
+    ],
+    "Titles": [
+      "s.t.a.l.k.e.r. - shadow of chernobyl"
+    ],
+    "JoinArgs": [
+      "-start",
+      "client(<IP>/port=<PORT>/psw=<PASSWORD>/name=<PLAYERNAME>)"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "STALKER",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 4500,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "swat4",
+    "Name": "SWAT 4",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "swat 4",
+      "swat 4: the stetchkov syndicate"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:swat4:tG3j8c",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "synergy",
+    "Name": "Synergy",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "synergy",
+      "half-life 2 synergy"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=synergy",
+    "Folders": [
+      "synergy"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "synergy.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17520,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "teamfortress2",
+    "Name": "Team Fortress 2",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27010,
+      27011,
+      27012,
+      27013,
+      27014,
+      27015,
+      27016,
+      27017,
+      27018,
+      27019,
+      27020,
+      27021,
+      27022,
+      27023,
+      27024,
+      27025,
+      27026,
+      27027,
+      27028,
+      27029,
+      27030
+    ],
+    "Titles": [
+      "team fortress 2"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=440",
+    "Folders": [
+      "tf"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 440,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "teamspeak3",
+    "Name": "TeamSpeak 3",
+    "Family": "ts3",
+    "LanPorts": [
+      9987
+    ],
+    "Titles": [
+      "teamspeak 3",
+      "teamspeak3",
+      "teamspeak"
+    ],
+    "JoinArgs": [],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "TS3",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.teamspeak.com/en/downloads/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "terminator3",
+    "Name": "Terminator 3",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "terminator 3"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:terminator3:y3Fq8v",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "terminator3.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "theforest",
+    "Name": "The Forest",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27016
+    ],
+    "Titles": [
+      "the forest"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=242760",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 242760,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "thehidden",
+    "Name": "The Hidden: Source",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "the hidden: source",
+      "the hidden source"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=hidden",
+    "Folders": [
+      "hidden"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "tremulous",
+    "Name": "Tremulous",
+    "Family": "q3",
+    "LanPorts": [
+      30720
+    ],
+    "Titles": [
+      "tremulous"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.tremulous.net/30710/69,master.tremulous.net/30700/70,master.tremulous.net/30700/71",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Tremulous",
+    "Match": [
+      {
+        "version": "tremulous.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://tremulous.net/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 109,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "tribes",
+    "Name": "Starsiege: Tribes",
+    "Family": "tribes",
+    "LanPorts": [
+      28001
+    ],
+    "Titles": [
+      "starsiege: tribes",
+      "tribes"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "tribes2",
+    "Name": "Tribes 2",
+    "Family": "tribes2",
+    "LanPorts": [
+      28000
+    ],
+    "Titles": [
+      "tribes 2",
+      "tribes2"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "IP:<ADDRPORT>"
+    ],
+    "OnlineSource": "t2m:master.tribesnext.com",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.tribesnext.com/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "tribesvengeance",
+    "Name": "Tribes Vengeance",
+    "Family": "gs3",
+    "LanPorts": [
+      7778
+    ],
+    "Titles": [
+      "tribes vengeance"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:tribesv:y3D28k;tribesvd:y3D28k",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "TribesV",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "trophyhunter03",
+    "Name": "Trophy Hunter 2003",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "trophy hunter 2003"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:rmth2003:Y4kC7S",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "trophyhunter2003.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "unreal",
+    "Name": "Unreal",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "unreal"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:unreal:DAncRK",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "unreal.png",
+    "HeadingStyle": "",
+    "Download": "https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13250,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "unreal2",
+    "Name": "Unreal II: The Awakening",
+    "Family": "gs1",
+    "LanPorts": [
+      7778,
+      7787
+    ],
+    "Titles": [
+      "unreal ii: the awakening",
+      "unreal 2: the awakening",
+      "unreal ii",
+      "unreal 2",
+      "unreal 2 xmp",
+      "unreal ii xmp"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gsm:unreal2:Yel30y;unreal2d:Yel30y;unreal2demo:Yel30y",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "unreal2.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13200,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "unturned",
+    "Name": "Unturned",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015,
+      27016
+    ],
+    "Titles": [
+      "unturned"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=304930",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 304930,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "urbanterror",
+    "Name": "Urban Terror",
+    "Family": "q3",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "urban terror"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master.urbanterror.info/27900/68",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "UrT",
+    "Match": [
+      {
+        "fs_game": "q3ut4"
+      },
+      {
+        "gamename": "q3ut.*"
+      },
+      {
+        "gamename": "q3urt.*"
+      },
+      {
+        "version": ".* urt .*"
+      }
+    ],
+    "Names": null,
+    "Modes": {
+      "0": "Free For All",
+      "1": "Last Man Standing",
+      "3": "Team Deathmatch",
+      "4": "Team Survivor",
+      "5": "Follow the Leader",
+      "6": "Capture and Hold",
+      "7": "Capture the Flag",
+      "8": "Bomb and Defuse",
+      "9": "Jump",
+      "10": "Freeze Tag",
+      "11": "Gun Game"
+    },
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.urbanterror.info/downloads/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 400,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ut2003",
+    "Name": "Unreal Tournament 2003",
+    "Family": "gs1",
+    "LanPorts": [
+      7778,
+      7787
+    ],
+    "Titles": [
+      "unreal tournament 2003"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:ut2:Lw7x0R",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "UT2003",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ut2004",
+    "Name": "Unreal Tournament 2004",
+    "Family": "gs1",
+    "LanPorts": [
+      7787,
+      7788,
+      7789,
+      7790,
+      7791,
+      7792,
+      7793,
+      7794,
+      7795,
+      7796,
+      7797,
+      7798,
+      7799
+    ],
+    "Titles": [
+      "unreal tournament 2004",
+      "ut2004"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "ut2k4",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13230,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ut3",
+    "Name": "Unreal Tournament 3",
+    "Family": "gs3",
+    "LanPorts": [
+      7778
+    ],
+    "Titles": [
+      "unreal tournament 3"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "UT3",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13210,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "ut99",
+    "Name": "Unreal Tournament",
+    "Family": "gs1",
+    "LanPorts": [
+      7778,
+      7779,
+      7780,
+      7781,
+      7782,
+      7783,
+      7784,
+      7785,
+      7786
+    ],
+    "Titles": [
+      "unreal tournament 99",
+      "unreal tournament",
+      "ut99"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:ut:Z5Nfb0",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 13240,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "valheim",
+    "Name": "Valheim",
+    "Family": "goldsrc",
+    "LanPorts": [
+      2457,
+      2458
+    ],
+    "Titles": [
+      "valheim"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=892970",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 892970,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "vietcong",
+    "Name": "Vietcong",
+    "Family": "gs1",
+    "LanPorts": [],
+    "Titles": [
+      "vietcong"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:vietcong:bq98mE",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "vietcong.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "vietcong2",
+    "Name": "Vietcong 2",
+    "Family": "gs3",
+    "LanPorts": [],
+    "Titles": [
+      "vietcong 2"
+    ],
+    "JoinArgs": [
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "gs1:vietcong2:zX2pq6",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": "vietcong.png",
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "vrising",
+    "Name": "V Rising",
+    "Family": "goldsrc",
+    "LanPorts": [
+      9876,
+      9877
+    ],
+    "Titles": [
+      "v rising"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=1604030",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1604030,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "warfork",
+    "Name": "Warfork",
+    "Family": "q3",
+    "LanPorts": [
+      44400
+    ],
+    "Titles": [
+      "warfork"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master1.forbidden.gg/27950/Warfork 22,master1.forbidden.gg/27950/Warfork 23,master1.forbidden.gg/27950/Warfork 24,master1.forbidden.gg/27950/Warfork 25,master1.forbidden.gg/27950/Warfork 26,master1.forbidden.gg/27950/Warfork 27,master2.forbidden.gg/27777/Warfork 26,master2.forbidden.gg/27777/Warfork 27,master3.forbidden.gg/42863/Warfork 26,master3.forbidden.gg/42863/Warfork 27,dpmaster.deathmask.net/27950/Warfork 22,dpmaster.deathmask.net/27950/Warfork 27;valve:appid=671610",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": [
+      {
+        "folder": "basewf",
+        "modeFrom": "desc"
+      },
+      {
+        "gamename": "Warfork.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://warfork.com/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 671610,
+    "Priority": 5,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "warsow",
+    "Name": "Warsow",
+    "Family": "q3",
+    "LanPorts": [
+      44400
+    ],
+    "Titles": [
+      "warsow"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:master1.forbidden.gg/27950/Warsow 22,dpmaster.deathmask.net/27950/Warsow 22",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": {
+      "gamename": "Warsow.*"
+    },
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://warsow.net/download",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 500,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "wolfenstein_et",
+    "Name": "Wolfenstein - Enemy Territory",
+    "Family": "q3",
+    "LanPorts": [
+      27960
+    ],
+    "Titles": [
+      "wolfenstein - enemy territory"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:etmaster.idsoftware.com/27950/84,master.etlegacy.com/27950/84,etmaster.idsoftware.com/27950/82,etmaster.idsoftware.com/27950/83,master0.etmaster.net/27950/84,master0.etmaster.net/27950/82",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ET",
+    "Match": [
+      {
+        "version": "ETTV.*"
+      },
+      {
+        "version": "ET.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://www.etlegacy.com/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 1873030,
+    "Priority": 104,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "wolfenstein09",
+    "Name": "Wolfenstein (2009)",
+    "Family": "d3",
+    "LanPorts": [
+      27758
+    ],
+    "Titles": [
+      "wolfenstein 2009",
+      "wolfenstein (2009)"
+    ],
+    "JoinArgs": [
+      "+set",
+      "net_autoConnectServer",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "Wolf09",
+    "Match": [
+      {
+        "si_version": "WolfMP.*"
+      }
+    ],
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 106,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "xonotic",
+    "Name": "Xonotic",
+    "Family": "q3",
+    "LanPorts": [
+      26000
+    ],
+    "Titles": [
+      "xonotic"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "dp:dpmaster.deathmask.net/27950/Xonotic 3",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": {
+      "gamename": "Xonotic.*"
+    },
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://xonotic.org/download/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "zandronum",
+    "Name": "Zandronum",
+    "Family": "zandronum",
+    "LanPorts": [
+      10666
+    ],
+    "Titles": [
+      "zandronum",
+      "skulltag",
+      "doom online",
+      "doom multiplayer"
+    ],
+    "JoinArgs": [
+      "-connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "zanm:master.zandronum.com/15300",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "ZAN",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": "https://zandronum.com/",
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "zombiemaster",
+    "Name": "Zombie Master (Reborn)",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "zombie master",
+      "zombie master reborn"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:mod=zombie_master_reborn",
+    "Folders": [
+      "zombie_master"
+    ],
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 0,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  },
+  {
+    "Key": "zombiepanic",
+    "Name": "Zombie Panic! Source",
+    "Family": "goldsrc",
+    "LanPorts": [
+      27015
+    ],
+    "Titles": [
+      "zombie panic"
+    ],
+    "JoinArgs": [
+      "+connect",
+      "<ADDRPORT>"
+    ],
+    "OnlineSource": "valve:appid=17500",
+    "Folders": null,
+    "MinProto": 0,
+    "MaxProto": 255,
+    "TemplateKey": "",
+    "Match": null,
+    "Names": null,
+    "Modes": null,
+    "Versions": null,
+    "Builds": null,
+    "Launchers": null,
+    "Query": null,
+    "Icon": null,
+    "HeadingStyle": "",
+    "Download": null,
+    "Fetch": null,
+    "Config": null,
+    "Redist": null,
+    "SteamApp": 17500,
+    "Priority": 0,
+    "Probe": null,
+    "QueryPorts": null,
+    "Strict": false
+  }
+]

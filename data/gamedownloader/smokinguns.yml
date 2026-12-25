@@ -1,0 +1,18 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: smokinguns
+title: Smokin' Guns
+name: Smokin' Guns 1.1
+order: 0
+default: yes
+servers: yes
+exe: smokinguns.exe
+connect: +connect <ADDRPORT>
+about: Official release, free western shooter on the Quake 3 engine
+items:
+  - name: Smokin' Guns 1.1 (416 MB)
+    url: https://www.smokin-guns.org/download/Smokin_Guns_1.1.zip
+    sha256: 575b26742c27fb7edcf6a7e6f9ac14bbed5f8c7e9cf214cdd86659cd3fac6004
+    page: https://www.smokin-guns.org/downloads
+    required: yes
+    strip: 1

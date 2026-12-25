@@ -1,0 +1,55 @@
+games:
+  callofduty:
+    title: Call of Duty
+    steam: 2620
+    steam-exe: CoDMP.exe
+    keywords: call of duty
+    query:
+      family: q3
+      lan-ports: 28960
+    masters:
+      dp:
+        - codmaster.activision.com:20510/1
+        - codmaster.activision.com:20510/6
+        - codmaster.activision.com:20510/5
+        - codmaster.activision.com:20510/4
+        - codmaster.activision.com:20510/2
+        - master.cod.pm:20510/1
+        - master.cod.pm:20510/6
+        - master.cod.pm:20510/5
+        - master.cod.pm:20510/4
+        - master.cod.pm:20510/2
+    join:
+      args: +connect <ADDRPORT>
+      template: CoD
+    identify:
+      priority: 500
+      match:
+        - gamename: Call\ of\ Duty
+        - gamename: main   # CoDExtended servers of 1.1 to 1.5
+          shortversion: '1\.[1-5].*'
+    modes:
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      sd: Search and Destroy
+      re: Retrieval
+      bel: Behind Enemy Lines
+
+join-templates:
+  games:
+    CoD:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Call of Duty\InstallPath | CoDMP.exe'
+      name: Call of Duty
+      type: Parameter
+      noMod: Main
+      file: CoDMP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: CoD
+      player:
+        file: mp\config_mp.cfg
+        type: 3Param
+        param: seta name

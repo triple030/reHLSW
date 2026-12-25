@@ -1,0 +1,306 @@
+{
+  "id": "live-a2s-split-rules",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-split",
+  "what": "A2S_RULES in two Source split packets (FE FF FF FF id total number size), sent out of order, joined",
+  "input": {
+    "game": "teamfortress2",
+    "family": "goldsrc",
+    "host": "127.0.0.1",
+    "gamePort": 41020,
+    "queryPortArg": 0,
+    "serverPort": 41020,
+    "replies": [
+      "info.bin",
+      "rules-part0.bin",
+      "rules-part1.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff55ffffffff",
+      "ffffffff54536f7572636520456e67696e652051756572790011223344",
+      "ffffffff5511223344",
+      "ffffffff5611223344"
+    ],
+    "result": {
+      "info": {
+        "appId": 440,
+        "bots": 0,
+        "desc": "Team Fortress",
+        "folder": "tf",
+        "game": "Team Fortress 2",
+        "host": "127.0.0.1",
+        "map": "ctf_2fort",
+        "max": 24,
+        "mode": "",
+        "name": "TF2 Split",
+        "noExtra": false,
+        "password": false,
+        "players": 0,
+        "port": 41020,
+        "proto": 17,
+        "queryPort": 0,
+        "raw": {
+          "appid": "440",
+          "desc": "Team Fortress",
+          "folder": "tf",
+          "gameport": "41020",
+          "name": "TF2 Split",
+          "proto": "17",
+          "vac": "1",
+          "version": "8835751"
+        },
+        "version": "8835751 (P17)"
+      },
+      "players": [],
+      "rules": [
+        [
+          "rule_00",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_01",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_02",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_03",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_04",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_05",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_06",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_07",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_08",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_09",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_10",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_11",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_12",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_13",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_14",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_15",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_16",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_17",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_18",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_19",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_20",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_21",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_22",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_23",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_24",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_25",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_26",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_27",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_28",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_29",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_30",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_31",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_32",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_33",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_34",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_35",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_36",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_37",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_38",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_39",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_40",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_41",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_42",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_43",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_44",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_45",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_46",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_47",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_48",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_49",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_50",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_51",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_52",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_53",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_54",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_55",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_56",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_57",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_58",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "rule_59",
+          "xxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "os": "Linux",
+      "type": "Dedicated",
+      "protocol": 17
+    }
+  },
+  "source": "oracle"
+}

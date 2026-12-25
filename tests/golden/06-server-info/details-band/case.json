@@ -1,0 +1,34 @@
+{
+  "id": "details-band",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details-band",
+  "what": "S0 (D3, D5): details band: Info list (Game, IP address, Players, Map, Mode, Latency with graph, then Limits, Friendly Fire, Version, AddOns, Anticheat), Players, Cvars; Refresh; toggled by Preview and the Preview tab together",
+  "input": {
+    "selected": "Red Rail Arena",
+    "infoButton": "pressed"
+  },
+  "expected": {
+    "infoRows": [
+      "Game",
+      "IP address",
+      "Players",
+      "Map",
+      "Mode",
+      "Latency",
+      "Limits",
+      "Friendly Fire",
+      "Version",
+      "AddOns",
+      "Anticheat"
+    ],
+    "panels": [
+      "Info",
+      "Players",
+      "Cvars"
+    ],
+    "autoRetryInBand": false,
+    "toggle": "Info pressed = tab open = band shown; Rcon view: no tab",
+    "longName": "wraps in the info column, rows start below it"
+  },
+  "source": "hand"
+}

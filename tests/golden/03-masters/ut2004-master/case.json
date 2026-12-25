@@ -1,0 +1,43 @@
+{
+  "id": "ut2004-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#ut2k4",
+  "what": "UT2004 master: challenge, client hello (UT2K4CLIENT, version 3369), APPROVED, 0, VERIFIED, request 0 0, count, one packet per server",
+  "input": {
+    "master": "127.0.0.1:43130"
+  },
+  "expected": {
+    "requests": [
+      "28000000010001000c5554324b34434c49454e5400290d00000304696e740000000000000000000000000000",
+      "0100000000",
+      "020000000000"
+    ],
+    "servers": [
+      {
+        "Ip": "198.51.100.120",
+        "Port": 7777,
+        "QueryPort": 7778,
+        "Name": "UT2004 DM",
+        "Level": "DM-Rankin",
+        "Group": "xDeathMatch",
+        "Players": 4,
+        "Max": 16,
+        "Flags": 1,
+        "Bots": ""
+      },
+      {
+        "Ip": "198.51.100.121",
+        "Port": 7707,
+        "QueryPort": 7708,
+        "Name": "KF Server",
+        "Level": "KF-BioticsLab",
+        "Group": "KFGameType",
+        "Players": 2,
+        "Max": 6,
+        "Flags": 0,
+        "Bots": ""
+      }
+    ]
+  },
+  "source": "oracle"
+}

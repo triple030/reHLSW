@@ -1,0 +1,21 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: ss14
+title: Space Station 14
+name: SS14 Launcher 0.41.1
+order: 0
+default: yes
+servers: yes
+exe: bin_x64/SS14.Launcher.exe
+exe-linux: SS14.Launcher
+start-in: install
+about: Free open-source multiplayer space station game launcher
+info: Version 0.41.1
+items:
+  - name: SS14 Launcher v0.41.1
+    url: https://github.com/space-wizards/SS14.Launcher/releases/download/v0.41.1/SS14.Launcher_Windows.zip
+    sha256: 198b0d4112110c49c1a9d3030a5373a2a067570186e3b3fe1ecab22ae088b1d5
+    url-linux: https://github.com/space-wizards/SS14.Launcher/releases/download/v0.41.1/SS14.Launcher_Linux.zip
+    sha256-linux: d82d93957fe610a6a85cc492949c6463025fd0c61aacb6efe3b37e65d903d468
+    page: https://github.com/space-wizards/SS14.Launcher
+    required: yes

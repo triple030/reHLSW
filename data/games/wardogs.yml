@@ -1,0 +1,8 @@
+games:
+  wardogs:
+    title: WARDOGS
+    steam: 1867240
+    keywords: wardogs, war dogs
+    masters: wardogs:https://api.wardogservers.com/v1/snapshot
+    join:
+      password-mode: none

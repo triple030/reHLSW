@@ -1,0 +1,234 @@
+{
+  "id": "skins-themes",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#skins",
+  "what": "skins in order with their themes; the default",
+  "input": {},
+  "expected": {
+    "skins": [
+      {
+        "skin": "reHLSW",
+        "themes": [
+          "reHLSW Bright",
+          "reHLSW Dark",
+          "Dark Grey",
+          "Dark Glass",
+          "Black & White",
+          "Black",
+          "Acid",
+          "Grey & Orange",
+          "Classic Dark",
+          "Khaki",
+          "Night",
+          "Black & Gold",
+          "Black & Red",
+          "Moss",
+          "Deep Blue",
+          "Navy",
+          "Black & Blue",
+          "Gruvbox",
+          "Paper",
+          "Noir Glass",
+          "Steel",
+          "Slate Glass"
+        ]
+      },
+      {
+        "skin": "reHLSW Retro",
+        "themes": [
+          "Retro Bright",
+          "Retro Dark",
+          "Dark Grey",
+          "Dark Glass",
+          "Black & White",
+          "Black",
+          "Acid",
+          "Grey & Orange",
+          "Classic Dark",
+          "Khaki",
+          "Night",
+          "Black & Gold",
+          "Black & Red",
+          "Moss",
+          "Deep Blue",
+          "Navy",
+          "Black & Blue",
+          "Gruvbox",
+          "Paper",
+          "Noir Glass",
+          "Steel",
+          "Slate Glass"
+        ]
+      },
+      {
+        "skin": "2003",
+        "themes": [
+          "2003 Original",
+          "Dark Grey",
+          "Dark Glass",
+          "Black & White",
+          "Black",
+          "Acid",
+          "Grey & Orange",
+          "Classic Dark",
+          "Khaki",
+          "Night",
+          "Black & Gold",
+          "Black & Red",
+          "Moss",
+          "Deep Blue",
+          "Navy",
+          "Black & Blue",
+          "Gruvbox",
+          "Paper",
+          "Noir Glass",
+          "Steel",
+          "Slate Glass"
+        ]
+      }
+    ],
+    "default": {
+      "ui.skin": "reHLSW",
+      "ui.theme": "reHLSW Dark"
+    },
+    "skinChosen": "its first theme is selected (reHLSW Retro: Retro Dark)",
+    "unknown": {
+      "ui.skin": "Aero",
+      "ui.theme": "x",
+      "uses": "the default"
+    },
+    "themeOfOtherSkin": {
+      "ui.skin": "2003",
+      "ui.theme": "reHLSW Dark",
+      "uses": "2003 Original"
+    },
+    "modernTheme": [
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Modern",
+        "uses": "reHLSW Retro / Retro Dark"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Modern Bright",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Modern Dark",
+        "uses": "reHLSW Retro / Retro Dark"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Retro Bright",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Retro Dark",
+        "uses": "reHLSW Retro / Retro Dark"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": null,
+        "uses": "reHLSW Retro / Retro Dark"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "x",
+        "uses": "reHLSW Retro / Retro Dark"
+      },
+      {
+        "ui.colour.base": "Modern",
+        "uses": "Retro Dark"
+      }
+    ],
+    "removedSkin": [
+      {
+        "ui.skin": "Graphite",
+        "ui.theme": "Graphite Bright",
+        "uses": "reHLSW / reHLSW Bright"
+      },
+      {
+        "ui.skin": "Graphite",
+        "ui.theme": "Graphite Dark",
+        "uses": "reHLSW / reHLSW Dark"
+      },
+      {
+        "ui.skin": "2005",
+        "ui.theme": "2005 Original",
+        "uses": "2003 / 2003 Original"
+      },
+      {
+        "ui.skin": "2007",
+        "ui.theme": "2007 Original",
+        "uses": "2003 / 2003 Original"
+      },
+      {
+        "ui.colour.base": "Graphite Bright",
+        "uses": "reHLSW Bright"
+      },
+      {
+        "ui.colour.base": "Graphite Dark",
+        "uses": "reHLSW Dark"
+      },
+      {
+        "ui.colour.base": "2005 Original",
+        "uses": "2003 Original"
+      },
+      {
+        "ui.colour.base": "2007 Original",
+        "uses": "2003 Original"
+      }
+    ],
+    "movedSkin": [
+      {
+        "ui.skin": "Windows 2000",
+        "ui.theme": "Windows 2000",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "Windows XP",
+        "ui.theme": "Windows XP Blue",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "Windows XP",
+        "ui.theme": "Windows XP Silver",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Windows 2000",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Windows XP Blue",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "reHLSW Retro",
+        "ui.theme": "Windows XP Silver",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "Windows 2000",
+        "ui.theme": "Custom",
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "Windows XP",
+        "ui.theme": null,
+        "uses": "reHLSW Retro / Retro Bright"
+      },
+      {
+        "ui.skin": "windows xp",
+        "ui.theme": "Windows XP Silver",
+        "uses": "reHLSW / reHLSW Dark"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "default reHLSW / reHLSW Dark; active lineup: reHLSW (2 defaults + 20 curated), reHLSW Retro (2 defaults + 20 curated), 2003 (1 default + 20 curated); archived 2005/2007 fall back to 2003 Original, Windows 2000/XP Blue/XP Silver fall back to Retro Bright"
+}

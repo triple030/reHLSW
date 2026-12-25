@@ -1,0 +1,28 @@
+{
+  "id": "mta-list",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#mta",
+  "what": "MTA:SA binary list: format 2 header, records with length, IPv4 reversed, ports and counts big endian, name and version, password flag; a broken tail ends the list",
+  "input": {
+    "body": "list.bin"
+  },
+  "expected": [
+    {
+      "ep": "198.51.100.150:22003",
+      "Name": "MTA Race",
+      "Players": 10,
+      "Max": 100,
+      "Version": "1.6",
+      "Password": false
+    },
+    {
+      "ep": "198.51.100.151:22010",
+      "Name": "Locked RP",
+      "Players": 0,
+      "Max": 32,
+      "Version": "1.6n",
+      "Password": true
+    }
+  ],
+  "source": "oracle"
+}

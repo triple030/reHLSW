@@ -1,0 +1,38 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: halflife_xash3d
+title: Half-Life (Xash3D)
+available: no
+notes:
+  - Open-source Xash3D engine only, needs valve/ from your Half-Life install
+  - Download Xash3D FWGS from GitHub releases (rolling build)
+game-data:
+  label: Half-Life
+  games: [halflife_steam, halflife_won, counterstrike16, halflife_xash3d]
+  require-all: [valve/halflife.wad]
+  copy: [valve/]
+  skip: [valve/cl_dlls/*, valve/dlls/*]
+clients:
+  - name: Xash3D FWGS
+    game: halflife_xash3d
+    order: 1
+    servers: yes
+    open-folder: yes
+    info: Manual download from GitHub releases (rolling build)
+    exe: xash3d.exe
+    exe-linux: xash3d
+    options: -nointro -console
+    about: Joins Xash servers (protocol 49) and GoldSrc WON/Steam servers (protocols 45, 46, and 48)
+    items:
+      - name: Xash3D FWGS (GitHub releases)
+        manual: yes
+        page: https://github.com/FWGS/xash3d-fwgs/releases
+        required: yes
+      - name: Xash3D 64-bit game libraries (GitHub releases)
+        manual: yes
+        page: https://github.com/FWGS/hlsdk-mega-build/releases
+        group: Components
+      - name: Half-Life on Steam
+        manual: yes
+        page: https://store.steampowered.com/app/70/
+        group: Store

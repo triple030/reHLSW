@@ -1,0 +1,14 @@
+{
+  "id": "ut2004-native-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ut2004",
+  "what": "UT2004 native info answer (80 00 00 00 00): name at offset 18 as compact strings, colour marker 1B + 3 bytes removed",
+  "input": {
+    "packet": "info.bin"
+  },
+  "expected": {
+    "rawName": "\u001bA\u0001\u0002UT2004 Onslaught",
+    "cleanName": "UT2004 Onslaught"
+  },
+  "source": "oracle"
+}

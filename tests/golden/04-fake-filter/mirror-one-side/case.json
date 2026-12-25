@@ -1,0 +1,31 @@
+{
+  "id": "mirror-one-side",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#mirrors",
+  "what": "F7: only the map or only the name changing is no mirror",
+  "input": {
+    "mapChanges": {
+      "host": "203.0.113.8",
+      "port": 27015,
+      "answers": [
+        "My server/de_dust2",
+        "My server/de_inferno",
+        "My server/de_nuke"
+      ]
+    },
+    "nameChanges": {
+      "host": "203.0.113.9",
+      "port": 27015,
+      "answers": [
+        "Name | 12:00/de_dust2",
+        "Name | 12:01/de_dust2",
+        "Name | 12:02/de_dust2"
+      ]
+    }
+  },
+  "expected": {
+    "mapChangesMirror": false,
+    "nameChangesMirror": false
+  },
+  "source": "oracle"
+}

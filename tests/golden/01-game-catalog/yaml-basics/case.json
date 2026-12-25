@@ -1,0 +1,60 @@
+{
+  "id": "yaml-basics",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "blocks by 2 spaces, key: value, - lists, comments, quoted texts, one line lists",
+  "input": {
+    "text": "games:\n  # comment\n  a:\n    title: 'It''s \\d+ fine'   # end comment\n    keywords: x, y\n    list: [one, 'two, three', \"q\"]\n    items:\n      - first\n      - second: 2\n"
+  },
+  "expected": [
+    [
+      "games",
+      [
+        [
+          "a",
+          [
+            [
+              "title",
+              {
+                "quoted": "It's \\d+ fine"
+              }
+            ],
+            [
+              "keywords",
+              "x, y"
+            ],
+            [
+              "list",
+              {
+                "list": [
+                  "one",
+                  {
+                    "quoted": "two, three"
+                  },
+                  {
+                    "quoted": "q"
+                  }
+                ]
+              }
+            ],
+            [
+              "items",
+              {
+                "list": [
+                  "first",
+                  [
+                    [
+                      "second",
+                      "2"
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "source": "oracle"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "uninstall-marker",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#entries",
+  "what": "Uninstall deletes a folder only when it carries the marker file; Remove from library touches no file",
+  "input": {
+    "folders": [
+      {
+        "path": "Games/ioquake3",
+        "marker": ".rehlsw-game"
+      },
+      {
+        "path": "C:/Games/Quake3",
+        "marker": null,
+        "addedByHand": true
+      }
+    ],
+    "actions": [
+      "uninstall ioquake3",
+      "remove Quake3 from the library"
+    ]
+  },
+  "expected": {
+    "deleted": [
+      "Games/ioquake3"
+    ],
+    "kept": [
+      "C:/Games/Quake3"
+    ],
+    "libraryEntriesLeft": 0
+  },
+  "source": "hand",
+  "note": "GamesStore.cs Uninstall and Remove; marker name from Library.Marker"
+}

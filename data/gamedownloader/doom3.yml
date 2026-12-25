@@ -1,0 +1,41 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: doom3
+open-folder: yes
+available: no
+notes:
+  - Needs the game files of Doom 3 (Steam, GOG or CD, patched to 1.3.1)
+  - Copy the base folder (pak000.pk4 to pak008.pk4) into the install folder after installing
+game-data:
+  label: Doom 3
+  games: [doom3]
+  require-all: [base/pak000.pk4]
+  copy: [base/, d3xp/]
+clients:
+  - name: dhewm3
+    order: 0
+    default: yes
+    servers: yes
+    exe: dhewm3.exe
+    exe-linux: dhewm3
+    connect: +set password <PASSWORD> +connect <ADDRPORT>
+    about: Open-source Doom 3 port with modern OS, widescreen and OpenAL support
+    info: Version 1.5.5
+    items:
+      - name: dhewm3 1.5.5
+        url: https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_win32.zip
+        sha256: 7fb23ced41b902c2ca14fa0da37f30f7656a7087310bc70b367f3257ddb0a7f7
+        url-linux: https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_Linux_amd64.tar.gz
+        sha256-linux: 793f8dbfb523f8e065b99357f438d0f23f8524c85382098264c3278ac8219290
+        page: https://github.com/dhewm/dhewm3
+        strip: 1
+        required: yes
+extras:
+  - name: Doom 3 on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/9050/
+    group: Game data
+  - name: Doom 3 on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/doom_3
+    group: Game data

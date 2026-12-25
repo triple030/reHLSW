@@ -1,0 +1,70 @@
+{
+  "id": "row-slots",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#rows",
+  "what": "L1: players text \"humans (total) / slots\": current = total when given, full = online and current >= slots > 0",
+  "input": {
+    "players": [
+      "3 / 16",
+      "9 (18) / 30",
+      "-20 (0) / 32",
+      "?",
+      "16 / 16",
+      "0 / 0",
+      "? / ?",
+      " 12/24",
+      "abc / 5"
+    ]
+  },
+  "expected": {
+    "slots": [
+      {
+        "cur": 3,
+        "max": 16,
+        "full": false
+      },
+      {
+        "cur": 18,
+        "max": 30,
+        "full": false
+      },
+      {
+        "cur": 0,
+        "max": 32,
+        "full": false
+      },
+      {
+        "cur": 0,
+        "max": 0,
+        "full": false
+      },
+      {
+        "cur": 16,
+        "max": 16,
+        "full": true
+      },
+      {
+        "cur": 0,
+        "max": 0,
+        "full": false
+      },
+      {
+        "cur": 0,
+        "max": 0,
+        "full": false
+      },
+      {
+        "cur": 12,
+        "max": 24,
+        "full": false
+      },
+      {
+        "cur": 0,
+        "max": 0,
+        "full": false
+      }
+    ],
+    "offlineFull": false
+  },
+  "source": "oracle"
+}

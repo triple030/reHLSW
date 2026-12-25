@@ -1,0 +1,41 @@
+games:
+  counterstrike2:
+    title: Counter-Strike 2
+    steam: 730
+    keywords: counter-strike 2
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=730
+    join:
+      args: +connect <ADDRPORT>
+    folders: csgo
+    identify:
+      priority: 10
+      strict: yes
+      match:
+        - folder: csgo
+          desc: Counter-Strike 2.*
+        - appid: 730
+          desc: Counter-Strike 2.*
+        - folder: csgo
+          appid: '0|730'
+          desc: '(?!Counter-Strike:\s*Global Offensive).*'
+          version: '1\.(39|[4-8]\d|9[0-8])\..*|1\.\d{3,}\..*|[2-9]\.\d+\..*'
+        - folder: csgo
+          appid: 730
+          desc: '(?!Counter-Strike:\s*Global Offensive).*'
+          version: '(?!1\.(3[0-8]|[0-2]\d|\d)\.|1\.99\.).*'
+
+join-templates:
+  games:
+    CS2:
+      name: Counter-Strike 2
+      type: HL
+      noMod: valve
+      file: cs2.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console
+      list: Source2

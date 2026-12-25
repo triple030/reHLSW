@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.1
+Type=Application
+Name=reHLSW
+GenericName=Game Server Browser
+Comment=Game server browser, LAN scanner, and RCON console
+Exec=rehlsw %u
+Icon=rehlsw
+Terminal=false
+Categories=Game;
+Keywords=hlsw;server;browser;rcon;lan;half-life;quake;counter-strike;
+MimeType=x-scheme-handler/rehlsw;
+StartupNotify=true
+StartupWMClass=io.github.triple030.reHLSW

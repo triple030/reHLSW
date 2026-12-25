@@ -1,0 +1,116 @@
+{
+  "id": "details-savage",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S6a: Savage: version and mode of the answer",
+  "input": {
+    "game": "savage",
+    "family": "savage",
+    "info": {
+      "name": "Server Name Placeholder (JP)",
+      "version": "DRX RTSS",
+      "mode": "RTSS",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "world",
+        "value": "bunker"
+      },
+      {
+        "key": "cnum",
+        "value": "0"
+      },
+      {
+        "key": "vnum",
+        "value": "0"
+      },
+      {
+        "key": "cmax",
+        "value": "72"
+      },
+      {
+        "key": "time",
+        "value": "171966"
+      },
+      {
+        "key": "drx",
+        "value": "1"
+      },
+      {
+        "key": "ver",
+        "value": "DRX RTSS"
+      },
+      {
+        "key": "gametype",
+        "value": "RTSS"
+      },
+      {
+        "key": "needcmdr",
+        "value": "1"
+      },
+      {
+        "key": "pass",
+        "value": "0"
+      },
+      {
+        "key": "race1",
+        "value": "human"
+      },
+      {
+        "key": "race2",
+        "value": "beast"
+      },
+      {
+        "key": "demo",
+        "value": "0"
+      },
+      {
+        "key": "pure",
+        "value": "0"
+      },
+      {
+        "key": "bal",
+        "value": "1"
+      },
+      {
+        "key": "timelimit",
+        "value": "0"
+      },
+      {
+        "key": "notes",
+        "value": "Visit savagedrx.com!"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Version",
+        "value": "DRX RTSS"
+      },
+      {
+        "label": "Mode",
+        "value": "RTSS"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "the rules of 02-queries/real-savage; old app: no Version line"
+}

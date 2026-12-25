@@ -1,0 +1,53 @@
+games:
+  callofduty_uo:
+    title: 'Call of Duty: United Offensive'
+    steam: 2640
+    steam-exe: CoDUOMP.exe
+    keywords: 'call of duty: united offensive'
+    query:
+      family: q3
+      lan-ports: 28960
+    masters:
+      dp:
+        - coduomaster.activision.com:20610/22
+        - coduomaster.activision.com:20610/21
+        - master.cod.pm:20610/22
+        - master.cod.pm:20610/21
+    join:
+      args: +connect <ADDRPORT>
+      template: CoDUO
+    identify:
+      priority: 501   # above Call of Duty: its rule takes gamename "Call of Duty"
+      match:
+        - gamename: CoD:United\ Offensive
+        - gamename: Call\ of\ Duty   # UO 1.41 and 1.51 servers send it too
+          protocol: '2[12]'
+    modes:   # g_gametype
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      sd: Search and Destroy
+      re: Retrieval
+      bel: Behind Enemy Lines
+      ctf: Capture the Flag
+      dom: Domination
+      hq: Headquarters
+      bas: Base Assault
+
+join-templates:
+  games:
+    CoDUO:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Call of Duty United Offensive\InstallPath | CoDUOMP.exe'
+      name: 'Call of Duty: United Offensive'
+      type: Parameter
+      noMod: UO
+      file: CoDUOMP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: CoD
+      player:
+        file: mp\uoconfig_mp.cfg
+        type: 3Param
+        param: seta name

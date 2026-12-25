@@ -1,0 +1,38 @@
+{
+  "id": "tribes-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Starsiege Tribes: 63 00 00 62 then Pascal strings (length byte, not counting itself)",
+  "input": {
+    "game": "tribes",
+    "family": "tribes",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28001",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Starsiege: Tribes",
+    "host": "203.0.113.10",
+    "map": "Raindance",
+    "max": 32,
+    "mode": "CTF",
+    "name": "Classic CTF",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 6,
+    "port": 28001,
+    "proto": 0,
+    "queryPort": 28001,
+    "raw": {
+      "game": "Tribes",
+      "mod": "base"
+    },
+    "version": "1.11"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,17 @@
+# spaceengineers
+games:
+  spaceengineers:
+    title: Space Engineers
+    steam: 244850
+    keywords: space engineers
+    query:
+      family: goldsrc
+      lan-ports: 27016
+    masters: valve:appid=244850
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+
+rcon:
+  games:
+    spaceengineers: none

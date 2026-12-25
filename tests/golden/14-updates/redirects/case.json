@@ -1,0 +1,53 @@
+{
+  "id": "redirects",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "redirects of the update look and download",
+  "input": {
+    "rows": "hops"
+  },
+  "expected": {
+    "rows": [
+      {
+        "hops": [
+          "https://github.com/o/r/releases/latest/download/update.json"
+        ],
+        "result": "read"
+      },
+      {
+        "hops": [
+          "https://github.com/a",
+          "https://objects.githubusercontent.com/b"
+        ],
+        "result": "read"
+      },
+      {
+        "hops": [
+          "https://github.com/a",
+          "https://cdn.example.net/b"
+        ],
+        "result": "error: The update redirects to a host reHLSW does not load from."
+      },
+      {
+        "hops": [
+          "https://github.com/1",
+          "https://github.com/2",
+          "https://github.com/3",
+          "https://github.com/4",
+          "https://github.com/5",
+          "https://github.com/6",
+          "https://github.com/7"
+        ],
+        "result": "error after the 6th answer is a redirect (at most 5 followed)"
+      },
+      {
+        "hops": [
+          "https://github.com/a",
+          "http://github.com/b"
+        ],
+        "result": "error (http is not allowed)"
+      }
+    ]
+  },
+  "source": "hand"
+}

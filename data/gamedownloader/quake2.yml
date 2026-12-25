@@ -1,0 +1,120 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: quake2
+open-folder: yes
+available: no
+notes:
+  - Copy pak0.pak of your Quake 2 into baseq2, or tick demo data
+  - Q2REPRO needs the Quake II Rerelease files (Steam or GOG)
+game-data:
+  label: Quake II
+  games: [quake2]
+  require-all: [baseq2/pak0.pak]
+  copy: [baseq2/]
+clients:
+  - name: Yamagi Quake II
+    order: 0
+    default: yes
+    exe: yquake2.exe
+    servers: yes
+    connect: +connect <ADDRPORT>
+    about: Maintained Quake 2 engine for classic servers (demo or full data)
+    info: Version 8.81
+    items:
+      - name: Yamagi Quake II 8.81
+        url: https://deponie.yamagi.org/quake2/windows/quake2-8.81.zip
+        sha256: ae62e358eaf227b939b5436ece7a3638235a0b16ab4b6abab4b06abf39be8f76
+        page: https://www.yamagi.org/quake2/
+        strip: 1
+        required: yes
+      - name: Quake 2 demo data (pak0.pak)
+        url: https://deponie.yamagi.org/quake2/idstuff/q2-314-demo-x86.exe
+        sha256: 7ace5a43983f10d6bdc9d9b6e17a1032ba6223118d389bd170df89b945a04a1e
+        page: https://www.yamagi.org/quake2/
+        eula: https://raw.githubusercontent.com/id-Software/Quake-2/master/readme.txt
+        eula-name: id Software Quake II License
+        eula-start: All of the Q2 data files
+        group: Game data
+        strip: 2
+        only: [baseq2/pak0.pak, baseq2/players/, DOCS/license.txt]
+  - name: Q2PRO
+    order: 1
+    exe: q2pro64.exe
+    servers: yes
+    connect: +connect <ADDRPORT>
+    about: Maintained Quake 2 engine (works with demo or full Quake 2 data)
+    info: Manual download from GitHub releases (rolling build)
+    items:
+      - name: Q2PRO (GitHub releases)
+        manual: yes
+        page: https://github.com/q2pro/q2pro/releases
+        required: yes
+      - name: Quake 2 demo data (pak0.pak)
+        url: https://deponie.yamagi.org/quake2/idstuff/q2-314-demo-x86.exe
+        sha256: 7ace5a43983f10d6bdc9d9b6e17a1032ba6223118d389bd170df89b945a04a1e
+        page: https://www.yamagi.org/quake2/
+        eula: https://raw.githubusercontent.com/id-Software/Quake-2/master/readme.txt
+        eula-name: id Software Quake II License
+        eula-start: All of the Q2 data files
+        group: Game data
+        strip: 2
+        only: [baseq2/pak0.pak, baseq2/players/, DOCS/license.txt]
+  - name: Q2REPRO
+    order: 2
+    exe: q2repro.exe
+    servers: yes
+    connect: +connect <ADDRPORT>
+    about: Q2PRO fork for the Quake II Rerelease, needs the Rerelease data (Steam, GOG)
+    info: Manual download from GitHub releases (rolling build)
+    game-data:
+      label: Quake II Rerelease
+      subdirs: [rerelease]
+    items:
+      - name: Q2REPRO (GitHub releases)
+        manual: yes
+        page: https://github.com/res2k/q2repro/releases
+        required: yes
+  - name: Yamagi Quake II Remaster
+    order: 3
+    exe: yquake2.exe
+    servers: yes
+    connect: +connect <ADDRPORT>
+    about: Yamagi Quake II fork for Quake II Rerelease (Steam or GOG data)
+    info: Version 8.71RR17
+    game-data:
+      label: Quake II Rerelease
+      subdirs: [rerelease]
+    items:
+      - name: Yamagi Quake II Remaster 8.71RR17 (64 bit)
+        url: https://github.com/yquake2/yquake2remaster/releases/download/8.71RR17/yquake2remaster-win64-8.71RR17.tar.gz
+        sha256: ab2a96bcfeb75185a7509c1a0b0f0a2095b345c39859adf5702e38e281fa529c
+        page: https://github.com/yquake2/yquake2remaster
+        strip: 1
+        required: yes
+  - name: AQtion
+    order: 4
+    exe: aqtion.exe
+    exe-linux: aqtion
+    servers: yes
+    connect: +connect <ADDRPORT>
+    about: Free standalone Action Quake 2 client on Q2PRO (no Quake 2 data needed)
+    info: Version 1.3.8
+    items:
+      - name: AQtion 1.3.8 (478 MB)
+        url: https://github.com/actionquake/distrib/releases/download/v1.3.8/aqtion-v1.3.8-windows-x86_64.zip
+        sha256: 4956c29066ba2c01bfd83d0bd8b6ac9a9901d624770919f05e50b49c768a8102
+        url-linux: https://github.com/actionquake/distrib/releases/download/v1.3.8/aqtion-v1.3.8-linux-x86_64.zip
+        sha256-linux: dc513c0c8dc3d801a52bba252e21aaf5c90286fa86ad68346083e3a394739f58
+        page: https://github.com/actionquake/distrib
+        strip: 1
+        strip-linux: 1
+        required: yes
+extras:
+  - name: Quake II on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/2320/Quake_II/
+    group: Game data
+  - name: Quake II on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/quake_ii_quad_damage
+    group: Game data

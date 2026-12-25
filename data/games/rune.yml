@@ -1,0 +1,30 @@
+games:
+  rune:
+    title: Rune
+    steam: 210950
+    keywords: rune
+    query:
+      family: gs1
+      lan-ports: 7778
+    masters:
+      gamespy:
+        rune: BnA4a3
+    join:
+      args: <ADDRPORT>
+      template: Rune
+
+join-templates:
+  games:
+    Rune:
+      name: Rune
+      type: URL
+      file: Rune.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=

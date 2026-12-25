@@ -1,0 +1,22 @@
+{
+  "id": "yaml-hash-in-text",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "'#' inside a text without a space before it is text",
+  "input": {
+    "text": "k: a#b\nl: 'x # y'\n"
+  },
+  "expected": [
+    [
+      "k",
+      "a#b"
+    ],
+    [
+      "l",
+      {
+        "quoted": "x # y"
+      }
+    ]
+  ],
+  "source": "oracle"
+}

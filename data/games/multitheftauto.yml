@@ -1,0 +1,30 @@
+games:
+  multitheftauto:
+    title: Multi Theft Auto
+    download: https://multitheftauto.com/
+    keywords: multi theft auto, mta:sa, mta san andreas, mta:vc, gta3:mta
+    query:
+      family: ase
+      lan-ports: 22126, 2126-2128
+    masters: mta:master.mtasa.com/ase/mta/?v=1.6;mta05:master.retro-core.de
+    join:
+      args: mtasa://<ADDRPORT>
+    identify:
+      priority: 300
+      match:
+        - game: mta
+    names:
+      - when:
+          version: 0\..*
+          gametype: (?i)gta3.*
+        name: 'Multi Theft Auto 0.5: GTA III'
+      - when:
+          version: 0\..*
+          gametype: (?i)mta:vc.*|.*vice.*
+        name: 'Multi Theft Auto 0.5: Vice City'
+      - when:
+          version: 0\..*
+        name: Multi Theft Auto 0.5
+      - when:
+          version: .*
+        name: 'Multi Theft Auto: San Andreas'

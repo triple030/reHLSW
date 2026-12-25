@@ -1,0 +1,12 @@
+games:
+  quakelive:
+    title: Quake Live
+    steam: 282440
+    keywords: quake live, ioquakelive   # ioquakelive.x86_64.exe of ioquakezero names Quake Live in any folder
+    query:
+      family: goldsrc
+      lan-ports: 27960
+    masters: valve:appid=282440
+    folders: baseq3   # game folder of the Web API rows
+    join:
+      args: +connect <ADDRPORT>

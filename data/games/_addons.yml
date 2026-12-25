@@ -1,0 +1,518 @@
+# Addons shown in the server details.
+addons:
+  Default:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: punkbuster
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: sv_punkbuster
+    - Type: AntiCheatTool
+      Name: BE
+      LongName: BattlEye
+      ActiveRule: sv_battleye
+    - Type: AntiCheatTool
+      Name: BE
+      LongName: BattlEye
+      ActiveRule: use_battleye
+  CoD2:
+    - Type: Plugin
+      Name: VOIP
+      LongName: VOIP
+      ActiveRule: sv_voice
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: sv_punkbuster
+    - Type: Plugin
+      Name: MAM
+      LongName: Manu Admin Mod
+      ParamRule: _manuadminmod
+  BF2:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: bf2_anticheat
+    - Type: Ranking
+      Name: BF2Rank
+      LongName: Battlefield 2 Ranking
+      ActiveRule: bf2_ranked
+    - Type: Plugin
+      Name: VOIP
+      LongName: VOIP
+      ActiveRule: bf2_voip
+  BF2142:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: bf2142_anticheat
+    - Type: Ranking
+      Name: BF2142Rank
+      LongName: Battlefield 2142 Ranking
+      ActiveRule: bf2142_ranked
+    - Type: Plugin
+      Name: VOIP
+      LongName: VOIP
+      ActiveRule: bf2142_voip
+  CoD:
+    - Type: Plugin
+      Name: aM
+      LongName: CoDaM
+      ParamRule: codam_version
+    - Type: Plugin
+      Name: PS
+      LongName: PowerServer
+      ActiveRule: psv_powerserver
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: sv_punkbuster
+  Crysis:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: anticheat
+    - Type: Plugin
+      Name: VOIP
+      LongName: VOIP
+      ActiveRule: voicecomm
+  ET:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: sv_punkbuster
+    - Type: Plugin
+      Name: ET AM
+      LongName: ET Admin Mod
+      ParamRule: etadmin_mod
+  ETQW:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: net_serverPunkbusterEnabled
+    - Type: Ranking
+      Name: ETQW Ranking
+      LongName: ETQW Ranking
+      ActiveRule: ranked
+  HL2:
+    - Type: Plugin
+      Name: KAC
+      LongName: Kigens Anti-Cheat
+      ParamRule: kac_version
+    - Type: Plugin
+      Name: LM
+      LongName: LogMod
+      ParamRule: logmod_version
+    - Type: AntiCheatTool
+      Name: VAC
+      LongName: Valve Anti-Cheat
+      ActiveRule: secure
+    - Type: AntiCheatTool
+      Name: Cvarblock
+      LongName: Cvarblock
+      ParamRule: cvarblock_version
+    - Type: AntiCheatTool
+      Name: zBlock
+      LongName: zBlock
+      ParamRule: zb_version
+    - Type: AntiCheatTool
+      Name: SBSRC
+      LongName: SteamBans SouRCe
+      ParamRule: sbsrc_version
+    - Type: Plugin
+      Name: BM
+      LongName: BeetlesMod
+      ParamRule: beetlesmod_version
+    - Type: Plugin
+      Name: Mani
+      LongName: Mani Admin Plugin
+      ParamRule: mani_admin_plugin_version
+    - Type: Plugin
+      Name: MM:S
+      LongName: MetaMod:Source
+      ParamRule: metamod_version
+    - Type: Plugin
+      Name: PTBx
+      LongName: Ptahhoteps Team Balancer X
+      ParamRule: ptbx_version
+    - Type: Plugin
+      Name: EventScripts
+      LongName: EventScripts
+      ParamRule: eventscripts_ver
+    - Type: Plugin
+      Name: GoreMod
+      LongName: GoreMod
+      ParamRule: gore_version
+    - Type: Plugin
+      Name: IRC Relay
+      LongName: IRC Relay
+      ParamRule: irc_version
+    - Type: Plugin
+      Name: ZombieMod
+      LongName: ZombieMod
+      ParamRule: zombie_version
+    - Type: Plugin
+      Name: VIP
+      LongName: VIP Mod
+      ParamRule: vip_version
+    - Type: Plugin
+      Name: CS:S DM
+      LongName: CS:S Deathmatch
+      ParamRule: cssdm_version
+    - Type: Plugin
+      Name: CSS:RPG
+      LongName: CS:S RPG MOD
+      ParamRule: cssrpg_version
+    - Type: Plugin
+      Name: WC3
+      LongName: Warcraft3 Source MOD
+      ParamRule: wc_version
+    - Type: Plugin
+      Name: STRP
+      LongName: Stripper
+      ParamRule: stripper_version
+    - Type: AntiCheatTool
+      Name: Admin-ESP
+      LongName: Admin-ESP Source
+      ParamRule: esp_version
+    - Type: Plugin
+      Name: RM
+      LongName: RatMod
+      ParamRule: rm_version
+    - Type: AntiCheatTool
+      Name: SBDTX
+      LongName: Steambans Detox Anti-Cheat
+      ParamRule: detox_version
+    - Type: Plugin
+      Name: VA
+      LongName: Valve Admin Plugin
+      ParamRule: va_version
+    - Type: Plugin
+      Name: SMod
+      LongName: SourceMod
+      ParamRule: sourcemod_version
+    - Type: Plugin
+      Name: SW
+      LongName: ServerWiper
+      ParamRule: sw_version
+    - Type: AntiCheatTool
+      Name: UCP
+      LongName: Ultra Core Protector
+      ParamRule: ucp_version
+    - Type: Plugin
+      Name: ESL-Plugin
+      LongName: ESL-Plugin
+      ParamRule: eslplugin_version
+    - Type: Ranking
+      Name: HLX:CE
+      LongName: HLstatsX:CE
+      ParamRule: hlxce_version
+  MoH:
+    - Type: AntiCheatTool
+      Name: DMW
+      LongName: DMW
+      ActiveRule: sv_dmwprotected
+  HL:
+    - Type: Plugin
+      Name: AM
+      LongName: Admin-Mod
+      ParamRule: admin_mod_version
+    - Type: Plugin
+      Name: CM
+      LongName: ClanMod
+      ParamRule: clanmod_version
+    - Type: Plugin
+      Name: LM
+      LongName: LogMod
+      ParamRule: logmod_version
+    - Type: Plugin
+      Name: SM
+      LongName: StatsMe
+      ParamRule: statsme_version
+    - Type: Plugin
+      Name: axn
+      LongName: axn
+      ParamRule: axn_version
+    - Type: Plugin
+      Name: bmx
+      LongName: bmx
+      ParamRule: bmx_version
+    - Type: AntiCheatTool
+      Name: WWCL
+      LongName: WWCL
+      ParamRule: wwclconfig_version
+    - Type: Plugin
+      Name: Chicken
+      LongName: ChickenMod
+      ParamRule: chicken_version
+    - Type: Plugin
+      Name: RM
+      LongName: RatMod
+      ParamRule: ratmod_version
+    - Type: Plugin
+      Name: HBot
+      LongName: Honk IRC Bot
+      ParamRule: hbot_version
+    - Type: Plugin
+      Name: AMX
+      LongName: AMX
+      ParamRule: amx_version
+    - Type: Plugin
+      Name: AMXX
+      LongName: AMXMODX
+      ParamRule: amxmodx_version
+    - Type: AntiCheatTool
+      Name: SC
+      LongName: SoundCheck
+      ParamRule: sc_version
+    - Type: Plugin
+      Name: WC3:XP
+      LongName: Warcraft 3 XP
+      ParamRule: Warcraft_3_XP
+    - Type: Plugin
+      Name: WC3:FT
+      LongName: Warcraft 3 Frozen Throne
+      ParamRule: 'War3: Frozen Throne'
+    - Type: Plugin
+      Name: ATAC
+      LongName: Advanced Team Attack Control
+      ParamRule: atac_version
+    - Type: AntiCheatTool
+      Name: CD
+      LongName: Cheating Death
+      ParamRule: cdversion
+    - Type: AntiCheatTool
+      Name: HLG
+      LongName: HLGuard
+      ParamRule: hlguard_version
+    - Type: AntiCheatTool
+      Name: HLG
+      LongName: HLGuard
+      ParamRule: hlg_version
+    - Type: Plugin
+      Name: Logd
+      LongName: Logd
+      ParamRule: logd_version
+    - Type: Plugin
+      Name: PTB
+      LongName: Ptahhotep's Team Balancer
+      ParamRule: amx_ptb_version
+    - Type: Plugin
+      Name: WM
+      LongName: WebMod
+      ParamRule: w_version
+    - Type: Plugin
+      Name: SuperHero
+      LongName: SuperHero
+      ParamRule: SuperHeroMod_Version
+    - Type: Plugin
+      Name: UWC3
+      LongName: Ultimate Warcraft 3
+      ParamRule: amx_uwc3
+    - Type: Plugin
+      Name: MM
+      LongName: MetaMod
+      ParamRule: metamod_version
+    - Type: AntiCheatTool
+      Name: VAC
+      LongName: Valve Anti-Cheat
+      ActiveRule: secure
+    - Type: AntiCheatTool
+      Name: SBSRV
+      LongName: SteamBans SeRVer
+      ParamRule: sbsrv_version
+    - Type: AntiCheatTool
+      Name: cvb
+      LongName: cvarblock
+      ParamRule: cvarblock_version
+    - Type: Plugin
+      Name: SJ
+      LongName: SoccerJam
+      ParamRule: soccer_jam_version
+    - Type: Plugin
+      Name: GHMenu
+      LongName: Gamehotel Menu
+      ParamRule: gamehotel_version
+    - Type: Plugin
+      Name: PODBot
+      LongName: PODBot
+      ParamRule: pb_version
+    - Type: Plugin
+      Name: YAPB
+      LongName: YAPB Bot
+      ParamRule: yb_version
+    - Type: Ranking
+      Name: Sentinel
+      LongName: Sentinel
+      ActiveRule: lm_db
+    - Type: AntiCheatTool
+      Name: SBUDDY
+      LongName: Server Buddy
+      ParamRule: sbuddy_version
+    - Type: AntiCheatTool
+      Name: sXeI
+      LongName: sXe Injected
+      ParamRule: __sxei_clt_ver
+    - Type: Plugin
+      Name: AA
+      LongName: Admin ATAC
+      ParamRule: amx_adminatac_version
+    - Type: AntiCheatTool
+      Name: FC
+      LongName: FlagCheater
+      ParamRule: amx_flagcheater_version
+    - Type: Plugin
+      Name: GG
+      LongName: GunGame AMXX
+      ParamRule: gg_version
+    - Type: Plugin
+      Name: AMX Super
+      LongName: AMX Super All-in-One Commands
+      ParamRule: amx_super
+    - Type: AntiCheatTool
+      Name: UCP
+      LongName: Ultra Core Protector
+      ParamRule: ucp_version
+    - Type: Plugin
+      Name: American Football Mod
+      LongName: American Football Mod
+      ParamRule: fm_version
+    - Type: Plugin
+      Name: xREDIRECT
+      LongName: xREDIRECT - server redirect menu
+      ParamRule: redirect_version
+    - Type: Ranking
+      Name: HLX:CE
+      LongName: HLstatsX:CE
+      ParamRule: hlxce_version
+    - Type: Plugin
+      Name: FastDL-WON
+      LongName: FastDL-WON
+      ParamRule: fastdl_won_version
+      ActiveRule: sv_won_downloadurl
+  UT2:
+    - Type: Plugin
+      Name: GameSpeed
+      LongName: GameSpeed
+      ParamRule: GameSpeed
+      ParamFormat: '%'
+      Mutator: MutGameSpeed
+    - Type: AntiCheatTool
+      Name: UTSecure
+      Mutator: MutUTSecure
+    - Type: AntiCheatTool
+      Name: VAC
+      LongName: Valve Anti-Cheat
+      ActiveRule: IsVacSecured
+    - Type: Plugin
+      Name: TTM
+      Mutator: TTM_MutMain
+    - Type: AntiCheatTool
+      Name: AntiTCC
+      LongName: AntiTCC Final
+      Mutator: MutAntiTCCFinal
+    - Type: Plugin
+      Name: UTComp
+      ParamRule: UTComp_Version
+      Mutator: MutUTComp
+    - Type: Plugin
+      Name: InstaGib
+      ParamRule: XxxX InstaGib Version
+      Mutator: MutInstaGib
+    - Type: Ranking
+      Name: UT2004 GameStats
+      LongName: Unreal Tournament 2004 Game Stats
+      ActiveRule: GameStats
+    - Type: Plugin
+      Name: AB
+      LongName: ArmoredBeasts 2.065 Beta
+      Mutator: ArmoredBeasts2065Beta
+    - Type: Plugin
+      Name: DM
+      LongName: DMMutator
+      Mutator: DMMutator
+    - Type: Plugin
+      Name: SR
+      LongName: Slot Reservation
+      Mutator: ResSltMut
+    - Type: Plugin
+      Name: HUD
+      LongName: HUD blackness
+      Mutator: MutROHudPackage
+    - Type: Plugin
+      Name: TeamReady
+      LongName: Slot Reservation
+      Mutator: ROTeamReady
+  RO2:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: PunkBusterLevel
+      ActiveValue: '1'
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: PunkBusterLevel
+      ActiveValue: '2'
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: PunkBusterLevel
+      ActiveValue: '3'
+    - Type: Ranking
+      Name: RO2Rank
+      LongName: Red Orchestra 2 Ranking
+      ActiveRule: bIsRanked
+    - Type: AntiCheatTool
+      Name: VAC
+      LongName: Valve Anti-Cheat
+      ActiveRule: secure
+  BF3:
+    - Type: AntiCheatTool
+      Name: PB
+      LongName: PunkBuster
+      ActiveRule: punkbuster
+      ActiveValue: '1'
+    - Type: Ranking
+      Name: BL
+      LongName: BattleLog
+      ActiveRule: ranked
+      ActiveValue: '1'
+  _games:
+    - BF2: BF2
+      BF2142: BF2142
+      CoD: CoD
+      CoD2: CoD2
+      CoD4: CoD2
+      CoDWW: CoD2
+      Crysis: Crysis
+      CrysisWars: Crysis
+      ET: ET
+      ETQW: ETQW
+      HL: HL
+      HL2: HL2
+      L4D: HL2
+      L4D2: HL2
+      HLWON: HL
+      XASH3D: HL
+      SVEN: HL
+      counterstrike16: HL
+      cs_cz: HL
+      dod_13: HL
+      tfc: HL
+      svencoop: HL
+      halflife_xash3d: HL
+      MoHA: MoH
+      MoHAA: MoH
+      MoHAAB: MoH
+      MoHAAS: MoH
+      ROO: UT2
+      RO2: RO2
+      KF: UT2
+      UT2003: UT2
+      UT2004: UT2
+      UT3: UT2
+      Wolf09: ETQW
+      BF3: BF3

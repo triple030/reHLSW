@@ -1,0 +1,74 @@
+{
+  "id": "guard-crash-after-confirm",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#guard",
+  "what": "a crash after the confirmation is no rollback",
+  "input": {
+    "files": {
+      "exe": "new",
+      "exe.old": "old",
+      "exe.bad": null,
+      "state": null,
+      "list": null,
+      "bad": null
+    },
+    "note": "the old version swapped the files (exe = new, exe.old = old) and calls Begin; <EXE> is the program path"
+  },
+  "expected": {
+    "steps": [
+      {
+        "call": "Begin(0.2.33, 0.3.0, list)",
+        "returns": null,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": "phase=pending\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=0\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "AtStart(0.3.0)",
+        "returns": {
+          "kind": "Trying",
+          "from": "0.2.33",
+          "to": "0.3.0"
+        },
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": "phase=trying\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=1\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "Confirm(0.3.0)",
+        "returns": true,
+        "files": {
+          "exe": "new",
+          "exe.old": null,
+          "exe.bad": null,
+          "state": "phase=notes\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=1\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "Crashed(0.3.0)",
+        "returns": false,
+        "files": {
+          "exe": "new",
+          "exe.old": null,
+          "exe.bad": null,
+          "state": "phase=notes\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=1\n",
+          "list": "present",
+          "bad": null
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

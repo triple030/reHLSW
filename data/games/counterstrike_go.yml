@@ -1,0 +1,21 @@
+games:
+  counterstrike_go:
+    title: 'Counter-Strike: Global Offensive'
+    steam: 4465480
+    keywords: 'counter-strike: global offensive'
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=4465480   # legacy CS:GO servers answer with app 4465480
+    join:
+      args: +connect <ADDRPORT>
+    folders: csgo
+    identify:
+      strict: yes
+      match:
+        - appid: 4465480
+        - folder: csgo
+          desc: 'Counter-Strike:\s*Global Offensive.*'
+        - folder: csgo
+          appid: '0|730'
+          version: '1\.(3[0-8]|[0-2]\d|\d)\..*|1\.99\..*'

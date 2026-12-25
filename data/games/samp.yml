@@ -1,0 +1,21 @@
+games:
+  samp:
+    title: 'San Andreas Multiplayer (SA-MP)'
+    download: https://www.open.mp/
+    keywords: sa-mp, samp, open.mp, san andreas multiplayer
+    query:
+      family: samp
+      lan-ports: 7777-7780
+    masters: openmp:https://api.open.mp/servers
+    join:
+      args: --host <IP> --port <PORT>
+      template: SAMP
+
+join-templates:
+  games:
+    SAMP:
+      name: 'San Andreas Multiplayer (SA-MP)'
+      type: Parameter
+      file: omp-launcher.exe
+      password: [--password, <PASSWORD>]
+      connect: [--host, <CONNECTIP>, --port, <CONNECTPORT>]

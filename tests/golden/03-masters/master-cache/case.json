@@ -1,0 +1,18 @@
+{
+  "id": "master-cache",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#cache",
+  "what": "master answers are kept 5 minutes per key, joined while running, an empty answer is not kept, Fresh asks again, at most 40 keys (oldest goes)",
+  "input": {
+    "ttlMinutes": 5,
+    "limitMinutes": 30
+  },
+  "expected": {
+    "sameKeyTwice": 1,
+    "emptyTwice": 2,
+    "concurrentTwice": 1,
+    "afterFresh": 2,
+    "oldKeyAfter45Others": 1
+  },
+  "source": "oracle"
+}

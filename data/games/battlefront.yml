@@ -1,0 +1,30 @@
+games:
+  battlefront:
+    title: 'Star Wars: Battlefront'
+    steam: 1058020
+    keywords: 'star wars: battlefront (pc), star wars: battlefront, star wars: battlefront (ps2)'
+    query:
+      family: gs3
+      lan-ports: 3658
+    masters:
+      gamespy:
+        swbfrontpc: y3Hd2d
+        swbfrontps2: y3Hd2d
+    join:
+      args: +connect <ADDRPORT>
+      template: SWBF
+    identify:   # GameSpy 3 answers have no gamename
+      match:
+        - swbregion: .*
+
+join-templates:
+  games:
+    SWBF:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\LucasArts\Star Wars Battlefront\1.0\ExePath | Battlefront.exe'
+      name: 'Star Wars: Battlefront'
+      type: Parameter
+      file: Battlefront.exe
+      sub: \GameData
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]

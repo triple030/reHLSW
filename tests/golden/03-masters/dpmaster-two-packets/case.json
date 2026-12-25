@@ -1,0 +1,24 @@
+{
+  "id": "dpmaster-two-packets",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#dpmaster",
+  "what": "dpmaster: 'getservers PROTO empty full'; answers getserversResponse + '\\' + 6 bytes per server; '\\EOT' ends",
+  "input": {
+    "master": "127.0.0.1:43030",
+    "replies": [
+      "part1.bin",
+      "part2.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747365727665727320363820656d7074792066756c6c0a"
+    ],
+    "servers": [
+      "198.51.100.20:27960",
+      "198.51.100.21:27961",
+      "198.51.100.22:27960"
+    ]
+  },
+  "source": "oracle"
+}

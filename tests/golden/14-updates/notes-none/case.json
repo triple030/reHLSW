@@ -1,0 +1,16 @@
+{
+  "id": "notes-none",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#whats-new",
+  "what": "a list without notes gives none",
+  "input": {
+    "notes": null,
+    "from": "0.2.33",
+    "to": "0.3.0",
+    "note": "notes field of a list signed by the test key"
+  },
+  "expected": {
+    "result": []
+  },
+  "source": "oracle"
+}

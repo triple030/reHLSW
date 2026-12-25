@@ -1,0 +1,105 @@
+{
+  "id": "item-of-row",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#items",
+  "what": "F10: what the rules see of a list row (players text \"humans (total) / slots\", colour codes stripped)",
+  "input": {
+    "rows": [
+      {
+        "what": "humans (with bots) / slots",
+        "name": "^1My ^7Server",
+        "game": "Half-Life (Steam)",
+        "players": "9 (18) / 30",
+        "proto": 48,
+        "version": ""
+      },
+      {
+        "what": "more bots than players",
+        "name": "srv",
+        "game": "Quake 3 Arena",
+        "players": "-20 (0) / 32",
+        "proto": 0,
+        "version": ""
+      },
+      {
+        "what": "plain",
+        "name": "srv",
+        "game": "Quake 3 Arena",
+        "players": "12 / 16",
+        "proto": 0,
+        "version": ""
+      },
+      {
+        "what": "protocol 49",
+        "name": "srv",
+        "game": "Half-Life (Steam)",
+        "players": "1 / 32",
+        "proto": 49,
+        "version": ""
+      },
+      {
+        "what": "version P0",
+        "name": "srv",
+        "game": "Half-Life (Steam)",
+        "players": "0 / 32",
+        "proto": 0,
+        "version": " P0 "
+      }
+    ]
+  },
+  "expected": {
+    "items": [
+      {
+        "host": "198.51.100.61",
+        "port": 27015,
+        "name": "My Server",
+        "players": 18,
+        "max": 30,
+        "bots": 9,
+        "goldsrc": true,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.61",
+        "port": 27015,
+        "name": "srv",
+        "players": 0,
+        "max": 32,
+        "bots": 20,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.61",
+        "port": 27015,
+        "name": "srv",
+        "players": 12,
+        "max": 16,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.61",
+        "port": 27015,
+        "name": "srv",
+        "players": 1,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.61",
+        "port": 27015,
+        "name": "srv",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": true
+      }
+    ]
+  },
+  "source": "oracle"
+}

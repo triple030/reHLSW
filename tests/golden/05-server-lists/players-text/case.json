@@ -1,0 +1,64 @@
+{
+  "id": "players-text",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#rows",
+  "what": "L12: players text of an answer: \"humans (total) / slots\" when bots are known, never negative",
+  "input": {
+    "answers": [
+      {
+        "players": 12,
+        "bots": 0,
+        "max": 16,
+        "appId": 0
+      },
+      {
+        "players": 18,
+        "bots": 9,
+        "max": 30,
+        "appId": 0
+      },
+      {
+        "players": 0,
+        "bots": 20,
+        "max": 32,
+        "appId": 0
+      },
+      {
+        "players": 5,
+        "bots": 5,
+        "max": 10,
+        "appId": 0
+      },
+      {
+        "players": 5,
+        "bots": 5,
+        "max": 10,
+        "appId": 240
+      },
+      {
+        "players": 3,
+        "bots": 8,
+        "max": 16,
+        "appId": 0
+      },
+      {
+        "players": 0,
+        "bots": 0,
+        "max": 0,
+        "appId": 0
+      }
+    ]
+  },
+  "expected": {
+    "text": [
+      "12 / 16",
+      "9 (18) / 30",
+      "0 (20) / 32",
+      "5 / 10",
+      "0 (5) / 10",
+      "3 (11) / 16",
+      "0 / 0"
+    ]
+  },
+  "source": "oracle"
+}

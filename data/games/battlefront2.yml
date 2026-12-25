@@ -1,0 +1,18 @@
+games:
+  battlefront2:
+    title: 'Star Wars: Battlefront II'
+    icon: swbf2.png
+    steam: 6060
+    keywords: 'star wars battlefront 2 (ps2), star wars: battlefront ii, star wars battlefront 2 pc'
+    query:
+      family: gs3
+    masters:
+      gamespy:
+        swbfront2ps2: hMO2d4
+        swbfront2pc: hMO2d4
+    join:
+      password-mode: none
+    identify:   # GameSpy 3 answers have no gamename; only Battlefront II sends herounlock
+      priority: 600
+      match:
+        - herounlock: .*

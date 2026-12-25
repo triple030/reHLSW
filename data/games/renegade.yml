@@ -1,0 +1,20 @@
+games:
+  renegade:
+    title: C&C Renegade
+    keywords: c&c renegade
+    config: wwconfig.exe
+    query:
+      family: gs1
+      lan-ports: 25300
+    masters: w3d:ren;gs1:ccrenegade:tY1S8q   # the W3D Hub server list, then GameSpy
+    join:
+      args: +connect <ADDRPORT>
+      template: CCR
+
+join-templates:
+  games:
+    CCR:
+      name: C&C Renegade
+      type: Parameter
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+NetPlayerName, <PLAYERNAME>]

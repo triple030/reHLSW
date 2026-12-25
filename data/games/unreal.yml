@@ -1,0 +1,15 @@
+games:
+  unreal:
+    title: Unreal
+    steam: 13250
+    download: https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers
+    icon: unreal.png
+    keywords: unreal
+    query:
+      family: gs1
+      lan-ports: 7778   # the query port most servers use
+    masters:
+      gamespy:
+        unreal: DAncRK
+    join:
+      args: <ADDRPORT>

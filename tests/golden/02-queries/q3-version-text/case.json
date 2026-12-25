@@ -1,0 +1,82 @@
+{
+  "id": "q3-version-text",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "version text of the Quake 3 family from shortversion, version and protocol",
+  "input": [
+    {
+      "label": "shortversion+protocol",
+      "facts": {
+        "shortversion": "1.3",
+        "protocol": "118"
+      }
+    },
+    {
+      "label": "protocol only",
+      "facts": {
+        "protocol": "68"
+      }
+    },
+    {
+      "label": "com_protocol",
+      "facts": {
+        "com_protocol": "71"
+      }
+    },
+    {
+      "label": "long protocol cut to 9",
+      "facts": {
+        "protocol": "123456789012"
+      }
+    },
+    {
+      "label": "urt",
+      "facts": {
+        "version": "ioq3 1.35 urt 4.2.023 linux-i386",
+        "protocol": "68"
+      }
+    },
+    {
+      "label": "dotted number",
+      "facts": {
+        "version": "ET 2.60b linux-i386 May  8 2006",
+        "protocol": "84"
+      }
+    },
+    {
+      "label": "nothing",
+      "facts": {}
+    }
+  ],
+  "expected": [
+    {
+      "label": "shortversion+protocol",
+      "version": "1.3 (P118)"
+    },
+    {
+      "label": "protocol only",
+      "version": "P68"
+    },
+    {
+      "label": "com_protocol",
+      "version": "P71"
+    },
+    {
+      "label": "long protocol cut to 9",
+      "version": "P123456789"
+    },
+    {
+      "label": "urt",
+      "version": "4.2.023 (P68)"
+    },
+    {
+      "label": "dotted number",
+      "version": "2.60b (P84)"
+    },
+    {
+      "label": "nothing",
+      "version": ""
+    }
+  ],
+  "source": "oracle"
+}

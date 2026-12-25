@@ -1,0 +1,16 @@
+{
+  "id": "pe-icon-order",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#add-a-game",
+  "what": "The icon entry does not depend on the order inside the icon file",
+  "input": {
+    "program": "big-first: 256 PNG yellow, 48 PNG blue, 32 PNG green"
+  },
+  "expected": {
+    "width": 48,
+    "height": 48,
+    "centerPixel": "#0000FF alpha 255"
+  },
+  "source": "hand",
+  "note": "fix: the old app takes the 256 px entry because it comes first (oracle case pe-icon)"
+}

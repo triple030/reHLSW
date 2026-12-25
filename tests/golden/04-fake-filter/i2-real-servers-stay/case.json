@@ -1,0 +1,29 @@
+{
+  "id": "i2-real-servers-stay",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#invariants",
+  "what": "I2: real servers seen in measurements are never judged fake by the list rules",
+  "input": {
+    "servers": [
+      "31/32 GoldSrc",
+      "36 players on 32 slots (reserved slots)",
+      "HLTV 0/255",
+      "Source 40/64",
+      "19 servers with one name on one address",
+      "60 servers on one address (big real host)",
+      "Dummy Server (ARK name)"
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "hand"
+}

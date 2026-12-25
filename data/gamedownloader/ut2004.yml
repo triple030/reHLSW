@@ -1,0 +1,19 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: ut2004
+title: Unreal Tournament 2004
+name: 'UT2004 (OldUnreal)'
+order: 0
+default: yes
+servers: yes
+exe: UT2004.exe
+about: OldUnreal installer (with Epic Games permission)
+info: Manual download from OldUnreal on GitHub
+notes:
+  - Download the OldUnreal installer from GitHub to install the game and newest patch
+  - The [Epic Games Terms of Service](https://legal.epicgames.com/en-US/epicgames/tos) apply
+items:
+  - name: UT2004 full game installer (OldUnreal)
+    manual: yes
+    page: https://github.com/OldUnreal/FullGameInstallers
+    required: yes

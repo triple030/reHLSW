@@ -1,0 +1,155 @@
+{
+  "id": "details-gs3-bf2-live",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S4a: Battlefield 2 1.5: time limit in seconds, rounds per map, friendly fire, mode by the modes table",
+  "input": {
+    "game": "battlefield2",
+    "family": "gs3",
+    "info": {
+      "name": "reHLSW BF2 test",
+      "version": "1.5.3153-802.0",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "hostname",
+        "value": "reHLSW BF2 test"
+      },
+      {
+        "key": "gamename",
+        "value": "battlefield2"
+      },
+      {
+        "key": "gamever",
+        "value": "1.5.3153-802.0"
+      },
+      {
+        "key": "mapname",
+        "value": "Strike At Karkand"
+      },
+      {
+        "key": "gametype",
+        "value": "gpm_cq"
+      },
+      {
+        "key": "gamevariant",
+        "value": "bf2"
+      },
+      {
+        "key": "numplayers",
+        "value": "0"
+      },
+      {
+        "key": "maxplayers",
+        "value": "64"
+      },
+      {
+        "key": "gamemode",
+        "value": "openplaying"
+      },
+      {
+        "key": "password",
+        "value": "0"
+      },
+      {
+        "key": "timelimit",
+        "value": "1800"
+      },
+      {
+        "key": "roundtime",
+        "value": "3"
+      },
+      {
+        "key": "hostport",
+        "value": "16567"
+      },
+      {
+        "key": "bf2_dedicated",
+        "value": "1"
+      },
+      {
+        "key": "bf2_ranked",
+        "value": "0"
+      },
+      {
+        "key": "bf2_anticheat",
+        "value": "0"
+      },
+      {
+        "key": "bf2_os",
+        "value": "linux-64"
+      },
+      {
+        "key": "bf2_voip",
+        "value": "1"
+      },
+      {
+        "key": "bf2_friendlyfire",
+        "value": "1"
+      },
+      {
+        "key": "bf2_tkmode",
+        "value": "No Punish"
+      },
+      {
+        "key": "bf2_scorelimit",
+        "value": "0"
+      },
+      {
+        "key": "bf2_team1",
+        "value": "MEC"
+      },
+      {
+        "key": "bf2_team2",
+        "value": "US"
+      },
+      {
+        "key": "bf2_bots",
+        "value": "0"
+      },
+      {
+        "key": "bf2_pure",
+        "value": "1"
+      },
+      {
+        "key": "bf2_mapsize",
+        "value": "32"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "30 min, 3 rounds/map"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Yes"
+      },
+      {
+        "label": "Mode",
+        "value": "Conquest"
+      },
+      {
+        "label": "Version",
+        "value": "1.5.3153-802.0"
+      },
+      {
+        "label": "AddOns",
+        "value": "VOIP"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "rules of a local Battlefield 2 1.5 server (tools/gameservers/bf2.ps1, sv.timeLimit 1800, sv.roundsPerMap 3), 2026-11-30; old app: Limits 1800 min, 3 min/round; Mode gpm_cq; Friendly Fire Not set"
+}

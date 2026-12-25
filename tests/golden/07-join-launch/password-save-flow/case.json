@@ -1,0 +1,28 @@
+{
+  "id": "password-save-flow",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#passwords",
+  "what": "J17 (window-07): a saved password joins without the dialog; when the game refuses it, the next join asks once to re-enter it (box ticked, field empty); it is never deleted silently",
+  "input": {
+    "saved": "198.51.100.20:27015",
+    "steps": [
+      "join: saved password used, no dialog",
+      "the game refuses the password (it reports so, or the user says so)",
+      "next join",
+      "user types a new password, box ticked, Connect",
+      "user unticks the box, Connect"
+    ]
+  },
+  "expected": {
+    "firstJoinDialog": false,
+    "afterRefusal": "dialog once: box ticked, field empty",
+    "savedKeptUntilReplaced": true,
+    "afterNewPassword": "new password saved",
+    "afterUntick": "saved password removed",
+    "forgetWhen": [
+      "box unticked and Connect",
+      "Forget saved password in the row menu"
+    ]
+  },
+  "source": "hand"
+}

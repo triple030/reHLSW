@@ -1,0 +1,32 @@
+{
+  "id": "redist-present",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#redistributables",
+  "what": "A check item is found in the system folder, beside the game program, or in a WinSxS folder with that prefix; names only, no paths",
+  "input": {
+    "files": [
+      "sys/d3dx9_43.dll",
+      "game/OpenAL32.dll",
+      "WinSxS/x86_microsoft.vc80.crt_1fc8b3b9a1e18e3b_8.0.50727.6195_none_x/msvcr80.dll"
+    ],
+    "items": [
+      "d3dx9_43.dll",
+      "xinput1_3.dll",
+      "OpenAL32.dll",
+      "sxs:x86_microsoft.vc80.crt_1fc8b3b9a1e18e3b_|msvcr80.dll",
+      "sxs:x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_|msvcr90.dll",
+      "..\\sys\\d3dx9_43.dll"
+    ]
+  },
+  "expected": {
+    "found": [
+      true,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

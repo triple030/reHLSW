@@ -1,0 +1,19 @@
+{
+  "id": "read-host-foreign",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a file on a host that is not allowed is refused",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZG93bmxvYWRzLmV4YW1wbGUuY29tL3JlSExTVy5leGUiLCJzaXplIjoxMjM0NTYsInNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifX0sInVudGlsIjoiMjAyNy0wNS0xOVQwMDowMDowMFoifQ==\",\"sig\":\"g9Os9rnRLQHSEjIt95DA5jGnsOQI47V1mSjl38dIgHgLWUP+7fSGBW/oL0AA/6aQQ2FLRcp2DzFzvoG1iATO9w==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update file is on a host reHLSW does not load from."
+  },
+  "source": "oracle"
+}

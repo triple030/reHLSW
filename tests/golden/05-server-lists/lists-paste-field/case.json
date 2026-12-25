@@ -1,0 +1,24 @@
+{
+  "id": "lists-paste-field",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L17 (D4): the paste field adds every address of the text to the selected list (L17 rules), known ones counted",
+  "input": {
+    "list": "Favorites",
+    "has": [
+      "198.51.100.10:27960"
+    ],
+    "pasted": "198.51.100.10:27960\n198.51.100.12:27015\nudp://198.51.100.13:27960/\nnonsense"
+  },
+  "expected": {
+    "added": [
+      "198.51.100.12:27015",
+      "198.51.100.13:27960"
+    ],
+    "existing": 1,
+    "invalid": [
+      "nonsense"
+    ]
+  },
+  "source": "hand"
+}

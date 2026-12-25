@@ -1,0 +1,12 @@
+# Tags of the app's tests.
+tags:
+  # UX crawler and full-scene pixel sweeps (test/ux): skipped in fast PR CI, run locally or nightly
+  ux-crawl:
+  # Heavy benchmarks, long-run stress tests, and full 27-language UI sweep
+  slow:
+  # Live network/download tests requiring external environment variables
+  live:
+  # Live RCON tests against a local game server
+  rcon-live:
+  # Windows-only tests
+  win-only:

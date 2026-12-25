@@ -1,0 +1,92 @@
+{
+  "id": "sections-merge",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#sections",
+  "what": "data sections merge key by key (a later file wins); parameter lists under 'lists' append, the same name replaces",
+  "input": {
+    "into": {
+      "games": {
+        "Q3": {
+          "file": "q.exe",
+          "list": "Q3"
+        }
+      },
+      "lists": {
+        "Q3": [
+          {
+            "name": "-a",
+            "values": [
+              "-a"
+            ]
+          },
+          {
+            "name": "-b",
+            "values": [
+              "-b"
+            ]
+          }
+        ]
+      }
+    },
+    "from": {
+      "games": {
+        "Q3": {
+          "file": "ioq3.exe"
+        },
+        "NEW": {
+          "file": "n.exe"
+        }
+      },
+      "lists": {
+        "Q3": [
+          {
+            "name": "-b",
+            "values": [
+              "-B"
+            ]
+          },
+          {
+            "name": "-c",
+            "values": [
+              "-c"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "expected": {
+    "games": {
+      "Q3": {
+        "file": "ioq3.exe",
+        "list": "Q3"
+      },
+      "NEW": {
+        "file": "n.exe"
+      }
+    },
+    "lists": {
+      "Q3": [
+        {
+          "name": "-a",
+          "values": [
+            "-a"
+          ]
+        },
+        {
+          "name": "-b",
+          "values": [
+            "-B"
+          ]
+        },
+        {
+          "name": "-c",
+          "values": [
+            "-c"
+          ]
+        }
+      ]
+    }
+  },
+  "source": "oracle"
+}

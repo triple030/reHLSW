@@ -1,0 +1,17 @@
+games:
+  smokinguns:
+    title: Smokin' Guns
+    download: https://www.smokin-guns.org/
+    keywords: smokin guns, smokin' guns, smokinguns
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - master.smokin-guns.org:27950/68
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 150
+      match:
+        - gamename: smokinguns

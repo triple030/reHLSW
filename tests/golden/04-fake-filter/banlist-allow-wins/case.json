@@ -1,0 +1,32 @@
+{
+  "id": "banlist-allow-wins",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F18: the allow list wins over every ban; a ban list file of an older version is dropped",
+  "input": {
+    "manual": "203.0.113.5 spam farm\n203.0.113.6:27015 redirects\n",
+    "allow": "203.0.113.5:27016 real server of a friend\n203.0.113.6 vouched\n",
+    "banlistTsv": "header \"# reHLSW ban list v1\" (older version), one entry 203.0.113.9:27015",
+    "probes": [
+      "203.0.113.5:27015",
+      "203.0.113.5:27016",
+      "203.0.113.6:27015",
+      "203.0.113.9:27015"
+    ]
+  },
+  "expected": {
+    "banned": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "why": [
+      "by hand: spam farm",
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

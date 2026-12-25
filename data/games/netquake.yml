@@ -1,0 +1,14 @@
+games:
+  netquake:
+    title: NetQuake
+    keywords: quake 1, netquake, darkplaces
+    query:
+      family: nq
+      lan-ports: 26000
+    masters: quakeone:https://master.quakeone.com/raw/FTE-Quake.txt;dp:dpmaster.deathmask.net/27950/DarkPlaces-Quake 3
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 150
+      match:
+        - gamename: DarkPlaces-Quake

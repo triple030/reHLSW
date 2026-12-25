@@ -1,0 +1,44 @@
+{
+  "id": "release-tool",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#release",
+  "what": "the release tool's update list",
+  "input": {
+    "command": "manifest 0.3.0 https://github.com/o/r/releases/download/v0.3.0 dist win-x64=dist/reHLSW.exe notes=NOTES.txt",
+    "notesFile": "# comment\n## 0.3.0\nNew Sources window.\n\n## 0.2.34\nFixes."
+  },
+  "expected": {
+    "payload": {
+      "schema": 1,
+      "version": "0.3.0",
+      "published": "UTC date of the run",
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/o/r/releases/download/v0.3.0/reHLSW.exe",
+          "size": "file size",
+          "sha256": "lower hex"
+        }
+      },
+      "notes": [
+        {
+          "version": "0.3.0",
+          "text": "New Sources window."
+        },
+        {
+          "version": "0.2.34",
+          "text": "Fixes."
+        }
+      ]
+    },
+    "refused": [
+      "BASEURL not https",
+      "REHLSW_UPDATE_KEY missing",
+      "a payload over 48 KiB",
+      "a notes version twice or not N.N.N",
+      "notes over 1500 characters or 40 lines"
+    ],
+    "keys": "win-x64 and linux-x64 only"
+  },
+  "source": "hand",
+  "oracle": "read from the old code: tools/release/Program.cs of the old app previous reference implementation"
+}

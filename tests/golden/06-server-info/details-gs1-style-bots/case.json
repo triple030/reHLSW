@@ -1,0 +1,75 @@
+{
+  "id": "details-gs1-style-bots",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S3: GameSpy 1 style, bots skill, version with revision",
+  "input": {
+    "game": "ut99",
+    "family": "gs1",
+    "info": {
+      "name": "srv",
+      "version": "",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "gamestyle",
+        "value": "Hardcore"
+      },
+      {
+        "key": "botskill",
+        "value": "3"
+      },
+      {
+        "key": "gamever",
+        "value": "436"
+      },
+      {
+        "key": "gamerevision",
+        "value": "b"
+      },
+      {
+        "key": "friendlyfire",
+        "value": "0"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "No"
+      },
+      {
+        "label": "Style",
+        "value": "Hardcore"
+      },
+      {
+        "label": "Bots",
+        "value": "skill 3"
+      },
+      {
+        "label": "Version",
+        "value": "v436 b"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: None; Friendly Fire: No; Style: Hardcore; Bots: skill 3; Version: v436 b; AddOns: None; Anticheat Tool: None"
+}

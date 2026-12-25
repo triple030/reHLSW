@@ -1,0 +1,50 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: jediacademy
+open-folder: yes
+available: no
+notes:
+  - 'Needs the game files of Jedi Knight: Jedi Academy (Steam, GOG or CD)'
+  - Copy the base folder of your Jedi Academy into the install folder after installing
+game-data:
+  label: 'Jedi Knight: Jedi Academy'
+  games: [jediacademy]
+  require-all: [base/assets0.pk3]
+  copy: [base/]
+  subdirs: [GameData]
+clients:
+  - name: OpenJK
+    order: 0
+    servers: yes
+    exe: openjk.x86_64.exe
+    exe-linux: openjk.x86_64
+    connect: +connect <ADDRPORT>
+    about: Community-maintained open-source engine for Jedi Academy
+    info: Manual download from GitHub releases (rolling build)
+    items:
+      - name: OpenJK (GitHub releases)
+        manual: yes
+        page: https://github.com/JACoders/OpenJK/releases
+        required: yes
+  - name: TaystJK
+    order: 1
+    servers: yes
+    exe: taystjk.x86_64.exe
+    exe-linux: taystjk.x86_64
+    connect: +connect <ADDRPORT>
+    about: OpenJK fork with multiplayer improvements and Vulkan renderer
+    info: Manual download from GitHub releases (rolling build)
+    items:
+      - name: TaystJK (GitHub releases)
+        manual: yes
+        page: https://github.com/taysta/TaystJK/releases
+        required: yes
+extras:
+  - name: 'Jedi Knight: Jedi Academy on Steam'
+    manual: yes
+    page: https://store.steampowered.com/app/6020/
+    group: Game data
+  - name: 'Jedi Knight: Jedi Academy on GOG'
+    manual: yes
+    page: https://www.gog.com/en/game/star_wars_jedi_knight_jedi_academy
+    group: Game data
