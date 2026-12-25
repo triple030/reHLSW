@@ -1,0 +1,17 @@
+{
+  "id": "client-json-bad-copy",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data",
+  "what": "fix: a broken client.json is kept as client.json.bad before it is written again",
+  "input": {
+    "clientJson": "{ not json"
+  },
+  "expected": {
+    "afterNextSave": {
+      "client.json": "the settings in memory",
+      "client.json.bad": "{ not json"
+    }
+  },
+  "source": "hand",
+  "note": "old: the broken file is overwritten and lost"
+}

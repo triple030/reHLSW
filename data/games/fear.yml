@@ -1,0 +1,31 @@
+games:
+  fear:
+    title: F.E.A.R.
+    steam: 21090
+    steam-exe: FEARMP.exe
+    keywords: f.e.a.r., fear perseus mandate (pc), f.e.a.r. perseus mandate
+    query:
+      family: gs3
+      lan-ports: 27888
+    masters:
+      gamespy:
+        fear: n3V8cj
+        fearxp2: rDAg9r
+    join:
+      args: +join <ADDRPORT>
+      template: FEAR
+    identify:   # GameSpy 3 answers name it only in gsgamename
+      match:
+        - gsgamename: fear.*
+
+join-templates:
+  games:
+    FEAR:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Monolith Productions\FEAR\1.00.0000\InstallDir | FEARMP.exe'
+      name: F.E.A.R.
+      type: Parameter
+      file: FEARMP.exe
+      password: [+password, <PASSWORD>]
+      connect: [+join, <CONNECTADDRPORT>]
+      name_: [+playername, <PLAYERNAME>]

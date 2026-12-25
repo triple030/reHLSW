@@ -1,0 +1,12 @@
+games:
+  insurgency:
+    title: Insurgency
+    steam: 222880
+    keywords: insurgency
+    query:
+      family: goldsrc
+      lan-ports: 27015-27017
+    masters: valve:appid=222880
+    folders: insurgency   # game folder of the Web API rows (03 rule 10c)
+    join:
+      args: +connect <ADDRPORT>

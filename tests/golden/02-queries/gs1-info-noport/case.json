@@ -1,0 +1,35 @@
+{
+  "id": "gs1-info-noport",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "without hostport the game port is query port - 1; gamename names the game; gameId is the mod",
+  "input": {
+    "game": "ut99",
+    "family": "gs1",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:7778",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "Rocket",
+    "game": "Unreal Tournament",
+    "gameKey": "ut",
+    "host": "203.0.113.10",
+    "map": "DM-Morpheus",
+    "max": 8,
+    "mode": "",
+    "name": "No port",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 0,
+    "port": 7777,
+    "proto": 0,
+    "queryPort": 7778,
+    "version": ""
+  },
+  "source": "oracle"
+}

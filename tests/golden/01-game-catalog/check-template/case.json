@@ -1,0 +1,39 @@
+{
+  "id": "check-template",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a query template block and a bad port-offset",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  tplgame:\n    title: Tpl Game\n    query:\n      family: tpl\n      template:\n        transport: udp\n        request: \\xFF\\xFF\\xFF\\xFFgetinfo\n        port-offset: x\n        fields:\n          name: hostname\n        colour: red\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 9,
+        "col": 22,
+        "detail": "\"port-offset\" must be a whole number."
+      },
+      {
+        "line": 12,
+        "col": 9,
+        "detail": "Unknown field \"colour\" in \"template\" (known: transport, request, header, format, delim, master-url, master-path, port-offset, fields)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "tplgame",
+        "name": "Tpl Game",
+        "family": "tpl",
+        "tpl": {
+          "transport": "udp",
+          "request": "\\xFF\\xFF\\xFF\\xFFgetinfo",
+          "fields": {
+            "name": "hostname"
+          }
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

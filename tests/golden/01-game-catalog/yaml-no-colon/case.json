@@ -1,0 +1,15 @@
+{
+  "id": "yaml-no-colon",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a line without key and value",
+  "input": {
+    "text": "games\n"
+  },
+  "expected": {
+    "error": "Expected \"key: value\" here, but there is no \": \" (a colon and a space) in this line.",
+    "line": 1,
+    "col": 6
+  },
+  "source": "oracle"
+}

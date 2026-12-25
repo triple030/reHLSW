@@ -1,0 +1,45 @@
+games:
+  wolfenstein_et:
+    title: Wolfenstein - Enemy Territory
+    steam: 1873030
+    download: https://www.etlegacy.com/
+    keywords: wolfenstein - enemy territory
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - etmaster.idsoftware.com:27950/84
+        - master.etlegacy.com:27950/84
+        - etmaster.idsoftware.com:27950/82   # 2.55
+        - master0.etmaster.net:27950/84
+        - master0.etmaster.net:27950/82
+    join:
+      args: +connect <ADDRPORT>
+      template: ET
+    identify:
+      priority: 104
+      match:
+        - version: ETTV.*
+        - version: ET.*
+    modes:
+      2: Objective
+      3: Stopwatch
+      4: Campaign
+      5: Last Man Standing
+      6: Map Voting
+
+join-templates:
+  games:
+    ET:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Wolfenstein - Enemy Territory\InstallPath | ET.exe'
+      name: Wolfenstein - Enemy Territory
+      type: Parameter
+      noMod: etmain
+      file: ET.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3

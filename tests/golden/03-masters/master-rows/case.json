@@ -1,0 +1,53 @@
+{
+  "id": "master-rows",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#targets",
+  "what": "server rows named by a master (UT2004, 333networks): game and query port checked (query port 0 = game port + 1), one row per address",
+  "input": [
+    {
+      "Name": "A",
+      "Host": "8.8.4.1",
+      "Port": 7777,
+      "QueryPort": 7778
+    },
+    {
+      "Name": "dup",
+      "Host": "8.8.4.1",
+      "Port": 7777,
+      "QueryPort": 7778
+    },
+    {
+      "Name": "B",
+      "Host": "8.8.4.2",
+      "Port": 65535,
+      "QueryPort": 0
+    },
+    {
+      "Name": "C",
+      "Host": "10.0.0.1",
+      "Port": 7777,
+      "QueryPort": 0
+    },
+    {
+      "Name": "D",
+      "Host": "8.8.4.3",
+      "Port": 7777,
+      "QueryPort": 0
+    }
+  ],
+  "expected": [
+    {
+      "Name": "A",
+      "Host": "8.8.4.1",
+      "Port": 7777,
+      "QueryPort": 7778
+    },
+    {
+      "Name": "D",
+      "Host": "8.8.4.3",
+      "Port": 7777,
+      "QueryPort": 0
+    }
+  ],
+  "source": "oracle"
+}

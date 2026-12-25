@@ -1,0 +1,21 @@
+games:
+  conanexiles:
+    title: Conan Exiles
+    steam: 440900
+    keywords: conan exiles
+    query:
+      family: goldsrc
+      lan-ports: 27015, 7777
+      query-ports: +19238, +1, 27015
+    join:
+      password-mode: none
+      steam-run: yes
+    identify:
+      strict: yes
+      match:
+        - appid: 440900
+        - folder: conanexiles
+
+rcon:
+  games:
+    conanexiles: SOURCE_RCON_CONSOLE

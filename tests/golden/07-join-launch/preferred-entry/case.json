@@ -1,0 +1,194 @@
+{
+  "id": "preferred-entry",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#client-detection",
+  "what": "J13: which library entry joins: protocol of the server, then the mod folder, then the one plain entry; null = ask",
+  "input": {
+    "entries": [
+      {
+        "title": "Half-Life",
+        "launchOptions": "",
+        "goldVersion": "",
+        "exe": "C:\\nothing\\hl.exe"
+      },
+      {
+        "title": "Counter-Strike",
+        "launchOptions": "-game cstrike",
+        "goldVersion": "",
+        "exe": "C:\\nothing\\hl.exe"
+      },
+      {
+        "title": "Day of Defeat",
+        "launchOptions": "-console -game dod",
+        "goldVersion": "",
+        "exe": "C:\\nothing\\hl.exe"
+      },
+      {
+        "title": "CS 1.5 retail",
+        "launchOptions": "",
+        "goldVersion": "",
+        "exe": "C:\\cs15\\cstrike.exe"
+      },
+      {
+        "title": "HL 1.1.1.0",
+        "launchOptions": "",
+        "goldVersion": "1.1.1.0",
+        "exe": "C:\\nothing\\hl.exe"
+      },
+      {
+        "title": "HL 1.1.2.7",
+        "launchOptions": "",
+        "goldVersion": "1.1.2.7",
+        "exe": "C:\\nothing\\hl.exe"
+      },
+      {
+        "title": "HL unknown",
+        "launchOptions": "",
+        "goldVersion": "",
+        "exe": "C:\\nothing\\hl.exe"
+      }
+    ],
+    "picks": [
+      {
+        "what": "mod folder cstrike",
+        "candidates": [
+          "Half-Life",
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "cstrike",
+        "proto": 0
+      },
+      {
+        "what": "mod folder CSTRIKE (case)",
+        "candidates": [
+          "Half-Life",
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "CSTRIKE",
+        "proto": 0
+      },
+      {
+        "what": "mod folder dod",
+        "candidates": [
+          "Half-Life",
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "dod",
+        "proto": 0
+      },
+      {
+        "what": "no folder: the plain entry",
+        "candidates": [
+          "Half-Life",
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "",
+        "proto": 0
+      },
+      {
+        "what": "unknown folder: the plain entry",
+        "candidates": [
+          "Half-Life",
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "unknown",
+        "proto": 0
+      },
+      {
+        "what": "no plain entry: ask",
+        "candidates": [
+          "Counter-Strike",
+          "Day of Defeat"
+        ],
+        "folder": "",
+        "proto": 0
+      },
+      {
+        "what": "two plain entries: ask",
+        "candidates": [
+          "Half-Life",
+          "Half-Life copy"
+        ],
+        "folder": "",
+        "proto": 0
+      },
+      {
+        "what": "mod and retail launcher both fit: ask",
+        "candidates": [
+          "Counter-Strike",
+          "CS 1.5 retail"
+        ],
+        "folder": "cstrike",
+        "proto": 0
+      },
+      {
+        "what": "retail launcher serves its folder",
+        "candidates": [
+          "CS 1.5 retail",
+          "Day of Defeat"
+        ],
+        "folder": "cstrike",
+        "proto": 0
+      },
+      {
+        "what": "protocol 46: the WON install",
+        "candidates": [
+          "HL 1.1.1.0",
+          "HL 1.1.2.7"
+        ],
+        "folder": "",
+        "proto": 46
+      },
+      {
+        "what": "protocol 48: the Steam install",
+        "candidates": [
+          "HL 1.1.1.0",
+          "HL 1.1.2.7"
+        ],
+        "folder": "",
+        "proto": 48
+      },
+      {
+        "what": "protocol 47: neither, ask",
+        "candidates": [
+          "HL 1.1.1.0",
+          "HL 1.1.2.7"
+        ],
+        "folder": "",
+        "proto": 47
+      },
+      {
+        "what": "version unknown cannot be ruled out",
+        "candidates": [
+          "HL 1.1.2.7",
+          "HL unknown"
+        ],
+        "folder": "",
+        "proto": 46
+      }
+    ]
+  },
+  "expected": {
+    "chosen": [
+      "Counter-Strike",
+      "Counter-Strike",
+      "Day of Defeat",
+      "Half-Life",
+      "Half-Life",
+      null,
+      null,
+      null,
+      "CS 1.5 retail",
+      "HL 1.1.1.0",
+      "HL 1.1.2.7",
+      null,
+      "HL unknown"
+    ]
+  },
+  "source": "oracle"
+}

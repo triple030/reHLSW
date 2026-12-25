@@ -1,0 +1,82 @@
+{
+  "id": "live-cube-extinfo",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "Sauerbraten detail: info on game port + 1, then extinfo for the players (ids packet, one packet per player)",
+  "input": {
+    "game": "sauerbraten",
+    "family": "cube",
+    "host": "127.0.0.1",
+    "gamePort": 41380,
+    "queryPortArg": 0,
+    "serverPort": 41381,
+    "replies": [
+      "info.bin",
+      "ids.bin",
+      "player0.bin",
+      "player1.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "80424c",
+      "0001ff"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Cube 2: Sauerbraten",
+        "host": "127.0.0.1",
+        "map": "ot",
+        "max": 8,
+        "mode": "FFA",
+        "name": "Cube Live",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41380,
+        "proto": 260,
+        "queryPort": 41380,
+        "raw": {
+          "mastermode": "open",
+          "minutes left": "9",
+          "protocol": "260"
+        },
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Ann",
+          "score": 7,
+          "ping": "30"
+        },
+        {
+          "name": "Bo",
+          "score": 2,
+          "ping": "45"
+        }
+      ],
+      "rules": [
+        [
+          "mastermode",
+          "open"
+        ],
+        [
+          "minutes left",
+          "9"
+        ],
+        [
+          "protocol",
+          "260"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 260
+    }
+  },
+  "source": "oracle"
+}

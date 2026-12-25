@@ -1,0 +1,18 @@
+{
+  "id": "log-redact",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#logging",
+  "what": "a hidden secret never shows in a log line: raw, URL-escaped, form-encoded, double-escaped",
+  "input": {
+    "hidden": "Dummy Pw/1",
+    "lines": "the keys of expected"
+  },
+  "expected": {
+    "Join: -password=Dummy Pw/1": "Join: -password=****",
+    "steam://run/107410//%20-password%3DDummy%20Pw%2F1/": "steam://run/107410//%20-password%3D****/",
+    "url Dummy+Pw%2F1": "url ****",
+    "twice Dummy%2520Pw%252F1": "twice ****",
+    "Dummy Pw/2 is another": "Dummy Pw/2 is another"
+  },
+  "source": "oracle"
+}

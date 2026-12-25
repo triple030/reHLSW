@@ -1,0 +1,26 @@
+{
+  "id": "check-unknown-query-field",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "an unknown field in query",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    query:\n      family: q3\n      speed: 5\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 5,
+        "col": 7,
+        "detail": "Unknown field \"speed\" in \"query\" (known: family, probe, lan-ports, query-ports, protocols, template)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3",
+        "family": "q3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

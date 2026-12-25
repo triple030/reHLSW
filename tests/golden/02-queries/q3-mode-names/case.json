@@ -1,0 +1,56 @@
+{
+  "id": "q3-mode-names",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "Quake 3 game type numbers to names; a word is kept as it is (n 99 = word 'ctf')",
+  "input": {
+    "numbers": "-1..8, word ctf"
+  },
+  "expected": [
+    {
+      "n": -1,
+      "mode": ""
+    },
+    {
+      "n": 0,
+      "mode": "Free For All"
+    },
+    {
+      "n": 1,
+      "mode": "Tournament"
+    },
+    {
+      "n": 2,
+      "mode": "Single Player"
+    },
+    {
+      "n": 3,
+      "mode": "Team Deathmatch"
+    },
+    {
+      "n": 4,
+      "mode": "Capture the Flag"
+    },
+    {
+      "n": 5,
+      "mode": "One Flag CTF"
+    },
+    {
+      "n": 6,
+      "mode": "Overload"
+    },
+    {
+      "n": 7,
+      "mode": "Harvester"
+    },
+    {
+      "n": 8,
+      "mode": ""
+    },
+    {
+      "n": 99,
+      "mode": "ctf"
+    }
+  ],
+  "source": "oracle"
+}

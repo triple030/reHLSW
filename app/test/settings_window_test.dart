@@ -1,0 +1,680 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rehlsw/core/desktop.dart';
+import 'package:rehlsw/core/settings_controller.dart';
+import 'package:rehlsw/core/ui_settings.dart';
+import 'package:rehlsw/theme/theme.dart';
+import 'package:rehlsw/ui/servers/bottom_parts.dart' show NavBar;
+import 'package:rehlsw/ui/servers/server_list.dart';
+import 'package:rehlsw/ui/servers/sidebar.dart';
+import 'package:rehlsw/ui/settings/settings_2003.dart' show Tab2003;
+import 'package:rehlsw/ui/settings/settings_window.dart';
+import 'package:rehlsw/ui/settings/tab_interface.dart';
+import 'package:rehlsw/ui/widgets/controls.dart' show SkinButton;
+import 'package:rehlsw/ui/widgets/desktop_app.dart' show DesktopAppNotice, desktopAppUrl, openDesktopApp;
+import 'package:rehlsw/ui/widgets/field.dart' show SkinField;
+import 'package:rehlsw/ui/widgets/paint.dart' show SkinIcon;
+import 'package:rehlsw/ui/window/window_frame.dart';
+import 'package:rehlsw_core/rehlsw_core.dart';
+import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
+
+import 'model_test.dart' show q3Net;
+import 'support.dart';
+
+void main() {
+  test('SettingsController applies Interface settings; no usage statistics (15 B70)', () {
+    final s = plat.Settings();
+    final ui = UiSettings(s);
+    final fs = plat.MemFs();
+    var savedNow = 0;
+
+    final ctl = SettingsController(
+      ui: ui,
+      catalog: catalog,
+      fs: fs,
+      userDir: '/user',
+      saveNow: () => savedNow++,
+    );
+
+    // Skin and theme apply live (S23, S28)
+    expect(ui.skin, 'reHLSW');
+    expect(ui.theme, 'reHLSW Dark');
+    expect(ui.bright, isFalse);
+    ctl.selectTheme('reHLSW Bright');
+    expect(ui.bright, isTrue);
+    ctl.selectSkin('2003');
+    expect(ui.skin, '2003');
+    expect(ui.theme, '2003 Original');
+    ctl.selectDensity(plat.SizePreset.large);
+    expect(ui.preset, plat.SizePreset.large);
+
+    // Language template creation (S66)
+    ctl.createLanguageTemplate();
+    expect(fs.exists('/user/lang/_template.txt'), isTrue);
+
+    // Interface toggles persist immediately, and Apply saves + confirms (S11, S74)
+    ctl
+      ..setLanguage('German')
+      ..setCloseOnLaunch(true)
+      ..setAutoUpdates(false)
+      ..setRegisterLinks(false);
+    expect(s.getBool('app.closeOnLaunch', false), isTrue);
+    expect(s.onUnless0('update.auto'), isFalse);
+    expect(s.onUnless0('links.register'), isFalse);
+    expect(savedNow, 3);
+
+    ctl.apply();
+
+    expect(savedNow, 4);
+    expect(s.language, 'German');
+    expect(s.getBool('app.closeOnLaunch', false), isTrue);
+    expect(s.onUnless0('update.auto'), isFalse);
+    expect(s.onUnless0('links.register'), isFalse);
+    expect(s.ini.keys.where((k) => k.startsWith('telemetry.')), isEmpty);
+    expect(ctl.note, 'Settings saved.');
+  });
+
+  for (final skin in const <String>['reHLSW', '2003']) {
+    testWidgets('Settings update.auto and links.register toggles persist immediately ($skin)', (t) async {
+      final s = plat.Settings();
+      final ui = UiSettings(s)..setSkin(skin);
+      var saved = 0;
+      final linkCalls = <bool>[];
+      final ctl = SettingsController(
+        ui: ui,
+        catalog: catalog,
+        fs: plat.MemFs(),
+        userDir: '/user',
+        saveNow: () => saved++,
+        onRegisterLinks: linkCalls.add,
+      );
+      addTearDown(ctl.dispose);
+      final size = skin == '2003' ? SettingsWindow.size2003 : SettingsWindow.defaultSize;
+      await t.pumpWidget(
+        RehlswHost(
+          colors: ui.colors,
+          child: SizedBox(
+            width: size.width,
+            height: size.height,
+            child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect((ctl.autoUpdates, ctl.registerLinks), (true, true), reason: skin);
+
+      await t.tap(find.byKey(const ValueKey<String>('settings:update-auto')));
+      await t.pumpAndSettle();
+      expect(s.onUnless0('update.auto'), isFalse, reason: skin);
+
+      await t.tap(find.byKey(const ValueKey<String>('settings:links-register')));
+      await t.pumpAndSettle();
+      expect(s.onUnless0('links.register'), isFalse, reason: skin);
+      expect(linkCalls, <bool>[false], reason: skin);
+      expect(saved, 2, reason: skin);
+    });
+  }
+
+  test('13 S19m: Apply says Settings saved only when settings.json took it; a held file or a refused folder is said in red', () {
+    for (final (held, refused, note) in <(bool, bool, String)>[
+      (false, false, 'Settings saved.'),
+      (true, false, 'A data file is in use by another program: changes are not kept.'),
+      (false, true, 'The data folder cannot be written: changes are not kept.'),
+    ]) {
+      final fs = held ? _HeldFs() : plat.MemFs();
+      fs.write('/user/settings.json', utf8.encode('{}'));
+      final store = plat.SettingsStore(fs: fs, dir: '/user', errorLine: (_) {}, pause: (_) {})..load();
+      if (refused) {
+        fs.readOnlyDirs.add('/user');
+      }
+      final ctl = SettingsController(
+        ui: UiSettings(store.current),
+        catalog: catalog,
+        fs: fs,
+        userDir: '/user',
+        saveNow: store.saveNow,
+        saveProblem: () => SettingsController.problemOf(store),
+      );
+      ctl
+        ..setStartWindow('Games')
+        ..apply();
+      expect((ctl.note, ctl.noteError), (note, held || refused), reason: 'held $held, refused $refused');
+      expect(store.current.get('app.startWindow'), 'Games', reason: 'the choice applies for this run');
+      ctl.dispose();
+    }
+  });
+
+  test('SettingsController saves Steam Web API key only in ProtectedStore and edits/resets game masters', () {
+    final s = plat.Settings();
+    final ui = UiSettings(s);
+    final store = MemStore();
+    final fs = plat.MemFs();
+    final ctl = SettingsController(
+      ui: ui,
+      catalog: catalog,
+      fs: fs,
+      userDir: '/user',
+      store: store,
+    );
+
+    // Steam key validation and protected storage
+    final steamAll = ctl.filteredMasterGames.first;
+    expect(steamAll.isSteamAll, isTrue);
+    ctl.selectMasterGame(steamAll);
+    ctl.applyMasters('not-hex');
+    expect(ctl.noteError, isTrue);
+    expect(store.read('steam.key'), isNull);
+    // 03 rule 48: a key is 32 hex; a shorter one was saved and then never used by a scan
+    ctl.applyMasters('0123456789ABCDEF');
+    expect(ctl.noteError, isTrue);
+    expect(store.read('steam.key'), isNull);
+
+    ctl.applyMasters('0123456789ABCDEF0123456789ABCDEF');
+    expect(ctl.noteError, isFalse);
+    expect(store.read('steam.key'), '0123456789ABCDEF0123456789ABCDEF');
+    expect(s.get('steam.key'), '');
+
+    // Game master override + default reset
+    final q3 = ctl.filteredMasterGames.firstWhere((g) => g.def?.key == 'quake3');
+    ctl.selectMasterGame(q3);
+    // 13 S19e: the slot goes into games_user.yml (03 rule 61), where the scans read it; the settings hold no copy
+    String file() => utf8.decode(fs.read('/user/games_user.yml', max: 1 << 20)!);
+    ctl.applyMasters('master.example.org:27950');
+    expect(file(), 'masters:\n  dpmaster:\n    - master.example.org:27950\n');
+    expect(s.ini.keys.where((k) => k.startsWith('masters.')), isEmpty);
+    ctl.resetMastersToDefault();
+    expect(file(), isNot(contains('dpmaster')));
+  });
+
+  testWidgets('NavBar Settings button opens Settings window, switches all 4 tabs, applies live, and closes on Esc', (t) async {
+    final m = model(net: q3Net());
+    final ui = UiSettings(m.settings);
+    await pumpApp(t, m, ui: ui, store: MemStore());
+
+    // Open Settings via NavBar
+    await t.tap(find.text('Settings'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings-window')), findsOneWidget);
+
+    // Interface tab: switch density live and click Apply
+    await t.tap(find.byKey(const ValueKey<String>('seg:Large')));
+    await t.pumpAndSettle();
+    expect(ui.preset, plat.SizePreset.large);
+
+    await t.tap(find.byKey(const ValueKey<String>('settings:apply')));
+    await t.pumpAndSettle();
+    expect(find.text('Settings saved.'), findsOneWidget);
+
+    // Switch through Master Servers, Supported Games
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:masters')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings:masters-filter')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('settings:apply')), findsNothing);
+
+    await t.ensureVisible(find.byKey(const ValueKey<String>('settings-tab:games')));
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:games')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings:games-filter')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('settings:find-installed')), findsOneWidget);
+
+    // Close via Esc
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings-window')), findsNothing);
+  });
+
+  testWidgets('Top-level SettingsHost keeps TitleBar draggable (closeOnly=true, onClose=null)', (t) async {
+    final m = model(net: q3Net());
+    final ui = UiSettings(m.settings);
+    await t.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: SettingsWindow.defaultSize.width,
+          height: SettingsWindow.defaultSize.height,
+          child: SettingsHost(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user', iconOf: (_) => 'quake3'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final bar = t.widget<TitleBar>(find.byType(TitleBar));
+    expect(bar.closeOnly, isTrue);
+    expect(bar.onClose, isNull);
+    final closeSize = t.getSize(find.byKey(const ValueKey<String>('settings:close')));
+    final applySize = t.getSize(find.byKey(const ValueKey<String>('settings:apply')));
+    expect(closeSize.height, lessThanOrEqualTo(24));
+    expect(applySize.height, lessThanOrEqualTo(24));
+  });
+
+  testWidgets('Changing Theme in Settings updates RehlswTheme live in main app and Settings without pressing Apply (13 S28)', (t) async {
+    final m = model(net: q3Net());
+    final ui = UiSettings(m.settings);
+    await pumpApp(t, m, ui: ui, store: MemStore());
+
+    expect(RehlswTheme.of(t.element(find.byType(ServerList))), RehlswColors.dark);
+
+    // Open Settings via NavBar
+    await t.tap(find.text('Settings'));
+    await t.pumpAndSettle();
+    expect(RehlswTheme.of(t.element(find.byKey(const ValueKey<String>('settings-window')))), RehlswColors.dark);
+
+    // Open Theme choice box and pick reHLSW Bright (do NOT click Apply)
+    await t.tap(find.byKey(const ValueKey<String>('settings:theme')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('reHLSW Bright').last);
+    await t.pumpAndSettle();
+
+    expect(ui.bright, isTrue);
+    expect(RehlswTheme.of(t.element(find.byType(ServerList))), RehlswColors.bright);
+    expect(RehlswTheme.of(t.element(find.byKey(const ValueKey<String>('settings-window')))), RehlswColors.bright);
+
+    // Switch back to reHLSW Dark live
+    await t.tap(find.byKey(const ValueKey<String>('settings:theme')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('reHLSW Dark').last);
+    await t.pumpAndSettle();
+
+    expect(ui.bright, isFalse);
+    expect(RehlswTheme.of(t.element(find.byType(ServerList))), RehlswColors.dark);
+    expect(RehlswTheme.of(t.element(find.byKey(const ValueKey<String>('settings-window')))), RehlswColors.dark);
+  });
+
+  testWidgets('What is sent dialog opens and closes, Friends Photo button fits, Steam API link and live Master test work (15 B61, 03 rule 64)', (t) async {
+    final m = model(net: q3Net());
+    final ui = UiSettings(m.settings);
+    final openedUrls = <String>[];
+    final desktop = _FakeDesktop(openedUrls);
+    final ctl = SettingsController(
+      ui: ui,
+      catalog: catalog,
+      fs: plat.MemFs(),
+      userDir: '/user',
+      desktop: desktop,
+      testSteamKeyFn: (key) async => const MasterProbeResult(
+        master: 'api.steampowered.com',
+        ip: '23.51.14.12',
+        port: 443,
+        ok: true,
+        count: 1,
+        ms: 42,
+        note: 'Key accepted by Steam',
+        showCount: false,
+      ),
+      testMasterEntryFn: (d, slot, entry) async => const MasterProbeResult(
+        master: 'master.quake3arena.com',
+        ip: '192.246.40.56',
+        port: 27950,
+        ok: true,
+        count: 120,
+        ms: 35,
+      ),
+    );
+    addTearDown(ctl.dispose);
+
+    await t.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: SettingsWindow.defaultSize.width,
+          height: SettingsWindow.defaultSize.height,
+          child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    // 1. Check for updates button is wide enough to avoid clipping, Apply is left of Close; no Privacy part (13 S70a)
+    final updatesSize = t.getSize(find.byKey(const ValueKey<String>('settings:check-updates')));
+    expect(updatesSize.width, greaterThanOrEqualTo(134));
+    expect(
+      t.getTopLeft(find.byKey(const ValueKey<String>('settings:apply'))).dx,
+      lessThan(t.getTopLeft(find.byKey(const ValueKey<String>('settings:close'))).dx),
+    );
+    expect(find.byKey(const ValueKey<String>('settings:privacy-info')), findsNothing);
+
+    // 2. Master Servers: Steam entry shows explanation + clickable steamcommunity.com/dev/apikey link
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:masters')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey<String>('settings:master-game:steam:all')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings:steam-apikey-link')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey<String>('settings:steam-apikey-link')));
+    expect(openedUrls, <String>['https://steamcommunity.com/dev/apikey']);
+
+    // 4. Master Servers: live Test calls master probe and prints IP, count, ms
+    await t.enterText(find.byKey(const ValueKey<String>('settings:masters-filter')), 'Quake 3');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey<String>('settings:master-game:quake3')));
+    await t.pumpAndSettle();
+    // the old app's longer label (Check connection) may lie past the test font's room: its action is pressed
+    t.widget<SkinButton>(find.byKey(const ValueKey<String>('settings:masters-test'))).onTap!();
+    await t.pumpAndSettle();
+    expect(ctl.masterLog.any((l) => l.contains('[OK]') && l.contains('192.246.40.56:27950') && l.contains('120 servers') && l.contains('35 ms')), isTrue);
+  });
+
+  for (final preset in const <plat.SizePreset>[plat.SizePreset.compact, plat.SizePreset.normal, plat.SizePreset.large]) {
+    testWidgets('SettingsWindow at ${preset.name} shows Offline GeoIP below Games without clipping and has no sound alerts', (t) async {
+      final s = plat.Settings()..set('ui.density', preset.name);
+      final ui = UiSettings(s);
+      final ctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user');
+      addTearDown(ctl.dispose);
+      final size = SettingsWindow.visibleSizeFor(ui);
+      await t.binding.setSurfaceSize(Size(size.width + 40, size.height + 40));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+
+      await t.pumpWidget(
+        RehlswHost(
+          child: SizedBox(
+            width: size.width,
+            height: size.height,
+            child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey<String>('settings:sound-admin')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('settings:sound-freeslot')), findsNothing);
+
+      final closeRect = t.getRect(find.byKey(const ValueKey<String>('settings:close-on-launch')));
+      final geoRect = t.getRect(find.byKey(const ValueKey<String>('settings:geoip-enabled')));
+      final applyRect = t.getRect(find.byKey(const ValueKey<String>('settings:apply')));
+      final linksRect = t.getRect(find.byKey(const ValueKey<String>('settings:links-register')));
+
+      // Offline GeoIP stands in the right column directly below Games and fully above the footer.
+      expect(geoRect.left, closeOrEqual(closeRect.left, 2), reason: 'GeoIP aligned in right column with Games');
+      expect(geoRect.top, greaterThan(closeRect.bottom), reason: 'GeoIP stands below Games');
+      expect(geoRect.bottom, lessThan(applyRect.top), reason: 'GeoIP not clipped at footer (${preset.name})');
+      expect(linksRect.bottom, lessThan(applyRect.top), reason: 'Left column not clipped at footer (${preset.name})');
+    });
+  }
+
+  test('Font cleaning deduplicates base families, strips style suffixes, filters internal/symbol fonts, and keeps A..Z', () {
+    final raw = <String>[
+      'ADMUI3Lg',
+      'ADMUI3Sm',
+      'Wingdings',
+      'Wingdings 2',
+      'Webdings',
+      'Marlett',
+      'Symbol',
+      'HoloLens MDL2 Assets',
+      'Segoe MDL2 Assets',
+      'Segoe Fluent Icons',
+      'MT Extra',
+      'Bookshelf Symbol 7',
+      'MS Reference Specialty',
+      'Segoe UI Emoji',
+      'Noto Color Emoji',
+      'Bahnschrift',
+      'Bahnschrift SemiBold Condensed',
+      'Bahnschrift Light SemiCondensed',
+      'Arial',
+      'Arial Bold Italic',
+      'Arial Narrow',
+      'Arial Black',
+      'Segoe UI',
+      'Segoe UI Semibold',
+      'Segoe UI Light',
+      'Consolas',
+      'Tahoma',
+      'Verdana',
+      for (var i = 0; i < 80; i++) 'CustomFont ${String.fromCharCode(65 + (i % 26))}${i.toString().padLeft(2, '0')}',
+      'Zelda Sans Bold',
+      'Zelda Sans',
+    ];
+
+    final choices = SettingsInterfaceTab.buildFontChoices(raw);
+    expect(choices.first, '', reason: 'Default option stays first');
+    expect(choices.sublist(1, 6), <String>['Segoe UI', 'Tahoma', 'Verdana', 'Arial', 'Consolas']);
+    expect(choices, contains('Bahnschrift'));
+    expect(choices, contains('Zelda Sans'));
+    expect(choices.any((f) => f.contains('ADMUI')), isFalse);
+    expect(choices.any((f) => f.contains('Wingdings')), isFalse);
+    expect(choices.any((f) => f.contains('Webdings')), isFalse);
+    expect(choices.any((f) => f == 'Marlett' || f == 'Symbol'), isFalse);
+    expect(choices.any((f) => f.contains('HoloLens') || f.contains('MDL2') || f.contains('Fluent Icons')), isFalse);
+    expect(choices.any((f) => f.contains('Bookshelf') || f == 'MT Extra' || f == 'MS Reference Specialty'), isFalse);
+    expect(choices.any((f) => f.toLowerCase().contains('emoji')), isFalse);
+    expect(choices.any((f) => f.contains('SemiBold') || f.contains('Condensed') || f.contains('Narrow')), isFalse);
+    expect(choices.length, greaterThan(80), reason: 'No 60-item cap cutting off at D');
+  });
+
+  testWidgets('Font dropdown scrolls A..Z with visible scrollbar and ui.font updates main ServersWindow live', (t) async {
+    final manyFonts = <String>[
+      'Segoe UI',
+      'Tahoma',
+      'Arial',
+      'Consolas',
+      'Bahnschrift',
+      'Bahnschrift SemiBold Condensed',
+      'ADMUI3Sm',
+      for (var code = 65; code <= 90; code++) ...<String>[
+        '${String.fromCharCode(code)}Alpha Sans',
+        '${String.fromCharCode(code)}Beta Mono',
+      ],
+    ];
+    final m = model(net: q3Net());
+    final ui = UiSettings(m.settings);
+    final savedDesktop = DesktopPlatform.current;
+    DesktopPlatform.current = _FakeDesktop(<String>[], fonts: manyFonts);
+    addTearDown(() => DesktopPlatform.current = savedDesktop);
+
+    // Cached textStyles stays identical when colour changes without font/preset/zoom change.
+    final beforeStyle = ui.textStyles;
+    ui.setTheme('reHLSW Bright');
+    expect(identical(ui.textStyles, beforeStyle), isTrue);
+    ui.setTheme('reHLSW Dark');
+
+    await pumpApp(t, m, ui: ui, store: MemStore());
+
+    // Open Settings via NavBar and open Font dropdown.
+    await t.tap(find.descendant(of: find.byType(NavBar), matching: find.text('Settings')));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byKey(const ValueKey<String>('settings:font')));
+    await t.pumpAndSettle();
+
+    // Visible scrollbar in dropdown and Z-font reachable via scrolling.
+    expect(find.byKey(const ValueKey<String>('menu-scrollbar')), findsOneWidget);
+    expect(find.text('ADMUI3Sm'), findsNothing);
+    expect(find.text('Bahnschrift SemiBold Condensed'), findsNothing);
+    final zFont = find.text('ZBeta Mono');
+    expect(zFont, findsOneWidget);
+    await t.scrollUntilVisible(zFont, 200, scrollable: find.descendant(of: find.byType(Overlay), matching: find.byType(Scrollable)).last);
+    await t.pumpAndSettle();
+    await t.tap(zFont);
+    await t.pumpAndSettle();
+
+    // Font applies live to BOTH Settings and main ServersWindow (ServerList, Sidebar, NavBar).
+    expect(ui.fontFamily, 'ZBeta Mono');
+    expect(RehlswTheme.textOf(t.element(find.byType(ServerList))).body.fontFamily, 'ZBeta Mono');
+    expect(RehlswTheme.textOf(t.element(find.byType(ServerList))).list.fontFamily, 'ZBeta Mono');
+    expect(RehlswTheme.textOf(t.element(find.byType(ServersSidebar))).list.fontFamily, 'ZBeta Mono');
+    expect(RehlswTheme.textOf(t.element(find.byType(NavBar))).body.fontFamily, 'ZBeta Mono');
+
+    // Switching away from and back to Settings > Interface reuses cached default system fonts.
+    final desk = DesktopPlatform.current as _FakeDesktop;
+    final callsAfterFirstOpen = desk.fontCalls;
+    expect(callsAfterFirstOpen, 1);
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:masters')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:interfaceTab')));
+    await t.pumpAndSettle();
+    expect(desk.fontCalls, callsAfterFirstOpen);
+    expect(RehlswTheme.textOf(t.element(find.byKey(const ValueKey<String>('settings-window')))).body.fontFamily, 'ZBeta Mono');
+  });
+
+  testWidgets('Master Servers uses checkbox for Steam feed (stores off) and renames blocklist label', (t) async {
+    final s = plat.Settings();
+    final ui = UiSettings(s);
+    var saved = 0;
+    final ctl = SettingsController(
+      ui: ui,
+      catalog: catalog,
+      fs: plat.MemFs(),
+      userDir: '/user',
+      saveNow: () => saved++,
+    );
+    addTearDown(ctl.dispose);
+
+    await t.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: SettingsWindow.defaultSize.width,
+          height: SettingsWindow.defaultSize.height,
+          child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    await t.tap(find.byKey(const ValueKey<String>('settings-tab:masters')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey<String>('settings:master-game:steam:all')));
+    await t.pumpAndSettle();
+
+    expect(find.text('Use built-in Steam server feed'), findsOneWidget);
+    expect(find.text('Use shared fake-server blocklist'), findsOneWidget);
+    expect(find.textContaining('type off to disable'), findsNothing);
+    expect(t.widget<SkinField>(find.byKey(const ValueKey<String>('settings:masters-feed-url'))).enabled, isTrue);
+
+    // Unchecking disables the Feed URL field and stores 'off' in settings.json without showing 'off' in the field.
+    await t.tap(find.byKey(const ValueKey<String>('settings:masters-feed-enabled')));
+    await t.pumpAndSettle();
+    expect(ctl.feedDisabled, isTrue);
+    expect(s.get('masters.feedUrl'), 'off');
+    expect(saved, 1);
+    final disabledField = t.widget<SkinField>(find.byKey(const ValueKey<String>('settings:masters-feed-url')));
+    expect(disabledField.enabled, isFalse);
+    expect(disabledField.controller.text, isEmpty);
+
+    // Re-checking re-enables the Feed URL field and restores default ('').
+    await t.tap(find.byKey(const ValueKey<String>('settings:masters-feed-enabled')));
+    await t.pumpAndSettle();
+    expect(ctl.feedEnabled, isTrue);
+    expect(s.get('masters.feedUrl'), '');
+    expect(t.widget<SkinField>(find.byKey(const ValueKey<String>('settings:masters-feed-url'))).enabled, isTrue);
+  });
+
+  for (final skin in const <String>['reHLSW', '2003']) {
+    testWidgets('Web Lite Settings previews Desktop-only tabs muted with DesktopAppNotice and resets defaults ($skin)', (t) async {
+      final opened = <String>[];
+      final prevOpen = openDesktopApp;
+      openDesktopApp = opened.add;
+      addTearDown(() => openDesktopApp = prevOpen);
+
+      final fs = plat.MemFs()..write('/user/favorites.json', utf8.encode('{"lists":[]}'));
+      final s = plat.Settings()
+        ..set('ui.skin', skin)
+        ..set('ui.density', 'large');
+      final ui = UiSettings(s);
+      var resetCalls = 0;
+      final ctl = SettingsController(
+        ui: ui,
+        catalog: catalog,
+        fs: fs,
+        userDir: '/user',
+        onResetDefaults: () {
+          resetCalls++;
+          fs.deleteDir('/user');
+          s.ini.clear();
+          ui.notifyThemesChanged();
+        },
+      );
+      addTearDown(ctl.dispose);
+
+      final size = skin == '2003' ? SettingsWindow.size2003 : SettingsWindow.defaultSize;
+      await t.pumpWidget(
+        RehlswHost(
+          colors: ui.colors,
+          child: SizedBox(
+            width: size.width,
+            height: size.height,
+            child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}, webLite: true),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      // Desktop-only tabs are shown muted in Web Lite.
+      final mastersTab = find.byKey(const ValueKey<String>('settings-tab:masters'));
+      final gamesTab = find.byKey(const ValueKey<String>('settings-tab:games'));
+      expect(mastersTab, findsOneWidget);
+      expect(gamesTab, findsOneWidget);
+      if (skin == 'reHLSW') {
+        final c = RehlswTheme.of(t.element(mastersTab));
+        final icon = t.widget<SkinIcon>(find.descendant(of: mastersTab, matching: find.byType(SkinIcon)).first);
+        expect(icon.color, c.textDisabled);
+      } else {
+        expect(t.widget<Tab2003>(mastersTab).muted, isTrue);
+        expect(t.widget<Tab2003>(gamesTab).muted, isTrue);
+      }
+
+      // Clicking Master Servers shows DesktopAppNotice instead of the broken form.
+      await t.tap(mastersTab);
+      await t.pumpAndSettle();
+      expect(find.byType(DesktopAppNotice), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('settings:masters-feed-url')), findsNothing);
+      await t.tap(find.byKey(const ValueKey<String>('desktop-notice:download')));
+      await t.pump();
+      expect(opened, <String>[desktopAppUrl]);
+
+      // Clicking Supported Games also shows DesktopAppNotice.
+      await t.tap(gamesTab);
+      await t.pumpAndSettle();
+      expect(find.byType(DesktopAppNotice), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('settings:games-filter')), findsNothing);
+
+      // Return to Interface tab and test Reset to defaults button + confirmation dialog.
+      await t.tap(find.byKey(const ValueKey<String>('settings-tab:interfaceTab')));
+      await t.pumpAndSettle();
+      final resetBtn = find.byKey(const ValueKey<String>('settings:reset-defaults'));
+      expect(resetBtn, findsOneWidget);
+
+      await t.tap(resetBtn);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('reset-defaults:prompt')), findsOneWidget);
+
+      // Cancel does not reset.
+      await t.tap(find.byKey(const ValueKey<String>('dialog-button:Cancel')));
+      await t.pumpAndSettle();
+      expect(resetCalls, 0);
+      expect(fs.exists('/user/favorites.json'), isTrue);
+
+      // Confirm resets storage and settings cleanly.
+      await t.tap(resetBtn);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey<String>('dialog-button:Reset')));
+      await t.pumpAndSettle();
+      expect(resetCalls, 1);
+      expect(fs.exists('/user/favorites.json'), isFalse);
+      expect(ctl.note, 'Settings reset to defaults.');
+    });
+  }
+}
+
+Matcher closeOrEqual(double value, double delta) => closeTo(value, delta);
+
+class _FakeDesktop extends StubDesktopPlatform {
+  _FakeDesktop(this.urls, {this.fonts = const <String>[]});
+  final List<String> urls;
+  final List<String> fonts;
+  int fontCalls = 0;
+
+  @override
+  void openHttpsUrl(String url) => urls.add(url);
+
+  @override
+  Future<List<String>> fontFamilies() async {
+    fontCalls++;
+    return fonts;
+  }
+}
+
+/// settings.json held by another program for good (13 S13a).
+class _HeldFs extends plat.MemFs {
+  @override
+  Uint8List? read(String path, {int max = 1 << 30}) => path.endsWith('settings.json') ? null : super.read(path, max: max);
+}

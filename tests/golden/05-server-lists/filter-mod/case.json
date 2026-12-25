@@ -1,0 +1,80 @@
+{
+  "id": "filter-mod",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L2: mod filter: folders separated by |, a trailing * means starts with",
+  "input": {
+    "filter": {
+      "mod": "cstrike|cstrk*"
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "cstrike",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "CStrk71",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "cstrike13",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": false,
+    "match": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

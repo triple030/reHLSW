@@ -1,0 +1,22 @@
+games:
+  sandstorm:
+    title: 'Insurgency: Sandstorm'
+    steam: 581320
+    keywords: 'insurgency: sandstorm, sandstorm'
+    query:
+      family: goldsrc
+      lan-ports: 27131-27134
+      query-ports: +29, +1, +30
+    folders: sandstorm
+    join:
+      password-mode: none
+      steam-run: yes
+    identify:
+      strict: yes
+      match:
+        - appid: 581320
+        - folder: sandstorm
+
+rcon:
+  games:
+    sandstorm: SOURCE_RCON_CONSOLE

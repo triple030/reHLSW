@@ -1,0 +1,25 @@
+{
+  "id": "check-join-not-block",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "join is a text",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    join: +connect\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 11,
+        "detail": "\"join:\" must be a block (args, template)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

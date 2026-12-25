@@ -1,0 +1,13 @@
+games:
+  garrysmod:
+    title: Garry's Mod
+    steam: 4000
+    icon: garrysmod.png
+    keywords: garry's mod, garrysmod, gmod
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=4000
+    join:
+      args: +connect <ADDRPORT>
+    folders: garrysmod

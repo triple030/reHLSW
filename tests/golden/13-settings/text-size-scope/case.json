@@ -1,0 +1,41 @@
+{
+  "id": "text-size-scope",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#text-size",
+  "what": "decided 2026-11-27: one text size step for every window",
+  "input": {
+    "rows": "step, theme"
+  },
+  "expected": {
+    "rows": [
+      {
+        "step": 0,
+        "theme": "Tiger Dark",
+        "base": "design size"
+      },
+      {
+        "step": 2,
+        "theme": "Tiger Dark",
+        "base": "design size + 2 px (Tahoma 13 to 15)",
+        "windows": "every open window at once"
+      },
+      {
+        "step": 6,
+        "theme": "reHLSW Bright",
+        "base": "design size + 7 px (Tahoma 13 to 20)"
+      },
+      {
+        "step": -1,
+        "theme": "Tiger Dark",
+        "base": "design size - 1 px"
+      },
+      {
+        "step": 2,
+        "theme": "2005 Original",
+        "font": "pixel atlas Tahoma 15 px"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "pixel sizes per step from case text-size-steps (Tahoma)"
+}

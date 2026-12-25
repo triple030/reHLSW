@@ -1,0 +1,57 @@
+games:
+  trackmania_nf:
+    title: TrackMania Nations Forever
+    steam: 11020
+    steam-exe: TmForever.exe
+    keywords: trackmania nations forever, trackmania, tmnf, tmforever
+    query:
+      family: trackmania
+      lan-ports: 5000, 5001
+      query-ports: 5000
+    join:
+      args: 'tmtp://#join=<ADDRPORT>'
+      template: TrackManiaNF
+    identify:
+      priority: 300
+      match:
+        - engine: gbxremote2
+
+join-templates:
+  games:
+    TrackManiaNF:
+      name: TrackMania Nations Forever
+      type: Parameter
+      file: TmForever.exe
+      password: ['/serverpassword=<PASSWORD>']
+      connect: ['/join=<CONNECTADDRPORT>']
+
+rcon:
+  sets:
+    GBX:
+      RconProtocol: GBX
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 5000
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      Command:
+        test: GetVersion
+        say: say <ARG>
+        listplayers: players
+        listmaps: maps
+        changemap: next
+        kick: kick <PLAYERSLOT>
+        listidbans: bans
+        banid: ban <BAN>
+        removebanid: unban <BAN>
+  games:
+    trackmania_nf: GBX
+    trackmania_uf: GBX
+    trackmania_eswc: GBX

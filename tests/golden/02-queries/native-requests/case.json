@@ -1,0 +1,58 @@
+{
+  "id": "native-requests",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "first request bytes of each native family and the port offset",
+  "input": {
+    "families": [
+      "ase",
+      "moh",
+      "nwn",
+      "odamex",
+      "tribes",
+      "tribes2"
+    ]
+  },
+  "expected": {
+    "ase": {
+      "requests": [
+        "73"
+      ],
+      "portOffset": 123
+    },
+    "moh": {
+      "requests": [
+        "ffffffff026765747374617475730a"
+      ],
+      "portOffset": 0
+    },
+    "nwn": {
+      "requests": [
+        "424e58490000",
+        "424e4553000000",
+        "424e44530000"
+      ],
+      "portOffset": 0
+    },
+    "odamex": {
+      "requests": [
+        "a3db0b00"
+      ],
+      "portOffset": 0
+    },
+    "tribes": {
+      "requests": [
+        "620000"
+      ],
+      "portOffset": 0
+    },
+    "tribes2": {
+      "requests": [
+        "0e0201020304",
+        "120201020304"
+      ],
+      "portOffset": 0
+    }
+  },
+  "source": "oracle"
+}

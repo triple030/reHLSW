@@ -1,0 +1,56 @@
+{
+  "id": "goldsrc-details-won",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-details",
+  "what": "old 'details' answer (0x6D) of a WON server, protocol 46, password set; version from the table after finish",
+  "input": {
+    "game": "halflife_won",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "parsed": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "valve",
+      "game": "Half-Life (WON)",
+      "host": "203.0.113.10",
+      "map": "crossfire",
+      "max": 16,
+      "mode": "",
+      "name": "WON Server",
+      "noExtra": true,
+      "password": true,
+      "pingMs": 25,
+      "players": 4,
+      "port": 27015,
+      "proto": 46,
+      "queryPort": 0,
+      "version": "P46"
+    },
+    "quickFinish": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "valve",
+      "game": "Half-Life (WON)",
+      "host": "203.0.113.10",
+      "map": "crossfire",
+      "max": 16,
+      "mode": "",
+      "name": "WON Server",
+      "noExtra": true,
+      "password": true,
+      "pingMs": 25,
+      "players": 4,
+      "port": 27015,
+      "proto": 46,
+      "queryPort": 0,
+      "version": "1.1.1.0 (P46)"
+    }
+  },
+  "source": "oracle"
+}

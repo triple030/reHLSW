@@ -1,0 +1,36 @@
+{
+  "id": "deep-links",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#links",
+  "what": "rehlsw:// links: only join, server, install; address and game key only; canonical form or null",
+  "input": {
+    "links": "the keys of expected"
+  },
+  "expected": {
+    "rehlsw://join/203.0.113.5:27960?game=q3": "rehlsw://join/203.0.113.5:27960?game=q3",
+    "rehlsw://server/play.example.org:27015": "rehlsw://server/play.example.org:27015",
+    "REHLSW://JOIN/203.0.113.5:27960": "rehlsw://join/203.0.113.5:27960",
+    "rehlsw://join/[2001:db8::1]:27960?game=q3": "rehlsw://join/[2001:db8::1]:27960?game=q3",
+    "rehlsw://install/openarena": "rehlsw://install/openarena",
+    "rehlsw://join/203.0.113.5:27960?game=Q3": null,
+    "rehlsw://join/203.0.113.5:27960?game=q3&password=x": null,
+    "rehlsw://join/203.0.113.5:27960#x": null,
+    "rehlsw://u:p@join/203.0.113.5:27960": null,
+    "rehlsw://join/203.0.113.5:0": null,
+    "rehlsw://join/203.0.113.5:70000": null,
+    "rehlsw://join/0.0.0.0:27960": null,
+    "rehlsw://join/255.255.255.255:27960": null,
+    "rehlsw://join/239.1.1.1:27960": null,
+    "rehlsw://join/localhost:27960": "rehlsw://join/localhost:27960",
+    "rehlsw://join/server:27960": null,
+    "rehlsw://join/a..b.org:27960": null,
+    "rehlsw://join/%31.2.3.4:27960": null,
+    "rehlsw://join/203.0.113.5:27960 ": null,
+    "rehlsw://open/203.0.113.5:27960": null,
+    "rehlsw://install/openarena?game=q3": null,
+    "rehlsw://join/-bad.example.org:1": null,
+    "rehlsw://join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.org:1": null,
+    "steam://connect/203.0.113.5:27015": null
+  },
+  "source": "oracle"
+}

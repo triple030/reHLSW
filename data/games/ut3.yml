@@ -1,0 +1,26 @@
+games:
+  ut3:
+    title: Unreal Tournament 3
+    steam: 13210
+    keywords: unreal tournament 3
+    query:
+      family: gs3
+      lan-ports: 6500
+    join:
+      args: <ADDRPORT>
+      template: UT3
+
+join-templates:
+  games:
+    UT3:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{BFA90209-7AFF-4DB6-8E4B-E57305751AD7}\InstallLocation | UT3.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products\9AEF66239E89B8442B53AD6CD3C47E18\InstallProperties\InstallLocation | UT3Demo.exe'
+      name: Unreal Tournament 3
+      type: URL
+      file: UT3.exe
+      sub: \Binaries
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr

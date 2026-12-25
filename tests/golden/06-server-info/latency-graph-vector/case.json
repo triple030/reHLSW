@@ -1,0 +1,39 @@
+{
+  "id": "latency-graph-vector",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#latency",
+  "what": "S10 (design graph): 38 slots, bar height ping / 150 ms x 18 px (2 to 18), green under 60, amber 60 to 120, red above 120",
+  "input": {
+    "answers": [
+      1,
+      59,
+      60,
+      120,
+      121,
+      150,
+      400
+    ]
+  },
+  "expected": {
+    "heightPx": [
+      2,
+      7,
+      7,
+      14,
+      15,
+      18,
+      18
+    ],
+    "colours": [
+      "green",
+      "green",
+      "amber",
+      "amber",
+      "red",
+      "red",
+      "red"
+    ],
+    "slots": 38
+  },
+  "source": "hand"
+}

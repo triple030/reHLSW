@@ -1,0 +1,14 @@
+{
+  "id": "unsupported-protocols",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#data",
+  "what": "Only HL, HL2, Q3 and D3 are built; the others refuse without sending",
+  "input": {
+    "protocol": "BF2"
+  },
+  "expected": {
+    "supported": false,
+    "error": "Rcon protocol BF2 is not built yet."
+  },
+  "source": "oracle"
+}

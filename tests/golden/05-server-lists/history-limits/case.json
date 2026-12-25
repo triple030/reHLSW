@@ -1,0 +1,58 @@
+{
+  "id": "history-limits",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#history",
+  "what": "L22: history refuses bad addresses, cleans texts (game 60, title 100), keeps at most 200 servers",
+  "input": {
+    "bad": [
+      {
+        "host": "bad host",
+        "port": 1
+      },
+      {
+        "host": "-x",
+        "port": 1
+      },
+      {
+        "host": "",
+        "port": 1
+      },
+      {
+        "host": null,
+        "port": 1
+      },
+      {
+        "host": "1.2.3.4",
+        "port": 0
+      },
+      {
+        "host": "1.2.3.4",
+        "port": 65536
+      }
+    ],
+    "dirty": {
+      "game": "G\\u0007ame\\u202E + 100 g",
+      "title": "300 t"
+    },
+    "queryPort70000": true,
+    "joins205": "ports 1 to 205 on 10.0.0.1"
+  },
+  "expected": {
+    "kept": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "cleanedGameLength": 60,
+    "cleanedGameHasControl": false,
+    "titleLength": 100,
+    "entriesAfterQuery70000": 1,
+    "count": 200,
+    "newest": 205,
+    "oldest": 6
+  },
+  "source": "oracle"
+}

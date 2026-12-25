@@ -1,0 +1,57 @@
+games:
+  callofduty4:
+    title: Call of Duty 4
+    steam: 7940
+    steam-exe: iw3mp.exe
+    keywords: call of duty 4
+    redist: directx9
+    query:
+      family: q3
+      lan-ports: 28960
+    masters:
+      dp:
+        - cod4master.activision.com:20810/6
+        - cod4master.activision.com:20810/7
+        - cod4master.activision.com:20810/1
+        - cod4master.activision.com:20810/5
+        - cod4master.activision.com:20810/8
+        - master.cod.pm:20810/6
+        - master.cod.pm:20810/7
+        - master.cod.pm:20810/1
+        - master.cod.pm:20810/8
+    join:
+      args: +connect <ADDRPORT>
+      template: CoD4
+    identify:
+      priority: 500
+      match:
+        - gamename: Call\ of\ Duty\ 4
+        - ki: .*   # getinfo answers of CoD4 X servers that ignore getstatus
+          protocol: '[1-8]'
+    modes:   # g_gametype
+      dm: Free-for-all
+      war: Team Deathmatch
+      sd: Search and Destroy
+      dom: Domination
+      koth: Headquarters
+      sab: Sabotage
+
+join-templates:
+  games:
+    CoD4:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Call of Duty 4\InstallPath | iw3mp.exe'
+      name: Call of Duty 4
+      type: Parameter
+      noMod: main
+      file: iw3mp.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      default: +com_introPlayed 1
+      list: CoD2
+      player:
+        file: mp\config_mp.cfg
+        type: 3Param
+        param: seta name

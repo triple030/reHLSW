@@ -1,0 +1,32 @@
+{
+  "id": "get-game-link",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#missing-game",
+  "what": "J8: a missing game offers its download page (https only) or its Steam store page",
+  "input": {
+    "games": [
+      "quake3",
+      "halflife_steam",
+      "openttd",
+      "halflife_won"
+    ]
+  },
+  "expected": {
+    "link": [
+      {
+        "label": "Download Client",
+        "url": "https://ioquake3.org/"
+      },
+      {
+        "label": "Steam Store",
+        "url": "https://store.steampowered.com/app/70/"
+      },
+      {
+        "label": "Download Client",
+        "url": "https://www.openttd.org/downloads/openttd-releases/latest"
+      },
+      null
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "openttd-size-mismatch",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "an OpenTTD packet whose size field is not the packet length is refused",
+  "input": {
+    "packet": "answer.bin"
+  },
+  "expected": {
+    "info": null
+  },
+  "source": "oracle"
+}

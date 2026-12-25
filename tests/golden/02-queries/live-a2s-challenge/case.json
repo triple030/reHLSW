@@ -1,0 +1,86 @@
+{
+  "id": "live-a2s-challenge",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-live",
+  "what": "A2S detail: info and player request first, a challenge for both, then info, players, rules with the challenge; sv_password 1 sets the lock",
+  "input": {
+    "game": "counterstrike2",
+    "family": "goldsrc",
+    "host": "127.0.0.1",
+    "gamePort": 41010,
+    "queryPortArg": 0,
+    "serverPort": 41010,
+    "replies": [
+      "challenge.bin",
+      "info.bin",
+      "players.bin",
+      "rules.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff55ffffffff",
+      "ffffffff54536f7572636520456e67696e652051756572790011223344",
+      "ffffffff5511223344",
+      "ffffffff5611223344"
+    ],
+    "result": {
+      "info": {
+        "appId": 730,
+        "bots": 0,
+        "desc": "Counter-Strike 2",
+        "folder": "csgo",
+        "game": "Counter-Strike 2",
+        "host": "127.0.0.1",
+        "map": "de_inferno",
+        "max": 10,
+        "mode": "",
+        "name": "CS2 Retakes",
+        "noExtra": false,
+        "password": true,
+        "players": 2,
+        "port": 41010,
+        "proto": 17,
+        "queryPort": 0,
+        "raw": {
+          "appid": "730",
+          "desc": "Counter-Strike 2",
+          "folder": "csgo",
+          "gameport": "41010",
+          "name": "CS2 Retakes",
+          "proto": "17",
+          "vac": "1",
+          "version": "1.40.4.2"
+        },
+        "version": "1.40.4.2 (P17)"
+      },
+      "players": [
+        {
+          "name": "Alice",
+          "score": 12,
+          "ping": "12:34"
+        },
+        {
+          "name": "Bob",
+          "score": -1,
+          "ping": "1:06:40"
+        }
+      ],
+      "rules": [
+        [
+          "sv_password",
+          "1"
+        ],
+        [
+          "mp_maxrounds",
+          "24"
+        ]
+      ],
+      "os": "Linux",
+      "type": "Dedicated",
+      "protocol": 17
+    }
+  },
+  "source": "oracle"
+}

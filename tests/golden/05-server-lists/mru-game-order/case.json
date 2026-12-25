@@ -1,0 +1,76 @@
+{
+  "id": "mru-game-order",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sidebar",
+  "what": "L28 (D1): the Games section lists up to 8 games in a fixed order: installed games first, then the others, each by name; the set: installed games, then the most recently used (chosen or joined); a click never moves a game (owner 2026-11-27, newest-first order removed); More... opens all games",
+  "input": {
+    "used": [
+      {
+        "game": "OpenTTD",
+        "at": "2026-11-20 18:00"
+      },
+      {
+        "game": "Xonotic",
+        "at": "2026-11-21 18:00"
+      },
+      {
+        "game": "Call of Duty 2",
+        "at": "2026-11-22 18:00"
+      },
+      {
+        "game": "Counter-Strike 1.6",
+        "at": "2026-11-23 18:00"
+      },
+      {
+        "game": "Counter-Strike 2",
+        "at": "2026-11-24 18:00"
+      },
+      {
+        "game": "Wolfenstein: Enemy Territory",
+        "at": "2026-11-25 18:00"
+      },
+      {
+        "game": "Unreal Tournament",
+        "at": "2026-11-26 18:00"
+      },
+      {
+        "game": "Doom",
+        "at": "2026-11-19 18:00"
+      },
+      {
+        "game": "Quake 3 Arena",
+        "at": "2026-11-27 09:00"
+      }
+    ],
+    "installed": [
+      "Xonotic",
+      "Doom"
+    ]
+  },
+  "expected": {
+    "games": [
+      "Doom",
+      "Xonotic",
+      "Call of Duty 2",
+      "Counter-Strike 1.6",
+      "Counter-Strike 2",
+      "Quake 3 Arena",
+      "Unreal Tournament",
+      "Wolfenstein: Enemy Territory"
+    ],
+    "withoutInstalled": [
+      "Call of Duty 2",
+      "Counter-Strike 1.6",
+      "Counter-Strike 2",
+      "OpenTTD",
+      "Quake 3 Arena",
+      "Unreal Tournament",
+      "Wolfenstein: Enemy Territory",
+      "Xonotic"
+    ],
+    "lastRow": "More...",
+    "shownAtMost": 8,
+    "keptAtMost": 50
+  },
+  "source": "hand"
+}

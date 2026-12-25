@@ -1,0 +1,22 @@
+{
+  "id": "qw-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#qwm",
+  "what": "QuakeWorld master: 'c\\n\\0'; answer FF FF FF FF 'd' '\\n' + 6 byte entries (port big endian)",
+  "input": {
+    "master": "127.0.0.1:43050",
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "630a00"
+    ],
+    "servers": [
+      "198.51.100.40:27500",
+      "198.51.100.41:27501"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,13 @@
+games:
+  synergy:
+    title: Synergy
+    steam: 17520
+    icon: synergy.png
+    keywords: synergy, half-life 2 synergy
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=synergy
+    join:
+      args: +connect <ADDRPORT>
+    folders: synergy

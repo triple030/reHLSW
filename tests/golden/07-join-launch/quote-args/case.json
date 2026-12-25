@@ -1,0 +1,35 @@
+{
+  "id": "quote-args",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#launch",
+  "what": "J10: one command line string for the shell (C runtime rules) when a game must start through the shell",
+  "input": {
+    "args": [
+      [
+        "+connect",
+        "1.2.3.4:27015"
+      ],
+      [
+        "+name",
+        "Player One"
+      ],
+      [
+        "a\"b",
+        ""
+      ],
+      [
+        "C:\\Games\\Half Life\\",
+        "x\\\"y"
+      ]
+    ]
+  },
+  "expected": {
+    "line": [
+      "+connect 1.2.3.4:27015",
+      "+name \"Player One\"",
+      "\"a\\\"b\" \"\"",
+      "\"C:\\Games\\Half Life\\\\\" \"x\\\\\\\"y\""
+    ]
+  },
+  "source": "oracle"
+}

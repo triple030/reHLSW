@@ -1,0 +1,25 @@
+{
+  "id": "pattern-end",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#text",
+  "what": "whole value patterns end with \\z",
+  "input": {
+    "pattern": "^[a-z0-9]{1,8}<END>",
+    "values": [
+      "abc",
+      "abc\n"
+    ]
+  },
+  "expected": {
+    "with $": {
+      "abc": true,
+      "abc\n": true
+    },
+    "with \\z": {
+      "abc": true,
+      "abc\n": false
+    }
+  },
+  "source": "hand",
+  "note": "the new code uses the end anchor of its regex engine that does not match before a final line feed"
+}

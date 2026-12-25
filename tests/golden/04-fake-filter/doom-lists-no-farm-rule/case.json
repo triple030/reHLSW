@@ -1,0 +1,29 @@
+{
+  "id": "doom-lists-no-farm-rule",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#window",
+  "what": "F11: lists of light servers skip the farm rules in the window",
+  "input": {
+    "games": [
+      "Doom",
+      "Doom II",
+      "Odamex",
+      "Zandronum",
+      "Cube 2: Sauerbraten",
+      "Doom 3",
+      "Quake 3 Arena"
+    ]
+  },
+  "expected": {
+    "skipFarm": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

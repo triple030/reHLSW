@@ -1,0 +1,43 @@
+{
+  "id": "a2s-info-no-extra",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-info",
+  "what": "an answer without any extra data byte sets noExtra (used by the mirror recheck)",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27016",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 10,
+    "bots": 0,
+    "desc": "Counter-Strike",
+    "folder": "cstrike",
+    "game": "Half-Life (Steam)",
+    "host": "203.0.113.10",
+    "map": "cs_office",
+    "max": 16,
+    "mode": "",
+    "name": "Old build server",
+    "noExtra": true,
+    "password": false,
+    "pingMs": 25,
+    "players": 3,
+    "port": 27016,
+    "proto": 48,
+    "queryPort": 0,
+    "raw": {
+      "appid": "10",
+      "desc": "Counter-Strike",
+      "folder": "cstrike",
+      "name": "Old build server",
+      "proto": "48",
+      "vac": "0",
+      "version": "1.1.2.6"
+    },
+    "version": "1.1.2.6 (P48)"
+  },
+  "source": "oracle"
+}

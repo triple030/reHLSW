@@ -1,0 +1,35 @@
+{
+  "id": "import-text",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#import-and-export",
+  "what": "L21: text import: # comments and blank lines skipped, address[;game[;title]] per line, bad lines counted",
+  "input": {
+    "file": "list.txt",
+    "text": "# comment\n1.2.3.4:27015;Quake 3 Arena;Title\r\nnot a host:1\n\n5.6.7.8\nhost:99999\n"
+  },
+  "expected": {
+    "result": {
+      "items": [
+        {
+          "host": "1.2.3.4",
+          "port": 27015,
+          "qport": 0,
+          "game": "Quake 3 Arena",
+          "title": "Title",
+          "key": ""
+        },
+        {
+          "host": "5.6.7.8",
+          "port": 27015,
+          "qport": 0,
+          "game": "",
+          "title": "",
+          "key": ""
+        }
+      ],
+      "skipped": 2,
+      "error": null
+    }
+  },
+  "source": "oracle"
+}

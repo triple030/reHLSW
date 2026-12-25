@@ -1,0 +1,14 @@
+{
+  "id": "zan-request",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#zandronum",
+  "what": "Zandronum query: 0xFF (not coded), long 199, flags, time",
+  "input": {},
+  "expected": {
+    "prefix": "ffc7000000f9060800",
+    "length": 13,
+    "decodeEqualsPlain": true,
+    "huffmanBadPadding": true
+  },
+  "source": "oracle"
+}

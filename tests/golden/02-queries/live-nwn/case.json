@@ -1,0 +1,101 @@
+{
+  "id": "live-nwn",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "NWN detail: BNXI (info), BNES (server name), BNDS (description, build, game type 3 = Role Play)",
+  "input": {
+    "game": "neverwinter_ee",
+    "family": "nwn",
+    "host": "127.0.0.1",
+    "gamePort": 41350,
+    "queryPortArg": 0,
+    "serverPort": 41350,
+    "replies": [
+      "bnxr.bin",
+      "bner.bin",
+      "bndr.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "424e58490000",
+      "424e4553000000",
+      "424e44530000"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Neverwinter Nights: Enhanced Edition",
+        "host": "127.0.0.1",
+        "map": "Sigil",
+        "max": 32,
+        "mode": "Role Play",
+        "name": "NWN EE Live",
+        "noExtra": false,
+        "password": true,
+        "players": 4,
+        "port": 41350,
+        "proto": 0,
+        "queryPort": 41350,
+        "raw": {
+          "description": "A role play world",
+          "elc": "yes",
+          "expansions": "XP1",
+          "game": "neverwinter_ee",
+          "levels": "1 - 20",
+          "module": "Sigil",
+          "nwsync": "https://sync.example.org",
+          "pause allowed": "yes",
+          "pvp": "party"
+        },
+        "version": "8193.36.12"
+      },
+      "players": [],
+      "rules": [
+        [
+          "game",
+          "neverwinter_ee"
+        ],
+        [
+          "module",
+          "Sigil"
+        ],
+        [
+          "pvp",
+          "party"
+        ],
+        [
+          "levels",
+          "1 - 20"
+        ],
+        [
+          "description",
+          "A role play world"
+        ],
+        [
+          "expansions",
+          "XP1"
+        ],
+        [
+          "elc",
+          "yes"
+        ],
+        [
+          "pause allowed",
+          "yes"
+        ],
+        [
+          "nwsync",
+          "https://sync.example.org"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

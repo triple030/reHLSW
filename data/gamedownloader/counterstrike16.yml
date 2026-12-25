@@ -1,0 +1,38 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: counterstrike16
+title: Counter-Strike 1.6
+available: no
+notes:
+  - Open-source engine only, needs valve/ and cstrike/ from your Steam or retail copy
+  - Download Xash3D FWGS and CS16Client from GitHub releases (rolling builds)
+game-data:
+  label: Counter-Strike 1.6 / Half-Life
+  games: [counterstrike16, halflife_steam, halflife_won]
+  require-all: [valve/halflife.wad, cstrike/liblist.gam]
+  copy: [valve/, cstrike/]
+  skip: [cstrike/cl_dlls/*, cstrike/dlls/*, valve/cl_dlls/*, valve/dlls/*, cstrike/extras.pk3]
+clients:
+  - name: CS16Client (Xash3D)
+    game: counterstrike16
+    order: 1
+    servers: yes
+    open-folder: yes
+    info: Manual download from GitHub releases (rolling build)
+    exe: xash3d.exe
+    exe-linux: xash3d
+    options: -game cstrike -nointro -console
+    about: Open-source Counter-Strike 1.6 client for Xash3D (YaPB bots, Xash and GoldSrc servers)
+    items:
+      - name: Xash3D FWGS (64-bit, GitHub releases)
+        manual: yes
+        page: https://github.com/FWGS/xash3d-fwgs/releases
+        required: yes
+      - name: CS16Client (GitHub releases)
+        manual: yes
+        page: https://github.com/FWGS/cs16-client/releases
+        group: Components
+      - name: Counter-Strike 1.6 on Steam
+        manual: yes
+        page: https://store.steampowered.com/app/10/
+        group: Store

@@ -1,0 +1,23 @@
+games:
+  avp2:
+    title: Alien vs. Predator 2
+    keywords: 'alien vs. predator 2, alien vs. predator 2: primal hunt'
+    query:
+      family: gs1
+      lan-ports: 27888
+    masters: avp2m:master.avp2msp.com;gsm:avp2:Df3M6Z;avp2ph:P4fR9w   # the community Master Server Patch, then GameSpy
+    join:
+      args: +gsa 1 +gsa_ip <IP> +gsa_port <PORT>
+      template: AvP2
+
+join-templates:
+  games:
+    AvP2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Monolith Productions\Aliens vs. Predator 2\1.0\InstallDir | AVP2.exe'
+      name: Alien vs. Predator 2
+      type: Parameter
+      file: AVP2.exe
+      password: [+gsa_pw, <PASSWORD>]
+      connect: [+gsa, '1', +gsa_ip, <CONNECTIP>, +gsa_port, <CONNECTPORT>]
+      name_: [+gsa_name, <PLAYERNAME>]

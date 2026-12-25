@@ -1,0 +1,42 @@
+{
+  "id": "real-zandronum",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#zandronum",
+  "what": "a real Zandronum server answer, Huffman coded (name replaced, coded again)",
+  "input": {
+    "game": "zandronum",
+    "mode": "probe",
+    "answers": [
+      {
+        "request": "ffc7000000f90608001accf904",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffc7000000f9060800xxxxxxxx"
+    ],
+    "result": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "",
+      "game": "Zandronum",
+      "host": "127.0.0.1",
+      "map": "NOSP2_16",
+      "max": 32,
+      "mode": "Cooperative",
+      "name": "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "noExtra": false,
+      "password": false,
+      "players": 6,
+      "port": 48100,
+      "proto": 0,
+      "queryPort": 48100,
+      "version": "3.3-alpha-r260112-1855"
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

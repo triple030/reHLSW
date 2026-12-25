@@ -1,0 +1,92 @@
+{
+  "id": "real-ase-players",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ase",
+  "what": "a real MTA All-Seeing Eye answer with players (names replaced)",
+  "input": {
+    "game": "multitheftauto",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "73",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "73"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "mta",
+        "folder": "",
+        "game": "Multi Theft Auto",
+        "host": "127.0.0.1",
+        "map": "San Andreas",
+        "max": 100,
+        "mode": "RolePlay ♦ Text placeh",
+        "name": "Server Name Placeholder xxxxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 4,
+        "port": 22003,
+        "proto": 0,
+        "queryPort": 48283,
+        "raw": {
+          "Author": "Text placeh",
+          "Website": "Text placeh",
+          "game": "mta",
+          "gametype": "RolePlay ♦ Text placeh",
+          "map": "San Andreas",
+          "max": "100",
+          "name": "Server Name Placeholder xxxxxxxxxxxx",
+          "password": "0",
+          "players": "4",
+          "port": "22003",
+          "version": "1.7"
+        },
+        "version": "1.7"
+      },
+      "players": [
+        {
+          "name": "Player1xxxxxxx",
+          "score": 263,
+          "ping": "13"
+        },
+        {
+          "name": "Player2xxxxxx",
+          "score": 56,
+          "ping": "28"
+        },
+        {
+          "name": "Player3xxxx",
+          "score": 6673,
+          "ping": "19"
+        },
+        {
+          "name": "Player4xxxxxxxxx",
+          "score": 215,
+          "ping": "28"
+        }
+      ],
+      "rules": [
+        [
+          "Author",
+          "Text placeh"
+        ],
+        [
+          "Website",
+          "Text placeh"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

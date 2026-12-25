@@ -1,0 +1,31 @@
+games:
+  wolfenstein09:
+    title: Wolfenstein (2009)
+    keywords: wolfenstein 2009, wolfenstein (2009)
+    query:
+      family: d3
+      lan-ports: 27758
+    join:
+      args: +set net_autoConnectServer <ADDRPORT>
+      template: Wolf09
+    identify:
+      priority: 106
+      match:
+        - si_version: WolfMP.*
+
+join-templates:
+  games:
+    Wolf09:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Wolfenstein\InstallPath | Wolf2MP.exe'
+      name: Wolfenstein 2009
+      type: Parameter
+      noMod: base
+      file: Wolf2MP.exe
+      sub: \MP
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+set, net_autoConnectServer, <CONNECTADDRPORT>]
+      name_: [+set, ui_name, <PLAYERNAME>]
+      default: +set com_allowconsole 1
+      list: Doom3

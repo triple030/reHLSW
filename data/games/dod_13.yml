@@ -1,0 +1,13 @@
+games:
+  dod_13:
+    title: Day of Defeat
+    steam: 30
+    keywords: day of defeat, dod 1.3
+    query:
+      family: goldsrc
+      lan-ports: 27015-27025
+      protocols: 47-48
+    masters: valve:appid=30
+    join:
+      args: +connect <ADDRPORT>
+    folders: dod

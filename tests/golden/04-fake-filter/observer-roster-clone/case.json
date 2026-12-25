@@ -1,0 +1,48 @@
+{
+  "id": "observer-roster-clone",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#backend-observer",
+  "what": "F19 P5: servers showing the same session (names, scores within 2, join times within 30 s) form a group; the lowest address is kept",
+  "input": {
+    "roster": "24 players gamer_0_x .. gamer_23_x, score 0 for every 4th else its index, connected 600 + 30 * index seconds",
+    "groups": [
+      "three servers, the same 24 players (second asked 20 s later, 20 s longer connected)",
+      "same names, scores 5 higher",
+      "same names, joined 300 s apart",
+      "servers that report 24 bots",
+      "HLTV",
+      "different players"
+    ],
+    "names": [
+      "Player",
+      "(1)Player",
+      "ab",
+      "god is real"
+    ]
+  },
+  "expected": {
+    "groups": [
+      [
+        {
+          "keep": "203.0.113.101:27017",
+          "clones": [
+            "203.0.113.102:27016",
+            "203.0.113.103:27015"
+          ]
+        }
+      ],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "generic": [
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "source": "oracle"
+}

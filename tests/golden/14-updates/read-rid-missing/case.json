@@ -1,0 +1,19 @@
+{
+  "id": "read-rid-missing",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a system without a build in the list gets nothing",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlL3JlaGxzdy9yZWxlYXNlcy9kb3dubG9hZC92MC4zLjAvcmVITFNXLmV4ZSIsInNpemUiOjEyMzQ1Niwic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9fSwidW50aWwiOiIyMDI3LTA1LTE5VDAwOjAwOjAwWiJ9\",\"sig\":\"1pR9unFlUne/rOjNcJrvAOWlPCB2YJ+MpEAq4+HHE6dZ98Wks3+OFrqFcXZTSryWr5gHr7tlvTybwzskYygsLA==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "linux-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "result": null,
+    "published": "2026-11-20"
+  },
+  "source": "oracle"
+}

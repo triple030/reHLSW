@@ -1,0 +1,21 @@
+games:
+  openttd:
+    title: OpenTTD
+    download: https://www.openttd.org/downloads/openttd-releases/latest
+    keywords: openttd, transport tycoon, transport tycoon deluxe, ttd, tycoon
+    query:
+      family: openttd
+      lan-ports: 3979
+    masters: ottd:coordinator.openttd.org/3976
+    join:
+      args: -n <ADDRPORT>
+      template: OpenTTD
+
+join-templates:
+  games:
+    OpenTTD:
+      name: OpenTTD
+      type: Parameter
+      file: openttd.exe
+      password: [-p, <PASSWORD>]
+      connect: [-n, <CONNECTADDRPORT>]   # two arguments: OpenTTD takes the rest of one argument, blank included

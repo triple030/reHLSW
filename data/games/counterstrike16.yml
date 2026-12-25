@@ -1,0 +1,19 @@
+games:
+  counterstrike16:
+    title: Counter-Strike 1.6
+    steam: 10
+    keywords: counter-strike 1.6, counter-strike, cs 1.6, cstrike
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+      protocols: 47-48
+    masters: valve:appid=10;valve:gamedir=cstrike
+    join:
+      args: -game cstrike +connect <ADDRPORT>
+    folders: cstrike
+    identify:
+      priority: 10
+      match:
+        folder: cstrike
+        protoMin: 47
+        protoMax: 48

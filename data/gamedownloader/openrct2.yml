@@ -1,0 +1,30 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openrct2
+title: OpenRCT2
+available: no
+notes:
+  - Open-source engine only, needs RollerCoaster Tycoon 2 game data (Steam, GOG, or CD)
+clients:
+  - name: OpenRCT2 0.5.8
+    order: 0
+    default: yes
+    servers: yes
+    exe: openrct2.exe
+    exe-linux: OpenRCT2.AppImage
+    about: Free open-source engine for RollerCoaster Tycoon 2
+    info: Version 0.5.8
+    items:
+      - name: OpenRCT2 v0.5.8 (64 bit portable)
+        url: https://github.com/OpenRCT2/OpenRCT2/releases/download/v0.5.8/OpenRCT2-v0.5.8-windows-portable-x64.zip
+        sha256: d8d70c506384a91b33e30625829118bd0ca76e4712f412c1a016ede0ce668ce9
+        url-linux: https://github.com/OpenRCT2/OpenRCT2/releases/download/v0.5.8/OpenRCT2-v0.5.8-linux-x86_64.AppImage
+        sha256-linux: a9ce1c440fd80e13465148dab659fea23153542afade29780b7394c19381e2ef
+        copy-linux: yes
+        as-linux: OpenRCT2.AppImage
+        page: https://github.com/OpenRCT2/OpenRCT2
+        required: yes
+      - name: RollerCoaster Tycoon 2 on Steam
+        manual: yes
+        page: https://store.steampowered.com/app/285330/
+        group: Game data

@@ -1,0 +1,22 @@
+games:
+  odamex:
+    title: Odamex
+    download: https://github.com/odamex/odamex/releases
+    keywords: odamex, doom multiplayer, doom online
+    query:
+      family: odamex
+      lan-ports: 10666
+    masters: odamexm:master1.odamex.net/15000
+    join:
+      args: -connect <ADDRPORT>
+      template: ODA
+
+join-templates:
+  games:
+    ODA:
+      name: Odamex
+      type: Parameter
+      list: DOOM
+      file: odamex.exe
+      connect: [-connect, <CONNECTADDRPORT>, <PASSWORD>]   # the password follows the address
+      name_: [+name, <PLAYERNAME>]

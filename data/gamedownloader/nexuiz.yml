@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: nexuiz
+title: Nexuiz
+name: Nexuiz Classic 2.5.2
+order: 0
+default: yes
+servers: yes
+exe: nexuiz.exe
+exe-linux: nexuiz-linux-x86_64-sdl
+connect: +connect <ADDRPORT>
+about: Official classic release, free arena shooter on DarkPlaces
+items:
+  - name: Nexuiz 2.5.2 (Windows and Linux, 888 MB)
+    url: https://downloads.sourceforge.net/project/nexuiz/NexuizRelease/Nexuiz%202.5.2/nexuiz-252.zip
+    url-linux: https://downloads.sourceforge.net/project/nexuiz/NexuizRelease/Nexuiz%202.5.2/nexuiz-252.zip
+    sha256: a5e27ebcc9775c4a490d0d3536c32e4a8f8f96b038c0b6a78d1823c37a962000
+    sha256-linux: a5e27ebcc9775c4a490d0d3536c32e4a8f8f96b038c0b6a78d1823c37a962000
+    page: https://sourceforge.net/projects/nexuiz/files/
+    required: yes
+    strip: 1
+    strip-linux: 1

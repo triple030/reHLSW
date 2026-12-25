@@ -1,0 +1,23 @@
+games:
+  crysis:
+    title: Crysis
+    keywords: crysis
+    redist: directx9
+    query:
+      family: gs3
+    masters: crymp
+    join:
+      args: +connect_crynet <IP> <PORT>
+      template: Crysis
+
+join-templates:
+  games:
+    Crysis:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Crytek\Crysis\InstallDir | Crysis.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Crytek\Crysis_MP_Beta\InstallDir | Crysis.exe'
+      name: Crysis
+      type: Parameter
+      file: Crysis.exe
+      sub: \bin32
+      connect: [+connect_crynet, <CONNECTIP>, <CONNECTPORT>]

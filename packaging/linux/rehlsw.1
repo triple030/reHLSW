@@ -1,0 +1,72 @@
+.TH REHLSW 1 "2026-12-24" "reHLSW" "User Commands"
+.SH NAME
+rehlsw \- game server browser, LAN scanner, and RCON console
+.SH SYNOPSIS
+.B rehlsw
+.RI [ OPTIONS ]
+.RI [ rehlsw://URI ]
+.SH DESCRIPTION
+.B rehlsw
+is a GTK 3 desktop application for browsing multiplayer game servers,
+scanning local networks, launching installed games, and administering
+servers over RCON.
+.PP
+When installed through a system package manager (APT, DNF, or Flatpak),
+user configuration and state are stored in
+.I $XDG_CONFIG_HOME/rehlsw
+(default
+.IR ~/.config/rehlsw )
+and automatic self-updates are disabled in favor of the system package manager.
+.SH OPTIONS
+.TP
+.BI \-\-open " NAME"
+Raise an existing window or open a named view (for example
+.BR Servers
+or
+.BR Games ).
+.TP
+.B \-\-quit
+Ask a running instance of reHLSW to exit cleanly.
+.TP
+.I rehlsw://join/IP:PORT
+Handle a deep link to inspect or join the specified game server.
+.SH ENVIRONMENT
+.TP
+.B REHLSW_DATA
+Override the user data directory with an absolute path.
+.TP
+.B XDG_CONFIG_HOME
+Base directory for user configuration when
+.B REHLSW_DATA
+is not set.
+.TP
+.B REHLSW_NO_IMPELLER
+Set to
+.B 1
+to force the Skia software/GL renderer instead of Impeller.
+.TP
+.B REHLSW_DEBUG
+Set to
+.B 1
+to enable verbose diagnostic logging.
+.TP
+.B REHLSW_MULTIWINDOW
+Set to
+.B 0
+to disable secondary OpenGL windows or
+.B 1
+to force them on.
+.SH FILES
+.TP
+.I ~/.config/rehlsw/
+User settings, favorites, history, custom themes, and user game definitions.
+.TP
+.I /usr/lib/rehlsw/
+System installation directory for the application bundle (or
+.I /usr/lib64/rehlsw/
+on RPM distributions).
+.TP
+.I /usr/share/rehlsw/packaged
+Marker file indicating a system package-managed installation.
+.SH LICENSE
+GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).

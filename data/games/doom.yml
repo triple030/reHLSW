@@ -1,0 +1,9 @@
+games:
+  doom:
+    title: Doom
+    download: https://github.com/UZDoom/UZDoom/releases
+    icon: doom.png
+    masters: odamexm:master1.odamex.net/15000;zanm:master.zandronum.com/15300
+    keywords: doom, ultimate doom, doom 1, gzdoom, zandronum, odamex, chocolate doom, prboom, dsda-doom
+    join:
+      template: GZD

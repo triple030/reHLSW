@@ -1,0 +1,26 @@
+{
+  "id": "goldsrc-slots-32",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F3: GoldSrc with 32 slots is fine",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.20",
+        "port": 27017,
+        "name": "Real public",
+        "players": 31,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

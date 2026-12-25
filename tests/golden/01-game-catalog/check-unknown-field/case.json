@@ -1,0 +1,25 @@
+{
+  "id": "check-unknown-field",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "an unknown field of a game",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    colour: red\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 5,
+        "detail": "Unknown field \"colour\" in game \"quake3\" (known: builds, config, download, fetch, folders, heading-style, hidden, icon, identify, join, keywords, launchers, masters, modes, names, query, redist, steam, title, versions)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

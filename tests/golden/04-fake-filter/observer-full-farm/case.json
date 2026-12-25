@@ -1,0 +1,74 @@
+{
+  "id": "observer-full-farm",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#backend-observer",
+  "what": "F19 P4: full farm pattern (7+ servers on an IP, 80 % at 20+/32 by query, Steam 0 to 2) and the proof per server",
+  "input": {
+    "patterns": [
+      "10 servers 31/32, Steam 0",
+      "6 servers 31/32, Steam 0 (fewer than 7)",
+      "10 servers 31/32, Steam 25 each (busy real host)",
+      "24 servers: 13 at 26, 11 at 31, Steam 0 (measured)",
+      "24 servers 12/32, Steam 0 (half full)"
+    ],
+    "proofs": [
+      {
+        "what": "rules hidden, list of 31, nobody under 77 frags or 2257 s",
+        "steamPlayers": null
+      },
+      {
+        "what": "list hidden, old answer with 0.0.0.0",
+        "steamPlayers": null
+      },
+      {
+        "what": "rules hidden, list of 31 with a score 0 and a player of 60 s (real full server)",
+        "steamPlayers": null
+      },
+      {
+        "what": "rules shown (140)",
+        "steamPlayers": null
+      },
+      {
+        "what": "list hidden alone",
+        "steamPlayers": null
+      },
+      {
+        "what": "list and rules hidden, 31 by query, Steam 0",
+        "steamPlayers": 0
+      },
+      {
+        "what": "list and rules hidden, 31 by query, Steam 28",
+        "steamPlayers": 28
+      },
+      {
+        "what": "list and rules hidden, 12 by query, Steam 0",
+        "steamPlayers": 0
+      },
+      {
+        "what": "rules shown (40), 31 by query, Steam 0",
+        "steamPlayers": 0
+      }
+    ]
+  },
+  "expected": {
+    "pattern": [
+      true,
+      false,
+      false,
+      true,
+      false
+    ],
+    "proof": [
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

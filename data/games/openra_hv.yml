@@ -1,0 +1,19 @@
+games:
+  openra_hv:
+    title: OpenHV
+    download: https://www.openhv.net/
+    keywords: openhv, openra hv, hard vacuum
+    masters: openra:hv
+    join:
+      args: Launch.Connect=<ADDRPORT>
+      template: OpenHV
+      password-mode: none
+
+join-templates:
+  games:
+    OpenHV:
+      name: OpenHV
+      type: Parameter
+      file: OpenHV.exe
+      connect: [Launch.Connect=<CONNECTADDRPORT>]
+      name_: [Player.Name=<PLAYERNAME>]

@@ -1,0 +1,82 @@
+{
+  "id": "merge-replace-fields",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#merge",
+  "what": "plain fields replace (title, keywords, lan-ports, masters, join args)",
+  "input": {
+    "game": "quake3",
+    "user": "games:\n  quake3:\n    title: Q3 Arena (mine)\n    keywords: only this\n    query:\n      lan-ports: 27999\n    masters:\n      dp:\n        - my.master.example:27950/68\n    join:\n      args: +connect <IP>:<PORT> +set name x\n"
+  },
+  "expected": {
+    "problems": [],
+    "before": {
+      "Key": "quake3",
+      "Name": "Quake 3 Arena",
+      "Family": "q3",
+      "lanPorts": [
+        27960,
+        27961,
+        27962,
+        27963,
+        27964,
+        27965
+      ],
+      "titles": [
+        "quake 3",
+        "quake iii",
+        "quake3",
+        "cnq3",
+        "odfe"
+      ],
+      "join": [
+        "+connect",
+        "<ADDRPORT>"
+      ],
+      "source": "dpmaster",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "",
+      "Icon": null,
+      "steam": 2200,
+      "Priority": 144,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    },
+    "after": {
+      "Key": "quake3",
+      "Name": "Q3 Arena (mine)",
+      "Family": "q3",
+      "lanPorts": [
+        27999
+      ],
+      "titles": [
+        "only this"
+      ],
+      "join": [
+        "+connect",
+        "<IP>:<PORT>",
+        "+set",
+        "name",
+        "x"
+      ],
+      "source": "dp:my.master.example/27950/68",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "",
+      "Icon": null,
+      "steam": 2200,
+      "Priority": 144,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    }
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "lan-host-fix",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#links",
+  "what": "fix: IPv6 and mapped LAN addresses are own network",
+  "input": {
+    "hosts": [
+      "fd00::1",
+      "fe80::1",
+      "::ffff:192.168.0.5",
+      "2001:db8::1"
+    ]
+  },
+  "expected": {
+    "fd00::1": true,
+    "fe80::1": true,
+    "::ffff:192.168.0.5": true,
+    "2001:db8::1": false
+  },
+  "source": "hand",
+  "note": "old: all false (case lan-host in 15)"
+}

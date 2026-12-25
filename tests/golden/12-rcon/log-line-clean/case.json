@@ -1,0 +1,23 @@
+{
+  "id": "log-line-clean",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#live-log",
+  "what": "Live log packets lose their header (FF FF FF FF log / RL / S) and control characters",
+  "input": {
+    "packets": [
+      "ÿÿÿÿlog L 11/24/2026 - 20:00:01: \"Alice<2><STEAM_0:1:1234><CT>\" say \"hi\"\n\u0000",
+      "ÿÿÿÿRL 11/24/2026 - 20:00:02: World triggered \"Round_Start\"\n",
+      "����S1234L 11/24/2026 - 20:00:03: Log file closed\n",
+      "random\u0007text"
+    ]
+  },
+  "expected": {
+    "lines": [
+      "L 11/24/2026 - 20:00:01: \"Alice<2><STEAM_0:1:1234><CT>\" say \"hi\"",
+      "L 11/24/2026 - 20:00:02: World triggered \"Round_Start\"",
+      "L 11/24/2026 - 20:00:03: Log file closed",
+      "randomtext"
+    ]
+  },
+  "source": "oracle"
+}

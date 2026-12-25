@@ -1,0 +1,17 @@
+{
+  "id": "server-id",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#named-lists",
+  "what": "L19: a server is the same server by host (any case) and port",
+  "input": {
+    "a": "Example.com:27015",
+    "b": "EXAMPLE.com:27015",
+    "c": "Example.com:27016"
+  },
+  "expected": {
+    "aEqualsB": true,
+    "aEqualsC": false,
+    "idOfA": "c5dd093f-f430-6590-e7b5-4f19a0344694"
+  },
+  "source": "oracle"
+}

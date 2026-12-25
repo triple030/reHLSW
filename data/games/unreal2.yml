@@ -1,0 +1,14 @@
+games:
+  unreal2:
+    title: 'Unreal II: The Awakening'
+    steam: 13200
+    icon: unreal2.png
+    keywords: 'unreal ii: the awakening, unreal 2: the awakening, unreal ii, unreal 2, unreal 2 xmp, unreal ii xmp'
+    query:
+      family: gs1
+      lan-ports: 7778, 7787
+    masters:
+      gamespy:
+        unreal2: Yel30y
+    join:
+      args: <ADDRPORT>

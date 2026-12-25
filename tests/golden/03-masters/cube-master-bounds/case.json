@@ -1,0 +1,13 @@
+{
+  "id": "cube-master-bounds",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#cubem",
+  "what": "Sauerbraten master text: at most 4000 servers from at most 5000 lines",
+  "input": {
+    "lines": 20000
+  },
+  "expected": {
+    "servers": 4000
+  },
+  "source": "oracle"
+}

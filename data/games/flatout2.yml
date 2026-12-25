@@ -1,0 +1,12 @@
+games:
+  flatout2:
+    title: FlatOut 2
+    steam: 2990
+    keywords: flatout 2, flatout2
+    query:
+      family: gs1
+      lan-ports: 23756
+    masters: gs1:flatout2pc:GtGLyx
+    join:
+      args: -join <ADDRPORT>
+      password-mode: none

@@ -1,0 +1,134 @@
+{
+  "id": "guard-no-confirm",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#guard",
+  "what": "a start that finds the try again puts the old file back once; the old version tells and marks the version bad",
+  "input": {
+    "files": {
+      "exe": "new",
+      "exe.old": "old",
+      "exe.bad": null,
+      "state": null,
+      "list": null,
+      "bad": null
+    },
+    "note": "the old version swapped the files (exe = new, exe.old = old) and calls Begin; <EXE> is the program path"
+  },
+  "expected": {
+    "steps": [
+      {
+        "call": "Begin(0.2.33, 0.3.0, list)",
+        "returns": null,
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": "phase=pending\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=0\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "AtStart(0.3.0)",
+        "returns": {
+          "kind": "Trying",
+          "from": "0.2.33",
+          "to": "0.3.0"
+        },
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": "phase=trying\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=1\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "AtStart(0.3.0) without Confirm",
+        "returns": {
+          "kind": "RolledBack",
+          "from": "0.2.33",
+          "to": "0.3.0"
+        },
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": "phase=back\nfrom=0.2.33\nto=0.3.0\nexe=<EXE>\ntries=1\n",
+          "list": "present",
+          "bad": null
+        }
+      },
+      {
+        "call": "AtStart(0.2.33) old version",
+        "returns": {
+          "kind": "Back",
+          "from": "0.2.33",
+          "to": "0.3.0"
+        },
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": null,
+          "list": null,
+          "bad": "0.3.0\n"
+        }
+      },
+      {
+        "call": "IsBad(0.3.0)",
+        "returns": true,
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": null,
+          "list": null,
+          "bad": "0.3.0\n"
+        }
+      },
+      {
+        "call": "ShouldOffer(0.3.0, manual false)",
+        "returns": false,
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": null,
+          "list": null,
+          "bad": "0.3.0\n"
+        }
+      },
+      {
+        "call": "ShouldOffer(0.3.0, manual true)",
+        "returns": true,
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": null,
+          "list": null,
+          "bad": "0.3.0\n"
+        }
+      },
+      {
+        "call": "AtStart(0.2.33) again",
+        "returns": {
+          "kind": "Normal",
+          "from": "",
+          "to": ""
+        },
+        "files": {
+          "exe": "old",
+          "exe.old": null,
+          "exe.bad": "new",
+          "state": null,
+          "list": null,
+          "bad": "0.3.0\n"
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

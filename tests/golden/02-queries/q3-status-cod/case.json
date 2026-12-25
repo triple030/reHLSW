@@ -1,0 +1,46 @@
+{
+  "id": "q3-status-cod",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "Call of Duty: version from shortversion and protocol, mode is a word; pswrd is not read in getstatus",
+  "input": {
+    "game": "callofduty",
+    "family": "q3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28960",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "Call of Duty",
+    "folder": "",
+    "game": "Call of Duty",
+    "host": "203.0.113.10",
+    "map": "mp_carentan",
+    "max": 24,
+    "mode": "sd",
+    "name": "CoD1 Classic",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 0,
+    "port": 28960,
+    "proto": 0,
+    "queryPort": 0,
+    "raw": {
+      "g_gametype": "sd",
+      "gamename": "Call of Duty",
+      "mapname": "mp_carentan",
+      "protocol": "6",
+      "pswrd": "1",
+      "shortversion": "1.5",
+      "sv_hostname": "CoD1 Classic",
+      "sv_maxclients": "24",
+      "version": "Q3 1.5 win-x86 Oct  7 2003"
+    },
+    "version": "1.5 (P6)"
+  },
+  "source": "oracle",
+  "note": "fix: Call of Duty servers say pswrd in getstatus too: the rebuild reads g_needpass, needpass and pswrd in both answers (see q3-status-cod-pswrd)"
+}

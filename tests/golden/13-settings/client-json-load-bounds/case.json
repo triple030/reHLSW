@@ -1,0 +1,27 @@
+{
+  "id": "client-json-load-bounds",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data",
+  "what": "values out of range are clamped or cut when client.json is read",
+  "input": {
+    "clientJson": "see note",
+    "summary": "Font unknown, colours 99/-4/16/15, ZoomStep 99, Language empty, 600 blocked, 2100 friends, a 600+ note with U+202E"
+  },
+  "expected": {
+    "FontName": "No such font",
+    "Font (used)": "Fixedsys",
+    "ZoomStep": 7,
+    "Language": "English",
+    "Ini.servers.refreshSeconds": "5",
+    "written fields": [
+      "Font",
+      "HideTrayNotice",
+      "ZoomStep",
+      "InstallRoot",
+      "Language",
+      "Ini"
+    ]
+  },
+  "source": "hand",
+  "note": "the input still holds the old chat fields (colours 99/-4/16/15, 600 blocked, 2100 friends, a note, Geometry): they are read past and not written (13 S17a)"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "join-questions",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-flow",
+  "what": "J16: join order: offline rows do nothing; a quick ask first (1.5 s); full asks; locked asks the password; then the start",
+  "input": {
+    "scenarios": [
+      "offline",
+      "online 16/16",
+      "online 3/16 locked",
+      "online 3/16 open, game in library"
+    ]
+  },
+  "expected": {
+    "result": [
+      "nothing",
+      "ask: Server is full (Auto-retry, Join anyway, Cancel)",
+      "ask: Server password (Connect, Cancel)",
+      "start the library entry"
+    ],
+    "fullText": "This server is full (16 / 16). reHLSW can watch it and join as soon as a slot is free."
+  },
+  "source": "hand"
+}

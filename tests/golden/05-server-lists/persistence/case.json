@@ -1,0 +1,35 @@
+{
+  "id": "persistence",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#persistence",
+  "what": "L27: what survives a restart: favorites.json, history.json, servers.cache.json (Internet lists with time and fake count), view settings",
+  "input": {},
+  "expected": {
+    "files": [
+      "favorites.json",
+      "history.json",
+      "servers.cache.json"
+    ],
+    "cacheSchema": 2,
+    "cacheListsAtMost": 16,
+    "cacheOrder": "newest scan first",
+    "cacheHoldsLan": false,
+    "settings": [
+      "srv.tab",
+      "srv.game.<tab>",
+      "srv.mod.<tab>",
+      "srv.scroll.<tab>",
+      "srv.sel.<tab>",
+      "srv.hideDead (default on)",
+      "srv.hideFake (default on)",
+      "lan.installedOnly (default off)",
+      "srv.quickadd.fav (default on)",
+      "srv.favorder",
+      "srv.cols",
+      "srv.ip"
+    ],
+    "writes": "temp file then move, at most once a second for the cache",
+    "restart": "the Internet list is shown from the cache, the masters are not asked"
+  },
+  "source": "hand"
+}

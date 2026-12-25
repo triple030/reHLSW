@@ -1,0 +1,20 @@
+{
+  "id": "mta05-html-list",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#mta05",
+  "what": "MTA 0.5 master HTML table: name, ip:port, map, 'players / max'; HTML entities decoded; bad addresses skipped",
+  "input": {
+    "body": "list.html"
+  },
+  "expected": [
+    {
+      "ep": "198.51.100.152:2302",
+      "Name": "Retro & Co",
+      "Map": "Liberty City",
+      "Players": 3,
+      "Max": 32,
+      "Version": "0.5"
+    }
+  ],
+  "source": "oracle"
+}

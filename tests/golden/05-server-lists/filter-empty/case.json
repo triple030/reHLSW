@@ -1,0 +1,48 @@
+{
+  "id": "filter-empty",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L2: an empty filter matches every row and is not active",
+  "input": {
+    "filter": {},
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "",
+        "online": false,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": false,
+    "narrowing": false,
+    "match": [
+      true,
+      true
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,5 @@
+# Your games: the files of this folder that reHLSW reads, one name per line (letters, digits, _ and -, ending .yml).
+# A file that is not listed is not read. Later files win over earlier ones, yours win over the shipped games.
+# Every field: the top of ../games/index.yml. Pictures: usericons/, named like the game key (my_game.png).
+# To try the example, write "  - example_quake.yml" under files.
+files:

@@ -1,0 +1,43 @@
+{
+  "id": "openttd-coordinator",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#ottd",
+  "what": "OpenTTD coordinator: CLIENT_LISTING (type 4, protocol 6, game info 4, name, cursor); listing packets type 5, an empty one ends; '+CODE' entries are invite rows",
+  "input": {
+    "master": "127.0.0.1:43110",
+    "reply": "reply.bin"
+  },
+  "expected": {
+    "request": [
+      "10000406047265484c53570000000000"
+    ],
+    "direct": [
+      "198.51.100.100:3979"
+    ],
+    "inviteOnly": 1,
+    "invites": [
+      {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "",
+        "host": "",
+        "invite": "+AbC123",
+        "map": "1024x1024",
+        "max": 25,
+        "mode": "Temperate",
+        "name": "Invite Only",
+        "noExtra": false,
+        "password": false,
+        "pingMs": 0,
+        "players": 2,
+        "port": 0,
+        "proto": 0,
+        "queryPort": 0,
+        "version": "15.3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

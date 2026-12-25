@@ -1,0 +1,36 @@
+{
+  "id": "tpl-unescape",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#tpl",
+  "what": "template escapes: \\xNN \\0 \\n \\r \\t \\\\ only; at most 64 bytes",
+  "input": [
+    "\\xFF\\xFFab\\n",
+    "\\q",
+    "\\x4",
+    "a\\0b",
+    "\\t\\r\\\\"
+  ],
+  "expected": [
+    {
+      "s": "\\xFF\\xFFab\\n",
+      "bytes": "ffff61620a"
+    },
+    {
+      "s": "\\q",
+      "bytes": null
+    },
+    {
+      "s": "\\x4",
+      "bytes": null
+    },
+    {
+      "s": "a\\0b",
+      "bytes": "610062"
+    },
+    {
+      "s": "\\t\\r\\\\",
+      "bytes": "090d5c"
+    }
+  ],
+  "source": "oracle"
+}

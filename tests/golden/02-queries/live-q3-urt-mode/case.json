@@ -1,0 +1,75 @@
+{
+  "id": "live-q3-urt-mode",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3-live",
+  "what": "Urban Terror detail: the old detail names g_gametype 4 with the Quake 3 table (Capture the Flag), the list with the game's table (Team Survivor)",
+  "input": {
+    "game": "urbanterror",
+    "family": "q3",
+    "host": "127.0.0.1",
+    "gamePort": 41050,
+    "queryPortArg": 0,
+    "serverPort": 41050,
+    "replies": [
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Urban Terror",
+        "host": "127.0.0.1",
+        "map": "ut4_casa",
+        "max": 16,
+        "mode": "Capture the Flag",
+        "name": "UrT Live",
+        "noExtra": false,
+        "password": false,
+        "players": 0,
+        "port": 41050,
+        "proto": 0,
+        "queryPort": 0,
+        "version": ""
+      },
+      "players": [],
+      "rules": [
+        [
+          "sv_hostname",
+          "UrT Live"
+        ],
+        [
+          "mapname",
+          "ut4_casa"
+        ],
+        [
+          "sv_maxclients",
+          "16"
+        ],
+        [
+          "g_gametype",
+          "4"
+        ],
+        [
+          "version",
+          "ioQ3 1.35 urt 4.3.4 linux-x86_64"
+        ],
+        [
+          "protocol",
+          "68"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "fix: the detail uses the game's modes table like the list (expected mode Team Survivor)"
+}

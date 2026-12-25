@@ -1,0 +1,12 @@
+games:
+  fistfulfrags:
+    title: Fistful of Frags
+    steam: 265630
+    keywords: fistful of frags
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=265630
+    folders: fof
+    join:
+      args: +connect <ADDRPORT>

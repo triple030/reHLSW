@@ -1,0 +1,19 @@
+games:
+  left4dead:
+    title: Left 4 Dead
+    steam: 500
+    keywords: left 4 dead, l4d, l4d1
+    query:
+      family: goldsrc
+      lan-ports: 27015-27020
+    masters: valve:appid=500
+    join:
+      args: +connect <ADDRPORT>
+      template: L4D
+    folders: left4dead
+    identify:
+      priority: 10
+      strict: yes
+      match:
+        - appid: 500
+        - folder: left4dead

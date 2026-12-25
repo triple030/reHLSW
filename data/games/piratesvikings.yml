@@ -1,0 +1,13 @@
+games:
+  piratesvikings:
+    title: 'Pirates, Vikings, and Knights II'
+    steam: 17570
+    icon: piratesvikings.png
+    keywords: pirates vikings and knights ii, pvkii
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=pvkii
+    join:
+      args: +connect <ADDRPORT>
+    folders: pvkii

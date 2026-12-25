@@ -1,0 +1,23 @@
+# Launchers (Steam, EA app, Epic, GOG, Ubisoft): how a game starts or joins through them.
+launchers:
+  steam:
+    title: Steam (using connect://)
+    start: steam://run/{id}//{options}/
+    join: steam://connect/{address}
+  steamrun:
+    title: Steam (using run://)
+    start: steam://run/{id}//{options}/
+    join: steam://run/{id}//{options}%20{joinargs}/
+  ea:
+    title: EA app
+    start: origin2://game/launch?offerIds={id}&cmdParams={options}
+    join: origin2://game/launch?offerIds={id}&cmdParams={options}%20{joinargs}
+  epic:
+    title: Epic Games Launcher
+    start: com.epicgames.launcher://apps/{id}?action=launch&silent=true
+  gog:
+    title: GOG Galaxy
+    start: goggalaxy://openGameView/{id}
+  ubisoft:
+    title: Ubisoft Connect
+    start: uplay://launch/{id}/0

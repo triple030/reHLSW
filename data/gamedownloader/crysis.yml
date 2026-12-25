@@ -1,0 +1,36 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: crysis
+open-folder: yes
+available: no
+notes:
+  - Needs Crysis (2007) patched to version 1.2.1 (Steam, GOG or EA)
+  - Install into your Crysis folder (beside Bin32 and Bin64)
+game-data:
+  label: Crysis (2007)
+  games: [crysis]
+  require-all: [Game/GameData.pak]
+  copy: [Game/, Engine/]
+clients:
+  - name: CryMP
+    order: 0
+    default: yes
+    servers: yes
+    exe: CryMP-Client64.exe
+    about: Community multiplayer client for Crysis (2007), 64 bit and 32 bit
+    info: Version v27
+    items:
+      - name: CryMP Client v27 (64 bit and 32 bit)
+        url: https://github.com/crymp-net/crymp-client/releases/download/v27/CryMP-Client-v27.zip
+        sha256: 6876f9a984b02e79dbbefdd35aa90343b9244cff3b4cf7edcafcfa95caa4d53d
+        page: https://github.com/crymp-net/crymp-client
+        required: yes
+extras:
+  - name: Crysis on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/17300/
+    group: Game data
+  - name: Crysis on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/crysis
+    group: Game data

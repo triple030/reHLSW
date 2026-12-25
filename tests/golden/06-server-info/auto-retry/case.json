@@ -1,0 +1,26 @@
+{
+  "id": "auto-retry",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#auto-retry",
+  "what": "S12: auto-retry while full: asked every 3 s with the full details, joined once a slot is free, then it stops",
+  "input": {
+    "ticksSeconds": 3,
+    "answers": [
+      "16 / 16",
+      "16 / 16",
+      "no answer",
+      "15 / 16"
+    ]
+  },
+  "expected": {
+    "joins": [
+      false,
+      false,
+      false,
+      true
+    ],
+    "retryAfterJoin": false,
+    "toast": "A slot is free - joining"
+  },
+  "source": "hand"
+}

@@ -1,0 +1,12 @@
+games:
+  blackmesa:
+    title: Black Mesa
+    steam: 362890
+    keywords: black mesa
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=362890
+    folders: bms   # game folder of the Web API rows (03 rule 10c)
+    join:
+      args: +connect <ADDRPORT>

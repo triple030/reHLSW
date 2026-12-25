@@ -1,0 +1,33 @@
+games:
+  bfvietnam:
+    title: Battlefield Vietnam
+    keywords: battlefield vietnam
+    query:
+      family: gs3
+      lan-ports: 22000, 23000
+    masters: bflist:bfvietnam;gs1:bfvietnam:h2P9dJ
+    join:
+      args: +restart 1 +joinServer <ADDRPORT> +isInternet 1
+      template: BFV
+    identify:
+      match:
+        - game_id: bfvietnam
+    modes:
+      conquest: Conquest
+      ctf: Capture the Flag
+      tdm: Team Deathmatch
+      coop: Co-op
+      objectivemode: Objective
+
+join-templates:
+  games:
+    BFV:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\EA GAMES\Battlefield Vietnam\GAMEDIR | BFVietnam.exe'
+      name: Battlefield Vietnam
+      type: BF
+      file: BFVietnam.exe
+      game: [+game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+restart, '1', +joinServer, <CONNECTADDRPORT>, +isInternet, '1']
+      name_: [+playerName, <PLAYERNAME>]

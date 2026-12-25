@@ -1,0 +1,15 @@
+{
+  "id": "yaml-tab",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a TAB used for indentation",
+  "input": {
+    "text": "games:\n\ta: 1\n"
+  },
+  "expected": {
+    "error": "A TAB is not allowed for indentation, use spaces.",
+    "line": 2,
+    "col": 1
+  },
+  "source": "oracle"
+}

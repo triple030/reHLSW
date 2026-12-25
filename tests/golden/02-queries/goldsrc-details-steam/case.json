@@ -1,0 +1,56 @@
+{
+  "id": "goldsrc-details-steam",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-details",
+  "what": "0x6D answer with protocol 47: Half-Life (Steam) version table",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "parsed": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "valve",
+      "game": "Half-Life (Steam)",
+      "host": "203.0.113.10",
+      "map": "stalkyard",
+      "max": 12,
+      "mode": "",
+      "name": "HL 1.1.2.0",
+      "noExtra": true,
+      "password": false,
+      "pingMs": 25,
+      "players": 0,
+      "port": 27015,
+      "proto": 47,
+      "queryPort": 0,
+      "version": "P47"
+    },
+    "quickFinish": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "valve",
+      "game": "Half-Life (Steam)",
+      "host": "203.0.113.10",
+      "map": "stalkyard",
+      "max": 12,
+      "mode": "",
+      "name": "HL 1.1.2.0",
+      "noExtra": true,
+      "password": false,
+      "pingMs": 25,
+      "players": 0,
+      "port": 27015,
+      "proto": 47,
+      "queryPort": 0,
+      "version": "1.1.2.0 (P47)"
+    }
+  },
+  "source": "oracle"
+}

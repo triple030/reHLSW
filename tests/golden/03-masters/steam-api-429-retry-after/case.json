@@ -1,0 +1,23 @@
+{
+  "id": "steam-api-429-retry-after",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "HTTP 429 with Retry-After 7: no request until 7 s have passed, then the same request again",
+  "input": {
+    "filter": "\\appid\\11"
+  },
+  "expected": {
+    "calls": [
+      "\\appid\\11 -> 429",
+      "\\appid\\11 -> 200"
+    ],
+    "gapsMs": [
+      7000
+    ],
+    "rows": 3,
+    "error": null,
+    "brakeOn": false
+  },
+  "source": "oracle",
+  "note": "gaps rounded down to 500 ms"
+}

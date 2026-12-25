@@ -1,0 +1,24 @@
+{
+  "id": "gamespy-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#gamespy",
+  "what": "GameSpy 1 master: hello with \\secure\\CHALLENGE, the client answers \\gamename\\..\\validate\\KEY..\\list\\; answer \\ip\\IP:PORT ... \\final\\",
+  "input": {
+    "master": "127.0.0.1:43120",
+    "hello": "\\basic\\\\secure\\IQXEFR",
+    "game": "ut",
+    "key": "Z5Nfb0",
+    "reply": "reply.txt"
+  },
+  "expected": {
+    "request": [
+      "\\gamename\\ut\\gamever\\0\\location\\0\\validate\\Yu4h5v0e\\final\\\\list\\\\gamename\\ut\\final\\"
+    ],
+    "servers": [
+      "198.51.100.110:7778",
+      "198.51.100.111:7778"
+    ]
+  },
+  "source": "oracle",
+  "note": "the game key here is a made-up test key"
+}

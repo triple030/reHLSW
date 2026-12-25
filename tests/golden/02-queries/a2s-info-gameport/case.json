@@ -1,0 +1,44 @@
+{
+  "id": "a2s-info-gameport",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-info",
+  "what": "DayZ answers on the query port and names its game port in the extra data (raw gameport)",
+  "input": {
+    "game": "dayz",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27016",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 221100,
+    "bots": 0,
+    "desc": "DayZ",
+    "folder": "dayz",
+    "game": "DayZ",
+    "host": "203.0.113.10",
+    "map": "chernarusplus",
+    "max": 60,
+    "mode": "",
+    "name": "DayZ Chernarus 1PP",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 40,
+    "port": 27016,
+    "proto": 17,
+    "queryPort": 0,
+    "raw": {
+      "appid": "221100",
+      "desc": "DayZ",
+      "folder": "dayz",
+      "gameport": "2302",
+      "name": "DayZ Chernarus 1PP",
+      "proto": "17",
+      "vac": "0",
+      "version": "1.26.159040"
+    },
+    "version": "1.26.159040 (P17)"
+  },
+  "source": "oracle"
+}

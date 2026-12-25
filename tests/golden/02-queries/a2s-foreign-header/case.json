@@ -1,0 +1,15 @@
+{
+  "id": "a2s-foreign-header",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "a packet without the FF FF FF FF header is not an answer",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

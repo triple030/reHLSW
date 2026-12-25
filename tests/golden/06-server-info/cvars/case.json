@@ -1,0 +1,53 @@
+{
+  "id": "cvars",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#cvars",
+  "what": "S9: cvars: key/value rows numbered 01, 02 ...; GoldSrc sorted by key ignoring case, other games as received; empty keys dropped",
+  "input": {
+    "family": "goldsrc",
+    "rules": [
+      [
+        "sv_gravity",
+        "800"
+      ],
+      [
+        "mp_timelimit",
+        "20"
+      ],
+      [
+        "",
+        "x"
+      ],
+      [
+        "Amx_version",
+        "1.0"
+      ]
+    ]
+  },
+  "expected": {
+    "rows": [
+      [
+        "01",
+        "Amx_version",
+        "1.0"
+      ],
+      [
+        "02",
+        "mp_timelimit",
+        "20"
+      ],
+      [
+        "03",
+        "sv_gravity",
+        "800"
+      ]
+    ],
+    "hints": {
+      "noAnswer": "The server did not answer.",
+      "cs2": "CS2 servers give out no variables (rules query is off).",
+      "none": "The server gives out no variables (rules query unanswered)."
+    },
+    "copy": "key value, key cut to 200, value to 1000"
+  },
+  "source": "hand"
+}

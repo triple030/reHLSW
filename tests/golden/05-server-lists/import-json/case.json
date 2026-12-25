@@ -1,0 +1,33 @@
+{
+  "id": "import-json",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#import-and-export",
+  "what": "L21: JSON import checks every entry: address, title up to 200, game up to 80; bad query port 0; key over 40 dropped",
+  "input": {
+    "file": "x.json",
+    "text": "{\"Current\":\"a\",\"Lists\":{\"a\":[{\"Host\":\"1.2.3.4\",\"Port\":1,\"Title\":\"ok\",\"QPort\":70000,\"Key\":\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\"},{\"Host\":\"bad host\",\"Port\":1},{\"Host\":\"1.2.3.4\",\"Port\":0},{\"Host\":\"1.2.3.4\",\"Port\":2,\"Title\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},null]}}"
+  },
+  "expected": {
+    "result": {
+      "items": [
+        {
+          "host": "1.2.3.4",
+          "port": 1,
+          "qport": 0,
+          "game": "",
+          "title": "ok",
+          "key": ""
+        }
+      ],
+      "skipped": 4,
+      "error": null
+    },
+    "notAList": {
+      "items": [],
+      "skipped": 0,
+      "error": "Not a reHLSW list file."
+    },
+    "brokenError": true
+  },
+  "source": "oracle"
+}

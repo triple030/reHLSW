@@ -1,0 +1,25 @@
+{
+  "id": "check-gamespy-no-pairs",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "gamespy masters without name: key lines",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  ut99:\n    masters:\n      gamespy: ut\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 16,
+        "detail": "\"gamespy:\" needs lines of \"game name: key\"."
+      }
+    ],
+    "entries": [
+      {
+        "key": "ut99"
+      }
+    ]
+  },
+  "source": "oracle"
+}

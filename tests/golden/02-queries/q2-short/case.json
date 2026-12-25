@@ -1,0 +1,15 @@
+{
+  "id": "q2-short",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "a Quake 2 answer under 12 bytes gives no record",
+  "input": {
+    "game": "quake2",
+    "family": "q2",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27910",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

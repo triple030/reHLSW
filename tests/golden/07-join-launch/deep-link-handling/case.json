@@ -1,0 +1,23 @@
+{
+  "id": "deep-link-handling",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#deep-links",
+  "what": "J11: a link never acts by itself: one question at a time, at most 6 links a minute; show of a public server needs no question",
+  "input": {
+    "links": [
+      "rehlsw://server/203.0.113.30:27015 (public)",
+      "rehlsw://server/192.168.1.5:27015 (own network)",
+      "rehlsw://join/203.0.113.30:27015"
+    ]
+  },
+  "expected": {
+    "result": [
+      "show at once",
+      "ask: Show server?",
+      "ask: Connect to this server? (Connect, Show server, Cancel)"
+    ],
+    "perMinute": 6,
+    "unknownGameKey": "refused"
+  },
+  "source": "hand"
+}

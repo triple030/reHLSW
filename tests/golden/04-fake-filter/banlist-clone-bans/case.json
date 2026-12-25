@@ -1,0 +1,26 @@
+{
+  "id": "banlist-clone-bans",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F18: roster clone bans make no whole IP and are not lifted by a clean look",
+  "input": {
+    "steps": [
+      "clone bans on 203.0.113.70 ports 1 to 4",
+      "port 1 then looks clean (rules 35, players 24)"
+    ]
+  },
+  "expected": {
+    "recordedNew": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "afterBans": {
+      "port1": true,
+      "port9": false
+    },
+    "port1AfterCleanLook": true
+  },
+  "source": "oracle"
+}

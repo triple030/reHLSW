@@ -1,0 +1,19 @@
+{
+  "id": "q3-ok",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "Quake 3: one UDP packet FF FF FF FF rcon PASS CMD, answers print LF text",
+  "input": {
+    "server": "fake Quake 3 on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "ok"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFF\\xFF\\xFFrcon secret status"
+    ],
+    "error": null,
+    "text": "map: q3dm17\nnum score ping name lastmsg address qport rate\n  0 3 20 Alice 0 192.168.1.9:27960 1 25000\n"
+  },
+  "source": "oracle"
+}

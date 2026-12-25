@@ -1,0 +1,115 @@
+{
+  "id": "filter-all-together",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L2: every set filter must pass",
+  "input": {
+    "filter": {
+      "game": "Quake 3 Arena",
+      "map": "q3",
+      "notFull": true,
+      "maxLatency": 150,
+      "hasPlayers": true,
+      "noPassword": true
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "16 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "200",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": true,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "0 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "ctf1",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": true,
+    "match": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

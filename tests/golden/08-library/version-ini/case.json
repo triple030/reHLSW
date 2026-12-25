@@ -1,0 +1,34 @@
+{
+  "id": "version-ini",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#versions",
+  "what": "Version notes from Unreal ini files: Build.ini Label=UT2004_vNNNN, Manifest.ini Version= in [Setup] or [UT2004]",
+  "input": {
+    "buildIni": [
+      "[BuildVersion]\r\nLabel=UT2004_v3374_[2026-10-20_19.13]_185bad7f\r\n",
+      "[BuildVersion]\nLabel=garbage\n",
+      "[BuildVersion]\nLabel=UT2004_vABC_x\n",
+      "\u0000\u0000\u0000ÿþ"
+    ],
+    "manifestIni": [
+      "[Setup]\r\nx=1\r\n[UT2004]\r\nFile=a\r\nVersion=3369\r\n[RefCounts]\r\nVersion=1\r\n",
+      "[RefCounts]\nVersion=3369\n",
+      "[Setup]\nVersion=12345678901\n"
+    ]
+  },
+  "expected": {
+    "fromBuild": [
+      "3374",
+      "",
+      "",
+      ""
+    ],
+    "fromManifest": [
+      "3369",
+      "",
+      ""
+    ],
+    "missingFile": ""
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,113 @@
+{
+  "id": "real-won-bots",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-old",
+  "what": "a real WON HLDM detail (2026-11-27): 7 bots, the bot count in the details tail after the mod block; every player 51:31:12 (bots since the server start, the time is real)",
+  "input": {
+    "game": "halflife_won",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "ffffffff64657461696c7300",
+        "replies": 1
+      },
+      {
+        "request": "ffffffff706c617965727300",
+        "replies": 1
+      },
+      {
+        "request": "ffffffff72756c657300",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff64657461696c7300",
+      "ffffffff706c617965727300",
+      "ffffffff72756c657300"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 7,
+        "botsByServer": true,
+        "desc": "",
+        "folder": "valve",
+        "game": "Half-Life (WON)",
+        "host": "127.0.0.1",
+        "map": "crossfire",
+        "max": 20,
+        "mode": "",
+        "name": "Server HLDM",
+        "noExtra": true,
+        "password": false,
+        "players": 7,
+        "port": 48000,
+        "proto": 46,
+        "queryPort": 0,
+        "version": "1.1.1.0 (P46)"
+      },
+      "players": [
+        {
+          "name": "Bot1_xxxxxxxxxxxxx",
+          "score": 0,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot2_xxxxxxxxxxxxxxxxxxx",
+          "score": 0,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot3_xxxxxxxxxxxxxxxx",
+          "score": 0,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot4_xxxxxxxxxxxxx",
+          "score": 0,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot5_xxxxxxxxxx",
+          "score": 1,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot6_xxxxxxxxxxx",
+          "score": 1,
+          "ping": "51:31:12"
+        },
+        {
+          "name": "Bot7_xxxxxxxxxxxxx",
+          "score": 1,
+          "ping": "51:31:12"
+        }
+      ],
+      "rules": [
+        [
+          "deathmatch",
+          "1"
+        ],
+        [
+          "jk_botti_version",
+          "1.44beta1"
+        ],
+        [
+          "mp_teamplay",
+          "0"
+        ],
+        [
+          "sv_password",
+          "0"
+        ]
+      ],
+      "os": "Linux",
+      "type": "Dedicated",
+      "protocol": 46
+    }
+  },
+  "source": "real",
+  "note": "server and player names replaced by placeholders of the same byte length, the address by a documentation address; rules cut to four"
+}

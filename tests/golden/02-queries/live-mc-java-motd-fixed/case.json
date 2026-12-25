@@ -1,0 +1,15 @@
+{
+  "id": "live-mc-java-motd-fixed",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mc",
+  "what": "Minecraft motd: text and extra parts joined first, colour codes removed, then split into lines; two lines joined with two spaces",
+  "input": {
+    "reply": "reply.bin",
+    "from": "live-mc-java"
+  },
+  "expected": {
+    "name": "Hello World  Second line"
+  },
+  "source": "hand",
+  "note": "the old app gives Hello WorldSecond line"
+}

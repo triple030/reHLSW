@@ -1,0 +1,25 @@
+{
+  "id": "launcher-games",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#launcher-games",
+  "what": "J7: games with a launcher in front ask direct or launcher; launcher only opens Steam or the EA app",
+  "input": {
+    "games": [
+      "arma3",
+      "battlefield1942",
+      "quake3"
+    ]
+  },
+  "expected": {
+    "launcher": [
+      true,
+      true,
+      false
+    ],
+    "url": [
+      "steam://rungameid/107410",
+      "origin2://library/open"
+    ]
+  },
+  "source": "oracle"
+}

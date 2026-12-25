@@ -1,0 +1,49 @@
+{
+  "id": "pe-icon",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#add-a-game",
+  "what": "Icon of a program: the largest entry up to 64 px (more bits win a tie), PNG entries kept as they are, DIB entries turned into PNG; anything broken gives no icon",
+  "input": {
+    "programs": [
+      "small-first: 16 DIB red, 32 PNG green, 48 PNG blue, 256 PNG yellow",
+      "big-first: 256 PNG yellow, 48 PNG blue, 32 PNG green",
+      "dib-only: 16 DIB red, 32 DIB #0080FF"
+    ],
+    "broken": [
+      "a text file named .exe",
+      "the first 4096 bytes of a program",
+      "a missing file"
+    ],
+    "build": "tools/oracle/areas08-12/iconexe (ApplicationIcon of make_icons.py)"
+  },
+  "expected": {
+    "icons": [
+      {
+        "program": "small-first",
+        "extracted": true,
+        "width": 48,
+        "height": 48,
+        "centerPixel": "#0000FF alpha 255"
+      },
+      {
+        "program": "big-first",
+        "extracted": true,
+        "width": 256,
+        "height": 256,
+        "centerPixel": "#FFFF00 alpha 255"
+      },
+      {
+        "program": "dib-only",
+        "extracted": true,
+        "width": 32,
+        "height": 32,
+        "centerPixel": "#0080FF alpha 255"
+      }
+    ],
+    "textFile": false,
+    "cutProgram": false,
+    "missingFile": false
+  },
+  "source": "oracle",
+  "note": "big-first takes the 256 px entry: the old code skips large entries only after a smaller one was found, so the order of the icon file decides"
+}

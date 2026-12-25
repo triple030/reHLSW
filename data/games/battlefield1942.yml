@@ -1,0 +1,35 @@
+games:
+  battlefield1942:
+    title: Battlefield 1942
+    keywords: battlefield 1942, bf1942
+    query:
+      family: gs1
+      lan-ports: 22000, 23000, 14567
+    masters: bflist:bf1942;gs1:bfield1942:HpWx9z
+    join:
+      args: +restart 1 +joinServer <ADDRPORT>
+    modes:
+      conquest: Conquest
+      ctf: Capture the Flag
+      tdm: Team Deathmatch
+      coop: Co-op
+      objectivemode: Objective
+
+join-templates:
+  games:
+    BF1942:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\EA GAMES\Battlefield 1942\GAMEDIR | BF1942.exe'
+      name: Battlefield 1942
+      type: BF
+      file: BF1942.exe
+      game: [+game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+restart, '1', +joinServer, <CONNECTADDRPORT>]
+      name_: [+playerName, <PLAYERNAME>]
+      list: BF1942
+  lists:
+    BF1942:
+      - name: Desktop resolution
+        values: [+game.setGameDisplayMode, <SCREENW>, <SCREENH>, '32', <SCREENHZ>]
+        desc: 'Desktop size and refresh rate, 32 bit. Own values: +game.setGameDisplayMode 2560 1440 32 60'

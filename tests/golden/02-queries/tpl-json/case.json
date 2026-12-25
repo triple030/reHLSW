@@ -1,0 +1,34 @@
+{
+  "id": "tpl-json",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#tpl",
+  "what": "query template, json format: dotted paths, an array counts its items",
+  "input": {
+    "template": "transport = http\nrequest = /status.json\nport-offset = 0\nheader = \nformat = json\ndelimiter = \\\nname = server.name\nmap = map\nplayers = players\nmax = max\npassword = \nmode = \nversion = ver\nmaster-url = \nmaster-path = \n",
+    "body": "answer.json"
+  },
+  "expected": {
+    "error": null,
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "",
+      "game": "Json Game",
+      "host": "203.0.113.10",
+      "map": "m",
+      "max": 8,
+      "mode": "",
+      "name": "JS",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 25,
+      "players": 3,
+      "port": 8080,
+      "proto": 0,
+      "queryPort": 8080,
+      "version": "2.0"
+    }
+  },
+  "source": "oracle"
+}

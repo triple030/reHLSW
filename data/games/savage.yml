@@ -1,0 +1,11 @@
+games:
+  savage:
+    title: 'Savage: The Battle for Newerth'
+    download: https://savagedrx.com/downloads   # newerth.com closed in 2022 and sends players there
+    keywords: savage, newerth, savage drx
+    query:
+      family: savage
+      lan-ports: 11235
+    join:
+      args: +connect <ADDRPORT>
+      template: Sav

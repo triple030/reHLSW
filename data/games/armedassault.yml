@@ -1,0 +1,28 @@
+games:
+  armedassault:
+    title: Armed Assault
+    steam: 2780
+    keywords: armed assault
+    query:
+      family: gs3
+      lan-ports: 2303
+    masters:
+      gamespy:
+        armedass: peprUy
+    join:
+      args: -connect=<IP> -port=<PORT>
+      template: ArmA
+
+join-templates:
+  games:
+    ArmA:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Bohemia Interactive Studio\ArmA\MAIN | arma.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Bohemia Interactive Studio\ArmA Queen''s Gambit\MAIN | arma.exe'
+      name: Armed Assault
+      type: Parameter
+      file: arma.exe
+      password: [-password=<PASSWORD>]
+      connect: [-connect=<CONNECTIP>, -port=<CONNECTPORT>]
+      name_: [-name, <PLAYERNAME>]
+      default: -nosplash

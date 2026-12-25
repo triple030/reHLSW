@@ -1,0 +1,32 @@
+games:
+  battlefield2:
+    title: Battlefield 2
+    keywords: battlefield 2, bf2
+    query:
+      family: gs3
+      lan-ports: 29900, 16567
+    masters: bflist:bf2;gs2:master.playbf2.ru/28910:battlefield2:hW6m9a;gs1:battlefield2:hW6m9a
+    join:
+      args: +restart 1 +joinServer <IP> +port <PORT>
+    identify:
+      match:
+        - gamename: battlefield2
+        - gamevariant: bf2
+        - game_id: bf2
+    modes:
+      gpm_cq: Conquest
+      gpm_coop: Co-op
+
+join-templates:
+  games:
+    BF2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Electronic Arts\EA GAMES\Battlefield 2\INSTALLDIR | BF2.exe'
+      name: Battlefield 2
+      type: BF
+      file: BF2.exe
+      game: [+modPath, mods/<GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+restart, '1', +joinServer, <CONNECTIP>, +port, <CONNECTPORT>]
+      name_: [+playerName, <PLAYERNAME>]
+      list: BF2142

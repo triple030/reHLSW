@@ -1,0 +1,20 @@
+{
+  "id": "steam-api-403",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "HTTP 403: the key is refused, no retry, no list",
+  "input": {
+    "filter": "\\appid\\13"
+  },
+  "expected": {
+    "calls": [
+      "\\appid\\13 -> 403"
+    ],
+    "gapsMs": [],
+    "rows": null,
+    "error": null,
+    "brakeOn": false
+  },
+  "source": "oracle",
+  "note": "gaps rounded down to 500 ms"
+}

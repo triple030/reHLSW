@@ -1,0 +1,6 @@
+# gamedir list
+# Generated 2026-11-27 09:20:31 UTC
+# Format: <gamedir> <total_server_count> <live_server_count>
+valve 14 4
+czero 1 0
+diffusion 2 0

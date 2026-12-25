@@ -1,0 +1,75 @@
+{
+  "id": "live-a2s-no-challenge",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-live",
+  "what": "a server that answers A2S_INFO without a challenge and ignores A2S_PLAYER: the old 'players' and 'rules' follow",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "host": "127.0.0.1",
+    "gamePort": 41040,
+    "queryPortArg": 0,
+    "serverPort": 41040,
+    "replies": [
+      "info.bin",
+      "players.bin",
+      "rules.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff55ffffffff",
+      "ffffffff706c617965727300",
+      "ffffffff72756c657300"
+    ],
+    "result": {
+      "info": {
+        "appId": 10,
+        "bots": 0,
+        "desc": "Counter-Strike",
+        "folder": "cstrike",
+        "game": "Half-Life (Steam)",
+        "host": "127.0.0.1",
+        "map": "de_dust",
+        "max": 20,
+        "mode": "",
+        "name": "Old HLDS",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 41040,
+        "proto": 48,
+        "queryPort": 0,
+        "raw": {
+          "appid": "10",
+          "desc": "Counter-Strike",
+          "folder": "cstrike",
+          "gameport": "41040",
+          "name": "Old HLDS",
+          "proto": "48",
+          "vac": "0",
+          "version": "1.1.2.7/Stdio"
+        },
+        "version": "1.1.2.7/Stdio (P48)"
+      },
+      "players": [
+        {
+          "name": "Player",
+          "score": 3,
+          "ping": "0:10"
+        }
+      ],
+      "rules": [
+        [
+          "mp_timelimit",
+          "20"
+        ]
+      ],
+      "os": "Windows",
+      "type": "Dedicated",
+      "protocol": 48
+    }
+  },
+  "source": "oracle"
+}

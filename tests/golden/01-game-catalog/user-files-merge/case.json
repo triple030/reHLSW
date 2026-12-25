@@ -1,0 +1,93 @@
+{
+  "id": "user-files-merge",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#user-games",
+  "what": "shipped files, then usergames/ (only files of its index), then games_user.yml (wins): new game, change, hidden, user masters",
+  "input": {
+    "files": {
+      "usergames/index.yml": "files:\n  - mine.yml\n  - missing.yml\n",
+      "usergames/mine.yml": "games:\n  hutmod:\n    title: Example Shooter\n    query:\n      family: q3\n      lan-ports: 27970\n    masters:\n      dp:\n        - master.exampleshooter.example:27950/68\n  quake3:\n    keywords+: usergames word\n",
+      "usergames/notlisted.yml": "games:\n  ghost:\n    title: Never Read\n",
+      "games_user.yml": "masters:\n  won2:\n    - master.example.org\n    - bad host\ngames:\n  hutmod:\n    title: Example Shooter II\n  ark_evolved:\n    hidden: yes\n  quake3:\n    icon: q3_blue.png\n"
+    }
+  },
+  "expected": {
+    "hutmod": {
+      "Key": "hutmod",
+      "Name": "Example Shooter II",
+      "Family": "q3",
+      "lanPorts": [
+        27970
+      ],
+      "titles": [
+        "example shooter"
+      ],
+      "join": [],
+      "source": "dp:master.exampleshooter.example/27950/68",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "",
+      "Icon": null,
+      "steam": 0,
+      "Priority": 0,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    },
+    "quake3": {
+      "Key": "quake3",
+      "Name": "Quake 3 Arena",
+      "Family": "q3",
+      "lanPorts": [
+        27960,
+        27961,
+        27962,
+        27963,
+        27964,
+        27965
+      ],
+      "titles": [
+        "quake 3",
+        "quake iii",
+        "quake3",
+        "cnq3",
+        "odfe",
+        "usergames word"
+      ],
+      "join": [
+        "+connect",
+        "<ADDRPORT>"
+      ],
+      "source": "dpmaster",
+      "folders": null,
+      "minProto": 0,
+      "maxProto": 255,
+      "template": "",
+      "Icon": "q3_blue.png",
+      "steam": 2200,
+      "Priority": 144,
+      "Probe": null,
+      "queryPorts": null,
+      "Strict": false,
+      "Versions": null,
+      "Builds": null
+    },
+    "arkPresent": false,
+    "ghostPresent": false,
+    "userMastersWon2": [
+      "master.example.org"
+    ],
+    "problems": [
+      {
+        "file": "index.yml",
+        "line": 0,
+        "col": 0,
+        "detail": "\"missing.yml\" is in the index but not in the folder."
+      }
+    ]
+  },
+  "source": "oracle"
+}

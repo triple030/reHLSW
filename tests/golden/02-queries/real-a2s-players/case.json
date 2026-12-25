@@ -1,0 +1,552 @@
+{
+  "id": "real-a2s-players",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-live",
+  "what": "a real CS 1.6 detail: info, players, rules with the challenge (names replaced)",
+  "input": {
+    "game": "halflife_steam",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "ffffffff54536f7572636520456e67696e6520517565727900",
+        "replies": 0
+      },
+      {
+        "request": "ffffffff55ffffffff",
+        "replies": 2
+      },
+      {
+        "request": "ffffffff554bf7e239",
+        "replies": 0
+      },
+      {
+        "request": "ffffffff564bf7e239",
+        "replies": 4
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff55ffffffff",
+      "ffffffff554bf7e239",
+      "ffffffff564bf7e239"
+    ],
+    "result": {
+      "info": {
+        "appId": 10,
+        "bots": 0,
+        "desc": "Counter-Strike",
+        "folder": "cstrike",
+        "game": "Half-Life (Steam)",
+        "host": "127.0.0.1",
+        "map": "fy_pool_day",
+        "max": 32,
+        "mode": "",
+        "name": "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 12,
+        "port": 48120,
+        "proto": 48,
+        "queryPort": 0,
+        "raw": {
+          "appid": "10",
+          "desc": "Counter-Strike",
+          "folder": "cstrike",
+          "gameport": "27015",
+          "name": "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "proto": "48",
+          "vac": "1",
+          "version": "1.1.2.7/Stdio"
+        },
+        "version": "1.1.2.7/Stdio (P48)"
+      },
+      "players": [
+        {
+          "name": "Player1x",
+          "score": 1,
+          "ping": "2:23:43"
+        },
+        {
+          "name": "Player2",
+          "score": 11,
+          "ping": "17:34"
+        },
+        {
+          "name": "Play",
+          "score": 0,
+          "ping": "1:16:23"
+        },
+        {
+          "name": "Pla",
+          "score": 10,
+          "ping": "2:58"
+        },
+        {
+          "name": "Pla",
+          "score": 0,
+          "ping": "0:16"
+        },
+        {
+          "name": "Player",
+          "score": 0,
+          "ping": "33:31:37"
+        },
+        {
+          "name": "Player7xx",
+          "score": 0,
+          "ping": "23:21"
+        },
+        {
+          "name": "Player8x",
+          "score": 0,
+          "ping": "1:17:54"
+        },
+        {
+          "name": "Player9xxxxxxx",
+          "score": 0,
+          "ping": "0:06"
+        },
+        {
+          "name": "Playe",
+          "score": 4,
+          "ping": "27:38"
+        },
+        {
+          "name": "Player11xxx",
+          "score": 0,
+          "ping": "28:28"
+        },
+        {
+          "name": "Playe",
+          "score": 12,
+          "ping": "5:06"
+        }
+      ],
+      "rules": [
+        [
+          "admanager_version",
+          "0.5"
+        ],
+        [
+          "aes",
+          "0.5.9 [REAPI]"
+        ],
+        [
+          "aes_track_pause",
+          "0"
+        ],
+        [
+          "af_accuracy_all",
+          "-1.0"
+        ],
+        [
+          "af_accuracy_weapon_ak47",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_aug",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_awp",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_deagle",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_elite",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_famas",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_fiveseven",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_g3sg1",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_galil",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_glock",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_glock18",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_m249",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_m3",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_m4a1",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_mac10",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_mp5navy",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_p228",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_p90",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_scout",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_sg550",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_sg552",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_tmp",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_ump45",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_usp",
+          "9999.0"
+        ],
+        [
+          "af_accuracy_weapon_xm1014",
+          "9999.0"
+        ],
+        [
+          "af_distance_all",
+          "-1.0"
+        ],
+        [
+          "af_distance_weapon_ak47",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_aug",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_awp",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_deagle",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_elite",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_famas",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_fiveseven",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_g3sg1",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_galil",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_glock",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_glock18",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_m249",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_m3",
+          "1024.0"
+        ],
+        [
+          "af_distance_weapon_m4a1",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_mac10",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_mp5navy",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_p228",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_p90",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_scout",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_sg550",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_sg552",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_tmp",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_ump45",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_usp",
+          "8192.0"
+        ],
+        [
+          "af_distance_weapon_xm1014",
+          "1024.0"
+        ],
+        [
+          "af_jump_fix",
+          "0"
+        ],
+        [
+          "allow_spectators",
+          "1"
+        ],
+        [
+          "amx_client_languages",
+          "1"
+        ],
+        [
+          "amx_language",
+          "en"
+        ],
+        [
+          "amx_nextmap",
+          "fy_snow"
+        ],
+        [
+          "amxmodx_version",
+          "1.10.0.5488"
+        ],
+        [
+          "badcamper_reapi_version",
+          "1.6_reapi_safe"
+        ],
+        [
+          "ChatAdditions_version",
+          "v1.9.4"
+        ],
+        [
+          "coop",
+          "0"
+        ],
+        [
+          "csstatsx_sql",
+          "0.7.4+2"
+        ],
+        [
+          "deathmatch",
+          "1"
+        ],
+        [
+          "decalfrequency",
+          "60"
+        ],
+        [
+          "ecd_helper",
+          "26.11.10BETA"
+        ],
+        [
+          "edgefriction",
+          "2"
+        ],
+        [
+          "ff_damage_reduction_bullets",
+          "0.35"
+        ],
+        [
+          "ff_damage_reduction_grenade",
+          "0.25"
+        ],
+        [
+          "ff_damage_reduction_grenade_self",
+          "1.0"
+        ],
+        [
+          "ff_damage_reduction_other",
+          "0.35"
+        ],
+        [
+          "game_version",
+          "5.30.0.846-dev"
+        ],
+        [
+          "hbf_debug",
+          "1"
+        ],
+        [
+          "hbf_enabled",
+          "1"
+        ],
+        [
+          "humans_join_team",
+          "any"
+        ],
+        [
+          "lite_aesp",
+          "1.1"
+        ],
+        [
+          "map_spawns",
+          "T(32) CT(32)"
+        ],
+        [
+          "mapm_version",
+          "3.3.1"
+        ],
+        [
+          "max_queries_sec",
+          "1"
+        ],
+        [
+          "max_queries_sec_global",
+          "1"
+        ],
+        [
+          "max_queries_window",
+          "1"
+        ],
+        [
+          "metamod_version",
+          "1.3.0.149"
+        ],
+        [
+          "mode2x2_version",
+          "2.5a"
+        ],
+        [
+          "molotov_buy_access",
+          ""
+        ],
+        [
+          "molotov_buy_limit",
+          "1"
+        ],
+        [
+          "molotov_check_buyzone",
+          "1"
+        ],
+        [
+          "molotov_check_hit_player",
+          "2"
+        ],
+        [
+          "molotov_cost",
+          "4000"
+        ],
+        [
+          "molotov_damage_max_mult",
+          "2.5"
+        ],
+        [
+          "molotov_damage_mode",
+          "1"
+        ],
+        [
+          "molotov_damage_radius_mode",
+          "2"
+        ],
+        [
+          "molotov_damage_time",
+          "0.25"
+        ],
+        [
+          "molotov_damage_value",
+          "25.0"
+        ],
+        [
+          "molotov_duration",
+          "8"
+        ],
+        [
+          "molotov_effect_num",
+          "4"
+        ],
+        [
+          "molotov_equip_access",
+          "0"
+        ],
+        [
+          "molotov_killfeed",
+          "0"
+        ],
+        [
+          "molotov_limit_round",
+          "0"
+        ],
+        [
+          "molotov_radius",
+          "128.0"
+        ],
+        [
+          "molotov_sky_force",
+          "1"
+        ],
+        [
+          "molotov_smoke_duration",
+          "18.0"
+        ],
+        [
+          "molotov_smoke_owner",
+          ""
+        ]
+      ],
+      "os": "Linux",
+      "type": "Dedicated",
+      "protocol": 48
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

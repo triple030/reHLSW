@@ -1,0 +1,24 @@
+{
+  "id": "steam-api-farm-ips",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "farm IPs for the fetch: 64+ rows, or 10+ rows with half the names repeated or random",
+  "input": {
+    "rowsPerIp": {
+      "a180": 64,
+      "a181": 10,
+      "a182": 12
+    }
+  },
+  "expected": [
+    {
+      "ip": "198.51.100.180",
+      "n": 64
+    },
+    {
+      "ip": "198.51.100.181",
+      "n": 10
+    }
+  ],
+  "source": "oracle"
+}

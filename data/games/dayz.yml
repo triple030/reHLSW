@@ -1,0 +1,16 @@
+# dayz
+games:
+  dayz:
+    title: DayZ
+    steam: 221100
+    keywords: dayz
+    query:
+      family: goldsrc
+      lan-ports: 2303, 2304, 27016
+      query-ports: +1, +3, 27016   # community masters list the game port; measured on community masters
+    masters: valve:appid=221100
+    join:
+      args: -nolauncher -connect=<IP> -port=<PORT>
+      password-mode: dashEquals
+      steam-run: yes
+      anti-cheat: yes

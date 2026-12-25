@@ -1,0 +1,21 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: warsow
+title: Warsow
+clients:
+  - name: Warsow 2.1.2
+    order: 0
+    default: yes
+    exe: warsow_x64.exe
+    about: Official installer from warsow.net
+    info: Manual download from warsow.net
+    items:
+      - name: Warsow 2.1.2 (official website)
+        manual: yes
+        page: https://warsow.net/download
+        required: yes
+extras:
+  - name: Older versions on ModDB
+    manual: yes
+    page: https://www.moddb.com/games/warsow/downloads
+    group: More versions

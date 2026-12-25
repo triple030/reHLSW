@@ -1,0 +1,31 @@
+games:
+  moh_pacific:
+    title: 'Medal of Honor: Pacific Assault'
+    keywords: 'medal of honor: pacific assault'
+    query:
+      family: gs1
+      lan-ports: 13300
+    masters:
+      gamespy:
+        mohpa: S6v8Lm
+    join:
+      args: +connect <ADDRPORT>
+      template: MoHPA
+    identify:
+      priority: 130
+      match:
+        - version: Medal\ of\ Honor\ Pacific\ Assault.*
+
+join-templates:
+  games:
+    MoHPA:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\EA GAMES\Medal of Honor Pacific Assault\Path | mohpa.exe'
+      name: Medal of Honor Pacific Assault
+      type: Parameter
+      noMod: main
+      file: mohpa.exe
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      default: +set cl_playintro 0

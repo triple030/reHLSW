@@ -1,0 +1,28 @@
+games:
+  opflashpoint:
+    title: Operation Flashpoint
+    keywords: operation flashpoint, operation flashpoint resistance
+    query:
+      family: gs1
+      lan-ports: 2235
+    masters: pws:opflashr:Y3k7x1;gsm:opflash:h28Doi;opflashr:Y3k7x1   # PowerServer community masters, then GameSpy
+    join:
+      args: -connect=<IP> -port=<PORT>
+      template: OPF
+
+join-templates:
+  games:
+    OPF:
+      name: Operation Flashpoint
+      type: Parameter
+      file: ofp.exe
+      password: [-password=<PASSWORD>]
+      connect: [-connect=<CONNECTIP>, -port=<CONNECTPORT>]
+      name_: [-name, <PLAYERNAME>]
+      default: -nosplash
+      list: OPF
+  lists:
+    OPF:
+      - name: No splash
+        values: [-nosplash]
+        desc: Skips the startup splash screens

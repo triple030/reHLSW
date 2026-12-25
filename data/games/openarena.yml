@@ -1,0 +1,31 @@
+games:
+  openarena:
+    title: OpenArena
+    download: https://sourceforge.net/projects/oarena/files/
+    keywords: openarena, open arena
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - dpmaster.deathmask.net:27950/71
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 150
+      match:
+        - version: ioq3\+oa.*
+        - gamename: baseoa
+
+join-templates:
+  games:
+    OA:
+      name: OpenArena
+      type: Parameter
+      noMod: baseoa
+      file: openarena.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3

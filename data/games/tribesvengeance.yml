@@ -1,0 +1,28 @@
+games:
+  tribesvengeance:
+    title: Tribes Vengeance
+    keywords: tribes vengeance
+    query:
+      family: gs3
+      lan-ports: 7778
+    masters:
+      gamespy:
+        tribesv: y3D28k
+        tribesvd: y3D28k
+    join:
+      args: <ADDRPORT>
+      template: TribesV
+
+join-templates:
+  games:
+    TribesV:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\VUGames\Tribes Vengeance\InstallPath | TV_CD_DVD.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\VUGames\Tribes Vengeance MP Demo\ExePath | tribesv_mpdemo_en.exe'
+      name: Tribes Vengeance
+      type: URL
+      file: TV_CD_DVD.exe
+      sub: \Program\Bin
+      password: [?JoinPassword=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      display: <CONNECTADDRPORT>/index.unr

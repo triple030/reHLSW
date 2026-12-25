@@ -1,0 +1,11 @@
+games:
+  halflife2dm:
+    title: 'Half-Life 2: Deathmatch'
+    steam: 320
+    keywords: 'half-life 2: deathmatch, half-life 2 deathmatch'
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=320
+    join:
+      args: +connect <ADDRPORT>

@@ -1,0 +1,28 @@
+games:
+  prey:
+    title: Prey
+    keywords: prey
+    query:
+      family: d3
+      lan-ports: 27719
+    join:
+      args: +connect <ADDRPORT>
+      template: PREY
+    identify:
+      priority: 104
+      match:
+        - si_version: Prey.*
+
+join-templates:
+  games:
+    PREY:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Human Head Studios\Prey\InstallExe | prey.exe'
+      name: Prey
+      type: Parameter
+      file: prey.exe
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+ui_name, <PLAYERNAME>]
+      default: +com_allowconsole 1
+      list: Doom3

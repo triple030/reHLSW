@@ -1,0 +1,15 @@
+{
+  "id": "cube-wrong-echo",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "an answer that does not repeat the request bytes is refused",
+  "input": {
+    "game": "sauerbraten",
+    "family": "cube",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28786",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

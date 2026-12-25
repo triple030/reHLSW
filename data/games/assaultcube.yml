@@ -1,0 +1,21 @@
+games:
+  assaultcube:
+    title: AssaultCube
+    download: https://assault.cubers.net/download.html
+    keywords: assaultcube, assault cube
+    query:
+      family: acube
+      lan-ports: 28764
+      protocols: 0-100000
+    masters: cubem:ms.cubers.net/28760
+    join:
+      args: assaultcube://<ADDRPORT>
+      template: AssaultCube
+
+join-templates:
+  games:
+    AssaultCube:
+      name: AssaultCube
+      type: Parameter
+      file: ac_client.exe
+      connect: ['assaultcube://<CONNECTADDRPORT>/?password=<PASSWORD>']

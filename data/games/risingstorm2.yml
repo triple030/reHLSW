@@ -1,0 +1,16 @@
+games:
+  risingstorm2:
+    title: 'Rising Storm 2: Vietnam'
+    steam: 418460
+    keywords: rising storm 2
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+      query-ports: +10, +19238, +1   # community masters list the game port
+    masters: valve:appid=418460
+    folders: RS2   # game folder of the Web API rows (03 rule 10c)
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+      steam-run: yes
+      anti-cheat: yes

@@ -1,0 +1,18 @@
+{
+  "id": "gs1-probes",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "GameSpy 1 probe: \\info\\ and \\basic\\, query port = game port + 1",
+  "input": {
+    "game": "ut99",
+    "gamePort": 7777
+  },
+  "expected": {
+    "probes": [
+      "5c696e666f5c",
+      "5c62617369635c"
+    ],
+    "queryPort": 7778
+  },
+  "source": "oracle"
+}

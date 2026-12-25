@@ -1,0 +1,18 @@
+{
+  "id": "steam-api-empty-control",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "an empty answer is checked against the control filter \\appid\\730 (its row is only counted): control answered = really empty",
+  "input": {
+    "baseFilter": "\\appid\\99999"
+  },
+  "expected": {
+    "filters": [
+      "\\appid\\99999 (limit 20000)",
+      "\\appid\\730 (limit 1)"
+    ],
+    "rows": 0,
+    "complete": true
+  },
+  "source": "oracle"
+}

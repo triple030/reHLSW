@@ -1,0 +1,17 @@
+games:
+  theforest:
+    title: The Forest
+    steam: 242760
+    keywords: the forest
+    query:
+      family: goldsrc
+      lan-ports: 27016
+      query-ports: +1, 27016
+    join:
+      password-mode: none
+      steam-run: yes
+    identify:
+      strict: yes
+      match:
+        - appid: 242760
+        - folder: theforest

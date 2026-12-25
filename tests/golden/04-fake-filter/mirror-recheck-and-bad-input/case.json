@@ -1,0 +1,22 @@
+{
+  "id": "mirror-recheck-and-bad-input",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#mirrors",
+  "what": "F7: a recheck that saw another name and map marks at once; port 0 or an empty name is not noted",
+  "input": {
+    "recheckMark": {
+      "host": "203.0.113.10",
+      "port": 27016,
+      "name": "Gamesites.cz",
+      "map": "de_mirage"
+    },
+    "port0": "203.0.113.11:0 three different answers",
+    "emptyName": "203.0.113.12:27015 three answers with empty name"
+  },
+  "expected": {
+    "marked": true,
+    "port0": false,
+    "emptyName": false
+  },
+  "source": "oracle"
+}

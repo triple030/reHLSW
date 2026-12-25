@@ -1,0 +1,14 @@
+{
+  "id": "text-clean-long",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#text",
+  "what": "input over 4096 characters is cut to 4096 before cleaning",
+  "input": {
+    "in": "5000 a then U+202E",
+    "max": 100000
+  },
+  "expected": {
+    "length": 4096
+  },
+  "source": "oracle"
+}

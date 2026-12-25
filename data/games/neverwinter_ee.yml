@@ -1,0 +1,15 @@
+games:
+  neverwinter_ee:
+    title: 'Neverwinter Nights: Enhanced Edition'
+    steam: 704450
+    keywords: 'neverwinter nights: enhanced, neverwinter nights enhanced'
+    query:
+      family: nwn
+      lan-ports: 5121
+    masters: nwnm:https://api.nwn.beamdog.net/v1/servers
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: plusAfter
+    identify:   # the reader names the game by the answer
+      match:
+        - game: neverwinter_ee

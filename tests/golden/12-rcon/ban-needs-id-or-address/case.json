@@ -1,0 +1,13 @@
+{
+  "id": "ban-needs-id-or-address",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#panel",
+  "what": "A ban without a usable id or IP address is refused without sending",
+  "input": {
+    "player": "Quake 3 bot, address bot"
+  },
+  "expected": {
+    "error": "This game cannot ban this player from here (no ID or IP known)."
+  },
+  "source": "oracle"
+}

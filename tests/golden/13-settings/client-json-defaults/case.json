@@ -1,0 +1,19 @@
+{
+  "id": "client-json-defaults",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data",
+  "what": "settings.json as written by a fresh program (nothing changed)",
+  "input": {
+    "note": "no client.json before"
+  },
+  "expected": {
+    "Font": "Tahoma (small)",
+    "HideTrayNotice": false,
+    "ZoomStep": 0,
+    "InstallRoot": "",
+    "Language": "English",
+    "Ini": {}
+  },
+  "source": "hand",
+  "note": "recorded from the old app with its chat fields (colours, accounts, friend lists, Geometry); those went 2026-12-08 (13 S17a), the kept fields are the recorded ones"
+}

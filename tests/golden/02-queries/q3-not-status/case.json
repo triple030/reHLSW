@@ -1,0 +1,15 @@
+{
+  "id": "q3-not-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "a q3 packet that is neither statusResponse nor infoResponse gives no record",
+  "input": {
+    "game": "quake3",
+    "family": "q3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27960",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

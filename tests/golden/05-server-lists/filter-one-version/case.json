@@ -1,0 +1,23 @@
+{
+  "id": "filter-one-version",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L10: one version per protocol for old range texts",
+  "input": {
+    "versions": [
+      "1.1.1.0 - 1.1.2.2 (P46)",
+      "1.1.2.0",
+      "1.0.1.6 - 1.1.0.7 (P40)",
+      ""
+    ]
+  },
+  "expected": {
+    "shown": [
+      "1.1.1.0 (P46)",
+      "1.1.2.0",
+      "1.0.1.6 (P40)",
+      ""
+    ]
+  },
+  "source": "oracle"
+}

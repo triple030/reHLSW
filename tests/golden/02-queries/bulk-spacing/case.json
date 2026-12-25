@@ -1,0 +1,119 @@
+{
+  "id": "bulk-spacing",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "a list pass on one socket: per address the first 12 at once, then one per 100 ms; silent servers get a second round; the pass ends at least 1.1 s after the last send",
+  "input": {
+    "addresses": {
+      "a": "127.0.0.1: 30 servers",
+      "b": "127.0.0.2: 40 servers, 5 silent"
+    }
+  },
+  "expected": {
+    "perAddress": {
+      "127.0.0.1": {
+        "servers": 30,
+        "scheduleMs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800
+        ],
+        "withinTolerance": true
+      },
+      "127.0.0.2": {
+        "servers": 40,
+        "scheduleMs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000,
+          2100,
+          2200,
+          2300,
+          2400,
+          2500,
+          2600,
+          2700,
+          2800
+        ],
+        "withinTolerance": true
+      }
+    },
+    "found": 65,
+    "rest": [
+      "127.0.0.2:44107",
+      "127.0.0.2:44115",
+      "127.0.0.2:44123",
+      "127.0.0.2:44131",
+      "127.0.0.2:44139"
+    ],
+    "requestsOfSilent": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "requestsOfAnswered": [
+      1
+    ],
+    "endsAfterLastSendPlus1100": true
+  },
+  "source": "oracle",
+  "note": "measured on 127.0.0.1 and 127.0.0.2; tolerance 80 ms per send, 100 ms for the end; fix 2026-11-27 (lead): per address 6 at once, then one per 200 ms (expectedFor in the adapter; the oracle schedule here is the old 12 and 100 ms)"
+}

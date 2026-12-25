@@ -1,0 +1,26 @@
+{
+  "id": "order-slots-before-over",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F8: GoldSrc slots before players over slots",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.52",
+        "port": 27015,
+        "name": "Big",
+        "players": 80,
+        "max": 64,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      "64 slots (more than GoldSrc can have)"
+    ]
+  },
+  "source": "oracle"
+}

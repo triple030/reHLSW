@@ -1,0 +1,31 @@
+{
+  "id": "command-templates",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#data",
+  "what": "Templates fill ARG, PLAYERNAME, PLAYERSLOT, BAN, BANTIME; quotes become apostrophes, control characters blanks, trimmed",
+  "input": {
+    "fills": [
+      {
+        "template": "kick \"<PLAYERNAME>\"",
+        "name": "Bob \"the\" B\nx"
+      },
+      {
+        "template": "say \"<ARG>\"",
+        "arg": "hello; quit\t\"x\""
+      },
+      {
+        "template": "addip <BANTIME> <BAN>",
+        "ban": "192.0.2.5",
+        "time": "30"
+      }
+    ]
+  },
+  "expected": {
+    "results": [
+      "kick \"Bob 'the' B x\"",
+      "say \"hello; quit 'x'\"",
+      "addip 30 192.0.2.5"
+    ]
+  },
+  "source": "oracle"
+}

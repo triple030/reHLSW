@@ -1,0 +1,45 @@
+{
+  "id": "text-size-saved",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#text-size",
+  "what": "fix: a saved step is clamped to the range of its font, not to -2..7",
+  "input": {
+    "rows": "font, saved ZoomStep"
+  },
+  "expected": {
+    "rows": [
+      {
+        "font": "Tahoma (small)",
+        "saved": 13,
+        "after restart": 13
+      },
+      {
+        "font": "Tahoma (small)",
+        "saved": 14,
+        "after restart": 13
+      },
+      {
+        "font": "Tahoma",
+        "saved": -3,
+        "after restart": -3
+      },
+      {
+        "font": "Tahoma",
+        "saved": 11,
+        "after restart": 11
+      },
+      {
+        "font": "Fixedsys",
+        "saved": 5,
+        "after restart": 3
+      },
+      {
+        "font": "Courier New",
+        "saved": -1,
+        "after restart": 0
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old: Load clamps to -2..7 for every font (case client-json-load-bounds)"
+}

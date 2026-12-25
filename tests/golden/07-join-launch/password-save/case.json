@@ -1,0 +1,22 @@
+{
+  "id": "password-save",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#passwords",
+  "what": "J17 (new): Save password: off by default; kept in the protected store per server; used for the next join without asking; never written to logs, lists, history, exports or links",
+  "input": {
+    "dialog": {
+      "saveBox": false
+    },
+    "thenTicked": true,
+    "server": "198.51.100.20:27015",
+    "password": "s3cret"
+  },
+  "expected": {
+    "storedWhenUnticked": false,
+    "storeKey": "join.pw.198.51.100.20:27015",
+    "nextJoinAsks": false,
+    "inLog": "****",
+    "untickForgets": true
+  },
+  "source": "hand"
+}

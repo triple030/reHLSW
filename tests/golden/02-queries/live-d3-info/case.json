@@ -1,0 +1,78 @@
+{
+  "id": "live-d3-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#d3",
+  "what": "id Tech 4 detail: getInfo, si_ rules, players with their ping",
+  "input": {
+    "game": "doom3",
+    "family": "d3",
+    "host": "127.0.0.1",
+    "gamePort": 41100,
+    "queryPortArg": 0,
+    "serverPort": 41100,
+    "replies": [
+      "info.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffff676574496e666f0050694e47506f4e4700"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "DOOM 1.3.1.1304 linux-x86",
+        "folder": "",
+        "game": "Doom 3",
+        "host": "127.0.0.1",
+        "map": "game/mp/d3dm2",
+        "max": 4,
+        "mode": "",
+        "name": "D3 Live",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 41100,
+        "proto": 41,
+        "queryPort": 41100,
+        "raw": {
+          "si_map": "game/mp/d3dm2",
+          "si_maxPlayers": "4",
+          "si_name": "D3 Live",
+          "si_version": "DOOM 1.3.1.1304 linux-x86"
+        },
+        "version": "1.3.1.1304 (P1.41)"
+      },
+      "players": [
+        {
+          "name": "Marine",
+          "score": 0,
+          "ping": "55"
+        }
+      ],
+      "rules": [
+        [
+          "si_name",
+          "D3 Live"
+        ],
+        [
+          "si_map",
+          "game/mp/d3dm2"
+        ],
+        [
+          "si_maxPlayers",
+          "4"
+        ],
+        [
+          "si_version",
+          "DOOM 1.3.1.1304 linux-x86"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

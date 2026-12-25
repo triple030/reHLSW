@@ -1,0 +1,78 @@
+{
+  "id": "moh-native-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Medal of Honor on the game port: Quake 3 status with one more byte after FF FF FF FF; players 'ping \"name\"'",
+  "input": {
+    "family": "moh",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:12203"
+  },
+  "expected": {
+    "recognized": "moh",
+    "answer": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Medal of Honor: Allied Assault",
+        "host": "203.0.113.10",
+        "map": "obj/obj_team2",
+        "max": 20,
+        "mode": "Objective",
+        "name": "MoH Server",
+        "noExtra": false,
+        "password": false,
+        "pingMs": 25,
+        "players": 1,
+        "port": 12203,
+        "proto": 0,
+        "queryPort": 12203,
+        "raw": {
+          "g_gametypestring": "Objective",
+          "g_needpass": "0",
+          "mapname": "obj/obj_team2",
+          "sv_hostname": "MoH Server",
+          "sv_maxclients": "20",
+          "version": "Medal of Honor Allied Assault 1.11 win-x86"
+        },
+        "version": "Medal of Honor Allied Assault 1.11 win-x"
+      },
+      "players": [
+        {
+          "name": "Soldier",
+          "score": 0,
+          "ping": "45"
+        }
+      ],
+      "rules": [
+        [
+          "sv_hostname",
+          "MoH Server"
+        ],
+        [
+          "mapname",
+          "obj/obj_team2"
+        ],
+        [
+          "sv_maxclients",
+          "20"
+        ],
+        [
+          "g_gametypestring",
+          "Objective"
+        ],
+        [
+          "version",
+          "Medal of Honor Allied Assault 1.11 win-x86"
+        ],
+        [
+          "g_needpass",
+          "0"
+        ]
+      ]
+    }
+  },
+  "source": "oracle"
+}

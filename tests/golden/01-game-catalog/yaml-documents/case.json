@@ -1,0 +1,15 @@
+{
+  "id": "yaml-documents",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "several documents",
+  "input": {
+    "text": "a: 1\n---\nb: 2\n"
+  },
+  "expected": {
+    "error": "Several documents in one file (---) are not supported.",
+    "line": 2,
+    "col": 1
+  },
+  "source": "oracle"
+}

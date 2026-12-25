@@ -1,0 +1,23 @@
+{
+  "id": "steam-api-429-min-pause",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "Retry-After under 5 s counts as 5 s",
+  "input": {
+    "filter": "\\appid\\12"
+  },
+  "expected": {
+    "calls": [
+      "\\appid\\12 -> 429",
+      "\\appid\\12 -> 200"
+    ],
+    "gapsMs": [
+      5000
+    ],
+    "rows": 3,
+    "error": null,
+    "brakeOn": false
+  },
+  "source": "oracle",
+  "note": "gaps rounded down to 500 ms"
+}

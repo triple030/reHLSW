@@ -1,0 +1,36 @@
+{
+  "id": "known-servers",
+  "area": "09-lan",
+  "spec": "docs/spec/09-lan.md#lan-server-search",
+  "what": "Remembered LAN servers are family@ip:port, private IPv4 only (10/8, 172.16/12, 192.168/16), port 1 to 65535",
+  "input": {
+    "setting": "lan.knownServers",
+    "items": [
+      "goldsrc@192.168.1.5:27015",
+      "q3@10.0.0.1:27960",
+      "goldsrc@8.8.8.8:27015",
+      "goldsrc@192.168.1.5:0",
+      "goldsrc@192.168.1.5:70000",
+      "192.168.1.5:27015",
+      "@192.168.1.5:1",
+      "q3@172.16.0.1:1",
+      "q3@169.254.1.1:27960",
+      "q3@[fe80::1]:27960"
+    ]
+  },
+  "expected": {
+    "valid": [
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

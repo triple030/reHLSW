@@ -1,0 +1,14 @@
+{
+  "id": "release-key",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#list",
+  "what": "the public release key of update lists and content indexes (base64 SubjectPublicKeyInfo, P-256)",
+  "input": {},
+  "expected": {
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKny8AF7y561TbJNqmgyuWpys7hlpyiCg/c3QGCQGhrG8QHxB8Guv5x5NRJnlInhNO/UjCKt+voZAqqROvsjhYQ==",
+    "made": "2026-12-25",
+    "privateHalf": "maintainer only (GitHub secret REHLSW_UPDATE_KEY and an offline copy), never in a repository"
+  },
+  "source": "hand",
+  "oracle": "P-256 release signing key provisioned for reHLSW updates (primary-2026 + offline backup-2026)"
+}

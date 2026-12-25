@@ -1,0 +1,123 @@
+{
+  "id": "extra-paths",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Where a zip entry of an item lands in the install folder (null = not taken): strip, into, only, flatten",
+  "input": {
+    "entries": [
+      {
+        "what": "plain",
+        "entry": "baseq3/pak9.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "leading slash and backslashes",
+        "entry": "/baseq3\\pak9.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "folder entry",
+        "entry": "baseq3/",
+        "allowPrograms": false
+      },
+      {
+        "what": "program as extra",
+        "entry": "bin/tool.exe",
+        "allowPrograms": false
+      },
+      {
+        "what": "program as client",
+        "entry": "bin/tool.exe",
+        "allowPrograms": true
+      },
+      {
+        "what": "strip 1",
+        "entry": "quake3-latest-pk3s/baseq3/x.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "strip deeper than the entry",
+        "entry": "top/x.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "into",
+        "entry": "baseq3/x.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "only a folder",
+        "entry": "other/x.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "only a folder, inside",
+        "entry": "BASEQ3/x.pk3",
+        "allowPrograms": false
+      },
+      {
+        "what": "only a file, spelling of the manifest",
+        "entry": "ID1/PAK0.PAK",
+        "allowPrograms": false
+      },
+      {
+        "what": "flatten",
+        "entry": "deep/folder/x.pk3",
+        "allowPrograms": false
+      }
+    ]
+  },
+  "expected": {
+    "placed": [
+      {
+        "what": "plain",
+        "place": "baseq3/pak9.pk3"
+      },
+      {
+        "what": "leading slash and backslashes",
+        "place": "baseq3/pak9.pk3"
+      },
+      {
+        "what": "folder entry",
+        "place": null
+      },
+      {
+        "what": "program as extra",
+        "place": null
+      },
+      {
+        "what": "program as client",
+        "place": "bin/tool.exe"
+      },
+      {
+        "what": "strip 1",
+        "place": "baseq3/x.pk3"
+      },
+      {
+        "what": "strip deeper than the entry",
+        "place": null
+      },
+      {
+        "what": "into",
+        "place": "ioquake3/baseq3/x.pk3"
+      },
+      {
+        "what": "only a folder",
+        "place": null
+      },
+      {
+        "what": "only a folder, inside",
+        "place": "BASEQ3/x.pk3"
+      },
+      {
+        "what": "only a file, spelling of the manifest",
+        "place": "id1/PAK0.PAK"
+      },
+      {
+        "what": "flatten",
+        "place": "x.pk3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

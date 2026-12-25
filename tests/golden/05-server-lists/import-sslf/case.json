@@ -1,0 +1,35 @@
+{
+  "id": "import-sslf",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#import-and-export",
+  "what": "L21: shared list format: Server=<key> host:port[:qport] \"<param>\" \"<title>\"; the parameter is dropped",
+  "input": {
+    "file": "x.sslf",
+    "text": "SSLF - Shared Server List Format - Version 1.01\r\n\r\nName=\"x\"\r\n\r\nServer=Q3 1.2.3.4:27960 \"\" \"Quake \"\r\nServer=Q3 1.2.3.4:27961:27962 \"pw\" \"Two\"\r\nServer=Q3 bad_host:1 \"\" \"\"\r\nServer=Q3\r\nServer=Q3 1.2.3.4:1:2:3 \"\" \"\"\r\nOther=1\r\n"
+  },
+  "expected": {
+    "result": {
+      "items": [
+        {
+          "host": "1.2.3.4",
+          "port": 27960,
+          "qport": 0,
+          "game": "Quake 3 Arena",
+          "title": "Quake",
+          "key": "Q3"
+        },
+        {
+          "host": "1.2.3.4",
+          "port": 27961,
+          "qport": 27962,
+          "game": "Quake 3 Arena",
+          "title": "Two",
+          "key": "Q3"
+        }
+      ],
+      "skipped": 3,
+      "error": null
+    }
+  },
+  "source": "oracle"
+}

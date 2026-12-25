@@ -1,0 +1,26 @@
+{
+  "id": "goldsrc-slots-source",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F3: a Source server may have 64 slots",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.20",
+        "port": 27018,
+        "name": "Source server",
+        "players": 40,
+        "max": 64,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "import-limits",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#import-and-export",
+  "what": "L21: limits: file over 2000000 bytes refused, binary list files refused, at most 5000 entries, texts cleaned and cut",
+  "input": {
+    "maxFile": 2000000,
+    "files": [
+      "missing.txt",
+      "big.txt (2000001 zero bytes)",
+      "list.sl33 (21 00 00 00 ...)",
+      "many.txt (5010 addresses)",
+      "c.csv (bell character in game, 300 character title)"
+    ]
+  },
+  "expected": {
+    "missing": "File not found.",
+    "big": "File is too large.",
+    "binary": "the reference tool list files (.sl33) are not supported yet.",
+    "many": 5000,
+    "cleanedGame": "Game",
+    "titleLength": 200
+  },
+  "source": "oracle"
+}

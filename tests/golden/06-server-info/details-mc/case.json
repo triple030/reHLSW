@@ -1,0 +1,46 @@
+{
+  "id": "details-mc",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S6: Minecraft: version and mode from the status answer",
+  "input": {
+    "game": "minecraft",
+    "family": "mc",
+    "info": {
+      "name": "srv",
+      "version": "1.20.4",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "None"
+      },
+      {
+        "label": "Version",
+        "value": "1.20.4"
+      },
+      {
+        "label": "Mode",
+        "value": "Survival"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: None; Version: 1.20.4; Mode: Survival; AddOns: None; Anticheat Tool: None"
+}

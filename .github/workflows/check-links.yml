@@ -1,0 +1,110 @@
+name: check-links
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-manifest-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - id: link_check
+        name: Check manifest, redist, and game URLs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python3 -I tools/qa/check_manifest_links.py \
+            --strict-downgrade \
+            --timeout 25 \
+            --retries 2 \
+            --markdown link-check-summary.md \
+            --json link-check-report.json
+          status=$?
+          if [ -f link-check-summary.md ]; then
+            cat link-check-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $status
+
+      - name: Open or update broken-links issue on scheduled failure
+        if: failure() && github.event_name == 'schedule' && steps.link_check.outcome == 'failure'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require('fs');
+            const title = '[check-links] Broken manifest download URLs';
+            const label = 'check-links';
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const dateIso = new Date().toISOString().slice(0, 10);
+
+            let report = '';
+            if (fs.existsSync('link-check-summary.md')) {
+              report = fs.readFileSync('link-check-summary.md', 'utf8').trim();
+              const unpinnedIdx = report.indexOf('\n## Unpinned or Rolling GitHub URLs');
+              if (unpinnedIdx !== -1) {
+                report = report.slice(0, unpinnedIdx).trim();
+              }
+            }
+            if (!report) {
+              report = 'Link check failed, and link-check-summary.md was not generated.';
+            }
+
+            const header = [
+              `Scheduled manifest link check failed on ${dateIso}.`,
+              `Workflow run: ${runUrl}`,
+              '',
+            ].join('\n');
+
+            const maxBody = 60000;
+            let body = `${header}${report}`;
+            if (body.length > maxBody) {
+              body = `${body.slice(0, maxBody)}\n\n(Report truncated. See workflow run summary for full output.)`;
+            }
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            const existing = openIssues.find(
+              (issue) =>
+                !issue.pull_request &&
+                (issue.title === title ||
+                  (Array.isArray(issue.labels) &&
+                    issue.labels.some((l) => (typeof l === 'string' ? l : l.name) === label)))
+            );
+
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+              core.info(`Updated existing issue #${existing.number} with latest failure report.`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: [label],
+              });
+              core.info(`Created issue #${created.data.number}: ${title}`);
+            }

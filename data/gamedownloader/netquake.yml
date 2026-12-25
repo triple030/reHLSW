@@ -1,0 +1,90 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: netquake
+start-in: install
+notes:
+  - Copy pak0.pak and pak1.pak of your Quake into id1
+game-data:
+  label: Quake
+  games: [netquake, quakeworld]
+  require-all: [id1/pak0.pak]
+  copy: [id1/]
+  subdirs: [rerelease]
+clients:
+  - name: vkQuake
+    order: 0
+    default: yes
+    servers: yes
+    exe: vkQuake.exe
+    exe-linux: vkQuake.AppImage
+    connect: +connect <ADDRPORT>
+    about: Vulkan Quake 1 engine based on QuakeSpasm
+    info: Version 1.38.0
+    items:
+      - name: vkQuake 1.38.0 (64 bit)
+        url: https://github.com/Novum/vkQuake/releases/download/1.38.0/vkQuake-1.38.0_windows_x64.zip
+        sha256: 816d983d15ea61ceba1e2fdb0d9c42740beacd36022c353a88c10f23d23cb903
+        url-linux: https://github.com/Novum/vkQuake/releases/download/1.38.0/vkQuake-1.38.0-x86_64.AppImage
+        sha256-linux: e034e35a4252773beddba048b85694b5029ec824338480aadc2bb54d57b9e8bd
+        copy-linux: yes
+        as-linux: vkQuake.AppImage
+        page: https://github.com/Novum/vkQuake
+        required: yes
+  - name: Ironwail
+    order: 1
+    servers: yes
+    exe: ironwail.exe
+    exe-linux: ironwail
+    connect: +connect <ADDRPORT>
+    about: High-performance QuakeSpasm fork with modern OpenGL renderer
+    info: Version 0.8.2
+    items:
+      - name: Ironwail 0.8.2 (64 bit)
+        url: https://github.com/andrei-drexler/ironwail/releases/download/v0.8.2/ironwail-0.8.2-win64.zip
+        sha256: 0e54e9089ce72bad73c288148cfb5474a00b05d9e1da1c8feb0b76665faf7d01
+        url-linux: https://github.com/andrei-drexler/ironwail/releases/download/v0.8.2/ironwail-0.8.2-linux-x64.tar.gz
+        sha256-linux: fcb0219d13c50f64728892f0558b4761ba5578319a6cc01021fad981c6333aa5
+        page: https://github.com/andrei-drexler/ironwail
+        strip: 1
+        required: yes
+  - name: FTEQW
+    order: 2
+    servers: yes
+    exe: fteqw64.exe
+    exe-linux: fteqw64
+    connect: +connect <ADDRPORT>
+    about: Multi-protocol Quake engine supporting NetQuake, QuakeWorld and DarkPlaces
+    info: Build 2025-09-27
+    items:
+      - name: FTEQW 2025-09-27 (64 bit)
+        url: https://github.com/fte-team/fteqw/releases/download/2025-09-27/fteqw-win64-c781d13.zip
+        sha256: 7da75f5f6a64ee8f988507bccb0081d58e119947b3132d583273840c19cc3fa9
+        url-linux: https://github.com/fte-team/fteqw/releases/download/2025-09-27/fteqw-linux64-c781d13.zip
+        sha256-linux: 7d74f929bf155faba6bdbf7c3d1628166d0962081d347c7ec897241259fb749d
+        page: https://github.com/fte-team/fteqw
+        required: yes
+  - name: QSS-M
+    order: 3
+    servers: yes
+    exe: QSS-M-w64.exe
+    exe-linux: QSS-M-l64
+    connect: +connect <ADDRPORT>
+    about: QuakeSpasm-Spiked multiplayer fork for NetQuake servers
+    info: Version 1.7.0
+    items:
+      - name: QSS-M 1.7.0 (64 bit)
+        url: https://github.com/timbergeron/QSS-M/releases/download/1.7.0/QSS-M_v1.7.0_win64.zip
+        sha256: 68843d04cd11994c7db931953783aa27815a8204de65d3f49b25cbc1b342e9da
+        url-linux: https://github.com/timbergeron/QSS-M/releases/download/1.7.0/QSS-M_v1.7.0_linux64.zip
+        sha256-linux: 91a721adaf0640f06786b273a39ec294ee2b6d9b6ef1e5783fe3f37ab1cac419
+        page: https://github.com/timbergeron/QSS-M
+        required: yes
+extras:
+  - name: Quake on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/2310/
+    group: Game data
+  - name: Quake on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/quake_the_offering
+    group: Game data

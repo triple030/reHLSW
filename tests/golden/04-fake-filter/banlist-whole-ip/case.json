@@ -1,0 +1,20 @@
+{
+  "id": "banlist-whole-ip",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F18: 3 proven ports ban the whole IP, unless a port of it looked clean",
+  "input": {
+    "first": "mirror proofs on 203.0.113.50 ports 1, 2, then 3",
+    "second": "clean look on 203.0.113.51:9, then mirror proofs on ports 1, 2, 3"
+  },
+  "expected": {
+    "port3BannedAfterTwo": false,
+    "port4BannedAfterThree": true,
+    "cleanIp": {
+      "port1": true,
+      "port9": false,
+      "port4": false
+    }
+  },
+  "source": "oracle"
+}

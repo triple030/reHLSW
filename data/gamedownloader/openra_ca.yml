@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openra_ca
+title: OpenRA Combined Arms
+name: OpenRA Combined Arms 1.10
+order: 0
+default: yes
+servers: yes
+exe: CombinedArms.exe
+exe-linux: CombinedArms.AppImage
+about: Free standalone RTS mod on the OpenRA engine
+info: Version 1.10
+items:
+  - name: OpenRA Combined Arms 1.10 (64 bit portable)
+    url: https://github.com/Inq8/CAmod/releases/download/1.10/CombinedArms-1.10-x64-winportable.zip
+    sha256: 6810b916c5daeaccc6a59867ea9066dfcdfded9ab843357a48f9c6ebb2499ab7
+    url-linux: https://github.com/Inq8/CAmod/releases/download/1.10/CombinedArms-1.10-x86_64.AppImage
+    sha256-linux: 6f1bf42950d07cb210bf31a90374abf18388db010968cc4965a67a35bc933ea3
+    copy-linux: yes
+    as-linux: CombinedArms.AppImage
+    page: https://github.com/Inq8/CAmod
+    required: yes

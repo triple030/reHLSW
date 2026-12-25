@@ -1,0 +1,381 @@
+# Release: a tag vN.N.N equal to the program's version builds Windows + Linux (x64, arm64),
+# checks, packs (.exe, .zip, .tar.gz, .deb, .rpm), signs update.json, and publishes.
+# Secret: REHLSW_UPDATE_KEY (PEM, the private release key, never in the repository).
+# Windows code signing (SignPath Foundation): once approved, SignPath pulls the unsigned release
+# artifact from this workflow, signs first-party binaries (rehlsw.exe, unins000.exe, and
+# rehlsw-*-setup.exe) with RFC 3161 timestamps, and returns the signed output before checksums.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # no token stays in .git/config for the later steps
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: false
+
+      - id: ver
+        name: Version matches the tag
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $v = (Select-String -Path app/lib/core/version.dart -Pattern "appVersion = '([0-9.]+)'").Matches[0].Groups[1].Value
+          $pub = (Select-String -Path app/pubspec.yaml -Pattern "^version:\s*([0-9.]+)").Matches[0].Groups[1].Value
+          if ("v$v" -ne $env:REF_NAME) { Write-Error "tag $($env:REF_NAME) is not version.dart version $v"; exit 1 }
+          if ($pub -ne $v) { Write-Error "app/pubspec.yaml version $pub does not match version.dart version $v"; exit 1 }
+          "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
+          "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
+
+      - name: Dependencies
+        shell: pwsh
+        run: |
+          foreach ($p in 'app', 'packages/rehlsw_core', 'packages/rehlsw_platform') {
+            Push-Location $p
+            # the locked versions or nothing: a release never picks up a newer package by itself
+            if ($p -eq 'app') { flutter pub get --enforce-lockfile } else { dart pub get --enforce-lockfile }
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+          }
+
+      - name: Check (analyze, tests)
+        shell: pwsh
+        run: |
+          foreach ($p in 'packages/rehlsw_core', 'packages/rehlsw_platform') {
+            Push-Location $p
+            dart analyze
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            dart test -r failures-only
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+          }
+          Push-Location app
+          flutter analyze --no-fatal-infos
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1 -Quick
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version=6.4.1 --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          $sig = Get-AuthenticodeSignature -LiteralPath $iscc
+          if ($sig.Status -ne 'Valid') {
+            Write-Error "ISCC.exe Authenticode verification failed: $($sig.Status)"
+            exit 1
+          }
+          $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
+          if ($subject -notmatch '(Inno Setup|Jordan Russell|Martijn Laan)') {
+            Write-Error "ISCC.exe signer certificate subject unexpected: $subject"
+            exit 1
+          }
+
+      - name: Pack (zip, installer, package check)
+        # Once SignPath Foundation approval is active, SignPath pulls the unsigned Windows release
+        # artifact from this workflow and signs first-party binaries (rehlsw.exe, unins000.exe, and setup.exe).
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File tools/app/pack.ps1 -Build -Installer
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-win-x64
+          retention-days: 5
+          path: |
+            dist/release/rehlsw-*-setup.exe
+            dist/release/rehlsw-*-win-x64.zip
+            dist/release/rehlsw-*-win-x64.pdb
+            dist/release/rehlsw-*-win-x64-symbols.zip
+
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            deb_arch: amd64
+            rpm_arch: x86_64
+            flutter_arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            deb_arch: arm64
+            rpm_arch: aarch64
+            flutter_arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Linux build and packaging libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libepoxy-dev liblzma-dev dpkg-dev rpm
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          architecture: ${{ matrix.flutter_arch }}
+          cache: false
+
+      - name: Version matches the tag
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION=$(sed -n "s/.*appVersion = '\([0-9.]*\)'.*/\1/p" app/lib/core/version.dart | head -n 1)
+          PUB_VERSION=$(sed -n "s/^version:[[:space:]]*\([0-9.]*\).*/\1/p" app/pubspec.yaml | head -n 1)
+          if [ "v$VERSION" != "$REF_NAME" ]; then
+            echo "tag $REF_NAME is not version.dart version $VERSION" >&2
+            exit 1
+          fi
+          if [ "$PUB_VERSION" != "$VERSION" ]; then
+            echo "app/pubspec.yaml version $PUB_VERSION does not match version.dart version $VERSION" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Dependencies
+        run: |
+          for p in app packages/rehlsw_core packages/rehlsw_platform; do
+            (cd "$p" && if [ "$p" = "app" ]; then flutter pub get --enforce-lockfile; else dart pub get --enforce-lockfile; fi)
+          done
+
+      - name: Check (analyze, tests)
+        run: |
+          (cd packages/rehlsw_core && dart analyze && dart test -r failures-only)
+          (cd packages/rehlsw_platform && dart analyze && dart test -r failures-only)
+          (cd app && flutter analyze --no-fatal-infos && flutter test -j 2 -r failures-only --exclude-tags ux-crawl)
+
+      - name: Build and pack Linux (${{ matrix.arch }})
+        run: |
+          ARCH="${{ matrix.arch }}"
+          DEB_ARCH="${{ matrix.deb_arch }}"
+          RPM_ARCH="${{ matrix.rpm_arch }}"
+          SYM="dist/release/rehlsw-$VERSION-linux-$ARCH-symbols"
+          rm -rf "$SYM"
+          mkdir -p "$SYM"
+          (cd app && flutter build linux --release --no-pub --dart-define-from-file=release.json --split-debug-info="../$SYM")
+          STAGE="dist/release/reHLSW"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -a "app/build/linux/$ARCH/release/bundle/." "$STAGE/"
+          test -x "$STAGE/rehlsw" || { echo "missing rehlsw executable in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/lib/libapp.so" || { echo "missing lib/libapp.so in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/lib/libflutter_linux_gtk.so" || { echo "missing lib/libflutter_linux_gtk.so in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/icudtl.dat" || { echo "missing data/icudtl.dat in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/flutter_assets/AssetManifest.bin" || { echo "missing data/flutter_assets/AssetManifest.bin in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/flutter_assets/NOTICES.Z" || { echo "missing data/flutter_assets/NOTICES.Z in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/shipped/games/index.yml" || { echo "missing shipped game catalog in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/shipped/lang/_template.txt" || { echo "missing shipped language template in Linux bundle" >&2; exit 1; }
+          test -d "$STAGE/data/shipped/icons/games" || { echo "missing shipped game icons in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/shipped/icons/flags_atlas.png" || { echo "missing shipped flags_atlas.png in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/shipped/icons/flags_atlas.json" || { echo "missing shipped flags_atlas.json in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/shipped/geo/geoip.rgeo.gz" || { echo "missing shipped geoip.rgeo.gz in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/data/rehlsw.png" || { echo "missing data/rehlsw.png in Linux bundle" >&2; exit 1; }
+          test ! -e "$STAGE/data/user" || { echo "unexpected data/user in Linux bundle" >&2; exit 1; }
+          sed "s/VERSION/$VERSION/g" tools/app/release-README-linux.txt > "$STAGE/README.txt"
+          rm -f "$STAGE/native_assets.json" "$STAGE/lib/native_assets.json"
+          cp LICENSE.txt "$STAGE/LICENSE.txt"
+          cp -r LICENSES "$STAGE/LICENSES"
+          test -f "$STAGE/README.txt" || { echo "missing README.txt in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/LICENSE.txt" || { echo "missing LICENSE.txt in Linux bundle" >&2; exit 1; }
+          test -f "$STAGE/LICENSES/THIRD-PARTY-NOTICES.md" || { echo "missing LICENSES/THIRD-PARTY-NOTICES.md in Linux bundle" >&2; exit 1; }
+          test ! -e "$STAGE/LICENSE" || { echo "unexpected root LICENSE in Linux bundle" >&2; exit 1; }
+          test ! -e "$STAGE/THIRD-PARTY-NOTICES.md" || { echo "unexpected root THIRD-PARTY-NOTICES.md in Linux bundle" >&2; exit 1; }
+          test ! -e "$STAGE/native_assets.json" || { echo "unexpected native_assets.json in Linux bundle" >&2; exit 1; }
+          test ! -e "$STAGE/lib/native_assets.json" || { echo "unexpected lib/native_assets.json in Linux bundle" >&2; exit 1; }
+          test -d "$STAGE/LICENSES" || { echo "missing LICENSES in Linux bundle" >&2; exit 1; }
+
+          tar -C dist/release -czf "dist/release/rehlsw-$VERSION-linux-$ARCH.tar.gz" reHLSW
+          tar -C dist/release -czf "dist/release/rehlsw-$VERSION-linux-$ARCH-symbols.tar.gz" "rehlsw-$VERSION-linux-$ARCH-symbols"
+          (cd dist/release && sha256sum "rehlsw-$VERSION-linux-$ARCH.tar.gz" > "rehlsw-$VERSION-linux-$ARCH.tar.gz.sha256")
+          rm -rf "$SYM"
+
+          bash tools/package_linux_deb.sh \
+            --version "$VERSION" \
+            --arch "$DEB_ARCH" \
+            --bundle "$STAGE" \
+            --out-dir dist/release
+
+          bash tools/package_linux_rpm.sh \
+            --version "$VERSION" \
+            --arch "$RPM_ARCH" \
+            --bundle "$STAGE" \
+            --out-dir dist/release
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-linux-${{ matrix.arch }}
+          retention-days: 5
+          path: |
+            dist/release/rehlsw-*-linux-x64.tar.gz
+            dist/release/rehlsw-*-linux-x64-symbols.tar.gz
+            dist/release/rehlsw-*-linux-arm64.tar.gz
+            dist/release/rehlsw-*-linux-arm64-symbols.tar.gz
+            dist/release/rehlsw_*_${{ matrix.deb_arch }}.deb
+            dist/release/rehlsw-*-*.${{ matrix.rpm_arch }}.rpm
+            dist/release/*.sha256
+
+  sign-publish:
+    needs: [build, build-linux]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist/release
+          merge-multiple: true
+
+      # Once SignPath Foundation approval is active, SignPath signs the Windows release artifact
+      # before checksums and update.json are generated here.
+
+      - name: Signed update list
+        shell: pwsh
+        env:
+          REHLSW_UPDATE_KEY: ${{ secrets.REHLSW_UPDATE_KEY || secrets.LB_UPDATE_KEY }}
+          REHLSW_CHECK_RELEASE_KEY: '1'
+          GITHUB_REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if (-not $env:REHLSW_UPDATE_KEY) { Write-Error 'secret REHLSW_UPDATE_KEY is missing'; exit 1 }
+          $base = "https://github.com/$env:GITHUB_REPO/releases/download/$env:REF_NAME"
+          $setup = (Resolve-Path "dist/release/rehlsw-$env:VERSION-setup.exe").Path
+          $linux = (Resolve-Path "dist/release/rehlsw-$env:VERSION-linux-x64.tar.gz").Path
+          $linuxArm = "dist/release/rehlsw-$env:VERSION-linux-arm64.tar.gz"
+          $out = (New-Item -ItemType Directory -Force dist/release/list).FullName
+          $manifestArgs = @('-I', 'tools/app/sign_release.py', 'manifest', $env:VERSION, $base, $out, "win-x64=$setup", "linux-x64=$linux")
+          if (Test-Path $linuxArm) { $manifestArgs += "linux-arm64=$((Resolve-Path $linuxArm).Path)" }
+          $notes = Join-Path (Get-Location) 'release/NOTES.txt'
+          if (Test-Path $notes) { $manifestArgs += "notes=$notes" }
+          python @manifestArgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "dist/release/rehlsw-$env:VERSION-setup.exe",
+            "dist/release/rehlsw-$env:VERSION-win-x64.zip",
+            "dist/release/rehlsw-$env:VERSION-linux-x64.tar.gz",
+            "dist/release/rehlsw-$env:VERSION-linux-arm64.tar.gz",
+            "dist/release/rehlsw_$($env:VERSION)_amd64.deb",
+            "dist/release/rehlsw_$($env:VERSION)_arm64.deb",
+            "dist/release/rehlsw-$env:VERSION-1.x86_64.rpm",
+            "dist/release/rehlsw-$env:VERSION-1.aarch64.rpm",
+            "dist/release/list/update.json"
+          )
+          $files = @($candidates | Where-Object { Test-Path $_ })
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash -Algorithm SHA256 -Path $f).Hash.ToLowerInvariant()
+            $name = [IO.Path]::GetFileName($f)
+            if ($f -notlike '*update.json') {
+              [IO.File]::WriteAllText("$f.sha256", "$h  $name`n", [Text.UTF8Encoding]::new($false))
+            }
+            "$h  $name"
+          }
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'dist/release/SHA256SUMS.txt'), ($lines -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            dist/release/rehlsw-${{ needs.build.outputs.version }}-setup.exe
+            dist/release/rehlsw-${{ needs.build.outputs.version }}-win-x64.zip
+            dist/release/rehlsw-${{ needs.build.outputs.version }}-linux-x64.tar.gz
+            dist/release/rehlsw-${{ needs.build.outputs.version }}-linux-arm64.tar.gz
+            dist/release/rehlsw_${{ needs.build.outputs.version }}_*.deb
+            dist/release/rehlsw-${{ needs.build.outputs.version }}-*.rpm
+            dist/release/list/update.json
+            dist/release/SHA256SUMS.txt
+
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $assets = @(
+            "dist/release/rehlsw-$env:VERSION-setup.exe",
+            "dist/release/rehlsw-$env:VERSION-setup.exe.sha256",
+            "dist/release/rehlsw-$env:VERSION-win-x64.zip",
+            "dist/release/rehlsw-$env:VERSION-win-x64.zip.sha256",
+            "dist/release/rehlsw-$env:VERSION-win-x64.pdb",
+            "dist/release/rehlsw-$env:VERSION-win-x64-symbols.zip",
+            "dist/release/rehlsw-$env:VERSION-linux-x64.tar.gz",
+            "dist/release/rehlsw-$env:VERSION-linux-x64.tar.gz.sha256",
+            "dist/release/rehlsw-$env:VERSION-linux-x64-symbols.tar.gz",
+            "dist/release/rehlsw-$env:VERSION-linux-arm64.tar.gz",
+            "dist/release/rehlsw-$env:VERSION-linux-arm64.tar.gz.sha256",
+            "dist/release/rehlsw-$env:VERSION-linux-arm64-symbols.tar.gz",
+            "dist/release/list/update.json",
+            "dist/release/SHA256SUMS.txt"
+          )
+          $pkgGlobs = @(
+            "dist/release/rehlsw_$($env:VERSION)_*.deb",
+            "dist/release/rehlsw_$($env:VERSION)_*.deb.sha256",
+            "dist/release/rehlsw-$env:VERSION-*.rpm",
+            "dist/release/rehlsw-$env:VERSION-*.rpm.sha256"
+          )
+          foreach ($g in $pkgGlobs) {
+            foreach ($item in Get-ChildItem -Path $g -ErrorAction SilentlyContinue) {
+              $assets += $item.FullName
+            }
+          }
+          $present = @($assets | Where-Object { Test-Path $_ } | Select-Object -Unique)
+          gh release create "$env:REF_NAME" --title "reHLSW $env:VERSION" --notes-file release/NOTES.txt @present
+
+  publish-package-repo:
+    needs: [sign-publish]
+    permissions:
+      contents: write
+      actions: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/package-repo.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      PKG_REPO_GPG_KEY: ${{ secrets.PKG_REPO_GPG_KEY }}
+      PKG_REPO_GPG_PASSPHRASE: ${{ secrets.PKG_REPO_GPG_PASSPHRASE }}

@@ -1,0 +1,35 @@
+{
+  "id": "banlist-unban-allow",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F18: unban moves the address to the allow list, the observer never bans it again; hand text checked line by line, at most 1000000 characters",
+  "input": {
+    "steps": [
+      "mirror proof 203.0.113.80:27015",
+      "unban it",
+      "observer proves it again",
+      "hand list text below",
+      "allow text \"203.0.113.82 real server\"",
+      "hand text of 1000001 characters"
+    ],
+    "handText": "# hand\n203.0.113.81:27016 redirects\nnot an address\n1.2.3:5\n203.0.113.82\n"
+  },
+  "expected": {
+    "bannedBefore": true,
+    "unbanned": true,
+    "afterUnban": {
+      "banned": false,
+      "allowed": true,
+      "reRecordIsNew": false,
+      "allowHasKey": true
+    },
+    "badHandLines": 2,
+    "afterHand": {
+      "port27016": true,
+      "wholeIp": true
+    },
+    "wholeIpAfterAllow": false,
+    "tooLongResult": -1
+  },
+  "source": "oracle"
+}

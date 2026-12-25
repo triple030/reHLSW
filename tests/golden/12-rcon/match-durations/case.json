@@ -1,0 +1,27 @@
+{
+  "id": "match-durations",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#stats",
+  "what": "Times played as m:ss or h:mm:ss",
+  "input": {
+    "seconds": [
+      0,
+      59,
+      61,
+      3599,
+      3600,
+      3661
+    ]
+  },
+  "expected": {
+    "shown": [
+      "0:00",
+      "0:59",
+      "1:01",
+      "59:59",
+      "1:00:00",
+      "1:01:01"
+    ]
+  },
+  "source": "oracle"
+}

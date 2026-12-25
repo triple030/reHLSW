@@ -1,0 +1,58 @@
+{
+  "id": "client-update-offer",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#updates",
+  "what": "When a newer client is offered",
+  "input": {
+    "cases": [
+      {
+        "installed": "github:ioquake/ioq3/ioquake3.zip",
+        "installedSha": "aa..",
+        "newestSha": "bb.."
+      },
+      {
+        "installed": "github:ioquake/ioq3/ioquake3.zip",
+        "installedSha": "aa..",
+        "newestSha": "aa.."
+      },
+      {
+        "installed": "github:x/y/z.zip",
+        "installedSha": "",
+        "installedRelease": "v1",
+        "newestRelease": "v2"
+      },
+      {
+        "installed": "github:ZDoom/gzdoom/a.zip@g4.14.2",
+        "shippedSpecs": [
+          "github:ZDoom/gzdoom/b.zip@g4.15.0"
+        ]
+      },
+      {
+        "installed": "github:ZDoom/gzdoom/a.zip@g4.14.2",
+        "shippedSpecs": [
+          "github:ZDoom/gzdoom/b.zip@g4.15.0",
+          "github:zdoom/GZDoom/c.zip@g4.16.0"
+        ]
+      },
+      {
+        "installed": "github:ZDoom/gzdoom/a.zip@g4.14.2",
+        "shippedSpecs": [
+          "github:other/repo/a.zip@1"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "offered": [
+      true,
+      false,
+      true,
+      "github:ZDoom/gzdoom/b.zip@g4.15.0",
+      false,
+      false
+    ],
+    "checks": "at most once an hour (unless forced), 3 at a time, 40 s per lookup, never on the UI thread"
+  },
+  "source": "hand",
+  "note": "GamedownloaderClientUpdates.cs OfferFor (needs the network, so written by hand)"
+}

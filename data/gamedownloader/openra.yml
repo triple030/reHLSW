@@ -1,0 +1,55 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openra_ra, openra_cnc, openra_d2k
+clients:
+  - name: OpenRA Red Alert
+    game: openra_ra
+    order: 0
+    exe: RedAlert.exe
+    exe-linux: OpenRA-Red-Alert.AppImage
+    about: Free C&C engine, downloads freeware assets on first launch
+    info: release-20250330
+    items:
+      - name: OpenRA release-20250330 (64 bit portable)
+        url: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-release-20250330-x64-winportable.zip
+        sha256: 880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc
+        url-linux: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-Red-Alert-x86_64.AppImage
+        sha256-linux: 3cb71c7428188c8526dd8916993fc16fa17ba5f28a35968a8267f3db9f2186fe
+        copy-linux: yes
+        as-linux: OpenRA-Red-Alert.AppImage
+        page: https://github.com/OpenRA/OpenRA
+        required: yes
+  - name: OpenRA Tiberian Dawn
+    game: openra_cnc
+    order: 1
+    exe: TiberianDawn.exe
+    exe-linux: OpenRA-Tiberian-Dawn.AppImage
+    about: Free C&C engine, downloads freeware assets on first launch
+    info: release-20250330
+    items:
+      - name: OpenRA release-20250330 (64 bit portable)
+        url: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-release-20250330-x64-winportable.zip
+        sha256: 880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc
+        url-linux: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-Tiberian-Dawn-x86_64.AppImage
+        sha256-linux: b3d202d1bf701be5989c41c256d19bd2b1788694df01e343ade865cf1190706b
+        copy-linux: yes
+        as-linux: OpenRA-Tiberian-Dawn.AppImage
+        page: https://github.com/OpenRA/OpenRA
+        required: yes
+  - name: OpenRA Dune 2000
+    game: openra_d2k
+    order: 2
+    exe: Dune2000.exe
+    exe-linux: OpenRA-Dune-2000.AppImage
+    about: Free C&C engine, downloads assets or uses original Dune 2000 discs
+    info: release-20250330
+    items:
+      - name: OpenRA release-20250330 (64 bit portable)
+        url: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-release-20250330-x64-winportable.zip
+        sha256: 880d46098dbdafaabf26a1c2411f23d60abe0a5c78f5b9eaf23c1e45ce6cb6fc
+        url-linux: https://github.com/OpenRA/OpenRA/releases/download/release-20250330/OpenRA-Dune-2000-x86_64.AppImage
+        sha256-linux: 7585986bf0cd488debaec3fadf853c1901003eff945dbad5de95b0b6bd781a67
+        copy-linux: yes
+        as-linux: OpenRA-Dune-2000.AppImage
+        page: https://github.com/OpenRA/OpenRA
+        required: yes

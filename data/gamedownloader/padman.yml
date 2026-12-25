@@ -1,0 +1,18 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: padman
+clients:
+  - name: World of Padman
+    order: 0
+    exe: wop.x86_64.exe
+    exe-linux: wop.x86_64
+    servers: yes
+    about: Free standalone game on the Quake 3 engine, 1.7.0
+    items:
+      - name: World of Padman 1.7.0 (about 1.2 GB)
+        url: https://github.com/PadWorld-Entertainment/worldofpadman/releases/download/v1.7.0/wop-1.7.0-unified.zip
+        url-linux: https://github.com/PadWorld-Entertainment/worldofpadman/releases/download/v1.7.0/wop-1.7.0-unified.zip
+        sha256: 2eb94c0d98dadc70ce0f2e87780280cdbffd4a838b267f523835dc91bed30714
+        sha256-linux: 2eb94c0d98dadc70ce0f2e87780280cdbffd4a838b267f523835dc91bed30714
+        page: https://github.com/PadWorld-Entertainment/worldofpadman
+        required: yes

@@ -1,0 +1,37 @@
+games:
+  padman:
+    title: World of Padman
+    keywords: world of padman, padman, wop
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - master.worldofpadman.com:27955/WorldofPadman 72
+        - master.worldofpadman.com:27955/WorldofPadman 71
+    join:
+      args: +connect <ADDRPORT>
+      template: Padman
+    identify:
+      priority: 300
+      match:
+        - com_gamename: WorldofPadman
+        - gamename: wop
+        - version: wop .*
+
+join-templates:
+  games:
+    Padman:
+      name: World of Padman
+      type: Parameter
+      noMod: wop
+      file: wop.x86_64.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: wop/q3config.cfg
+        type: 3Param
+        param: seta name

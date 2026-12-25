@@ -1,0 +1,154 @@
+{
+  "id": "language-list",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#languages",
+  "what": "the language list: English, the shipped ones, then own files by display name (numbers in order); files starting with _ are not listed",
+  "input": {
+    "ownFiles": [
+      "Testish.txt (@name = Testish)",
+      "Test10.txt",
+      "Test2.txt",
+      "_draft.txt",
+      "Klingon.txt (@name = tlhIngan)",
+      "German.txt (@name = Deutsch (own))"
+    ]
+  },
+  "expected": {
+    "list": [
+      {
+        "key": "English",
+        "name": "English"
+      },
+      {
+        "key": "German",
+        "name": "Deutsch (own)"
+      },
+      {
+        "key": "Spanish",
+        "name": "Spanish"
+      },
+      {
+        "key": "Russian",
+        "name": "Russian"
+      },
+      {
+        "key": "French",
+        "name": "French"
+      },
+      {
+        "key": "Italian",
+        "name": "Italian"
+      },
+      {
+        "key": "Portuguese",
+        "name": "Portuguese"
+      },
+      {
+        "key": "Turkish",
+        "name": "Turkish"
+      },
+      {
+        "key": "Ukrainian",
+        "name": "Ukrainian"
+      },
+      {
+        "key": "Bulgarian",
+        "name": "Bulgarian"
+      },
+      {
+        "key": "Croatian",
+        "name": "Croatian"
+      },
+      {
+        "key": "Czech",
+        "name": "Czech"
+      },
+      {
+        "key": "Danish",
+        "name": "Danish"
+      },
+      {
+        "key": "Dutch",
+        "name": "Dutch"
+      },
+      {
+        "key": "Estonian",
+        "name": "Estonian"
+      },
+      {
+        "key": "Finnish",
+        "name": "Finnish"
+      },
+      {
+        "key": "Greek",
+        "name": "Greek"
+      },
+      {
+        "key": "Hungarian",
+        "name": "Hungarian"
+      },
+      {
+        "key": "Latvian",
+        "name": "Latvian"
+      },
+      {
+        "key": "Lithuanian",
+        "name": "Lithuanian"
+      },
+      {
+        "key": "Norwegian",
+        "name": "Norwegian"
+      },
+      {
+        "key": "Polish",
+        "name": "Polish"
+      },
+      {
+        "key": "Romanian",
+        "name": "Romanian"
+      },
+      {
+        "key": "Serbian",
+        "name": "Serbian"
+      },
+      {
+        "key": "Slovak",
+        "name": "Slovak"
+      },
+      {
+        "key": "Slovenian",
+        "name": "Slovenian"
+      },
+      {
+        "key": "Swedish",
+        "name": "Swedish"
+      },
+      {
+        "key": "zh_cn",
+        "name": "zh_cn"
+      },
+      {
+        "key": "zh_tw",
+        "name": "zh_tw"
+      },
+      {
+        "key": "Test2",
+        "name": "Test2"
+      },
+      {
+        "key": "Test10",
+        "name": "Test10"
+      },
+      {
+        "key": "Testish",
+        "name": "Testish"
+      },
+      {
+        "key": "Klingon",
+        "name": "tlhIngan"
+      }
+    ]
+  },
+  "source": "oracle",
+  "note": "recorded without the program's embedded files: shipped languages without an own file show their key as name (the shipped German file says @name = Deutsch)"
+}

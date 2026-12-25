@@ -1,0 +1,21 @@
+{
+  "id": "protocol-mismatch",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#client-detection",
+  "what": "J13: no install speaks the server's GoldSrc protocol: say so, offer Choose executable... (owner 2026-12-01)",
+  "input": {
+    "serverProtocol": 47,
+    "installs": [
+      46,
+      48
+    ]
+  },
+  "expected": {
+    "lines": [
+      "This server runs Half-Life 1.1.2.0 (Protocol 47).",
+      "None of your Half-Life versions can join it."
+    ],
+    "button": "Choose executable..."
+  },
+  "source": "hand"
+}

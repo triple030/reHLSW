@@ -1,0 +1,15 @@
+{
+  "id": "check-user-masters",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a user file may carry its own masters section",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "masters:\n  won2:\n    - master.example.org\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": []
+  },
+  "source": "oracle"
+}

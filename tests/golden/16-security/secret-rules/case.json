@@ -1,0 +1,28 @@
+{
+  "id": "secret-rules",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#secrets",
+  "what": "where secrets live and where they never go",
+  "input": {},
+  "expected": {
+    "store": {
+      "windows": "DPAPI current user, base64 in Ini secret.NAME, written at once",
+      "linux": "~/.config/rehlsw/secrets/FILE, mode 600 before writing, AES-256-GCM (case secret-wrap)",
+      "no machine id": "not remembered"
+    },
+    "names": {
+      "Steam key": "steam.key",
+      "rcon": "rcon.HOST:PORT (hashed name when not plain)"
+    },
+    "never": [
+      "client.json in plain text",
+      "log lines",
+      "crash reports",
+      "the program folder",
+      "git"
+    ],
+    "migration": "plain steam.key or an old plain file: read once, stored protected, plain copy cleared",
+    "rcon": "only with Remember (opt in)"
+  },
+  "source": "hand"
+}

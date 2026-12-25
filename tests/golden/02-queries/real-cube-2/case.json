@@ -1,0 +1,40 @@
+{
+  "id": "real-cube-2",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "a real Sauerbraten info answer of an empty server (3 byte int for the minutes, master mode -1 auth)",
+  "input": {
+    "game": "sauerbraten",
+    "family": "cube",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28786",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Cube 2: Sauerbraten",
+    "host": "203.0.113.10",
+    "map": "metl2",
+    "max": 8,
+    "mode": "Effic team",
+    "name": "Server Name Pl",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 0,
+    "port": 28785,
+    "proto": 260,
+    "queryPort": 28786,
+    "raw": {
+      "mastermode": "auth",
+      "minutes left": "473",
+      "protocol": "260"
+    },
+    "version": ""
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server (one query, no players); source address and server name replaced"
+}

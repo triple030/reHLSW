@@ -1,0 +1,42 @@
+{
+  "id": "sidebar-recent",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sidebar",
+  "what": "L30 (D1): Recent: the newest History entries (3) with their name and the time since the last join",
+  "input": {
+    "now": "2026-11-27 21:14",
+    "history": [
+      {
+        "name": "Frag Fest #1",
+        "last": "2026-11-27 19:10"
+      },
+      {
+        "name": "UT99 Facing Worlds",
+        "last": "2026-11-26 20:00"
+      },
+      {
+        "name": "Clan war server",
+        "last": "2026-11-21 20:00"
+      },
+      {
+        "name": "Old one",
+        "last": "2026-11-01 20:00"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      "Frag Fest #1  2 hours ago",
+      "UT99 Facing Worlds  yesterday",
+      "Clan war server  6 days ago"
+    ],
+    "shown": 3,
+    "otherWording": {
+      "under1Hour": "N minutes ago",
+      "sameDay": "N hours ago",
+      "yesterday": "yesterday",
+      "older": "N days ago"
+    }
+  },
+  "source": "hand"
+}

@@ -1,0 +1,36 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: eliteforce
+open-folder: yes
+available: no
+notes:
+  - 'Needs the game files of Star Trek: Voyager - Elite Force (GOG or CD)'
+  - Copy pak0.pk3 to pak3.pk3 into baseEF inside the install folder after installing
+game-data:
+  label: 'Star Trek: Voyager - Elite Force'
+  games: [eliteforce]
+  require-all: [baseEF/pak0.pk3]
+  copy: [baseEF/]
+clients:
+  - name: ioEF cMod
+    order: 0
+    default: yes
+    servers: yes
+    exe: ioEF-cMod.x86_64.exe
+    exe-linux: cMod-stvoyHM
+    connect: +connect <ADDRPORT>
+    about: Maintained ioquake3-based multiplayer engine for Elite Force
+    info: Version 1.32
+    items:
+      - name: ioEF cMod 1.32 (64 bit)
+        url: https://github.com/Chomenor/ioef-cmod/releases/download/v1.32/ioEF-cMod_v1.32_win_x86_64.zip
+        sha256: c4e6d6f4a26a9353ce1c1d16c21636e878f0ed402e4f5233d502fd8fc752b449
+        url-linux: https://github.com/Chomenor/ioef-cmod/releases/download/v1.32/ioEF-cMod_v1.32_linux_x86_64.zip
+        sha256-linux: e7eb7b6bf8c041eb316deeee22a08ed2fe477c6935bdd7923669831240af1fde
+        page: https://github.com/Chomenor/ioef-cmod
+        required: yes
+extras:
+  - name: 'Star Trek: Voyager - Elite Force on GOG'
+    manual: yes
+    page: https://www.gog.com/en/game/star_trek_voyager_elite_force
+    group: Game data

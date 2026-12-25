@@ -1,0 +1,45 @@
+{
+  "id": "probe-retry-once",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "no answer within 1.5 s: the probe is sent once more; the second answer counts",
+  "input": {
+    "game": "quake3",
+    "queryPort": 41461,
+    "firstIgnored": true
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a",
+      "ffffffff6765747374617475730a"
+    ],
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "ioq3 1.36",
+      "folder": "",
+      "game": "Quake 3 Arena",
+      "host": "127.0.0.1",
+      "map": "q3dm1",
+      "max": 8,
+      "mode": "Free For All",
+      "name": "Retry",
+      "noExtra": false,
+      "password": false,
+      "players": 0,
+      "port": 41461,
+      "proto": 0,
+      "queryPort": 41461,
+      "raw": {
+        "mapname": "q3dm1",
+        "sv_hostname": "Retry",
+        "sv_maxclients": "8",
+        "version": "ioq3 1.36"
+      },
+      "version": "1.36"
+    },
+    "tookAtLeastMs": 1500,
+    "tookMs": "1500 to 2500 (tolerance)"
+  },
+  "source": "oracle"
+}

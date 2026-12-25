@@ -1,0 +1,49 @@
+{
+  "id": "library-entry",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#entries",
+  "what": "A library entry as library.json stores it (System.Text.Json, indented), all fields with their defaults",
+  "input": {
+    "entry": "new entry, id 00000000-0000-0000-0000-000000000001, installed 2026-11-20 18:00"
+  },
+  "expected": {
+    "json": {
+      "Id": "00000000-0000-0000-0000-000000000001",
+      "Title": "",
+      "Path": "",
+      "SizeBytes": 0,
+      "Language": "English",
+      "LaunchOptions": "",
+      "JoinParams": null,
+      "JoinExtra": "",
+      "ClientName": "",
+      "ClientSource": "",
+      "ClientRelease": "",
+      "ClientSha": "",
+      "GoldVersion": "",
+      "BuildVersion": null,
+      "ConnectArgs": "",
+      "PlayerName": "",
+      "GameKey": "",
+      "InstalledOn": "2026-11-20T18:00:00",
+      "Manual": false,
+      "Incomplete": false,
+      "ServerVersion": "",
+      "WorkingDirectory": "",
+      "ExePath": "",
+      "UseSteam": null,
+      "Launcher": null,
+      "JoinLauncher": null,
+      "LaunchIds": null,
+      "SteamAppId": 0,
+      "ParamsInOptions": false,
+      "IconFile": "",
+      "ConfigPath": "",
+      "ShowVersion": null,
+      "Listed": null,
+      "ListMods": null,
+      "IconCustom": false
+    }
+  },
+  "source": "oracle"
+}

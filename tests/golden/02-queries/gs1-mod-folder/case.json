@@ -1,0 +1,60 @@
+{
+  "id": "gs1-mod-folder",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "GameSpy mod folder: gameId, else the first of active_mods; only a plain token of 1 to 32",
+  "input": [
+    {
+      "label": "gameId",
+      "kv": {
+        "gameId": "Rocket"
+      }
+    },
+    {
+      "label": "active_mods",
+      "kv": {
+        "active_mods": "dh2004;other"
+      }
+    },
+    {
+      "label": "bad token",
+      "kv": {
+        "gameId": "a b/c"
+      }
+    },
+    {
+      "label": "none",
+      "kv": {}
+    },
+    {
+      "label": "gameId wins",
+      "kv": {
+        "gameId": "first",
+        "active_mods": "second"
+      }
+    }
+  ],
+  "expected": [
+    {
+      "label": "gameId",
+      "mod": "Rocket"
+    },
+    {
+      "label": "active_mods",
+      "mod": "dh2004"
+    },
+    {
+      "label": "bad token",
+      "mod": ""
+    },
+    {
+      "label": "none",
+      "mod": ""
+    },
+    {
+      "label": "gameId wins",
+      "mod": "first"
+    }
+  ],
+  "source": "oracle"
+}

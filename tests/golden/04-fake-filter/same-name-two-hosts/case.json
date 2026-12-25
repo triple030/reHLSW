@@ -1,0 +1,235 @@
+{
+  "id": "same-name-two-hosts",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F5: counted per address, not across addresses",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.33",
+        "port": 27015,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27016,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27017,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27018,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27019,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27020,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27021,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27022,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27023,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.33",
+        "port": 27024,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27025,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27026,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27027,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27028,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27029,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27030,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27031,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27032,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27033,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.34",
+        "port": 27034,
+        "name": "Spread Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "check-modes-not-block",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "modes is a text",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    modes: ffa\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 12,
+        "detail": "\"modes:\" must be a block of \"number: name\" lines."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

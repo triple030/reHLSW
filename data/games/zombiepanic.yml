@@ -1,0 +1,12 @@
+games:
+  zombiepanic:
+    title: Zombie Panic! Source
+    steam: 17500
+    keywords: zombie panic
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:appid=17500
+    folders: zps
+    join:
+      args: +connect <ADDRPORT>

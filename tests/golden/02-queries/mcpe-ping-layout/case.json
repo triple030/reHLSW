@@ -1,0 +1,15 @@
+{
+  "id": "mcpe-ping-layout",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mcpe",
+  "what": "Bedrock ping: 0x01, 8 byte time (big endian), the RakNet magic, 8 byte client id",
+  "input": {},
+  "expected": {
+    "length": 33,
+    "first": 1,
+    "magic": "00ffff00fefefefefdfdfdfd12345678",
+    "clientId": "0000000000000000"
+  },
+  "source": "oracle",
+  "note": "the time bytes vary; only the layout is fixed"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "rules-names",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#rules",
+  "what": "names: the first entry whose rule matches gives its name; $1.. are groups of the first pattern, {fact} the fact",
+  "input": {
+    "facts": {
+      "folder": "csgo",
+      "desc": "Counter-Strike 2",
+      "proto": "17",
+      "version": "1.41.9.6"
+    },
+    "names": [
+      {
+        "label": "groups and facts",
+        "names": [
+          {
+            "when": {
+              "folder": "cs(go)"
+            },
+            "name": "Game $1 [{proto}]"
+          }
+        ]
+      },
+      {
+        "label": "first match wins",
+        "names": [
+          {
+            "when": {
+              "folder": "x"
+            },
+            "name": "no"
+          },
+          {
+            "when": {
+              "proto": "17"
+            },
+            "name": "yes {desc}"
+          },
+          {
+            "when": {},
+            "name": "later"
+          }
+        ]
+      },
+      {
+        "label": "nothing matches",
+        "names": [
+          {
+            "when": {
+              "folder": "x"
+            },
+            "name": "no"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": [
+    {
+      "label": "groups and facts",
+      "name": "Game go [17]"
+    },
+    {
+      "label": "first match wins",
+      "name": "yes Counter-Strike 2"
+    },
+    {
+      "label": "nothing matches",
+      "name": null
+    }
+  ],
+  "source": "oracle"
+}

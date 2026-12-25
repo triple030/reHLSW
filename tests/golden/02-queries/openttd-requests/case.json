@@ -1,0 +1,14 @@
+{
+  "id": "openttd-requests",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#openttd",
+  "what": "OpenTTD requests: TCP game info (type 7) and the UDP find packet",
+  "input": {},
+  "expected": {
+    "tcpInfo": "030007",
+    "udpFind": "030000",
+    "port": 3979,
+    "maxPacket": 16384
+  },
+  "source": "oracle"
+}

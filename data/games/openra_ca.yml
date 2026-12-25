@@ -1,0 +1,19 @@
+games:
+  openra_ca:
+    title: OpenRA Combined Arms
+    download: https://github.com/Inq8/CAmod/releases
+    keywords: openra combined arms, combined arms, camod
+    masters: openra:ca
+    join:
+      args: Launch.Connect=<ADDRPORT>
+      template: OpenRACA
+      password-mode: none
+
+join-templates:
+  games:
+    OpenRACA:
+      name: OpenRA Combined Arms
+      type: Parameter
+      file: CombinedArms.exe
+      connect: [Launch.Connect=<CONNECTADDRPORT>]
+      name_: [Player.Name=<PLAYERNAME>]

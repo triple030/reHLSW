@@ -1,0 +1,309 @@
+{
+  "id": "text-size-steps",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#text-size",
+  "what": "text size steps of the old pixel fonts (Ctrl+, Ctrl-, Ctrl+0 = step 0): range and pixel metrics per step",
+  "input": {
+    "fonts": "the four chat fonts"
+  },
+  "expected": {
+    "fonts": [
+      {
+        "font": "Fixedsys",
+        "min": 0,
+        "max": 3,
+        "steps": [
+          {
+            "step": 0,
+            "atlasKey": 15,
+            "scale": 1,
+            "lineHeight": 16,
+            "base": 13
+          },
+          {
+            "step": 1,
+            "atlasKey": 15,
+            "scale": 2,
+            "lineHeight": 32,
+            "base": 26
+          },
+          {
+            "step": 2,
+            "atlasKey": 15,
+            "scale": 3,
+            "lineHeight": 48,
+            "base": 39
+          },
+          {
+            "step": 3,
+            "atlasKey": 15,
+            "scale": 4,
+            "lineHeight": 64,
+            "base": 52
+          }
+        ]
+      },
+      {
+        "font": "Courier New",
+        "min": 0,
+        "max": 3,
+        "steps": [
+          {
+            "step": 0,
+            "atlasKey": 113,
+            "scale": 1,
+            "lineHeight": 15,
+            "base": 12
+          },
+          {
+            "step": 1,
+            "atlasKey": 113,
+            "scale": 2,
+            "lineHeight": 30,
+            "base": 24
+          },
+          {
+            "step": 2,
+            "atlasKey": 113,
+            "scale": 3,
+            "lineHeight": 45,
+            "base": 36
+          },
+          {
+            "step": 3,
+            "atlasKey": 113,
+            "scale": 4,
+            "lineHeight": 60,
+            "base": 48
+          }
+        ]
+      },
+      {
+        "font": "Tahoma",
+        "min": -3,
+        "max": 11,
+        "steps": [
+          {
+            "step": -3,
+            "atlasKey": 10,
+            "scale": 1,
+            "lineHeight": 13,
+            "base": 10
+          },
+          {
+            "step": -2,
+            "atlasKey": 11,
+            "scale": 1,
+            "lineHeight": 14,
+            "base": 11
+          },
+          {
+            "step": -1,
+            "atlasKey": 2012,
+            "scale": 1,
+            "lineHeight": 15,
+            "base": 12
+          },
+          {
+            "step": 0,
+            "atlasKey": 13,
+            "scale": 1,
+            "lineHeight": 16,
+            "base": 13
+          },
+          {
+            "step": 1,
+            "atlasKey": 2014,
+            "scale": 1,
+            "lineHeight": 17,
+            "base": 14
+          },
+          {
+            "step": 2,
+            "atlasKey": 2015,
+            "scale": 1,
+            "lineHeight": 18,
+            "base": 15
+          },
+          {
+            "step": 3,
+            "atlasKey": 2016,
+            "scale": 1,
+            "lineHeight": 19,
+            "base": 16
+          },
+          {
+            "step": 4,
+            "atlasKey": 2017,
+            "scale": 1,
+            "lineHeight": 20,
+            "base": 17
+          },
+          {
+            "step": 5,
+            "atlasKey": 2018,
+            "scale": 1,
+            "lineHeight": 21,
+            "base": 18
+          },
+          {
+            "step": 6,
+            "atlasKey": 2020,
+            "scale": 1,
+            "lineHeight": 23,
+            "base": 20
+          },
+          {
+            "step": 7,
+            "atlasKey": 2022,
+            "scale": 1,
+            "lineHeight": 25,
+            "base": 22
+          },
+          {
+            "step": 8,
+            "atlasKey": 2024,
+            "scale": 1,
+            "lineHeight": 27,
+            "base": 24
+          },
+          {
+            "step": 9,
+            "atlasKey": 2026,
+            "scale": 1,
+            "lineHeight": 29,
+            "base": 26
+          },
+          {
+            "step": 10,
+            "atlasKey": 2028,
+            "scale": 1,
+            "lineHeight": 31,
+            "base": 28
+          },
+          {
+            "step": 11,
+            "atlasKey": 2032,
+            "scale": 1,
+            "lineHeight": 35,
+            "base": 32
+          }
+        ]
+      },
+      {
+        "font": "Tahoma (small)",
+        "min": -1,
+        "max": 13,
+        "steps": [
+          {
+            "step": -1,
+            "atlasKey": 10,
+            "scale": 1,
+            "lineHeight": 13,
+            "base": 10
+          },
+          {
+            "step": 0,
+            "atlasKey": 11,
+            "scale": 1,
+            "lineHeight": 14,
+            "base": 11
+          },
+          {
+            "step": 1,
+            "atlasKey": 2012,
+            "scale": 1,
+            "lineHeight": 15,
+            "base": 12
+          },
+          {
+            "step": 2,
+            "atlasKey": 13,
+            "scale": 1,
+            "lineHeight": 16,
+            "base": 13
+          },
+          {
+            "step": 3,
+            "atlasKey": 2014,
+            "scale": 1,
+            "lineHeight": 17,
+            "base": 14
+          },
+          {
+            "step": 4,
+            "atlasKey": 2015,
+            "scale": 1,
+            "lineHeight": 18,
+            "base": 15
+          },
+          {
+            "step": 5,
+            "atlasKey": 2016,
+            "scale": 1,
+            "lineHeight": 19,
+            "base": 16
+          },
+          {
+            "step": 6,
+            "atlasKey": 2017,
+            "scale": 1,
+            "lineHeight": 20,
+            "base": 17
+          },
+          {
+            "step": 7,
+            "atlasKey": 2018,
+            "scale": 1,
+            "lineHeight": 21,
+            "base": 18
+          },
+          {
+            "step": 8,
+            "atlasKey": 2020,
+            "scale": 1,
+            "lineHeight": 23,
+            "base": 20
+          },
+          {
+            "step": 9,
+            "atlasKey": 2022,
+            "scale": 1,
+            "lineHeight": 25,
+            "base": 22
+          },
+          {
+            "step": 10,
+            "atlasKey": 2024,
+            "scale": 1,
+            "lineHeight": 27,
+            "base": 24
+          },
+          {
+            "step": 11,
+            "atlasKey": 2026,
+            "scale": 1,
+            "lineHeight": 29,
+            "base": 26
+          },
+          {
+            "step": 12,
+            "atlasKey": 2028,
+            "scale": 1,
+            "lineHeight": 31,
+            "base": 28
+          },
+          {
+            "step": 13,
+            "atlasKey": 2032,
+            "scale": 1,
+            "lineHeight": 35,
+            "base": 32
+          }
+        ]
+      }
+    ]
+  },
+  "source": "oracle",
+  "note": "atlas keys 20NN are real pixel sizes NN; others are whole number scales of one size"
+}

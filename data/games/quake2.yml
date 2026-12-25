@@ -1,0 +1,29 @@
+games:
+  quake2:
+    title: Quake 2
+    keywords: quake 2, quake ii, quakeii
+    query:
+      family: q2
+      lan-ports: 27910-27915   # a second server on the next ports
+    masters:
+      q2m:
+        - master.quakeservers.net:27900
+    join:
+      args: +connect <ADDRPORT>
+      template: Q2
+
+join-templates:
+  games:
+    Q2:
+      name: Quake 2
+      type: Parameter
+      noMod: baseq2
+      file: Quake2.exe
+      game: [+set, game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: config.cfg
+        type: 3Param
+        param: set name

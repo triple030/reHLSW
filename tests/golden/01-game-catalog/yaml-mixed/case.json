@@ -1,0 +1,15 @@
+{
+  "id": "yaml-mixed",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a list item where key: value lines are",
+  "input": {
+    "text": "a:\n  b: 1\n  - c\n"
+  },
+  "expected": {
+    "error": "A \"key: value\" was expected here, not a list item (\"- ...\").",
+    "line": 3,
+    "col": 3
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "openra-list",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#openra",
+  "what": "OpenRA list: rows of one mod (mods before '@'), version after '@', map cut to 8, state to mode, protected = password, public IPv4 only",
+  "input": {
+    "mod": "ra",
+    "body": "list.json"
+  },
+  "expected": [
+    {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "ra",
+      "game": "OpenRA Red Alert",
+      "gameKey": "openra_ra",
+      "host": "198.51.100.130",
+      "map": "abcdef12",
+      "max": 2,
+      "mode": "Playing",
+      "name": "RA 1v1",
+      "noExtra": false,
+      "password": true,
+      "pingMs": 0,
+      "players": 2,
+      "port": 1234,
+      "proto": 0,
+      "queryPort": 1234,
+      "version": "release-20231010"
+    }
+  ],
+  "source": "oracle"
+}

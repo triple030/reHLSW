@@ -1,0 +1,32 @@
+games:
+  warsow:
+    title: Warsow
+    download: https://warsow.net/download
+    keywords: warsow
+    query:
+      family: q3
+      lan-ports: 44400
+    masters:
+      dp:
+        - dpmaster.deathmask.net:27950/Warsow 22
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        gamename: Warsow.*
+
+join-templates:
+  games:
+    WSW:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{24508D50-EB8F-4FE6-B69D-B4935D8745EF}_is1\InstallLocation | warsow_x64.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{24508D50-EB8F-4FE6-B69D-B4935D8745EF}_is1\InstallLocation | warsow_x86.exe'
+      name: Warsow
+      type: Parameter
+      noMod: basewsw
+      file: warsow_x64.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]

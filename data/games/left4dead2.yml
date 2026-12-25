@@ -1,0 +1,28 @@
+games:
+  left4dead2:
+    title: Left 4 Dead 2
+    steam: 550
+    keywords: left 4 dead 2
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=550
+    join:
+      args: +connect <ADDRPORT>
+    folders: left4dead2
+
+join-templates:
+  games:
+    L4D2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\left 4 dead 2\left4dead2.exe'
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\left 4 dead 2 demo\left4dead2.exe'
+      name: Left 4 Dead 2
+      type: HL
+      noMod: left4dead2
+      file: steam.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid
+      list: Source

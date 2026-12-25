@@ -1,0 +1,24 @@
+{
+  "id": "refresh-rules",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#refresh",
+  "what": "L26: Refresh all asks the masters again; Quick refresh asks the listed servers only; Favorites and History refresh themselves",
+  "input": {},
+  "expected": {
+    "favoritesHistoryEverySeconds": 180,
+    "settingKey": "servers.refreshSeconds",
+    "clampSeconds": [
+      30,
+      3600
+    ],
+    "checkEverySeconds": 10,
+    "entriesAskedAtMost": 400,
+    "quickRefreshAtMost": 5000,
+    "quickRefreshParallel": 128,
+    "autoQuickInternetAtMostRows": 50,
+    "autoQuickNotWithinSeconds": 300,
+    "lanRepingParallel": 16,
+    "joinFirstQueryMs": 1500
+  },
+  "source": "hand"
+}

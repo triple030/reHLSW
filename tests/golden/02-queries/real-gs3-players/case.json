@@ -1,0 +1,261 @@
+{
+  "id": "real-gs3-players",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs3-split",
+  "what": "a real GameSpy 3 detail of Battlefield 2 with players (names replaced)",
+  "input": {
+    "game": "battlefield2",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "fefd0000000000ffffff01",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "fefd0000000000ffffff01"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Battlefield 2",
+        "host": "127.0.0.1",
+        "map": "Dragon Valley",
+        "max": 32,
+        "mode": "gpm_cq",
+        "name": "Server Name Placeholder xxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 6,
+        "port": 48140,
+        "proto": 0,
+        "queryPort": 48145,
+        "version": "1.5.3153-802.0"
+      },
+      "players": [
+        {
+          "name": "Play",
+          "score": 0,
+          "ping": "0"
+        },
+        {
+          "name": "Playe",
+          "score": 0,
+          "ping": "0"
+        },
+        {
+          "name": "Player",
+          "score": 0,
+          "ping": "0"
+        },
+        {
+          "name": "Player4x",
+          "score": 0,
+          "ping": "0"
+        },
+        {
+          "name": "Player",
+          "score": 0,
+          "ping": "0"
+        },
+        {
+          "name": "Play",
+          "score": 0,
+          "ping": "0"
+        }
+      ],
+      "rules": [
+        [
+          "hostname",
+          "Server Name Placeholder xxxxxxxx"
+        ],
+        [
+          "gamename",
+          "battlefield2"
+        ],
+        [
+          "gamever",
+          "1.5.3153-802.0"
+        ],
+        [
+          "mapname",
+          "Dragon Valley"
+        ],
+        [
+          "gametype",
+          "gpm_cq"
+        ],
+        [
+          "gamevariant",
+          "bf2"
+        ],
+        [
+          "numplayers",
+          "6"
+        ],
+        [
+          "maxplayers",
+          "32"
+        ],
+        [
+          "gamemode",
+          "openplaying"
+        ],
+        [
+          "password",
+          "0"
+        ],
+        [
+          "timelimit",
+          "0"
+        ],
+        [
+          "roundtime",
+          "2"
+        ],
+        [
+          "hostport",
+          "16569"
+        ],
+        [
+          "bf2_dedicated",
+          "1"
+        ],
+        [
+          "bf2_ranked",
+          "1"
+        ],
+        [
+          "bf2_anticheat",
+          "1"
+        ],
+        [
+          "bf2_os",
+          "linux-64"
+        ],
+        [
+          "bf2_autorec",
+          "1"
+        ],
+        [
+          "bf2_d_idx",
+          "Text placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "bf2_d_dl",
+          "Text placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "bf2_voip",
+          "1"
+        ],
+        [
+          "bf2_autobalanced",
+          "1"
+        ],
+        [
+          "bf2_friendlyfire",
+          "1"
+        ],
+        [
+          "bf2_tkmode",
+          "Punish"
+        ],
+        [
+          "bf2_startdelay",
+          "15"
+        ],
+        [
+          "bf2_spawntime",
+          "15.000000"
+        ],
+        [
+          "bf2_sponsortext",
+          "Text placeholder xxxxxxxx"
+        ],
+        [
+          "bf2_sponsorlogo_url",
+          "Text placeholder xxxxxxxxxxxxxxx"
+        ],
+        [
+          "bf2_communitylogo_url",
+          "Text placeholder xxxxxxxxxxxxxxx"
+        ],
+        [
+          "bf2_scorelimit",
+          "250"
+        ],
+        [
+          "bf2_ticketratio",
+          "100"
+        ],
+        [
+          "bf2_teamratio",
+          "100.000000"
+        ],
+        [
+          "bf2_team1",
+          "CH"
+        ],
+        [
+          "bf2_team2",
+          "US"
+        ],
+        [
+          "bf2_bots",
+          "0"
+        ],
+        [
+          "bf2_pure",
+          "1"
+        ],
+        [
+          "bf2_mapsize",
+          "16"
+        ],
+        [
+          "bf2_globalunlocks",
+          "1"
+        ],
+        [
+          "bf2_fps",
+          "36.000000"
+        ],
+        [
+          "bf2_plasma",
+          "0"
+        ],
+        [
+          "bf2_reservedslots",
+          "0"
+        ],
+        [
+          "bf2_coopbotratio",
+          ""
+        ],
+        [
+          "bf2_coopbotcount",
+          ""
+        ],
+        [
+          "bf2_coopbotdiff",
+          ""
+        ],
+        [
+          "bf2_novehicles",
+          "1"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

@@ -1,0 +1,18 @@
+name: rehlsw_platform
+description: Platform core of reHLSW without UI (settings, updates, local crash scrubbing, security bounds).
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+
+# Licences in DEPENDENCIES.md.
+dependencies:
+  crypto: ^3.0.7
+  ffi: ^2.1.0
+  pointycastle: ^4.0.0
+  rehlsw_core:
+    path: ../rehlsw_core
+
+dev_dependencies:
+  test: ^1.29.0

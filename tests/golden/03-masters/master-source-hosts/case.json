@@ -1,0 +1,14 @@
+{
+  "id": "master-source-hosts",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#lan-masters",
+  "what": "the host-like words of a game source text",
+  "input": {
+    "source": "dp:master.lan/27950/68,203.0.113.5/27950/71;won2"
+  },
+  "expected": [
+    "master.lan",
+    "203.0.113.5"
+  ],
+  "source": "oracle"
+}

@@ -1,0 +1,963 @@
+# Join templates and launch parameter lists used by several games.
+join-templates:
+  games:
+    ARMA2OA:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Bohemia Interactive Studio\ArmA 2 OA\MAIN | arma2oa.exe'
+      name: 'ARMA 2: Operation Arrowhead'
+      type: Parameter
+      file: arma2oa.exe
+      password: [-password=<PASSWORD>]
+      connect: [-connect=<CONNECTIP>, -port=<CONNECTPORT>]
+      name_: [-name, <PLAYERNAME>]
+      default: -nosplash
+    CNQ3:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake III Arena\INSTALLPATH | cnq3.exe'
+      name: Challenge Quake 3
+      type: Parameter
+      noMod: cpma
+      file: cnq3.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: q3config.cfg
+        type: 3Param
+        param: seta name
+    FEARXP2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\TimeGate Studios\FEARXP2\1.00.0000\InstallDir | FEARXP2.exe'
+      name: F.E.A.R. Perseus Mandate
+      type: Parameter
+      file: FEARXP2.exe
+      password: [+password, <PASSWORD>]
+      connect: [+join, <CONNECTADDRPORT>]
+      name_: [+playername, <PLAYERNAME>]
+    FFOW:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\THQ\Frontlines: Fuel of War\InstallDir | FFOW.exe'
+      name: Frontlines-Fuel of War
+      type: Parameter
+      file: FFOW.exe
+      sub: \Binaries
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+    HL:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\half-life.gcf'
+      name: Half-Life
+      type: HL
+      noMod: valve
+      file: steam.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid
+      list: HLSteam
+    HL2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\half-life 2 content.gcf'
+      name: Half-Life 2
+      type: HL
+      noMod: valve
+      file: steam.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid
+      list: Source
+    L4D:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\left 4 dead\left4dead.exe'
+      name: Left 4 Dead
+      type: HL
+      noMod: left4dead
+      file: steam.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid
+      list: Source
+    ioQ3:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ioquake3_is1 | ioquake3.x86.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\ioquake3\Install_Dir | ioquake3.x86.exe'
+      name: ioQuake3
+      type: Parameter
+      noMod: baseq3
+      file: ioquake3.x86.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: q3config.cfg
+        type: 3Param
+        param: seta name
+    MoHAAB:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\EA Games\Medal of Honor Allied Assault Breakthrough\2.0\path | moh_breakthrough.exe'
+      name: 'Medal of Honor: Allied Assault Breakthrough'
+      type: Parameter
+      noMod: mainta
+      file: moh_breakthrough.exe
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: MoHAA
+    MoHAAS:
+      install:
+        - 'HKEY_CURRENT_USER\Software\EA Games\MOHAA Spearhead\basepath | moh_spearhead.exe'
+      name: 'Medal of Honor: Allied Assault Spearhead'
+      type: Parameter
+      noMod: mainta
+      file: moh_spearhead.exe
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: MoHAA
+    OPFR:
+      name: Operation Flashpoint Resistance
+      type: Parameter
+      file: FlashpointResistance.exe
+      password: [-password=<PASSWORD>]
+      connect: [-connect=<CONNECTIP>, -port=<CONNECTPORT>]
+      name_: [-name, <PLAYERNAME>]
+      default: -nosplash
+      list: OPF
+    EZQ:
+      name: ezQuake
+      type: Parameter
+      noMod: qw
+      file: ezquake.exe
+      default: +set cl_onload console
+      game: [-game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: EZQ
+    GZD:
+      name: GZDoom
+      type: Parameter
+      list: DOOM
+      file: gzdoom.exe
+      connect: [-join, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+    RO2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\red orchestra 2\Binaries\Win32\ROGame.exe'
+      name: 'Red Orchestra 2: Heroes of Stalingrad'
+      type: URL
+      file: ROGame.exe
+      sub: \Binaries\Win32
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=
+    Sav:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{41851B16-0EB6-42E4-88ED-B6FA5D98507A}\InstallLocation | silverback.exe'
+      name: 'Savage: The Battle For Newerth'
+      type: Parameter
+      file: silverback.exe
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: game\settings\profile.cfg
+        type: 3Param
+        param: set name
+    SWAT4X:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Sierra\SWAT 4 - The Stetchkov Syndicate\InstallPath | Swat4X.exe'
+      name: 'SWAT 4: The Stetchkov Syndicate'
+      type: URL
+      file: Swat4X.exe
+      sub: \contentexpansion\system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=
+    Shockvoice:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Shockvoice Client_is1\InstallLocation | Shockvoice.exe'
+      name: Shockvoice (v0.9.5+)
+      type: Parameter
+      file: Shockvoice.exe
+      connect: [svlink://<CONNECTDOMAINPORT>]
+  lists:
+    EZQ:
+      - name: Open console at startup
+        values: [+set, cl_onload, console]
+        desc: Opens the console on startup instead of the main menu
+      - name: Windowed
+        values: [-window]
+        desc: Starts in a window
+      - name: Window 1280x720
+        values: [-window, -width, '1280', -height, '720']
+        incompatible: Window 1920x1080
+        desc: Starts in a 1280x720 window
+      - name: Window 1920x1080
+        values: [-window, -width, '1920', -height, '1080']
+        incompatible: Window 1280x720
+        desc: Starts in a 1920x1080 window
+      - name: Disable audio
+        values: [-nosound]
+        desc: Disables all sound
+      - name: Write qconsole.log
+        values: [-condebug]
+        desc: Writes console output to qw/qconsole.log
+      - name: Disable scripts
+        values: [-noscripts]
+        desc: Disables movement scripts such as rocket jump and bunny hop
+      - name: Classic frame physics
+        values: [-noindphys]
+        desc: Ties game physics to the frame rate
+      - name: Original 8-bit textures
+        values: [-no24bit]
+        desc: Disables high resolution replacement textures
+      - name: Legacy gamma
+        values: [-oldgamma]
+        desc: Uses the old gamma correction method
+      - name: Allow multiple instances
+        values: [-allowmultiple]
+        desc: Starts another copy instead of reusing the running one
+      - name: Portable game folder
+        values: [-nohome]
+        desc: Keeps all files in the game folder instead of Documents
+      - name: Smackdown ruleset
+        values: [-ruleset, smackdown]
+        desc: Uses the Smackdown tournament ruleset
+      - name: 256 MB engine memory
+        values: [-mem, '256']
+        desc: Allocates 256 MB of memory for the engine
+    BF2142:
+      - name: Windowed
+        values: [+fullscreen, '0']
+        incompatible: Fullscreen
+        desc: Starts in a window
+      - name: Fullscreen
+        values: [+fullscreen, '1']
+        incompatible: Windowed
+        desc: Starts in fullscreen
+      - name: Multiple instances
+        values: [+multi, '1']
+        desc: Allows running more than one game instance
+      - name: Low priority
+        values: [+lowPriority, '1']
+        desc: Runs the game at low process priority
+      - name: 1280x1024
+        values: [+szx, '1280', +szy, '1024']
+        desc: Sets the display resolution to 1280x1024
+    CoD:
+      - name: Set Rcon password
+        values: [+set, rconpassword, <RCONPASSWORD>]
+      - name: Show FPS
+        values: [+set, cg_drawfps, '1']
+        desc: Shows the frames per second counter
+      - name: Show lagometer
+        values: [+set, cg_lagometer, '1']
+        desc: Shows the network lagometer graph
+      - name: Enable PunkBuster
+        values: [+set, cl_punkbuster, '1']
+        desc: Enables PunkBuster anti-cheat
+    CoD2:
+      - name: Set rcon password
+        values: [+rcon, login, <RCONPASSWORD>]
+      - name: Run autoexec.cfg
+        values: [+exec, autoexec.cfg]
+        desc: Executes autoexec.cfg on startup
+      - name: Show FPS
+        values: [+set, cg_drawfps, '1']
+        desc: Shows the frames per second counter
+      - name: Show lagometer
+        values: [+set, cg_drawlagometer, '1']
+        desc: Shows the network lagometer graph
+      - name: Enable PunkBuster
+        values: [+set, cl_punkbuster, '1']
+        desc: Enables PunkBuster anti-cheat
+    Doom3:
+      - name: Activate console
+        values: [+com_allowconsole, '1']
+        desc: Enables the developer console
+      - name: Set rcon password
+        values: [+net_clientRemoteConsolePassword, <RCONPASSWORD>]
+      - name: Set rcon address
+        values: [+net_clientRemoteConsoleAddress, <CONNECTADDRPORT>]
+      - name: Show FPS
+        values: [+com_showfps, '1']
+        desc: Shows the frames per second counter
+      - name: Disable ID video
+        values: [+disconnect]
+        desc: Skips the startup intro video
+    MoHAA:
+      - name: Skip intro
+        values: [+set, cl_playintro, '0']
+        desc: Skips the intro movie
+      - name: Skip EA movie
+        values: [+set, ui_skip_eamovie, '1']
+        desc: Skips the EA logo movie
+      - name: Skip title screen
+        values: [+set, ui_skip_titlescreen, '1']
+        desc: Skips the title screen on startup
+      - name: Skip legal screen
+        values: [+set, ui_skip_legalscreen, '1']
+        desc: Skips the legal notice screen on startup
+    Q3:
+      - name: Disable IPX
+        values: [+net_noipx, '1']
+        desc: Disables IPX networking (original Quake 3 and ET, not ioquake3)
+      - name: Set rcon password
+        values: [+set, rconpassword, <RCONPASSWORD>]
+      - name: Set rcon address
+        values: [+set, rconaddress, <SERVERADDRPORT>]
+      - name: Skip intro (ET, RtCW)
+        values: [+set, com_introPlayed, '1']
+        desc: Skips the intro movie at startup
+      - name: Windowed
+        values: [+set, r_fullscreen, '0']
+        incompatible: Fullscreen
+        desc: Starts in a window
+      - name: Fullscreen
+        values: [+set, r_fullscreen, '1']
+        incompatible: Windowed
+        desc: Starts in fullscreen
+      - name: 1920x1080
+        values: [+set, r_mode, '-1', +set, r_customwidth, '1920', +set, r_customheight, '1080']
+        incompatible: 1280x720
+        desc: Sets the display resolution to 1920x1080
+      - name: 1280x720
+        values: [+set, r_mode, '-1', +set, r_customwidth, '1280', +set, r_customheight, '720']
+        incompatible: 1920x1080
+        desc: Sets the display resolution to 1280x720
+      - name: Allow downloads
+        values: [+set, cl_allowDownload, '1']
+        desc: Loads missing maps and files from the server
+      - name: Desktop resolution
+        values: [+set, r_mode, '-2']
+        desc: Uses the resolution of the desktop (ioquake3, Quake3e)
+      - name: Native game libraries
+        values: [+set, vm_cgame, '0', +set, vm_game, '0', +set, vm_ui, '0']
+        desc: Uses DLLs instead of qvm files, faster
+      - name: Busy wait for fps
+        values: [+set, com_busyWait, '1']
+        desc: Exact frame rate limit, uses more CPU (ioquake3)
+      - name: No sound
+        values: [+set, s_initsound, '0']
+        desc: Disables sound
+      - name: 125 fps
+        values: [+set, com_maxfps, '125']
+        desc: Sets the frame rate limit to 125
+      - name: 125 packets
+        values: [+set, cl_maxpackets, '125']
+        desc: Sends up to 125 packets per second (default 30)
+      - name: 256 MB memory
+        values: [+set, com_hunkmegs, '256']
+        desc: Allocates 256 MB of hunk memory for large maps
+      - name: Allow custom pk3 files
+        values: [+set, sv_pure, '0']
+        desc: Own server only, lets players use custom pk3 files
+    DOOM:
+      - name: 'IWAD: Doom II'
+        values: [-iwad, doom2.wad]
+        incompatible: ['IWAD: Ultimate Doom', 'IWAD: Plutonia', 'IWAD: TNT Evilution', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 2', 'IWAD: Freedoom Phase 1']
+        desc: Uses Doom II (doom2.wad) as the base game
+      - name: 'IWAD: Ultimate Doom'
+        values: [-iwad, doom.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Plutonia', 'IWAD: TNT Evilution', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 2', 'IWAD: Freedoom Phase 1']
+        desc: Uses The Ultimate Doom (doom.wad) as the base game
+      - name: 'IWAD: Plutonia'
+        values: [-iwad, plutonia.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Ultimate Doom', 'IWAD: TNT Evilution', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 2', 'IWAD: Freedoom Phase 1']
+        desc: Uses Final Doom Plutonia (plutonia.wad) as the base game
+      - name: 'IWAD: TNT Evilution'
+        values: [-iwad, tnt.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Ultimate Doom', 'IWAD: Plutonia', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 2', 'IWAD: Freedoom Phase 1']
+        desc: Uses Final Doom TNT (tnt.wad) as the base game
+      - name: 'IWAD: Doom Shareware'
+        values: [-iwad, doom1.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Ultimate Doom', 'IWAD: Plutonia', 'IWAD: TNT Evilution', 'IWAD: Freedoom Phase 2', 'IWAD: Freedoom Phase 1']
+        desc: Uses Doom shareware first episode (doom1.wad)
+      - name: 'IWAD: Freedoom Phase 2'
+        values: [-iwad, freedoom2.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Ultimate Doom', 'IWAD: Plutonia', 'IWAD: TNT Evilution', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 1']
+        desc: Uses Freedoom Phase 2 (freedoom2.wad)
+      - name: 'IWAD: Freedoom Phase 1'
+        values: [-iwad, freedoom1.wad]
+        incompatible: ['IWAD: Doom II', 'IWAD: Ultimate Doom', 'IWAD: Plutonia', 'IWAD: TNT Evilution', 'IWAD: Doom Shareware', 'IWAD: Freedoom Phase 2']
+        desc: Uses Freedoom Phase 1 (freedoom1.wad)
+      - name: No monsters
+        values: [-nomonsters]
+        desc: Starts maps without monsters
+      - name: Fast monsters
+        values: [-fast]
+        desc: Increases monster speed and attack rate
+      - name: Respawn monsters
+        values: [-respawn]
+        desc: Monsters respawn after being killed
+      - name: Disable audio
+        values: [-nosound]
+        desc: Disables all sound effects and music
+      - name: Disable music
+        values: [-nomusic]
+        desc: Disables background music
+    Source:
+      - name: Enable console
+        values: [-console]
+        desc: Enables the developer console
+      - name: Skip intro video
+        values: [-novid]
+        desc: Skips the intro video
+      - name: Set rcon_password
+        values: [+rcon_password, <RCONPASSWORD>]
+      - name: Set rcon_port
+        values: [+rcon_port, <SERVERPORT>]
+      - name: Set rcon_address
+        values: [+rcon_address, <SERVERIP>]
+      - name: Force mouse parms
+        values: [-useforcedmparms]
+        desc: Lets -noforcemaccel and -noforcemspd work
+      - name: Windows mouse accel
+        values: [-noforcemaccel]
+        desc: Uses Windows mouse acceleration (requires -useforcedmparms)
+      - name: Windows mouse speed
+        values: [-noforcemspd]
+        desc: Uses Windows mouse speed (requires -useforcedmparms)
+      - name: Set rate to max
+        values: [+rate, <RULE(sv_maxrate)>]
+        desc: Set rate to sv_maxrate
+      - name: Preload assets
+        values: [-preload]
+        desc: Caches game files at startup
+      - name: No font antialiasing
+        values: [-noaafonts]
+        desc: Disables font antialiasing
+    Source2:
+      - name: Enable console
+        values: [-console]
+        desc: Enables the developer console
+      - name: Skip intro video
+        values: [-novid]
+        desc: Skips the intro video
+      - name: Fullscreen
+        values: [-fullscreen]
+        incompatible: Windowed
+        desc: Starts in fullscreen
+      - name: Windowed
+        values: [-windowed]
+        incompatible: Fullscreen
+        desc: Starts in a window
+      - name: Borderless window
+        values: [-noborder]
+        desc: Window without frame
+      - name: High priority
+        values: [-high]
+        desc: Runs the game at high process priority
+      - name: Disable joystick
+        values: [-nojoy]
+        desc: Disables joystick input
+      - name: Vulkan renderer
+        values: [-vulkan]
+        desc: Uses the Vulkan renderer
+      - name: Disable NVIDIA Reflex
+        values: [-noreflex]
+        desc: Turns off NVIDIA Reflex low latency
+    XASH3D:
+      - name: Enable console
+        values: [-console]
+        desc: Enables the console
+      - name: Open console at startup
+        values: [-toconsole]
+        desc: Opens the console on startup
+      - name: Skip intro videos
+        values: [-nointro]
+        desc: Skips the intro video
+      - name: Windowed mode
+        values: [-windowed]
+        incompatible: [Fullscreen mode, Borderless fullscreen]
+        desc: Starts in a window
+      - name: Fullscreen mode
+        values: [-fullscreen]
+        incompatible: [Windowed mode, Borderless fullscreen]
+        desc: Starts in fullscreen
+      - name: Borderless fullscreen
+        values: [-borderless]
+        incompatible: [Windowed mode, Fullscreen mode]
+        desc: Borderless fullscreen window
+      - name: OpenGL renderer
+        values: [-ref, gl]
+        incompatible: Software renderer
+        desc: OpenGL renderer
+      - name: Software renderer
+        values: [-ref, soft]
+        incompatible: OpenGL renderer
+        desc: Software renderer
+      - name: Disable audio
+        values: [-nosound]
+        desc: Disables sound
+      - name: Disable joystick
+        values: [-noenginejoy]
+        desc: Disables joystick support
+      - name: Write engine.log
+        values: [-log]
+        desc: Writes console output to engine.log
+      - name: Developer mode
+        values: [-dev, '1']
+        desc: Enables developer mode
+      - name: Do not save config
+        values: [-nowriteconfig]
+        desc: Does not overwrite config files on exit
+      - name: RCON password
+        values: [+rcon_password, <RCONPASSWORD>]
+      - name: RCON address
+        values: [+rcon_address, <CONNECTADDRPORT>]
+  mods:
+    HL:
+      3wave: ThreeWave CTF
+      action: Action Halflife
+      ag: Adrenaline Gamer
+      aghl: Adrenaline Gamer
+      ahl: Action Halflife
+      bc: Bumper Cars
+      bg: The Battle Grounds
+      brainbread: BrainBread
+      bshift: Blue Shift
+      cstrike: Counter-Strike
+      cstrike_beta: Counter-Strike Beta
+      cstrk10: Counter-Strike 1.0
+      cstrk11: Counter-Strike 1.1
+      cstrk13: Counter-Strike 1.3
+      cstrk14: Counter-Strike 1.4
+      cstrk15: Counter-Strike 1.5
+      cstrk31: Counter-Strike Beta 3.1
+      cstrk40: Counter-Strike Beta 4.0
+      cstrk50: Counter-Strike Beta 5.0
+      cstrk52: Counter-Strike Beta 5.2
+      cstrk60: Counter-Strike Beta 6.0
+      cstrk61: Counter-Strike Beta 6.1
+      cstrk65: Counter-Strike Beta 6.5
+      cstrk66: Counter-Strike Beta 6.6
+      cstrk70: Counter-Strike Beta 7.0
+      cstrk71: Counter-Strike Beta 7.1
+      czero: Condition Zero
+      dcrisis: Desert Crisis
+      decay: 'Half-Life: Decay'
+      dmc: Deathmatch Classic
+      dod: Day of Defeat
+      dpb: Digital Paintball
+      esf: Earths Special Forces
+      fa: FireArms
+      firearms: FireArms
+      flf: Front Line Force
+      frontline: Front Line Force
+      gearbox: Opposing Force
+      gunman: Gunman Chronicles
+      hc: Hazardous Course
+      hlrally: Half-Life Rally
+      hostileintent: Hostile Intent
+      hunger: They Hunger
+      ios: Online Soccer
+      jailbreak: Jailbreak
+      ms: Master Sword
+      msc: 'Master Sword: Continued'
+      nnk: 'Naruto: Naiteki Kensei'
+      ns: Natural Selection
+      nsp: Natural Selection
+      op4: Opposing Force
+      ricochet: Ricochet
+      rspecies: Rival Species
+      scihunt: Scientist Hunt
+      ship: The Ship
+      si: Science and Industry
+      snow: Snow-War
+      svencoop: Sven Co-op 4   # the old Half-Life mod, Sven Co-op 5 is the game svencoop
+      tfc: Team Fortress Classic
+      th: They Hunger
+      ts: The Specialists
+      underworld: 'Underworld: Bloodline'
+      valve: Half-Life Deathmatch
+      vs: Vampire Slayer
+      wantedhl: 'Wanted!'
+      wasteland: Wasteland
+      wizwars: Wizard Wars
+      zombie_master: Zombie Master
+    HLWON:
+      3wave: ThreeWave CTF
+      action: Action Halflife
+      ag: Adrenaline Gamer
+      aghl: Adrenaline Gamer
+      ahl: Action Halflife
+      bc: Bumper Cars
+      bg: The Battle Grounds
+      brainbread: BrainBread
+      bshift: Blue Shift
+      cstrike: Counter-Strike
+      cstrike_beta: Counter-Strike Beta
+      cstrk10: Counter-Strike 1.0
+      cstrk11: Counter-Strike 1.1
+      cstrk13: Counter-Strike 1.3
+      cstrk14: Counter-Strike 1.4
+      cstrk15: Counter-Strike 1.5
+      cstrk31: Counter-Strike Beta 3.1
+      cstrk40: Counter-Strike Beta 4.0
+      cstrk50: Counter-Strike Beta 5.0
+      cstrk52: Counter-Strike Beta 5.2
+      cstrk60: Counter-Strike Beta 6.0
+      cstrk61: Counter-Strike Beta 6.1
+      cstrk65: Counter-Strike Beta 6.5
+      cstrk66: Counter-Strike Beta 6.6
+      cstrk70: Counter-Strike Beta 7.0
+      cstrk71: Counter-Strike Beta 7.1
+      czero: Condition Zero
+      dcrisis: Desert Crisis
+      decay: 'Half-Life: Decay'
+      dmc: Deathmatch Classic
+      dod: Day of Defeat
+      dpb: Digital Paintball
+      esf: Earths Special Forces
+      fa: FireArms
+      firearms: FireArms
+      flf: Front Line Force
+      frontline: Front Line Force
+      gearbox: Opposing Force
+      gunman: Gunman Chronicles
+      hc: Hazardous Course
+      hlrally: Half-Life Rally
+      hostileintent: Hostile Intent
+      hunger: They Hunger
+      ios: Online Soccer
+      jailbreak: Jailbreak
+      ms: Master Sword
+      msc: 'Master Sword: Continued'
+      nnk: 'Naruto: Naiteki Kensei'
+      ns: Natural Selection
+      nsp: Natural Selection
+      op4: Opposing Force
+      ricochet: Ricochet
+      rspecies: Rival Species
+      scihunt: Scientist Hunt
+      ship: The Ship
+      si: Science and Industry
+      snow: Snow-War
+      svencoop: Sven Co-op 4
+      tfc: Team Fortress Classic
+      th: They Hunger
+      ts: The Specialists
+      underworld: 'Underworld: Bloodline'
+      vs: Vampire Slayer
+      wantedhl: 'Wanted!'
+      wasteland: Wasteland
+      wizwars: Wizard Wars
+      zombie_master: Zombie Master
+    AAO:
+      aagp_gameteamobjective: Team Objective
+      aagp_gametournament: Game Tournament
+    AvP2:
+      survivor: Survivor
+      'team dm': Team Death Match
+    BF1942:
+      dc_final: Desert Combat (Final)
+      desertcombat: Desert Combat
+      eod: Eve of Destruction
+      fh: Forgotten Hope
+      xpack1: Road to Rome Expansion
+      xpack2: Secret Weapons of WW2 Expansion
+    BF2:
+      airmaps: Airmaps
+      aix2: Allied Intent Extented
+      battleracer2: Battleracer 2
+      bf2pro: Pro-Mod
+      fh2: Forgotten Hope 2
+      hardjustice: Hard Justice
+      opk2: Operation Peacekeeper
+      poe2: Point of Existence 2
+      pr: Project Reality
+      sandbox: Sandbox
+      xpack: Special Forces Expansion
+    BF2142:
+      2142pro: Pro-Mod
+      clanmod: Clanmod
+    BFV:
+      poe: Point of Existence
+    CoD:
+      awe: AWE Mod
+      awe_cod: AWE Mod
+      main: Original
+      pam: PAM
+    CoD2:
+      a3b10: AWE Mod
+      a3b9: AWE Mod
+      admiral_mod: AdmiralMOD
+      am_3615r: AdmiralMOD
+      awe: AWE Mod
+      awe3b5: AWE Mod
+      egaming: eGaming
+      extreme: Extreme Mod
+      gfm: German Front Mod
+      merccod2: Merciless Mod
+      pam: PAM
+      pam2: PAM 2
+      pam203: PAM
+      pam204: PAM
+      pam204_final: PAM
+      pam_v204: PAM
+      spam: Spam
+      wrm: 'Wolfsbane''s Realism Mod'
+    CoD4:
+      mods/ace: ACE
+      mods/awe4: AWE 4
+      mods/extreme: eXtreme+
+      mods/damn: 'DAMN:MW'
+      mods/ftag: Freeze Tag
+      mods/frontlines: Frontlines
+      mods/gungame: Gun Game
+      mods/modernpaintball: Modern Paintball
+      mods/modwarfare: ModWarfare
+      mods/openwarfare: OpenWarfare
+      mods/pam4: PAM 4
+      mods/pam402: PAM 4
+      mods/promod: ProMod
+      mods/promod4: ProMod
+      mods/promodlive: ProMod LIVE
+      mods/promodlive2: ProMod LIVE
+      mods/promodlive204: ProMod LIVE
+      mods/promodlive_204: ProMod LIVE
+      mods/promodliveau204: ProMod LIVE
+      mods/promodlive206: ProMod LIVE
+      mods/rsm: Rifle Sniper Mod
+      mods/swm: 'Star Wars Mod: Galactic Warfare'
+      mods/swm_04b: 'Star Wars Mod: Galactic Warfare'
+      mods/zombie: Zombie
+      mods/zomdb: Zombie
+    CoDUO:
+      awe: AWE Mod
+      awe_uo: AWE Mod
+      aweuo: AWE Mod
+      gfm: German Front Mod
+      hobuo: Heat of Battle
+      merciless_uo: Merciless Mod
+    CoDWW:
+      mods/promod: Promod
+      mods/openwarfare: OpenWarfare
+      mods/commod: ComMod
+    CrysisWars:
+      teaminstantaction: Team Instant Action
+      powerstruggle: Power Struggle
+      instantaction: Instant Action
+    D3:
+      emz: The Enhanced Militarized Zone
+      lms4: Last Man Standing Coop
+    EF:
+      efadmin: Elite Force Server Administration Modification
+    GZD:                                   # games on another IWAD under Doom and Doom II (03 rule 20d)
+      blasphem: Blasphemer
+      chex: Chex Quest
+      chex3: Chex Quest 3
+      hacx: HacX
+      harm1: Harmony
+      heretic: Heretic
+      hexdd: 'Hexen: Deathkings of the Dark Citadel'
+      hexen: Hexen
+      megagame: Mega Man 8-bit Deathmatch
+      rekkr: REKKR
+      square1: The Adventures of Square
+      strife1: Strife
+    ET:
+      etf: 'Enemy Territory: Fortress'
+      etpro: ET Pro
+      etpub: ET Pub
+      jaymod: Jaymod
+      noquarter: No Quarter Mod
+      shrubet: Shrub Mod
+      tcetest: True Combat Elite
+    ETQW:
+      etqwpro: ETQW Pro
+    FEAR:
+      captureall: Capture All
+      capturehold: Capture Hold
+      ctf: Capture The Flag
+      deathmatch: Deathmatch
+      slowmodeathmatch: SlowMo Deathmatch
+      teamdeathmatch: Team Deathmatch
+      teamslowmodeathmatch: Team SlowMo Deathmatch
+    FEARXP2:
+      captureall: Capture All
+      capturehold: Capture Hold
+      ctf: Capture The Flag
+      deathmatch: Deathmatch
+      slowmodeathmatch: SlowMo Deathmatch
+      teamdeathmatch: Team Deathmatch
+      teamslowmodeathmatch: Team SlowMo Deathmatch
+    HALO:
+      ctf: Capture The Flag
+      king: King of the Hill
+      oddball: Oddball
+      race: Race Mod
+      slayer: Slayer
+    HL2:
+      ageofchivalry: Age of Chivalry
+      cspromod: CSPromod
+      cstrike: 'Counter-Strike: Source'
+      dod: 'Day of Defeat: Source'
+      diprip: D.I.P.R.I.P. Warm Up
+      dystopia_v1: Dystopia
+      dystopia: Dystopia
+      empires: Empires
+      fortressforever: Fortress Forever
+      garrysmod: 'Garry''s Mod'
+      gmod9: 'Garry''s Mod'
+      hl2ctf: Capture The Flag
+      hl2mp: Deathmatch
+      insurgency: Insurgency
+      irongrip: 'Iron Grip: The Oppression'
+      pvkii: 'Pirates, Vikings and Knights II'
+      ship: The Ship
+      sourceforts: SourceForts
+      synergy: Synergy
+      tf: Team Fortress 2
+      zps: 'Zombie Panic! Source'
+    IGI2:
+      'team match': Team Match
+    JK2:
+      cjk-mod: CJK Mod
+      'dcmod v. 1.2 pre-release': The Death Clan Mod
+      'ds-online v1.32': DS-Online
+      'jedi academy mod 1.6': Jedi Academy Mod
+    JK3:
+      'ja+ mod v2.2': JA+ Mod
+      'ja+ mod v2.3': JA+ Mod
+      lugormod: Lugor Mod
+      'movie battles b18.01': Movie Battles
+      'movie battles b18.02': Movie Battles
+    NWN:
+      action: Action
+      'persistant (action)': Persistent Action
+      'pw action': PW Action
+      'pw story': PW Story
+      'role play': Role Playing
+      rollenspiel: Rollenspiel
+      social: Social
+      story: Story
+      'tech support': Tech Support
+    Q1:
+      arena: Arena
+      fortress: Fortress
+      qw: Quakeworld
+    Q2:
+      action: Action
+      arena: Arena
+      battle: Battleground
+      ctf: Capture the Flag
+      lithium: Lithium II
+      opentdm: OpenTDM
+      pball: 'Digital Paint: Paintball 2'
+      tdm: TeamPlay DM
+      tourney: Tourney
+    Q3:
+      arena: Rocket Arena
+      baseq3: Base Q3
+      beryllium: Beryllium
+      cpma: Challenge Pro Mode Arena
+      defrag: DeFRAG
+      excessive: Excessive
+      excessiveplus: Excessive Plus
+      freeze: Freeze-Tag
+      instaunlagged: Insta-Unlagged
+      missionpack: Team Arena
+      noghost: NoGhost Mod
+      osp: Orange Smoothie Productions
+      q3f: Quake 3 Fortress
+      q3f2: Quake 3 Fortress
+      q3plus: Q3Plus
+      ra3: Rocket Arena 3
+      threewave: ThreeWave CTF
+      ufreeze: UFreeze
+      unfreeze: Unfreeze
+    Q4:
+      q4max: Q4MAX
+    ROO:
+      roteamgame: Team Game
+    RtCW:
+      banimod: Banimod
+      osp: OSP Mod
+      's4ndmod 2.0': S4NDMoD
+      's4ndmod 2.2.0': S4NDMoD
+      shrub: Shrub Mod
+    Rune:
+      teamgame: Team Game
+    SWAT4:
+      'barricaded suspects': Barricaded Suspects
+      'vip escort': Vip Escort
+    SWAT4X:
+      'barricaded suspects': Barricaded Suspects
+      co-op: CO-OP
+      'co-op qmm': CO-OP QMM
+      'rapid deployment': Rapid Deployment
+      'smash and grab': Smash and Grab
+      'vip escort': Vip Escort
+    SWBF:
+      duel: Duel
+    Sav:
+      rtss: Real Time Strategy
+    SoF2:
+      goldrush: Goldrush
+      osp: OSP Mod
+      rocmod: ROCmod
+    TribesV:
+      ctf: Capture The Flag
+    UT:
+      assault: Assault
+      bunnytrackgame: Bunny Track
+      ctfgame: Capture The Flag
+      deathmatchplus: Death Match Plus
+      lastmanstanding: Last Man Standing
+      monsterhunt: Monster Hunt
+      s_swatgame: SWAT
+      smartctfgame: SmartCTF
+      teamgameplus: Team Game Plus
+      to340: Tactical Ops
+      to350: Tactical Ops
+    UT2003:
+      xdeathmatch: Death Match
+      xteamgame: Team Game
+    UT2004:
+      asgameinfo: ASGameInfo mod
+      cb_game: Car Ball
+      db_deathball: Death Ball
+      duelgame: Duel
+      freezetaggame: Freeze Tag
+      freon: Freon
+      instagibctf: Instagib CTF
+      invasion: Invasion
+      onsonslaughtgame: Onslaught
+      sf_teamgame: StrikeForce Team Game
+      tdm_game_3spn: Team Arena Master
+      teamarenamaster: Team Arena Master
+      to2_objectivegame: Objective
+      xbombingrun: Bombing Run
+      xctfgame: Capture the Flag
+      xdeathmatch: Death Match
+      xlastmanstandinggame: Last Man Standing
+      xteamgame: Team Game
+      xvehiclectfgame: Vehicle CTF
+    UT3:
+      utgame.utdeathmatch: Deathmatch
+      utgame.utduelgame: Duel
+      utgame.utteamgame: Team Deathmatch
+      utgamecontent.utvehiclectfgame_content: Vehicle CTF
+    ioQ3:
+      cpma: Challenge Pro Mode Arena

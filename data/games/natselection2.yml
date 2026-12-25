@@ -1,0 +1,13 @@
+games:
+  natselection2:
+    title: Natural Selection 2
+    steam: 4920
+    keywords: natural selection 2
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+    masters: valve:appid=4920
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: positional
+      steam-run: yes

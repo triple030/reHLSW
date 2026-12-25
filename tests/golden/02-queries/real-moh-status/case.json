@@ -1,0 +1,248 @@
+{
+  "id": "real-moh-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "a real Medal of Honor status on the game port (names replaced)",
+  "input": {
+    "game": "moh_allied",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "ffffffff026765747374617475730a",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff026765747374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Medal of Honor: Allied Assault",
+        "host": "127.0.0.1",
+        "map": "obj/obj_team3",
+        "max": 32,
+        "mode": "Free-For-All",
+        "name": "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 48060,
+        "proto": 0,
+        "queryPort": 48060,
+        "raw": {
+          "cheats": "0",
+          "deathmatch": "1",
+          "dmflags": "786448",
+          "fraglimit": "50",
+          "g_allowjointime": "120",
+          "g_forceready": "1",
+          "g_forcerespawn": "1",
+          "g_gametype": "1",
+          "g_gametypestring": "Free-For-All",
+          "g_maxintermission": "15",
+          "g_obj_alliedtext1": "Text placeh",
+          "g_obj_alliedtext3": "Text placehold",
+          "g_obj_axistext2": "Text placeholder xxxxxxxxx",
+          "g_scoreboardpic": "objdm5",
+          "mapname": "obj/obj_team3",
+          "nomonsters": "0",
+          "protocol": "8",
+          "roundlimit": "0",
+          "skill": "0",
+          "sv_allowDownload": "0",
+          "sv_cinematic": "0",
+          "sv_floodProtect": "1",
+          "sv_fps": "20",
+          "sv_friction": "4",
+          "sv_hostname": "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "sv_info": "MoH:AA 1.12 Reborn Patch RC3.5 (WIN)",
+          "sv_keywords": "anubis",
+          "sv_maplist": "m6l2a DM/mohdm6 obj/obj_team4 m1l2a dm/mohdm7 obj/obj_team1 dm/mohdm2 dm/mohdm1 obj/obj_team3 DM/mohdm3 obj/obj_team2 ",
+          "sv_maxPing": "0",
+          "sv_maxRate": "0",
+          "sv_maxclients": "32",
+          "sv_minPing": "0",
+          "sv_privateClients": "0",
+          "sv_stopspeed": "100",
+          "sv_waterfriction": "1",
+          "sv_waterspeed": "400",
+          "timelimit": "20",
+          "version": "Medal of Honor Allied Assault 1.11 win-x86 Mar  5 2002"
+        },
+        "version": "Medal of Honor Allied Assault 1.11 win-x"
+      },
+      "players": [
+        {
+          "name": "Player1xxxxxxxxx",
+          "score": 0,
+          "ping": "37"
+        }
+      ],
+      "rules": [
+        [
+          "cheats",
+          "0"
+        ],
+        [
+          "deathmatch",
+          "1"
+        ],
+        [
+          "version",
+          "Medal of Honor Allied Assault 1.11 win-x86 Mar  5 2002"
+        ],
+        [
+          "skill",
+          "0"
+        ],
+        [
+          "dmflags",
+          "786448"
+        ],
+        [
+          "fraglimit",
+          "50"
+        ],
+        [
+          "timelimit",
+          "20"
+        ],
+        [
+          "sv_keywords",
+          "anubis"
+        ],
+        [
+          "protocol",
+          "8"
+        ],
+        [
+          "mapname",
+          "obj/obj_team3"
+        ],
+        [
+          "sv_privateClients",
+          "0"
+        ],
+        [
+          "sv_hostname",
+          "Server Name Placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "sv_maxclients",
+          "32"
+        ],
+        [
+          "sv_maxRate",
+          "0"
+        ],
+        [
+          "sv_minPing",
+          "0"
+        ],
+        [
+          "sv_maxPing",
+          "0"
+        ],
+        [
+          "sv_floodProtect",
+          "1"
+        ],
+        [
+          "sv_maplist",
+          "m6l2a DM/mohdm6 obj/obj_team4 m1l2a dm/mohdm7 obj/obj_team1 dm/mohdm2 dm/mohdm1 obj/obj_team3 DM/mohdm3 obj/obj_team2 "
+        ],
+        [
+          "g_gametype",
+          "1"
+        ],
+        [
+          "g_gametypestring",
+          "Free-For-All"
+        ],
+        [
+          "sv_fps",
+          "20"
+        ],
+        [
+          "sv_allowDownload",
+          "0"
+        ],
+        [
+          "roundlimit",
+          "0"
+        ],
+        [
+          "g_forcerespawn",
+          "1"
+        ],
+        [
+          "g_allowjointime",
+          "120"
+        ],
+        [
+          "sv_info",
+          "MoH:AA 1.12 Reborn Patch RC3.5 (WIN)"
+        ],
+        [
+          "nomonsters",
+          "0"
+        ],
+        [
+          "sv_friction",
+          "4"
+        ],
+        [
+          "sv_stopspeed",
+          "100"
+        ],
+        [
+          "sv_waterfriction",
+          "1"
+        ],
+        [
+          "sv_waterspeed",
+          "400"
+        ],
+        [
+          "sv_cinematic",
+          "0"
+        ],
+        [
+          "g_forceready",
+          "1"
+        ],
+        [
+          "g_maxintermission",
+          "15"
+        ],
+        [
+          "g_obj_alliedtext1",
+          "Text placeh"
+        ],
+        [
+          "g_obj_alliedtext3",
+          "Text placehold"
+        ],
+        [
+          "g_obj_axistext2",
+          "Text placeholder xxxxxxxxx"
+        ],
+        [
+          "g_scoreboardpic",
+          "objdm5"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

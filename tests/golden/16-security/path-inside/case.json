@@ -1,0 +1,65 @@
+{
+  "id": "path-inside",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#files",
+  "what": "paths and names from foreign data",
+  "input": {
+    "folder": "content/staging/classic"
+  },
+  "expected": {
+    "rows": [
+      {
+        "path": "games/classic.yml",
+        "ok": true
+      },
+      {
+        "path": "../classic.yml",
+        "ok": false
+      },
+      {
+        "path": "games/../../x.yml",
+        "ok": false
+      },
+      {
+        "path": "C:/Windows/x.yml",
+        "ok": false
+      },
+      {
+        "path": "/etc/passwd",
+        "ok": false
+      },
+      {
+        "path": "games/c:x.yml",
+        "ok": false
+      },
+      {
+        "path": "games/con.yml",
+        "ok": false
+      },
+      {
+        "path": "games/aux.txt.yml",
+        "ok": false,
+        "why": "device name before any extension"
+      },
+      {
+        "path": "games/x.yml.",
+        "ok": false
+      },
+      {
+        "path": "games/x.yml ",
+        "ok": false
+      },
+      {
+        "path": ".hidden",
+        "ok": false
+      }
+    ],
+    "extras": {
+      "x.exe": "refused (program type)",
+      "x": "refused (no extension)",
+      "x.dat starting with MZ": "skipped (program header)",
+      "existing reHLSW.exe": "never overwritten"
+    }
+  },
+  "source": "hand"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "tabs",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#tabs",
+  "what": "L24: tabs in this order: Internet, Favorites, History, Lan; each tab keeps its own game, scroll position and selection",
+  "input": {},
+  "expected": {
+    "order": [
+      "Internet",
+      "Favorites",
+      "History",
+      "Lan"
+    ],
+    "ids": [
+      0,
+      1,
+      4,
+      2
+    ],
+    "firstStart": "Internet"
+  },
+  "source": "hand"
+}

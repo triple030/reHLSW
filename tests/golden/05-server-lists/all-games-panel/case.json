@@ -1,0 +1,27 @@
+{
+  "id": "all-games-panel",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sidebar",
+  "what": "L28 (D1): More... opens the all-games panel: filter field, group Installed then All games (with counts), server count where known",
+  "input": {
+    "filter": "",
+    "installed": [
+      "Quake 3 Arena",
+      "Unreal Tournament",
+      "Half-Life (WON)"
+    ],
+    "catalog": 150
+  },
+  "expected": {
+    "groups": [
+      "Installed  3",
+      "All games  150"
+    ],
+    "rowCount": "right aligned, only where known",
+    "filterTyped": {
+      "text": "battle",
+      "shows": "games whose name contains it, ignoring case"
+    }
+  },
+  "source": "hand"
+}

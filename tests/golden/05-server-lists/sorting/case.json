@@ -1,0 +1,59 @@
+{
+  "id": "sorting",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sorting",
+  "what": "L15: sorting: text columns ignore case; Players by current count; Latency with no ping last both ways; History by last join; ties keep the arrival order",
+  "input": {
+    "rows": [
+      {
+        "no": 1,
+        "name": "b",
+        "players": "3 / 16",
+        "latency": "40"
+      },
+      {
+        "no": 2,
+        "name": "A",
+        "players": "10 / 16",
+        "latency": ""
+      },
+      {
+        "no": 3,
+        "name": "c",
+        "players": "3 / 16",
+        "latency": "12"
+      }
+    ],
+    "sorts": [
+      "Servers asc",
+      "Players desc",
+      "Latency asc",
+      "Latency desc"
+    ]
+  },
+  "expected": {
+    "order": [
+      [
+        2,
+        1,
+        3
+      ],
+      [
+        2,
+        1,
+        3
+      ],
+      [
+        3,
+        1,
+        2
+      ],
+      [
+        1,
+        3,
+        2
+      ]
+    ]
+  },
+  "source": "hand"
+}

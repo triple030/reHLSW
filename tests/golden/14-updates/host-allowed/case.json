@@ -1,0 +1,24 @@
+{
+  "id": "host-allowed",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "hosts an update file may come from",
+  "input": {
+    "backendUrl": "https://198.51.100.7:8445",
+    "updateUrl": ""
+  },
+  "expected": {
+    "https://github.com/a/b": true,
+    "https://objects.githubusercontent.com/a": true,
+    "https://release-assets.githubusercontent.com/a": true,
+    "https://198.51.100.7/x": false,
+    "https://198.51.100.7:9999/x": false,
+    "http://github.com/a": false,
+    "https://user:pw@github.com/a": false,
+    "https://github.com.example.net/a": false,
+    "https://api.github.com/a": false,
+    "ftp://github.com/a": false,
+    "not a url": false
+  },
+  "source": "hand"
+}

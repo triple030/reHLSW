@@ -1,0 +1,38 @@
+{
+  "id": "tpl-kv",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#tpl",
+  "what": "query template, kv format with header: name, map, players, password 'yes'; game port = query port - offset",
+  "input": {
+    "template": "transport = udp\nrequest = \\xFF\\xFF\\xFF\\xFFgetstatus\\n\nport-offset = 1\nheader = \\xFF\\xFF\\xFF\\xFFstatusResponse\\n\nformat = kv\ndelimiter = \\\nname = sv_hostname\nmap = mapname\nplayers = clients\nmax = sv_maxclients\npassword = g_needpass\nmode = \nversion = \nmaster-url = \nmaster-path = \n",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27961"
+  },
+  "expected": {
+    "error": null,
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "",
+      "game": "Template Game",
+      "host": "203.0.113.10",
+      "map": "dm1",
+      "max": 16,
+      "mode": "",
+      "name": "Tpl Server",
+      "noExtra": false,
+      "password": true,
+      "pingMs": 25,
+      "players": 3,
+      "port": 27960,
+      "proto": 0,
+      "queryPort": 27961,
+      "version": ""
+    },
+    "probes": [
+      "ffffffff6765747374617475730a"
+    ]
+  },
+  "source": "oracle"
+}

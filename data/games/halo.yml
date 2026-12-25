@@ -1,0 +1,23 @@
+games:
+  halo:
+    title: HALO
+    keywords: halo
+    query:
+      family: gs1
+      lan-ports: 2302
+    masters: gs2:halor:e4Rd9J   # hosthpc.com
+    join:
+      args: -connect <ADDRPORT>
+      template: HALO
+
+join-templates:
+  games:
+    HALO:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Microsoft Games\Halo\EXE Path | halo.exe'
+      name: HALO
+      type: Parameter
+      file: halo.exe
+      password: [-password, <PASSWORD>]
+      connect: [-connect, <CONNECTADDRPORT>]
+      name_: [-name, <PLAYERNAME>]

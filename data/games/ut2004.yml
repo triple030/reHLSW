@@ -1,0 +1,34 @@
+games:
+  ut2004:
+    title: Unreal Tournament 2004
+    steam: 13230
+    download: https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers
+    keywords: unreal tournament 2004, ut2004
+    query:
+      family: gs1
+      lan-ports: 7787-7799
+    masters: ut2k4
+    join:
+      args: <ADDRPORT>
+
+join-templates:
+  games:
+    UT2004:
+      name: Unreal Tournament 2004
+      type: URL
+      file: UT2004.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      list: UT2004
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=
+  lists:
+    UT2004:
+      - name: Software renderer
+        values: [-software]
+        desc: Uses software rendering to work around driver problems

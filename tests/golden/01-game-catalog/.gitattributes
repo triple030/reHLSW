@@ -1,0 +1,2 @@
+# packets and answers are bytes: never convert line ends
+* -text

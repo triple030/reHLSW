@@ -1,0 +1,23 @@
+{
+  "id": "steam-api-brake",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "the 8th throttled answer in a row (empty answer while the control is empty too) closes the API for 30 minutes; the fetch gives no list",
+  "input": {
+    "filter": "\\appid\\15"
+  },
+  "expected": {
+    "calls": [
+      "\\appid\\15 -> 200",
+      "\\appid\\730 -> 200"
+    ],
+    "gapsMs": [
+      0
+    ],
+    "rows": null,
+    "error": null,
+    "brakeOn": true
+  },
+  "source": "oracle",
+  "note": "the count of 7 earlier throttled answers is set in the harness (simulated history)"
+}

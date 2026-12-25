@@ -1,0 +1,21 @@
+{
+  "id": "source-huge",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "Source: a packet size over 1 MiB or under 10 ends the connection",
+  "input": {
+    "server": "fake Source rcon on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "huge"
+  },
+  "expected": {
+    "sent": [
+      "size 16 id 1 type 3 body \"<password>\"",
+      "size 16 id 11 type 2 body \"status\"",
+      "size 10 id 12 type 0 body \"\""
+    ],
+    "error": "Invalid answer from the server.",
+    "text": null
+  },
+  "source": "oracle"
+}

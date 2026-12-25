@@ -1,0 +1,20 @@
+{
+  "id": "check-old-key",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "an old key is read as today's key (q3 -> quake3)",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  q3:\n    icon: x.png\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "quake3",
+        "icon": "x.png"
+      }
+    ]
+  },
+  "source": "oracle"
+}

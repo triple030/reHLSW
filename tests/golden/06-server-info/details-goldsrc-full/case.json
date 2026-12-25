@@ -1,0 +1,85 @@
+{
+  "id": "details-goldsrc-full",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S1: GoldSrc: limits (time with time left, frags, wins, rounds), friendly fire, version (OS, type, protocol), add-ons, anti-cheat with VAC",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "info": {
+      "name": "srv",
+      "version": "1.1.2.7/Stdio (P48)",
+      "proto": 48,
+      "raw": {
+        "vac": "1"
+      }
+    },
+    "rules": [
+      {
+        "key": "mp_timelimit",
+        "value": "20"
+      },
+      {
+        "key": "amx_timeleft",
+        "value": "12:34"
+      },
+      {
+        "key": "mp_fraglimit",
+        "value": "0"
+      },
+      {
+        "key": "mp_winlimit",
+        "value": "5"
+      },
+      {
+        "key": "mp_maxrounds",
+        "value": "30"
+      },
+      {
+        "key": "mp_friendlyfire",
+        "value": "1"
+      },
+      {
+        "key": "amxmodx_version",
+        "value": "1.9.0.5294"
+      },
+      {
+        "key": "metamod_version",
+        "value": "1.21p38"
+      },
+      {
+        "key": "sc_version",
+        "value": "2.0"
+      }
+    ],
+    "os": "Linux",
+    "type": "Dedicated",
+    "protocol": 48
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "20 min (12:34 left), 5 wins, 30 rounds"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Yes"
+      },
+      {
+        "label": "Version",
+        "value": "1.1.2.7/Stdio (Linux, Dedicated, Protocol 48)"
+      },
+      {
+        "label": "AddOns",
+        "value": "AMXMODX v1.9.0.5294, MetaMod v1.21p38"
+      },
+      {
+        "label": "Anticheat",
+        "value": "Valve Anti-Cheat, SoundCheck v2.0"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: 20 min (12:34 left), 5 wins, 30 rounds; Friendly Fire: Yes; Version: 1.1.2.7/Stdio (Linux, Dedicated, Protocol 48); AddOns: AMXMODX v1.9.0.5294, MetaMod v1.21p38; Anticheat Tool: Valve Anti-Cheat, SoundCheck v2.0"
+}

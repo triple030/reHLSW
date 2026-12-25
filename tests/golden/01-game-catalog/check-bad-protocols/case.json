@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-protocols",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "protocols not 'a-b'",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    query:\n      protocols: 68\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 18,
+        "detail": "\"protocols\" is two numbers with a dash, for example 47-48."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

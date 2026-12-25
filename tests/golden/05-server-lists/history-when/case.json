@@ -1,0 +1,20 @@
+{
+  "id": "history-when",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#history",
+  "what": "L22: last join text: Today HH:mm, Yesterday HH:mm, dd.MM. HH:mm this year, else dd.MM.yyyy HH:mm; count shown from 2 as (Nx)",
+  "input": {
+    "local": "2001-01-05 10:00",
+    "counts": [
+      1,
+      3
+    ]
+  },
+  "expected": {
+    "text": [
+      "05.01.2001 10:00",
+      "05.01.2001 10:00 (3x)"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,30 @@
+games:
+  trackmania_uf:
+    title: TrackMania United Forever
+    steam: 7200
+    steam-exe: TmForever.exe
+    keywords: trackmania united forever, trackmania united, tmuf
+    query:
+      family: trackmania
+      lan-ports: 5000, 5001
+      query-ports: 5000
+    join:
+      args: 'tmtp://#join=<ADDRPORT>'
+      template: TrackManiaUF
+    identify:
+      priority: 310
+      match:
+        - tm_name: '(?i).*united.*'
+
+join-templates:
+  games:
+    TrackManiaUF:
+      name: TrackMania United Forever
+      type: Parameter
+      file: TmForever.exe
+      password: ['/serverpassword=<PASSWORD>']
+      connect: ['/join=<CONNECTADDRPORT>']
+
+icons:
+  defs:
+    trackmania_uf: trackmania_nf

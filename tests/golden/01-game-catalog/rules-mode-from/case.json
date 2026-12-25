@@ -1,0 +1,28 @@
+{
+  "id": "rules-mode-from",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#rules",
+  "what": "modeFrom names the fact that is the game mode of matching servers",
+  "input": {
+    "facts": {
+      "folder": "csgo",
+      "desc": "Counter-Strike 2",
+      "proto": "17",
+      "version": "1.41.9.6"
+    },
+    "rule": [
+      {
+        "folder": "x",
+        "modeFrom": "version"
+      },
+      {
+        "folder": "csgo",
+        "modeFrom": "desc"
+      }
+    ]
+  },
+  "expected": {
+    "mode": "Counter-Strike 2"
+  },
+  "source": "oracle"
+}

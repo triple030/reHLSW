@@ -1,0 +1,15 @@
+games:
+  killingfloor2:
+    title: Killing Floor 2
+    steam: 232090
+    keywords: killing floor 2
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+      query-ports: +19238, +10, +1   # community masters list the game port
+    masters: valve:appid=232090
+    folders: kf2   # game folder of the Web API rows (03 rule 10c)
+    join:
+      args: <ADDRPORT>
+      password-mode: urlQuery
+      steam-run: yes

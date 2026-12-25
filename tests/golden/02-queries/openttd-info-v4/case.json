@@ -1,0 +1,56 @@
+{
+  "id": "openttd-info-v4",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#openttd",
+  "what": "game info version 4 (TCP type 6)",
+  "input": {
+    "packet": "answer.bin"
+  },
+  "expected": {
+    "info": {
+      "Name": "Test Server",
+      "Revision": "1.11.2",
+      "Password": true,
+      "ClientsOn": 3,
+      "ClientsMax": 25,
+      "Spectators": 1,
+      "CompaniesOn": 0,
+      "CompaniesMax": 15,
+      "Width": 1024,
+      "Height": 512,
+      "Landscape": "Temperate",
+      "Dedicated": true,
+      "Version": 4,
+      "Grfs": 0,
+      "Script": ""
+    },
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "",
+      "game": "OpenTTD",
+      "host": "203.0.113.10",
+      "map": "1024x512",
+      "max": 25,
+      "mode": "Temperate",
+      "name": "Test Server",
+      "noExtra": false,
+      "password": true,
+      "pingMs": 12,
+      "players": 3,
+      "port": 3979,
+      "proto": 0,
+      "queryPort": 3979,
+      "raw": {
+        "companies": "0/15",
+        "dedicated": "yes",
+        "game info": "4",
+        "newgrf": "0",
+        "spectators": "1"
+      },
+      "version": "1.11.2"
+    }
+  },
+  "source": "oracle"
+}

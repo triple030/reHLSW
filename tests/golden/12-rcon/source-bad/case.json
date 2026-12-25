@@ -1,0 +1,19 @@
+{
+  "id": "source-bad",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "Source: an auth answer with id -1 is the password error",
+  "input": {
+    "server": "fake Source rcon on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "bad"
+  },
+  "expected": {
+    "sent": [
+      "size 16 id 1 type 3 body \"<password>\""
+    ],
+    "error": "Wrong Rcon password.",
+    "text": null
+  },
+  "source": "oracle"
+}

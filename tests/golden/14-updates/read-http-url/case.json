@@ -1,0 +1,19 @@
+{
+  "id": "read-http-url",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a file url over http is a broken entry",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHA6Ly9naXRodWIuY29tL3gvcmVITFNXLmV4ZSIsInNpemUiOjEyMzQ1Niwic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9fSwidW50aWwiOiIyMDI3LTA1LTE5VDAwOjAwOjAwWiJ9\",\"sig\":\"UDlPjrE8Tv8FeT0bbqi3sRebAs8Iq02PoMKQ00u3NB/XJMCYRl8CJXn518ViowsRLsPqIzeKaO164o9JMCvzIw==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update list has a broken entry."
+  },
+  "source": "oracle"
+}

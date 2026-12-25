@@ -1,0 +1,25 @@
+{
+  "id": "won-paged",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#won",
+  "what": "WON master: 'e' + 4 byte token; answer FF FF FF FF 66 0A + next token + 6 byte entries (port big endian); token 0 ends",
+  "input": {
+    "master": "127.0.0.1:43010",
+    "replies": [
+      "page1.bin",
+      "page2.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "6500000000",
+      "6500000007"
+    ],
+    "servers": [
+      "198.51.100.1:27015",
+      "198.51.100.2:27016",
+      "198.51.100.3:27015"
+    ]
+  },
+  "source": "oracle"
+}

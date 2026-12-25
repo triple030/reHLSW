@@ -1,0 +1,52 @@
+{
+  "id": "count-text-vector",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#counts",
+  "what": "L23 (vector skins): one line right in the button row: \"N servers (M fake hidden)   Last updated: HH:mm:ss\"; Lists tab \"N servers in G games\"; L23a: a count of one in the singular",
+  "input": {
+    "cases": [
+      {
+        "tab": "Internet",
+        "shown": 20,
+        "fakeHidden": 12,
+        "at": "21:14:05"
+      },
+      {
+        "tab": "Lists",
+        "entries": 5,
+        "games": 4,
+        "at": "21:14:05"
+      },
+      {
+        "tab": "Internet",
+        "shown": 1,
+        "fakeHidden": 0,
+        "at": "21:14:05"
+      },
+      {
+        "tab": "Lists",
+        "entries": 1,
+        "games": 1,
+        "at": "21:14:05"
+      },
+      {
+        "tab": "Lists",
+        "entries": 12,
+        "games": 1,
+        "at": "21:14:05"
+      }
+    ]
+  },
+  "expected": {
+    "text": [
+      "20 servers (12 fake hidden)   Last updated: 21:14:05",
+      "5 servers in 4 games   Last updated: 21:14:05",
+      "1 server   Last updated: 21:14:05",
+      "1 server in 1 game   Last updated: 21:14:05",
+      "12 servers in 1 game   Last updated: 21:14:05"
+    ],
+    "link": "12 fake hidden",
+    "oldLooks": "count-text (date and time)"
+  },
+  "source": "hand"
+}

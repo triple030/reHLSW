@@ -1,0 +1,15 @@
+{
+  "id": "steam-api-brake-holds",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "while the brake is on no request goes out and a fetch gives no list",
+  "input": {
+    "minutesLeftAfterBrake": "measured"
+  },
+  "expected": {
+    "minutesLeft": 30,
+    "callsDuringBrake": 0,
+    "rows": null
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,36 @@
+games:
+  moh_allied:
+    title: 'Medal of Honor: Allied Assault'
+    keywords: 'medal of honor allied assault, medal of honor: allied assault, medal of honor: allied assault spearhead, medal of honor: allied assault breakthrough'
+    query:
+      family: gs1
+      lan-ports: 12300
+    masters:
+      gamespy:
+        mohaa: M5Fdwc
+        mohaas: h2P1c9
+        mohaab: y32FDc
+    join:
+      args: +connect <ADDRPORT>
+      template: MoHAA
+    identify:
+      priority: 129
+      match:
+        - version: Medal\ of\ Honor\ Allied\ Assault.*
+        - version: Medal\ of\ Honor:\ Breakthrough.*
+        - version: Medal\ of\ Honor\ Spearhead.*
+
+join-templates:
+  games:
+    MoHAA:
+      install:
+        - 'HKEY_CURRENT_USER\Software\2015\MOHAA\basepath | MoHAA.exe'
+      name: Medal of Honor Allied Assault
+      type: Parameter
+      noMod: main
+      file: MoHAA.exe
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      default: +set cl_playintro 0 +set ui_skip_eamovie 1 +set ui_skip_titlescreen 1 +set ui_skip_legalscreen 1
+      list: MoHAA

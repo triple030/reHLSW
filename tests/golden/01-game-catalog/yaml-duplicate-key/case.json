@@ -1,0 +1,15 @@
+{
+  "id": "yaml-duplicate-key",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a key twice in one block",
+  "input": {
+    "text": "a: 1\na: 2\n"
+  },
+  "expected": {
+    "error": "The key \"a\" is used twice in this block (first in line 1).",
+    "line": 2,
+    "col": 1
+  },
+  "source": "oracle"
+}

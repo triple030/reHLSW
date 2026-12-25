@@ -1,0 +1,25 @@
+{
+  "id": "check-masters-unknown-kind",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "masters block of an unknown kind",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    masters:\n      ftp:\n        - a.example\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 5,
+        "col": 9,
+        "detail": "Unknown kind of masters \"ftp\" (known: dp, qwm, q2m, d3m, gamespy)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

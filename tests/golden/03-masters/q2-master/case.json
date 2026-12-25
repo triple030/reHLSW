@@ -1,0 +1,22 @@
+{
+  "id": "q2-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#q2m",
+  "what": "Quake 2 master: 'query\\n'; answer FF FF FF FF 'servers' + 1 byte + 6 byte entries (port big endian)",
+  "input": {
+    "master": "127.0.0.1:43060",
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "71756572790a"
+    ],
+    "servers": [
+      "198.51.100.50:27910",
+      "198.51.100.51:27911"
+    ]
+  },
+  "source": "oracle"
+}

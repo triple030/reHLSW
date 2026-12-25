@@ -1,0 +1,56 @@
+{
+  "id": "blacklist-parse",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#curated-blacklists",
+  "what": "F12: Steam blacklist format: ip:port, ip:0 whole IP, a.b.c.0:0 whole /24; anything else skipped",
+  "input": {
+    "text": "\"serverblacklist\"\n{\n\t\"server\"\n\t{\n\t\t\"name\"\t\t\"x\"\n\t\t\"date\"\t\t\"1758843572\"\n\t\t\"addr\"\t\t\"91.219.23.0:0\"\n\t}\n\t\"server\"\n\t{\n\t\t\"addr\"\t\t\"46.174.50.174:27015\"\n\t}\n\t\"server\"\n\t{\n\t\t\"addr\"\t\t\"5.6.7.8:0\"\n\t}\n\t\"server\"\n\t{\n\t\t\"addr\"\t\t\"not-an-ip:1\"\n\t}\n\t\"server\"\n\t{\n\t\t\"addr\"\t\t\"1.2.3.4:70000\"\n\t}\n\t\"server\"\n\t{\n\t\t\"addr\"\t\t\"[2001:db8::1]:27015\"\n\t}\n}\n",
+    "probes": [
+      {
+        "ip": "91.219.23.77",
+        "port": 27015
+      },
+      {
+        "ip": "91.219.24.77",
+        "port": 27015
+      },
+      {
+        "ip": "46.174.50.174",
+        "port": 27015
+      },
+      {
+        "ip": "46.174.50.174",
+        "port": 27016
+      },
+      {
+        "ip": "5.6.7.8",
+        "port": 1
+      },
+      {
+        "ip": "1.2.3.4",
+        "port": 70000
+      }
+    ]
+  },
+  "expected": {
+    "entries": 3,
+    "ports": [
+      "46.174.50.174:27015"
+    ],
+    "ips": [
+      "5.6.7.8"
+    ],
+    "nets": [
+      "91.219.23"
+    ],
+    "listed": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "source": "oracle"
+}

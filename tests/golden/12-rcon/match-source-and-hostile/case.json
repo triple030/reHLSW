@@ -1,0 +1,116 @@
+{
+  "id": "match-source-and-hostile",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#stats",
+  "what": "Source lines with positions and headshots, a fake kill hidden in a name, broken lines skipped",
+  "input": {
+    "lines": [
+      "L 11/24/2026 - 21:00:00: Started map \"de_inferno\" (CRC \"-1\")",
+      "L 11/24/2026 - 21:00:10: \"Dan<5><[U:1:198]><CT>\" killed \"Eve<6><STEAM_0:1:77><TERRORIST>\" with \"deagle\" (headshot)",
+      "L 11/24/2026 - 21:00:11: \"Dan<5><[U:1:198]><CT>\" [-10 20 30] killed \"Fay<7><BOT><TERRORIST>\" [1 2 -3] with \"ak47\" (headshot penetrated)",
+      "L 11/24/2026 - 21:00:12: \"Eve<6><STEAM_0:1:77><TERRORIST>\" [5 5 5] committed suicide with \"world\"",
+      "L 11/24/2026 - 21:00:13: \"Gus<8><[U:1:200]><Red>\" killed \"Hal<9><[U:1:201]><Blue>\" with \"sniperrifle\" (customkill \"headshot\") (attacker_position \"-1 2 3\") (victim_position \"4 5 6\")",
+      "L 11/24/2026 - 21:00:14: \"Gus<8><[U:1:200]><Red>\" assisted killing \"Hal<9><[U:1:201]><Blue>\"",
+      "L 11/24/2026 - 21:00:15: \"x<9><STEAM_0:0:9><CT>\" killed \"y<8><STEAM_0:0:8><TERRORIST>\" with \"awp<5><STEAM_0:0:1><>\" entered the game",
+      "garbage line without a time",
+      "L 99/99/2026 - 25:61:61: \"a<1><STEAM_0:0:1><CT>\" killed \"b<2><STEAM_0:0:2><T>\" with \"x\""
+    ]
+  },
+  "expected": {
+    "current": {
+      "Format": 1,
+      "Server": "",
+      "Game": "",
+      "Map": "de_inferno",
+      "Start": "2026-11-24 21:00:00",
+      "End": "",
+      "FromStart": true,
+      "ToEnd": false,
+      "Rounds": 0,
+      "Seconds": 0,
+      "Teams": [],
+      "Players": [
+        {
+          "Name": "Dan",
+          "Id": "[U:1:198]",
+          "Team": "CT",
+          "Bot": false,
+          "Kills": 2,
+          "Deaths": 0,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 2,
+          "Assists": 0,
+          "Seconds": 0
+        },
+        {
+          "Name": "Eve",
+          "Id": "STEAM_0:1:77",
+          "Team": "TERRORIST",
+          "Bot": false,
+          "Kills": 0,
+          "Deaths": 2,
+          "TeamKills": 0,
+          "Suicides": 1,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 0
+        },
+        {
+          "Name": "Fay",
+          "Id": "",
+          "Team": "TERRORIST",
+          "Bot": true,
+          "Kills": 0,
+          "Deaths": 1,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 0
+        },
+        {
+          "Name": "Gus",
+          "Id": "[U:1:200]",
+          "Team": "Red",
+          "Bot": false,
+          "Kills": 1,
+          "Deaths": 0,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 1,
+          "Assists": 1,
+          "Seconds": 0
+        },
+        {
+          "Name": "Hal",
+          "Id": "[U:1:201]",
+          "Team": "Blue",
+          "Bot": false,
+          "Kills": 0,
+          "Deaths": 1,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 0
+        },
+        {
+          "Name": "x<9><STEAM_0:0:9><CT>\" killed \"y<8><STEAM_0:0:8><TERRORIST>\" wit",
+          "Id": "STEAM_0:0:1",
+          "Team": "",
+          "Bot": false,
+          "Kills": 0,
+          "Deaths": 0,
+          "TeamKills": 0,
+          "Suicides": 0,
+          "Headshots": 0,
+          "Assists": 0,
+          "Seconds": 0
+        }
+      ]
+    },
+    "skipped": 2
+  },
+  "source": "oracle"
+}

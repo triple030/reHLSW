@@ -1,0 +1,39 @@
+{
+  "id": "players-text-server-bots",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#rows",
+  "what": "L12: a bot count the server itself reports (WON details tail) is certain: all bots shows 0 (7) / 20, as the reference tool does",
+  "input": {
+    "answers": [
+      {
+        "players": 7,
+        "bots": 7,
+        "max": 20,
+        "appId": 0,
+        "botsByServer": true
+      },
+      {
+        "players": 7,
+        "bots": 7,
+        "max": 20,
+        "appId": 0
+      },
+      {
+        "players": 9,
+        "bots": 2,
+        "max": 20,
+        "appId": 0,
+        "botsByServer": true
+      }
+    ]
+  },
+  "expected": {
+    "text": [
+      "0 (7) / 20",
+      "7 / 20",
+      "7 (9) / 20"
+    ]
+  },
+  "source": "hand",
+  "note": "real case: real-won-bots (02); the second row is a guessed count (Quake 3 ping 0) and stays as the oracle shows it"
+}

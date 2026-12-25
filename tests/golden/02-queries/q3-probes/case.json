@@ -1,0 +1,21 @@
+{
+  "id": "q3-probes",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "q3 request: getstatus, or getinfo for a game with probe getinfo",
+  "input": {
+    "games": [
+      "quake3",
+      "callofduty_mw3"
+    ]
+  },
+  "expected": {
+    "quake3": [
+      "ffffffff6765747374617475730a"
+    ],
+    "callofduty_mw3": [
+      "ffffffff676574696e666f20787878"
+    ]
+  },
+  "source": "oracle"
+}

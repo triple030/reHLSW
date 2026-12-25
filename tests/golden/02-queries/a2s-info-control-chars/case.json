@@ -1,0 +1,45 @@
+{
+  "id": "a2s-info-control-chars",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#text",
+  "what": "names with a reversing mark and a control character, as the old A2S parser keeps them",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 10,
+    "bots": 0,
+    "desc": "Counter-Strike",
+    "folder": "cstrike",
+    "game": "Half-Life (Steam)",
+    "host": "203.0.113.10",
+    "map": "de_dust2",
+    "max": 32,
+    "mode": "",
+    "name": "Evil‮name\u0007 here",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 1,
+    "port": 27015,
+    "proto": 48,
+    "queryPort": 0,
+    "raw": {
+      "appid": "10",
+      "desc": "Counter-Strike",
+      "folder": "cstrike",
+      "gameport": "27015",
+      "name": "Evil‮name\u0007 here",
+      "proto": "48",
+      "vac": "1",
+      "version": "1.1.2.7"
+    },
+    "version": "1.1.2.7 (P48)"
+  },
+  "source": "oracle",
+  "note": "fix: every text of a server answer is cleaned (control, format, bidi characters dropped) and cut; see a2s-info-control-chars-fixed"
+}

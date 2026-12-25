@@ -1,0 +1,21 @@
+games:
+  teeworlds:
+    title: Teeworlds
+    download: https://ddnet.org/downloads/
+    keywords: teeworlds, ddnet, ddrace
+    query:
+      family: teeworlds
+      lan-ports: 8303-8310
+    masters: ddnet   # the DDNet list holds the Teeworlds 0.6 and 0.7 servers
+    join:
+      args: connect <ADDRPORT>
+      template: Teeworlds
+
+join-templates:
+  games:
+    Teeworlds:
+      name: Teeworlds
+      type: Parameter
+      file: DDNet.exe
+      password: ['password <PASSWORD>']   # one argument: every argument is one console line
+      connect: ['connect <CONNECTADDRPORT>']

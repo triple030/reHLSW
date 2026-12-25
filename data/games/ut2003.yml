@@ -1,0 +1,31 @@
+games:
+  ut2003:
+    title: Unreal Tournament 2003
+    keywords: unreal tournament 2003
+    query:
+      family: gs1
+      lan-ports: 7778, 7787
+    masters:
+      gamespy:
+        ut2: Lw7x0R
+    join:
+      args: <ADDRPORT>
+      template: UT2003
+
+join-templates:
+  games:
+    UT2003:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Unreal Technology\Installed Apps\UT2003\Folder | UT2003.exe'
+      name: Unreal Tournament 2003
+      type: URL
+      file: UT2003.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=

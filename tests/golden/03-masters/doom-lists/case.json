@@ -1,0 +1,66 @@
+{
+  "id": "doom-lists",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#doom",
+  "what": "Doom and Doom II have no query of their own: the servers of the Odamex master are asked as Odamex and shown under the asking game; Doom keeps ExMy maps, Doom II the rest",
+  "input": [
+    {
+      "Name": "E",
+      "Map": "E1M1"
+    },
+    {
+      "Name": "M",
+      "Map": "MAP01"
+    },
+    {
+      "Name": "C",
+      "Map": "custom"
+    },
+    {
+      "Name": "N",
+      "Map": null
+    }
+  ],
+  "expected": {
+    "probeDefForDoom": "odamex",
+    "doom": [
+      {
+        "Name": "E",
+        "Game": "Doom"
+      }
+    ],
+    "doom2": [
+      {
+        "Name": "M",
+        "Game": "Doom II"
+      },
+      {
+        "Name": "C",
+        "Game": "Doom II"
+      },
+      {
+        "Name": "N",
+        "Game": "Doom II"
+      }
+    ],
+    "odamex": [
+      {
+        "Name": "E",
+        "Game": "Odamex"
+      },
+      {
+        "Name": "M",
+        "Game": "Odamex"
+      },
+      {
+        "Name": "C",
+        "Game": "Odamex"
+      },
+      {
+        "Name": "N",
+        "Game": "Odamex"
+      }
+    ]
+  },
+  "source": "oracle"
+}

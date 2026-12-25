@@ -1,0 +1,14 @@
+{
+  "id": "hl-no-password-set",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "A GoldSrc server without rcon_password says so, not bad password",
+  "input": {
+    "answer": "lBad rcon_password.\\nNo password set for this server."
+  },
+  "expected": {
+    "error": "Rcon is not enabled on the server (no rcon_password set)."
+  },
+  "source": "hand",
+  "note": "fix: the old app checks Bad rcon_password first and says Rcon password bad. (oracle case hl-disabled); answer text as HLDS prints it; OPEN CHECK: not confirmed on a real ReHLDS, none runs locally"
+}

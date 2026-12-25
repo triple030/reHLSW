@@ -1,0 +1,57 @@
+{
+  "id": "steam-api-row",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "one server of the Steam Web API answer as a list row: query address, game port, name, map, players, version; GoldSrc 1.1.x gets protocol 48; IPv4 only",
+  "input": [
+    "{\"addr\":\"198.51.100.170:27015\",\"gameport\":27015,\"name\":\"CS 1.6 Steam\",\"appid\":10,\"gamedir\":\"cstrike\",\"version\":\"1.1.2.7/Stdio\",\"map\":\"de_dust2\",\"players\":12,\"max_players\":32,\"bots\":0}",
+    "{\"addr\":\"198.51.100.171:27016\",\"gameport\":27015,\"name\":\"Query port differs\",\"appid\":10,\"gamedir\":\"cstrike\",\"version\":\"2.0\",\"map\":\"x\",\"players\":0,\"max_players\":16}",
+    "{\"addr\":\"[2001:db8::1]:27015\",\"name\":\"v6\"}",
+    "{\"addr\":\"nope\"}"
+  ],
+  "expected": [
+    {
+      "appId": 10,
+      "bots": 0,
+      "desc": "",
+      "folder": "cstrike",
+      "game": "Half-Life (Steam)",
+      "host": "198.51.100.170",
+      "map": "de_dust2",
+      "max": 32,
+      "mode": "",
+      "name": "CS 1.6 Steam",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 0,
+      "players": 12,
+      "port": 27015,
+      "proto": 48,
+      "queryPort": 0,
+      "version": "1.1.2.7/Stdio (P48)"
+    },
+    {
+      "appId": 10,
+      "bots": 0,
+      "desc": "",
+      "folder": "cstrike",
+      "game": "Half-Life (Steam)",
+      "host": "198.51.100.171",
+      "map": "x",
+      "max": 16,
+      "mode": "",
+      "name": "Query port differs",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 0,
+      "players": 0,
+      "port": 27015,
+      "proto": 0,
+      "queryPort": 27016,
+      "version": "2.0"
+    },
+    null,
+    null
+  ],
+  "source": "oracle"
+}

@@ -1,0 +1,9 @@
+## 1.0.0
+First public release of reHLSW for Windows (x64) and Linux (x64 and arm64).
+
+- Direct UDP and TCP server queries for 172 classic and modern games across community master servers, the built-in read-only Steam server feed (or an optional Steam Web API key), and local LAN/VPN scans.
+- Expandable sidebar mod trees for Half-Life (WON, Steam, Xash3D) and Quake 3 / id Tech 3 (CPMA, OSP, DeFRaG, Rocket Arena 3, Excessive Plus, and others), plus automatic fake-server and clone-flood filtering for GoldSrc and Quake 3 (local checks and shared blocklist).
+- Live server details, player lists, cvars, add-on detection, automatic reHLDSWON detection (WON and WON/Steam crossplay, base version, compatible clients), ping graph, favorites, join history, and auto-retry for full servers.
+- Multi-version launcher with per-game options, reHLDSWON routing, and a downloader for free clients and ports for 46 games, 34 with checked one-click downloads.
+- RCON console across 14 game engines with Console (tab-completion and history), Chat, Players, Maps, Bans, Log, Stats, and an inline CVAR editor.
+- 3 skins (reHLSW, reHLSW Retro, 2003), 20 color themes (including translucent glass), live Theme Editor with Opacity sliders, .yml export and Half-Life TrackerScheme.res import, font picker, 3 UI sizes, and 29 live languages.

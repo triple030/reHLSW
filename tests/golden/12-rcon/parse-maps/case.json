@@ -1,0 +1,56 @@
+{
+  "id": "parse-maps",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#panel",
+  "what": "Map names from maps, fdir and dir answers (.bsp .d3dbsp .map), no duplicates; the file list is sorted",
+  "input": {
+    "answer": "Dir:  maps\nde_dust2.bsp\nmaps/cs_office.bsp\nPENDING:   (fs) de_inferno.bsp\nq3dm1.bsp q3dm1.bsp\nmp_harbor.d3dbsp\ngame/mp/dmcanyon.map\nde_aztec.bsp.bz2\nreadme.txt\n../../evil.bsp\n"
+  },
+  "expected": {
+    "maps": [
+      "de_dust2",
+      "cs_office",
+      "de_inferno",
+      "q3dm1",
+      "mp_harbor",
+      "dmcanyon",
+      "de_aztec",
+      "evil"
+    ],
+    "mapFiles": [
+      {
+        "file": "cs_office.bsp",
+        "name": "cs_office"
+      },
+      {
+        "file": "de_aztec.bsp",
+        "name": "de_aztec"
+      },
+      {
+        "file": "de_dust2.bsp",
+        "name": "de_dust2"
+      },
+      {
+        "file": "de_inferno.bsp",
+        "name": "de_inferno"
+      },
+      {
+        "file": "dmcanyon.map",
+        "name": "dmcanyon"
+      },
+      {
+        "file": "evil.bsp",
+        "name": "evil"
+      },
+      {
+        "file": "mp_harbor.d3dbsp",
+        "name": "mp_harbor"
+      },
+      {
+        "file": "q3dm1.bsp",
+        "name": "q3dm1"
+      }
+    ]
+  },
+  "source": "oracle"
+}

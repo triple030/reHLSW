@@ -1,0 +1,16 @@
+{
+  "id": "source-update-url-http",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#list",
+  "what": "an http update.url is ignored: the release list on GitHub is the source",
+  "input": {
+    "backendUrl": "https://198.51.100.7:8445",
+    "updateUrl": "http://updates.example.org/update.json",
+    "releaseUrl": "https://github.com/o/r/releases/latest/download/update.json"
+  },
+  "expected": {
+    "source": "https://github.com/o/r/releases/latest/download/update.json"
+  },
+  "source": "hand",
+  "note": "changed on purpose (plan 2026-11-27): the old app fell back to backend.url + /v1/update"
+}

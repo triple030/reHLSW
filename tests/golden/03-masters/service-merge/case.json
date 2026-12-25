@@ -1,0 +1,72 @@
+{
+  "id": "service-merge",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#backend-lists",
+  "what": "backend merge: a fresh list under half the old count is merged into it for an hour; lists older than 7 days go; a silent master keeps its list (not ok); private and documentation addresses dropped (public test addresses 1.1.1.x here)",
+  "input": {
+    "now": "2026-11-27T12:00:00Z",
+    "old": [
+      {
+        "Key": "won:a",
+        "At": "2026-11-27T11:30:00Z",
+        "count": 10
+      },
+      {
+        "Key": "won:b",
+        "At": "2026-11-19T12:00:00Z",
+        "count": 1
+      },
+      {
+        "Key": "won:c",
+        "At": "2026-11-27T11:50:00Z",
+        "count": 1
+      }
+    ],
+    "fresh": {
+      "won:a": [
+        "1.1.1.200:27015",
+        "10.0.0.1:27015"
+      ],
+      "won:d": [
+        "1.1.1.201:27015"
+      ]
+    }
+  },
+  "expected": [
+    {
+      "Key": "won:a",
+      "At": "2026-11-27T11:30:00Z",
+      "Ok": false,
+      "addrs": [
+        "1.1.1.1:27015",
+        "1.1.1.2:27015",
+        "1.1.1.3:27015",
+        "1.1.1.4:27015",
+        "1.1.1.5:27015",
+        "1.1.1.6:27015",
+        "1.1.1.7:27015",
+        "1.1.1.8:27015",
+        "1.1.1.9:27015",
+        "1.1.1.10:27015",
+        "1.1.1.200:27015"
+      ]
+    },
+    {
+      "Key": "won:c",
+      "At": "2026-11-27T11:50:00Z",
+      "Ok": false,
+      "addrs": [
+        "1.1.1.50:27015"
+      ]
+    },
+    {
+      "Key": "won:d",
+      "At": "2026-11-27T12:00:00Z",
+      "Ok": true,
+      "addrs": [
+        "1.1.1.201:27015"
+      ]
+    }
+  ],
+  "source": "oracle"
+}

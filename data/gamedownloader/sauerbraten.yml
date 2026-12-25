@@ -1,0 +1,23 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: sauerbraten
+title: 'Cube 2: Sauerbraten'
+name: Sauerbraten 2020 Edition
+order: 0
+default: yes
+servers: yes
+exe: bin64/sauerbraten.exe
+exe-linux: bin_unix/linux_64_client
+start-in: install
+about: Free arena shooter (manual Windows installer from SourceForge)
+about-linux: Free arena shooter
+info: Manual download on Windows from SourceForge
+info-linux: 2020 Edition (2020-12-29)
+items:
+  - name: Sauerbraten 2020 Edition
+    manual-windows: yes
+    url-linux: https://downloads.sourceforge.net/project/sauerbraten/sauerbraten/2020_11_29/sauerbraten_2020_12_29_linux.tar.bz2
+    sha256-linux: cdba7c4a47cefd30d0afdd6a912199a1384319cf1619923cb7189e72e468be70
+    page: https://sourceforge.net/projects/sauerbraten/files/
+    required: yes
+    strip-linux: 1

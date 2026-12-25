@@ -1,0 +1,13 @@
+games:
+  cs_cz:
+    title: 'Counter-Strike: Condition Zero'
+    steam: 80
+    keywords: 'counter-strike: condition zero, condition zero, czero'
+    query:
+      family: goldsrc
+      lan-ports: 27015-27025
+      protocols: 47-48
+    masters: valve:appid=80
+    join:
+      args: +connect <ADDRPORT>
+    folders: czero

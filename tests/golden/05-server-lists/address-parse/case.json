@@ -1,0 +1,85 @@
+{
+  "id": "address-parse",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L16: one address: host or IPv4 with optional :port (default 27015), host 1 to 100 letters, digits, dots, dashes; at most 120 characters",
+  "input": {
+    "valid": [
+      "1.2.3.4:27960",
+      "  example.com:1  ",
+      "example.com",
+      "a",
+      "my-host.lan:65535",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "invalid": [
+      null,
+      "",
+      "   ",
+      "host:0",
+      "host:65536",
+      "host:-1",
+      "host:",
+      "host:abc",
+      ":27015",
+      "-bad.com:1",
+      "bad_host:1",
+      "bad host:1",
+      "[::1]:27015",
+      "host:1:2",
+      "udp://host:1",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:27015",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "host.:1"
+    ]
+  },
+  "expected": {
+    "valid": [
+      {
+        "host": "1.2.3.4",
+        "port": 27960
+      },
+      {
+        "host": "example.com",
+        "port": 1
+      },
+      {
+        "host": "example.com",
+        "port": 27015
+      },
+      {
+        "host": "a",
+        "port": 27015
+      },
+      {
+        "host": "my-host.lan",
+        "port": 65535
+      },
+      {
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "port": 27015
+      }
+    ],
+    "invalid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "source": "oracle"
+}

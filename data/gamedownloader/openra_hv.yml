@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openra_hv
+title: OpenHV
+name: OpenHV 20250725
+order: 0
+default: yes
+servers: yes
+exe: OpenHV.exe
+exe-linux: OpenHV.AppImage
+about: Free pixel-art sci-fi RTS on the OpenRA engine
+info: Release 20250725
+items:
+  - name: OpenHV 20250725 (64 bit portable)
+    url: https://github.com/OpenHV/OpenHV/releases/download/20250725/OpenHV-20250725-x64-winportable.zip
+    sha256: 857275bb6343213a4638735920cba9b9b2fe708f756bc0667f07d6fc598259f1
+    url-linux: https://github.com/OpenHV/OpenHV/releases/download/20250725/OpenHV-20250725-x86_64.AppImage
+    sha256-linux: 01b1bf1cf86500f61d833e22055a035e56d07b3ddbc83b91446d684b35921aa3
+    copy-linux: yes
+    as-linux: OpenHV.AppImage
+    page: https://github.com/OpenHV/OpenHV
+    required: yes

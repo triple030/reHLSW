@@ -1,0 +1,83 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: doom, doom2, odamex
+iwads: doom2.wad doom.wad doomu.wad plutonia.wad tnt.wad doom1.wad freedoom2.wad freedoom1.wad
+notes:
+  - Copy your doom.wad and doom2.wad into the install folder after installing
+game-data:
+  label: Doom / Doom II
+  games: [doom, doom2, odamex, zandronum]
+  require-any: [doom2.wad, doom.wad, doomu.wad, plutonia.wad, tnt.wad, doom1.wad, freedoom2.wad, freedoom1.wad]
+  copy: ['*.wad']
+  subdirs: [base, rerelease]
+clients:
+  - name: Odamex
+    order: 0
+    default: yes
+    servers: yes
+    exe: odamex.exe
+    connect: -connect <ADDRPORT> <PASSWORD>
+    about: Multiplayer client
+    items:
+      - name: Odamex
+        url: https://github.com/odamex/odamex/releases/download/12.4.0/odamex-win64-12.4.0.zip
+        sha256: af36ec38834d0effaa9bf257ecb63b69411dc24aac1e0e553a8fa2a51a1be034
+        required: yes
+  - name: Zandronum
+    game: doom, doom2, zandronum
+    order: 1
+    servers: yes
+    exe: zandronum.exe
+    exe-linux: zandronum
+    connect: -connect <ADDRPORT> +cl_password <PASSWORD> +cl_joinpassword <PASSWORD>
+    about: Multiplayer client
+    items:
+      - name: Zandronum 3.2.1 (64 bit)
+        url: https://zandronum.com/downloads/zandronum3.2.1-win64-base.zip
+        sha256: 4f367e7c0e0af02d0a7d88fd4bf1d401787d093444fcfb766bf01c20ece5ed78
+        url-linux: https://zandronum.com/downloads/zandronum3.2.1-linux-x86_64.tar.bz2
+        sha256-linux: 9f4b93ed99ab15d2406e697e2a06d956eb808c9ac2e53e62ae9f1affb53c86c0
+        page: https://zandronum.com/download
+        required: yes
+        strip-linux: 0
+  - name: UZDoom
+    game: doom, doom2
+    order: 2
+    exe: uzdoom.exe
+    exe-linux: UZDoom.AppImage
+    connect: -join <ADDRPORT>
+    about: Maintained GZDoom fork
+    info: Version 5.0.4
+    items:
+      - name: UZDoom 5.0.4
+        url: https://github.com/UZDoom/UZDoom/releases/download/5.0.4/Windows-UZDoom-Release-x86_64.zip
+        sha256: a3d6c625698227e494b628d611033243e3fa9b6a75694197426c3246348f9cdf
+        url-linux: https://github.com/UZDoom/UZDoom/releases/download/5.0.4/Linux-UZDoom-Release-x86_64.AppImage
+        sha256-linux: b96eb14442581212600408bc6e37b9a3fa809515383a6ba1a88e749deda94543
+        copy-linux: yes
+        as-linux: UZDoom.AppImage
+        page: https://github.com/UZDoom/UZDoom
+        required: yes
+  - name: LZDoom
+    game: doom, doom2
+    order: 3
+    exe: lzdoom.exe
+    connect: -join <ADDRPORT>
+    about: GZDoom for older graphics cards
+    items:
+      - name: LZDoom
+        url: https://github.com/drfrag666/LZDoom/releases/download/l4.14.4/lzdoom-l4.14.4-x64.zip
+        sha256: 972d049a07414c8a61f5c53493b20bdc37c7d2ffe2be1d19b399a41c2e0047a3
+        required: yes
+extras:
+  - name: Freedoom (free Doom and Doom II data)
+    url: https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip
+    sha256: 3f9b264f3e3ce503b4fb7f6bdcb1f419d93c7b546f4df3e874dd878db9688f59
+    group: Doom data
+    default: yes
+    flatten: yes
+    only: [freedoom-0.13.0/freedoom1.wad, freedoom-0.13.0/freedoom2.wad]
+  - name: Doom II on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/2300/
+    group: Doom data

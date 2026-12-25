@@ -1,0 +1,38 @@
+{
+  "id": "guard-state-bad-version",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#guard",
+  "what": "a broken state file is no state",
+  "input": {
+    "stateFile": "phase=trying\nfrom=0.2\nto=0.3.0\nexe=<EXE>\ntries=0\n",
+    "files": {
+      "exe": "new",
+      "exe.old": "old",
+      "exe.bad": null,
+      "state": "phase=trying\nfrom=0.2\nto=0.3.0\nexe=<EXE>\ntries=0\n",
+      "list": null,
+      "bad": null
+    }
+  },
+  "expected": {
+    "steps": [
+      {
+        "call": "AtStart(0.3.0)",
+        "returns": {
+          "kind": "Normal",
+          "from": "",
+          "to": ""
+        },
+        "files": {
+          "exe": "new",
+          "exe.old": "old",
+          "exe.bad": null,
+          "state": "phase=trying\nfrom=0.2\nto=0.3.0\nexe=<EXE>\ntries=0\n",
+          "list": null,
+          "bad": null
+        }
+      }
+    ]
+  },
+  "source": "oracle"
+}

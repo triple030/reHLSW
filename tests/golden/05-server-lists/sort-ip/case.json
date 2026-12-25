@@ -1,0 +1,36 @@
+{
+  "id": "sort-ip",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sorting",
+  "what": "L15: IP address column sorts IPv4 as a number, then the port; names and IPv6 go to the end",
+  "input": {
+    "rows": [
+      "10.0.0.2:27015",
+      "10.0.0.10:27015",
+      "10.0.0.2:27016",
+      "9.255.255.255:1",
+      "example.com:27015",
+      "2001:db8::1:27015"
+    ]
+  },
+  "expected": {
+    "ascending": [
+      "9.255.255.255:1",
+      "10.0.0.2:27015",
+      "10.0.0.2:27016",
+      "10.0.0.10:27015",
+      "example.com:27015",
+      "2001:db8::1:27015"
+    ],
+    "lastKey": 9223372036854775807,
+    "keys": [
+      10995116435847,
+      10995116960135,
+      10995116435848,
+      10995116212225,
+      9223372036854775807,
+      9223372036854775807
+    ]
+  },
+  "source": "oracle"
+}

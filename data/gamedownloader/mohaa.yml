@@ -1,0 +1,36 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: moh_allied
+open-folder: yes
+available: no
+notes:
+  - 'Needs the game files of Medal of Honor: Allied Assault (CD or GOG War Chest)'
+  - Copy the main (and mainta / maintt) folder from MoHAA into the install folder
+game-data:
+  label: 'Medal of Honor: Allied Assault'
+  games: [moh_allied]
+  require-all: [main/Pak0.pk3]
+  copy: [main/, mainta/, maintt/]
+clients:
+  - name: OpenMoHAA
+    order: 0
+    default: yes
+    servers: yes
+    exe: openmohaa.exe
+    exe-linux: openmohaa
+    connect: +password <PASSWORD> +connect <ADDRPORT>
+    about: Open-source engine for Allied Assault, Spearhead and Breakthrough
+    info: Version 0.82.1
+    items:
+      - name: OpenMoHAA 0.82.1 (64 bit)
+        url: https://github.com/openmoh/openmohaa/releases/download/v0.82.1/openmohaa-v0.82.1-windows-x64.zip
+        sha256: dba183f9c666928b3925e6fdd1f2a780517ef283170d14d55b7650607ca7bb6d
+        url-linux: https://github.com/openmoh/openmohaa/releases/download/v0.82.1/openmohaa-v0.82.1-linux-amd64.zip
+        sha256-linux: 57692d057a684afb7f7e91a61fcd8c062b29ab1b639f27453830084a88cd653c
+        page: https://www.openmohaa.org/
+        required: yes
+extras:
+  - name: 'Medal of Honor: Allied Assault War Chest on GOG'
+    manual: yes
+    page: https://www.gog.com/en/game/medal_of_honor_allied_assault_war_chest
+    group: Game data

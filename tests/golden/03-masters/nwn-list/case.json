@@ -1,0 +1,22 @@
+{
+  "id": "nwn-list",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#nwnm",
+  "what": "NWN EE master JSON: host, port, session_name, module_name, players, build, game_type; public IPv4 only",
+  "input": {
+    "body": "list.json"
+  },
+  "expected": [
+    {
+      "ep": "198.51.100.140:5121",
+      "name": "PW Arelith",
+      "module": "Arelith",
+      "players": 120,
+      "max": 200,
+      "pw": false,
+      "build": "8193.36.12",
+      "gtype": 3
+    }
+  ],
+  "source": "oracle"
+}

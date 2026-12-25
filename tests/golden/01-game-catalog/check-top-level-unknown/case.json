@@ -1,0 +1,21 @@
+{
+  "id": "check-top-level-unknown",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "an unknown top level entry",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "servers:\n  a: 1\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 2,
+        "col": 3,
+        "detail": "Unknown top level entry \"servers\" (expected: games, master-lists, masters, join-templates, rcon, addons, icons, launchers, version)."
+      }
+    ],
+    "entries": []
+  },
+  "source": "oracle"
+}

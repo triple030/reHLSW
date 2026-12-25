@@ -1,0 +1,20 @@
+{
+  "id": "hl-bad",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "GoldSrc: Bad rcon_password is the password error",
+  "input": {
+    "server": "fake GoldSrc on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "bad"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFF\\xFF\\xFFchallenge rcon\\x0A",
+      "\\xFF\\xFF\\xFF\\xFFrcon 123456789 \"secret\" status\\x0A"
+    ],
+    "error": "Wrong Rcon password.",
+    "text": null
+  },
+  "source": "oracle"
+}

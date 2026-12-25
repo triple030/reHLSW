@@ -1,0 +1,39 @@
+{
+  "id": "cube-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "Sauerbraten info answer on game port + 1: compressed ints, protocol 260, mode, master mode password",
+  "input": {
+    "game": "sauerbraten",
+    "family": "cube",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:28786",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Cube 2: Sauerbraten",
+    "host": "203.0.113.10",
+    "map": "complex",
+    "max": 16,
+    "mode": "Instagib",
+    "name": "My Server",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 2,
+    "port": 28785,
+    "proto": 260,
+    "queryPort": 28786,
+    "raw": {
+      "mastermode": "password",
+      "minutes left": "7",
+      "protocol": "260"
+    },
+    "version": ""
+  },
+  "source": "oracle"
+}

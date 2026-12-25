@@ -1,0 +1,35 @@
+{
+  "id": "join-address-check",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-flow",
+  "what": "J15: an address only goes into a command line when it is a plain host name or IP",
+  "input": {
+    "hosts": [
+      "198.51.100.14",
+      "cs.example.org",
+      "localhost",
+      "2001:db8::1",
+      "bad host",
+      "-x.example",
+      "a;b",
+      "x\"y",
+      "host_name",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+    ]
+  },
+  "expected": {
+    "plain": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

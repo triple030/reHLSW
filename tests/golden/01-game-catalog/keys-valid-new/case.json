@@ -1,0 +1,66 @@
+{
+  "id": "keys-valid-new",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#keys",
+  "what": "a key for a new game: lower case letters, digits, '_', starts with a letter or digit, at most 16, not an old key",
+  "input": [
+    "hutmod",
+    "a",
+    "abcdefghijklmnop",
+    "abcdefghijklmnopq",
+    "Hutmod",
+    "_x",
+    "my-game",
+    "q3",
+    "hl",
+    "x_1",
+    "9lives"
+  ],
+  "expected": [
+    {
+      "k": "hutmod",
+      "valid": true
+    },
+    {
+      "k": "a",
+      "valid": true
+    },
+    {
+      "k": "abcdefghijklmnop",
+      "valid": true
+    },
+    {
+      "k": "abcdefghijklmnopq",
+      "valid": false
+    },
+    {
+      "k": "Hutmod",
+      "valid": false
+    },
+    {
+      "k": "_x",
+      "valid": false
+    },
+    {
+      "k": "my-game",
+      "valid": false
+    },
+    {
+      "k": "q3",
+      "valid": false
+    },
+    {
+      "k": "hl",
+      "valid": false
+    },
+    {
+      "k": "x_1",
+      "valid": true
+    },
+    {
+      "k": "9lives",
+      "valid": true
+    }
+  ],
+  "source": "oracle"
+}

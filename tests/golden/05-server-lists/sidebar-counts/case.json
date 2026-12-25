@@ -1,0 +1,39 @@
+{
+  "id": "sidebar-counts",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#sidebar",
+  "what": "L29 (D1): the count per game = rows its list would show (fakes hidden, filters not applied); none until the game was listed; numbers with thousands separators",
+  "input": {
+    "games": [
+      {
+        "game": "Quake 3 Arena",
+        "listed": 32,
+        "fakeHidden": 12
+      },
+      {
+        "game": "Counter-Strike: Source",
+        "listed": 2100,
+        "fakeHidden": 1500
+      },
+      {
+        "game": "Counter-Strike 2",
+        "listed": 5523,
+        "fakeHidden": 3213
+      },
+      {
+        "game": "Doom",
+        "listed": null,
+        "fakeHidden": 0
+      }
+    ]
+  },
+  "expected": {
+    "pills": [
+      "20",
+      "600",
+      "2,310",
+      null
+    ]
+  },
+  "source": "hand"
+}

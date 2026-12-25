@@ -1,0 +1,52 @@
+{
+  "id": "mta-list-real",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#mta",
+  "what": "a real MTA:SA binary list (first 150 records, names and addresses replaced): every record asked with ASE on game port + 123",
+  "input": {
+    "body": "list.bin"
+  },
+  "expected": {
+    "requests": [
+      "https://master.mtasa.com/ase/mta/?v=1.6"
+    ],
+    "records": 150,
+    "firstRecords": [
+      {
+        "ep": "1.1.1.1:22003",
+        "Name": "MTA Server 1xxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "Players": 0,
+        "Max": 100,
+        "Version": "1.7",
+        "Password": true
+      },
+      {
+        "ep": "1.1.1.2:22004",
+        "Name": "MTA Server 2xxxxxxxxxxxxxxxxxxxxxxxx",
+        "Players": 0,
+        "Max": 30,
+        "Version": "1.7",
+        "Password": true
+      },
+      {
+        "ep": "1.1.1.3:20000",
+        "Name": "MTA Server 3xxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "Players": 1,
+        "Max": 20,
+        "Version": "1.7",
+        "Password": true
+      }
+    ],
+    "asked": 150,
+    "askedSample": [
+      "1.1.1.100:22126",
+      "1.1.1.101:22126",
+      "1.1.1.102:20279",
+      "1.1.1.103:22176",
+      "1.1.1.104:22233"
+    ],
+    "note": "The master server listed servers but none answered."
+  },
+  "source": "oracle",
+  "note": "nothing is sent: the probe is caught inside the harness"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "read-size-zero",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "size 0 is a broken entry",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlL3JlaGxzdy9yZWxlYXNlcy9kb3dubG9hZC92MC4zLjAvcmVITFNXLmV4ZSIsInNpemUiOjAsInNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifX0sInVudGlsIjoiMjAyNy0wNS0xOVQwMDowMDowMFoifQ==\",\"sig\":\"gG1dv0ijy/8hzRYlsZVijBb6NMQ5RSMF7fFa1TTQMe3abyCZbqqurByNxgdl1Ghjy2YvVp3mTMGl2x0OVIPPbw==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update list has a broken entry."
+  },
+  "source": "oracle"
+}

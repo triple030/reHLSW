@@ -1,0 +1,24 @@
+{
+  "id": "read-sha-upper",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "an upper case SHA-256 is taken in lower case",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlL3JlaGxzdy9yZWxlYXNlcy9kb3dubG9hZC92MC4zLjAvcmVITFNXLmV4ZSIsInNpemUiOjEyMzQ1Niwic2hhMjU2IjoiQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQSJ9fSwidW50aWwiOiIyMDI3LTA1LTE5VDAwOjAwOjAwWiJ9\",\"sig\":\"YUkLyhQtg8XLfLpzSy6t0ualF9NX5p1+6BV1ZR8+FYifUt4UmOaLj8UmZMacOlvmLvbYQIIZfOWuN3UX8vNPFA==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "result": {
+      "version": "0.3.0",
+      "url": "https://github.com/example/rehlsw/releases/download/v0.3.0/reHLSW.exe",
+      "size": 123456,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "published": "2026-11-20"
+  },
+  "source": "oracle"
+}

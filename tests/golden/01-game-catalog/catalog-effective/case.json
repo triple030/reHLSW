@@ -1,0 +1,14 @@
+{
+  "id": "catalog-effective",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#effective",
+  "what": "every game of the shipped data/games after reading and merging, in index order (the old app's internal record per game)",
+  "input": {
+    "files": "data/games/index.yml and the files it lists"
+  },
+  "expected": {
+    "games": 150,
+    "file": "catalog.json"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "read-bad-version",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a version that is not N.N.N gets nothing",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMiLCJwdWJsaXNoZWQiOiIyMDI2LTExLTIwIiwiZmlsZXMiOnsid2luLXg2NCI6eyJ1cmwiOiJodHRwczovL2dpdGh1Yi5jb20vZXhhbXBsZS9yZWhsc3cvcmVsZWFzZXMvZG93bmxvYWQvdjAuMy4wL3JlSExTVy5leGUiLCJzaXplIjoxMjM0NTYsInNoYTI1NiI6ImFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEifX0sInVudGlsIjoiMjAyNy0wNS0xOVQwMDowMDowMFoifQ==\",\"sig\":\"+iLrJ28LljFrdBu6kifhqE9IvrEf/RXEPq+fryy5l5UOaIpTszxcLTzBkWHqxAaiRfWiArk7qVfGJWrztexF9Q==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVfx/BtvkIiaPGIZE/OF6eVN89og8YAgwcpTyKnQ3X3iLd6TxTajza/c97EuksmR+aqGerXyoktZZYq8hOubXDg==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "result": null,
+    "published": "2026-11-20"
+  },
+  "source": "oracle"
+}

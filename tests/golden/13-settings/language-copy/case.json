@@ -1,0 +1,39 @@
+{
+  "id": "language-copy",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#languages",
+  "what": "shipped files copied into data/lang at start",
+  "input": {
+    "rows": "user copy, shipped @version"
+  },
+  "expected": {
+    "rows": [
+      {
+        "userCopy": null,
+        "shipped": 15,
+        "result": "copied"
+      },
+      {
+        "userCopy": "@version = 15, changed by the user",
+        "shipped": 15,
+        "result": "kept"
+      },
+      {
+        "userCopy": "@version = 14",
+        "shipped": 15,
+        "result": "replaced, old copy as German.txt.old"
+      },
+      {
+        "userCopy": "no @version",
+        "shipped": 15,
+        "result": "replaced, old copy as .old"
+      },
+      {
+        "userCopy": "@version = 16",
+        "shipped": 15,
+        "result": "kept"
+      }
+    ]
+  },
+  "source": "hand"
+}
