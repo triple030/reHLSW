@@ -1,0 +1,23 @@
+games:
+  tribes2:
+    title: Tribes 2
+    download: https://www.tribesnext.com/
+    keywords: tribes 2, tribes2
+    query:
+      family: tribes2
+      lan-ports: 28000
+    masters: t2m:master.tribesnext.com   # TribesNext list
+    join:
+      args: -connect IP:<ADDRPORT>
+
+join-templates:
+  games:
+    Tribes2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Sierra OnLine\Setup\Tribes2\path | Tribes2.exe'
+      name: Tribes 2
+      type: Parameter
+      noMod: base
+      file: Tribes2.exe
+      password: [-password, <PASSWORD>]
+      connect: [-connect, IP:<CONNECTADDRPORT>]

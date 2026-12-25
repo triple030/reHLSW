@@ -1,0 +1,241 @@
+{
+  "id": "template-build",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-templates",
+  "what": "J1: join arguments from the game's template: one argument each, only checked values (host, port 1-65535, mod, password, player), connect last",
+  "input": {
+    "builds": [
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 27960,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 27960,
+        "password": "secret",
+        "mod": "osp",
+        "player": "Player One",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "halflife_won",
+        "template": "HLWON",
+        "host": "198.51.100.2",
+        "port": 27015,
+        "password": "secret",
+        "mod": "cstrike",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "halflife_won",
+        "template": "HLWON",
+        "host": "198.51.100.2",
+        "port": 27015,
+        "password": "",
+        "mod": "valve",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "halflife_steam",
+        "template": "HLSTEAM",
+        "host": "198.51.100.2",
+        "port": 27015,
+        "password": "",
+        "mod": "cstrike",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "ut99",
+        "template": "UT",
+        "host": "198.51.100.3",
+        "port": 7777,
+        "password": "pw",
+        "mod": "",
+        "player": "Gamer",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "ut2004",
+        "template": "UT2004",
+        "host": "198.51.100.3",
+        "port": 7777,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "callofduty4",
+        "template": "CoD4",
+        "host": "198.51.100.4",
+        "port": 28960,
+        "password": "pw",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "battlefield1942",
+        "template": "BF1942",
+        "host": "198.51.100.5",
+        "port": 14567,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "bad host",
+        "port": 27960,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 0,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 27960,
+        "password": "has space",
+        "mod": "../x",
+        "player": "Bad;Name",
+        "checkedParams": [],
+        "extra": ""
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 27960,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [],
+        "extra": "+set r_mode 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx +bind\u0007"
+      },
+      {
+        "game": "quake3",
+        "template": "Q3",
+        "host": "198.51.100.1",
+        "port": 27960,
+        "password": "",
+        "mod": "",
+        "player": "",
+        "checkedParams": [
+          "Console",
+          "Windowed"
+        ],
+        "extra": ""
+      }
+    ]
+  },
+  "expected": {
+    "args": [
+      [
+        "+connect",
+        "198.51.100.1:27960"
+      ],
+      [
+        "+name",
+        "Player One",
+        "+set",
+        "password",
+        "secret",
+        "+connect",
+        "198.51.100.1:27960"
+      ],
+      [
+        "-game",
+        "cstrike",
+        "+password",
+        "secret",
+        "+connect",
+        "198.51.100.2:27015"
+      ],
+      [
+        "+connect",
+        "198.51.100.2:27015"
+      ],
+      [
+        "-game",
+        "cstrike",
+        "+connect",
+        "198.51.100.2:27015"
+      ],
+      [
+        "198.51.100.3:7777?Name=Gamer?password=pw"
+      ],
+      [
+        "198.51.100.3:7777"
+      ],
+      [
+        "+password",
+        "pw",
+        "+connect",
+        "198.51.100.4:28960"
+      ],
+      [
+        "+restart",
+        "1",
+        "+joinServer",
+        "198.51.100.5:14567"
+      ],
+      null,
+      null,
+      [
+        "+connect",
+        "198.51.100.1:27960"
+      ],
+      [
+        "+set",
+        "r_mode",
+        "4",
+        "+connect",
+        "198.51.100.1:27960"
+      ],
+      [
+        "+set",
+        "r_fullscreen",
+        "0",
+        "+connect",
+        "198.51.100.1:27960"
+      ]
+    ]
+  },
+  "source": "oracle"
+}

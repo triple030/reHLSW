@@ -1,0 +1,44 @@
+{
+  "id": "q3-status-urt",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "Urban Terror: version is the number after 'urt', mode from the game's own modes table",
+  "input": {
+    "game": "urbanterror",
+    "family": "q3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27960",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "q3urt43",
+    "folder": "",
+    "game": "Urban Terror",
+    "host": "203.0.113.10",
+    "map": "ut4_turnpike",
+    "max": 20,
+    "mode": "Team Survivor",
+    "name": "UrT TS",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 0,
+    "port": 27960,
+    "proto": 0,
+    "queryPort": 0,
+    "raw": {
+      "g_gametype": "4",
+      "g_needpass": "1",
+      "gamename": "q3urt43",
+      "mapname": "ut4_turnpike",
+      "protocol": "68",
+      "sv_hostname": "UrT TS",
+      "sv_maxclients": "20",
+      "version": "ioQ3 1.35 urt 4.3.4 linux-x86_64 Jun 11 2018"
+    },
+    "version": "4.3.4 (P68)"
+  },
+  "source": "oracle"
+}

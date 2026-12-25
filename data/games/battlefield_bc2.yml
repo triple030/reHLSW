@@ -1,0 +1,11 @@
+games:
+  battlefield_bc2:
+    title: 'Battlefield: Bad Company 2'
+    steam: 24960
+    keywords: 'battlefield: bad company 2, bad company 2, bfbc2, project rome'
+    query:
+      family: frostbite
+      lan-ports: 48888
+      query-ports: +29321, 48888
+    join:
+      args: +connect <ADDRPORT>

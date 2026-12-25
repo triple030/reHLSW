@@ -1,0 +1,143 @@
+{
+  "id": "details-gs3-bfv-live",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S4a: Battlefield Vietnam 1.21: time limit in minutes, rounds per map, friendly fire as sent, mode by the modes table",
+  "input": {
+    "game": "bfvietnam",
+    "family": "gs3",
+    "info": {
+      "name": "LinuxGSM",
+      "version": "v1.21",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "hostname",
+        "value": "LinuxGSM"
+      },
+      {
+        "key": "hostport",
+        "value": "15567"
+      },
+      {
+        "key": "mapname",
+        "value": "OPERATION GAME WARDEN"
+      },
+      {
+        "key": "gametype",
+        "value": "conquest"
+      },
+      {
+        "key": "numplayers",
+        "value": "0"
+      },
+      {
+        "key": "maxplayers",
+        "value": "32"
+      },
+      {
+        "key": "gamemode",
+        "value": "openplaying"
+      },
+      {
+        "key": "password",
+        "value": "0"
+      },
+      {
+        "key": "gamever",
+        "value": "v1.21"
+      },
+      {
+        "key": "dedicated",
+        "value": "2"
+      },
+      {
+        "key": "status",
+        "value": "4"
+      },
+      {
+        "key": "game_id",
+        "value": "bfvietnam"
+      },
+      {
+        "key": "map_id",
+        "value": "BFVietnam"
+      },
+      {
+        "key": "sv_punkbuster",
+        "value": "1"
+      },
+      {
+        "key": "timelimit",
+        "value": "20"
+      },
+      {
+        "key": "number_of_rounds",
+        "value": "3"
+      },
+      {
+        "key": "spawn_wave_time",
+        "value": "1s"
+      },
+      {
+        "key": "soldier_friendly_fire",
+        "value": "100%"
+      },
+      {
+        "key": "vehicle_friendly_fire",
+        "value": "100%"
+      },
+      {
+        "key": "ticket_ratio",
+        "value": "1000%"
+      },
+      {
+        "key": "active_mods",
+        "value": ""
+      },
+      {
+        "key": "all_active_mods",
+        "value": "bfvietnam"
+      },
+      {
+        "key": "game_id_name",
+        "value": "BFVietnam"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "20 min, 3 rounds/map"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "100%"
+      },
+      {
+        "label": "Mode",
+        "value": "Conquest"
+      },
+      {
+        "label": "Version",
+        "value": "v1.21"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "PunkBuster"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "rules of a local Battlefield Vietnam 1.21 server (tools/gameservers/bfv.ps1, game.serverGameTime 20), 2026-11-30; old app: Limits 20 min; Friendly Fire Not set; Mode conquest"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "columns",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#columns",
+  "what": "L25: columns and default order; # counts rows as shown; Servers takes the rest of the width",
+  "input": {},
+  "expected": {
+    "order": [
+      "#",
+      "Servers",
+      "Game",
+      "Mode",
+      "Players",
+      "Map",
+      "Latency",
+      "Version",
+      "IP address"
+    ],
+    "defaultWidths": {
+      "Mode": 102,
+      "Game": 95,
+      "Players": 75,
+      "Map": 110,
+      "Latency": 53,
+      "IP": 139,
+      "Version": 79
+    },
+    "minServersWidth": 60,
+    "ipColumnOptional": true
+  },
+  "source": "hand"
+}

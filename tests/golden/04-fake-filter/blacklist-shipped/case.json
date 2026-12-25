@@ -1,0 +1,27 @@
+{
+  "id": "blacklist-shipped",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#curated-blacklists",
+  "what": "F13: the shipped CS:Source list (data/blacklists/css-dennis.txt), app 240 only, game or query port",
+  "input": {
+    "file": "data/blacklists/css-dennis.txt",
+    "app": 240,
+    "probes": [
+      "240 46.174.50.174:27015",
+      "10 46.174.50.174:27015",
+      "240 game port 27030, query port 27015"
+    ]
+  },
+  "expected": {
+    "entries": 735,
+    "ports": 165,
+    "ips": 1,
+    "nets": 569,
+    "why": [
+      "on the blacklist of Dennis (CS:Source)",
+      null,
+      "on the blacklist of Dennis (CS:Source)"
+    ]
+  },
+  "source": "oracle"
+}

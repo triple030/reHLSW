@@ -1,0 +1,24 @@
+games:
+  crysiswars:
+    title: Crysis Wars
+    keywords: crysis wars
+    redist: directx9
+    query:
+      family: gs3
+    masters:
+      gamespy:
+        crysiswars: zKbZiM
+    join:
+      args: +connect_crynet <IP> <PORT>
+      template: CrysisWars
+
+join-templates:
+  games:
+    CrysisWars:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Crytek\Crysis Wars\InstallDir | Crysis.exe'
+      name: Crysis Wars
+      type: Parameter
+      file: Crysis.exe
+      sub: \bin32
+      connect: [+connect_crynet, <CONNECTIP>, <CONNECTPORT>]

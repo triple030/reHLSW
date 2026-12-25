@@ -1,0 +1,20 @@
+# valheim
+games:
+  valheim:
+    title: Valheim
+    steam: 892970
+    keywords: valheim
+    query:
+      family: goldsrc
+      lan-ports: 2456-2458
+      query-ports: +1   # community masters list the game port; Steam query port is game+1
+    masters: valve:appid=892970
+    folders: valheim   # game folder of the Web API rows; asked on the community masters with the app (03 rule 10c)
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+      steam-run: yes
+
+rcon:
+  games:
+    valheim: none

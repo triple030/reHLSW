@@ -1,0 +1,27 @@
+{
+  "id": "version-rules",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#versions",
+  "what": "Version rules per game key: ut2004 Build.ini, ut99 the UTF-16 text of Engine.dll, quake3 an ASCII marker in the first 16 MB of the program",
+  "input": {
+    "cases": [
+      "ut2004 next to Build.ini",
+      "ut99 next to Engine.dll (ASCII noise v475, UTF-16 v469)",
+      "quake3 with Q3 1.32",
+      "quake3 without marker",
+      "quake3 marker after 17 MB",
+      "unknown key"
+    ]
+  },
+  "expected": {
+    "versions": [
+      "3374",
+      "469",
+      "1.32",
+      "",
+      "",
+      ""
+    ]
+  },
+  "source": "oracle"
+}

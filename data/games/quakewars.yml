@@ -1,0 +1,30 @@
+games:
+  quakewars:
+    title: 'Enemy Territory: Quake Wars'
+    keywords: 'enemy territory: quake wars, quake wars, etqw'
+    query:
+      family: d3
+      lan-ports: 27733
+    join:
+      args: +set net_autoConnectServer <ADDRPORT>
+      template: ETQW
+    identify:
+      priority: 104
+      match:
+        - si_version: ETQW.*
+
+join-templates:
+  games:
+    ETQW:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\ET - QUAKE Wars\InstallPath | etqw.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\ETQW Demo\InstallPath | etqw.exe'
+      name: 'Enemy Territory: Quake Wars'
+      type: Parameter
+      file: etqw.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+set, net_autoConnectServer, <CONNECTADDRPORT>]
+      name_: [+set, ui_name, <PLAYERNAME>]
+      default: +set com_allowconsole 1
+      list: Doom3

@@ -1,0 +1,164 @@
+{
+  "id": "rules-match",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#rules",
+  "what": "rule language: all fields of a rule (whole value pattern, case blind), a list is any, Min/Max compare numbers",
+  "input": {
+    "facts": {
+      "folder": "csgo",
+      "desc": "Counter-Strike 2",
+      "proto": "17",
+      "version": "1.41.9.6"
+    },
+    "rules": [
+      {
+        "label": "all fields",
+        "rule": {
+          "folder": "csgo",
+          "desc": "Counter-Strike 2.*"
+        }
+      },
+      {
+        "label": "one field fails",
+        "rule": {
+          "folder": "csgo",
+          "desc": "Global.*"
+        }
+      },
+      {
+        "label": "whole value only",
+        "rule": {
+          "folder": "cs"
+        }
+      },
+      {
+        "label": "case",
+        "rule": {
+          "folder": "CSGO"
+        }
+      },
+      {
+        "label": "list is any",
+        "rule": [
+          {
+            "folder": "x"
+          },
+          {
+            "proto": "17"
+          }
+        ]
+      },
+      {
+        "label": "number range",
+        "rule": {
+          "protoMin": 17,
+          "protoMax": 17
+        }
+      },
+      {
+        "label": "number below",
+        "rule": {
+          "protoMin": 18
+        }
+      },
+      {
+        "label": "text number",
+        "rule": {
+          "protoMin": "16.5"
+        }
+      },
+      {
+        "label": "missing fact",
+        "rule": {
+          "nothing": ".*"
+        }
+      },
+      {
+        "label": "broken pattern",
+        "rule": {
+          "folder": "("
+        }
+      },
+      {
+        "label": "empty rule",
+        "rule": {}
+      },
+      {
+        "label": "modeFrom no condition",
+        "rule": {
+          "folder": "csgo",
+          "modeFrom": "desc"
+        }
+      },
+      {
+        "label": "not an object",
+        "rule": "csgo"
+      },
+      {
+        "label": "non number fact",
+        "rule": {
+          "folderMin": 1
+        }
+      }
+    ]
+  },
+  "expected": [
+    {
+      "label": "all fields",
+      "match": true
+    },
+    {
+      "label": "one field fails",
+      "match": false
+    },
+    {
+      "label": "whole value only",
+      "match": false
+    },
+    {
+      "label": "case",
+      "match": true
+    },
+    {
+      "label": "list is any",
+      "match": true
+    },
+    {
+      "label": "number range",
+      "match": true
+    },
+    {
+      "label": "number below",
+      "match": false
+    },
+    {
+      "label": "text number",
+      "match": true
+    },
+    {
+      "label": "missing fact",
+      "match": false
+    },
+    {
+      "label": "broken pattern",
+      "match": false
+    },
+    {
+      "label": "empty rule",
+      "match": true
+    },
+    {
+      "label": "modeFrom no condition",
+      "match": true
+    },
+    {
+      "label": "not an object",
+      "match": false
+    },
+    {
+      "label": "non number fact",
+      "match": false
+    }
+  ],
+  "source": "oracle"
+}

@@ -1,0 +1,39 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: openttd
+name: OpenTTD
+order: 0
+exe: openttd.exe
+exe-linux: openttd
+about: Free Transport Tycoon, needs no original data
+info: 16.0
+notes:
+  - 'Base graphics, sounds and music: OpenGFX, OpenSFX, OpenMSX'
+items:
+  - name: OpenTTD 16.0 (64 bit)
+    url: https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-windows-win64.zip
+    sha256: db4a41bb5f5c4fa331a4fa0fd3a35222d3c61465351955c67001d701b435038a
+    url-linux: https://cdn.openttd.org/openttd-releases/16.0/openttd-16.0-linux-generic-amd64.tar.xz
+    sha256-linux: a9d5e76a4fd202b1674640cba185dc42cb4032865e8c21da5d1ec931bc629edb
+    page: https://www.openttd.org/downloads/openttd-releases/latest
+    required: yes
+    strip: 1
+    strip-linux: 1
+  - name: OpenGFX 8.0 (base graphics)
+    url: https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip
+    sha256: 43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be
+    page: https://www.openttd.org/downloads/opengfx-releases/latest
+    default: yes
+    into: baseset/
+  - name: OpenSFX 1.0.3 (base sounds)
+    url: https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip
+    sha256: e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759
+    page: https://www.openttd.org/downloads/opensfx-releases/latest
+    default: yes
+    into: baseset/
+  - name: OpenMSX 0.4.2 (base music)
+    url: https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip
+    sha256: 5a4277a2e62d87f2952ea5020dc20fb2f6ffafdccf9913fbf35ad45ee30ec762
+    page: https://www.openttd.org/downloads/openmsx-releases/latest
+    default: yes
+    into: baseset/

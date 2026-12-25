@@ -1,0 +1,21 @@
+{
+  "id": "odamex-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#odamexm",
+  "what": "Odamex master: int32 777123; answer the same int, count, 6 byte entries (port little endian); private addresses and port 0 dropped",
+  "input": {
+    "master": "127.0.0.1:43080",
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "a3db0b00"
+    ],
+    "servers": [
+      "198.51.100.70:10666"
+    ]
+  },
+  "source": "oracle"
+}

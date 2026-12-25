@@ -1,0 +1,9 @@
+name: cpu_profile
+description: CPU samples of a running profile build over the VM service (docs/perf, tools/perf/profile.ps1).
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  vm_service: 15.3.0

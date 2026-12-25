@@ -1,0 +1,15 @@
+{
+  "id": "font-fallback",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data",
+  "what": "fix: an unknown Font falls back to the default font",
+  "input": {
+    "Font": "No such font"
+  },
+  "expected": {
+    "FontName": "Tahoma (small)",
+    "Font (used)": "Tahoma (small)"
+  },
+  "source": "hand",
+  "note": "old: the name is kept and Fixedsys is drawn (case client-json-load-bounds)"
+}

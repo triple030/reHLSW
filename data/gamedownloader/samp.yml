@@ -1,0 +1,20 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: samp
+available: no
+notes:
+  - 'Needs Grand Theft Auto: San Andreas (Windows)'
+  - Download open.mp Launcher from GitHub releases and point it to GTA San Andreas
+clients:
+  - name: open.mp Launcher
+    order: 0
+    default: yes
+    servers: yes
+    exe: omp-launcher.exe
+    about: Official open.mp launcher (compatible with SA-MP servers)
+    info: Manual download from GitHub releases
+    items:
+      - name: open.mp Launcher (GitHub releases)
+        manual: yes
+        page: https://github.com/openmultiplayer/launcher/releases
+        required: yes

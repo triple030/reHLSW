@@ -1,0 +1,44 @@
+{
+  "id": "a2s-info-utf8",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#text",
+  "what": "strings of A2S answers are UTF-8",
+  "input": {
+    "game": "garrysmod",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 4000,
+    "bots": 0,
+    "desc": "Garry's Mod",
+    "folder": "garrysmod",
+    "game": "Garry's Mod",
+    "host": "203.0.113.10",
+    "map": "zs_канал",
+    "max": 24,
+    "mode": "",
+    "name": "Сервер ★ Привет",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 2,
+    "port": 27015,
+    "proto": 17,
+    "queryPort": 0,
+    "raw": {
+      "appid": "4000",
+      "desc": "Garry's Mod",
+      "folder": "garrysmod",
+      "gameport": "27015",
+      "name": "Сервер ★ Привет",
+      "proto": "17",
+      "vac": "1",
+      "version": "2024.10.29"
+    },
+    "version": "2024.10.29 (P17)"
+  },
+  "source": "oracle"
+}

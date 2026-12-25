@@ -1,0 +1,26 @@
+{
+  "id": "goldsrc-slots-33",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F3: GoldSrc with 33 slots, also when it answers stably",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.20",
+        "port": 27016,
+        "name": "Cs-ParaDise.EU",
+        "players": 25,
+        "max": 33,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      "33 slots (more than GoldSrc can have)"
+    ]
+  },
+  "source": "oracle"
+}

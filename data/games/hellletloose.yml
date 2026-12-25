@@ -1,0 +1,16 @@
+# hellletloose
+games:
+  hellletloose:
+    title: Hell Let Loose
+    steam: 686810
+    keywords: hell let loose
+    query:
+      family: goldsrc
+      lan-ports: 7777, 27015, 27016
+      query-ports: +1, 27015, +18738
+    masters: valve:appid=686810
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: none
+      steam-run: yes
+      anti-cheat: yes

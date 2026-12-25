@@ -1,0 +1,15 @@
+{
+  "id": "yaml-list-unclosed",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a one line list without ]",
+  "input": {
+    "text": "k: [a, b\n"
+  },
+  "expected": {
+    "error": "This list is never closed with \"]\" (a list in one line must end on the same line).",
+    "line": 1,
+    "col": 4
+  },
+  "source": "oracle"
+}

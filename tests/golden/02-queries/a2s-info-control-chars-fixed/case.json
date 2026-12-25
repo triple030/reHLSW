@@ -1,0 +1,15 @@
+{
+  "id": "a2s-info-control-chars-fixed",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#text",
+  "what": "text cleaning of a server name: control and format characters (U+0007, U+202E) are dropped",
+  "input": {
+    "packet": "answer.bin",
+    "game": "halflife_steam"
+  },
+  "expected": {
+    "name": "Evilname here"
+  },
+  "source": "hand",
+  "note": "the old app keeps them in the A2S name"
+}

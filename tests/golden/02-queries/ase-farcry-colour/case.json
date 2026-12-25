@@ -1,0 +1,45 @@
+{
+  "id": "ase-farcry-colour",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ase",
+  "what": "Far Cry names: '$' + one character colour codes removed; port 0 = query port - 123",
+  "input": {
+    "game": "farcry",
+    "family": "ase",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:49124",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "farcry",
+    "folder": "",
+    "game": "Far Cry",
+    "host": "203.0.113.10",
+    "map": "mp_airstrip",
+    "max": 32,
+    "mode": "TDM",
+    "name": "FWL Official",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 0,
+    "port": 49001,
+    "proto": 0,
+    "queryPort": 49124,
+    "raw": {
+      "game": "farcry",
+      "gametype": "TDM",
+      "map": "mp_airstrip",
+      "max": "32",
+      "name": "$4FWL $8Official",
+      "password": "1",
+      "players": "0",
+      "port": "0",
+      "version": "1.4"
+    },
+    "version": "1.4"
+  },
+  "source": "oracle"
+}

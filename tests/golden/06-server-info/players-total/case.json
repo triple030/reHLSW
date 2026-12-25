@@ -1,0 +1,49 @@
+{
+  "id": "players-total",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#players",
+  "what": "S8: the players count is the server's own; the list may be shorter while players connect",
+  "input": {
+    "cases": [
+      {
+        "claimed": 12,
+        "bots": 0,
+        "listed": 10,
+        "max": 16
+      },
+      {
+        "claimed": 9,
+        "bots": 0,
+        "listed": 8,
+        "max": 16
+      },
+      {
+        "claimed": 18,
+        "bots": 9,
+        "listed": 18,
+        "max": 30
+      },
+      {
+        "claimed": 0,
+        "bots": 0,
+        "listed": 0,
+        "max": 16
+      }
+    ]
+  },
+  "expected": {
+    "players": [
+      "12 / 16",
+      "9 / 16",
+      "9 (18) / 30",
+      "0 / 16"
+    ],
+    "connecting": [
+      "2 more are connecting",
+      "1 more is connecting",
+      "",
+      ""
+    ]
+  },
+  "source": "hand"
+}

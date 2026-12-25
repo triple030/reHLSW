@@ -1,0 +1,44 @@
+{
+  "id": "master-lists",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#masters-section",
+  "what": "the shared default master lists (section master-lists), in the readers' internal form host/port",
+  "input": {
+    "file": "data/games/_masters.yml"
+  },
+  "expected": {
+    "dpmaster": [
+      "master.quake3arena.com",
+      "master.ioquake3.org",
+      "master.maverickservers.com",
+      "master0.excessiveplus.net",
+      "dpmaster.deathmask.net"
+    ],
+    "gamespy": [
+      "master.333networks.com",
+      "master.openspy.net",
+      "utmaster.openspy.net",
+      "master.oldunreal.com",
+      "master.errorist.eu",
+      "master.hypercoop.tk",
+      "ms4u.gs4u.net"
+    ],
+    "steam": [
+      "ms.cs16.net/27010",
+      "master1.cs16.net/27010",
+      "ms.gs4u.net/27010+27011"
+    ],
+    "ut2k4": [
+      "utmaster.openspy.net",
+      "ut2004master.333networks.com"
+    ],
+    "won2": [
+      "master.won2.steamlessproject.nl",
+      "master2.won2.steamlessproject.nl",
+      "hlmaster.baseq.fr",
+      "hlmaster.order-of-phalanx.net",
+      "hlmaster3.order-of-phalanx.net"
+    ]
+  },
+  "source": "oracle"
+}

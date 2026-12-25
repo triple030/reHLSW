@@ -1,0 +1,47 @@
+{
+  "id": "lists-tab-operations",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#named-lists",
+  "what": "L19 (D4): list menu Rename..., Duplicate, Delete, Import..., Export...; row menu Add to list > lists, New list...; Remove from list",
+  "input": {
+    "start": [
+      "Favorites: 198.51.100.10:27960, 198.51.100.11:27961",
+      "Clan war: 198.51.100.40:27015"
+    ],
+    "steps": [
+      "Rename... Clan war to \"Clan war 2026\"",
+      "Duplicate Favorites",
+      "Add to list > Clan war 2026 on row 198.51.100.10:27960",
+      "Add to list > New list... \"Scratch\" on row 198.51.100.11:27961",
+      "Remove from list 198.51.100.10:27960 in Favorites",
+      "Delete \"Favorites copy\""
+    ]
+  },
+  "expected": {
+    "after": [
+      {
+        "list": "Favorites",
+        "entries": [
+          "198.51.100.11:27961"
+        ]
+      },
+      {
+        "list": "Clan war 2026",
+        "entries": [
+          "198.51.100.40:27015",
+          "198.51.100.10:27960"
+        ]
+      },
+      {
+        "list": "Scratch",
+        "entries": [
+          "198.51.100.11:27961"
+        ]
+      }
+    ],
+    "duplicateName": "Favorites copy",
+    "duplicateNameRule": "\"NAME copy\", then \"NAME copy 2\" (name rules of L19)",
+    "removeUndo": "Ctrl+Z puts it back"
+  },
+  "source": "hand"
+}

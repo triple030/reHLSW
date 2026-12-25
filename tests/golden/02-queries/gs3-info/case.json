@@ -1,0 +1,46 @@
+{
+  "id": "gs3-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs3",
+  "what": "GameSpy 3 answer: key/value list after 00 + 4 id bytes, gamename names the game",
+  "input": {
+    "game": "battlefield2",
+    "family": "gs3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:29900",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Battlefield 2",
+    "gameKey": "battlefield2",
+    "host": "203.0.113.10",
+    "map": "Wake Island 2007",
+    "max": 64,
+    "mode": "gpm_cq",
+    "name": "BF2 Wake",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 20,
+    "port": 16567,
+    "proto": 0,
+    "queryPort": 29900,
+    "raw": {
+      "gamename": "battlefield2",
+      "gametype": "gpm_cq",
+      "gamever": "1.5.3153-802.0",
+      "hostname": "BF2 Wake",
+      "hostport": "16567",
+      "mapname": "Wake Island 2007",
+      "maxplayers": "64",
+      "numplayers": "20",
+      "password": "0"
+    },
+    "version": "1.5.3153-802.0"
+  },
+  "source": "oracle"
+}

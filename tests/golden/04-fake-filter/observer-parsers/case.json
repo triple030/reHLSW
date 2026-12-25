@@ -1,0 +1,49 @@
+{
+  "id": "observer-parsers",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#backend-observer",
+  "what": "F19: the observer reads A2S_INFO (0x49 and the old 0x6D) and A2S_PLAYER (count, lowest score, shortest time); cut packets give what is whole",
+  "input": {
+    "players": "FFFFFFFF4403004D6F75736500BB000000007028450061004D00000000100D450062004101000000C04445",
+    "playersCut": "FFFFFFFF4402004D6F75736500BB000000007028450061004D0000",
+    "infoNew": "FFFFFFFF49305265616C205365727665720064655F64757374320063737472696B6500436F756E7465722D537472696B65000A000C2000646C0001",
+    "infoOld": "FFFFFFFF6D312E322E332E343A3237303135004F6C640064655F6E756B650063737472696B650043530005102F70",
+    "infoCut": "FFFFFFFF49305265616C2053",
+    "infoHeaderOnly": "FFFFFFFF49"
+  },
+  "expected": {
+    "players": {
+      "count": 3,
+      "minScore": 77,
+      "minSeconds": 2257
+    },
+    "playersCut": {
+      "count": 2,
+      "minScore": 187,
+      "minSeconds": 2695
+    },
+    "infoNew": {
+      "name": "Real Server",
+      "map": "de_dust2",
+      "players": 12,
+      "max": 32,
+      "type": "d",
+      "proto": 48,
+      "old": false,
+      "self": ""
+    },
+    "infoOld": {
+      "name": "Old",
+      "map": "de_nuke",
+      "players": 5,
+      "max": 16,
+      "type": "p",
+      "proto": 47,
+      "old": true,
+      "self": "1.2.3.4:27015"
+    },
+    "infoCut": null,
+    "infoHeaderOnly": null
+  },
+  "source": "oracle"
+}

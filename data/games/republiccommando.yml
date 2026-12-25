@@ -1,0 +1,24 @@
+games:
+  republiccommando:
+    title: Star Wars Republic Commando
+    icon: swrc.png
+    steam: 6000
+    keywords: star wars republic commando
+    query:
+      family: gs3
+    masters:
+      gamespy:
+        swrcommando: y2s8Fh
+    join:
+      args: <ADDRPORT>
+      template: SWRC
+
+join-templates:
+  games:
+    SWRC:
+      name: Star Wars Republic Commando
+      type: URL
+      file: SWRepublicCommando.exe
+      sub: \GameData\System
+      password: [?password=<PASSWORD>]   # Unreal Engine 2: the password is an option of the URL
+      connect: [<CONNECTADDRPORT>]

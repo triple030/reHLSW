@@ -1,0 +1,26 @@
+{
+  "id": "name-dummy-word",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F6: a server that calls itself a dummy (DummyBoys1.0)",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.40",
+        "port": 27015,
+        "name": "DummyBoys1.0",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

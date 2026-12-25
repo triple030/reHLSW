@@ -1,0 +1,50 @@
+{
+  "id": "filter-version-range",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L10: an old stored range \"1.1.1.0 - 1.1.2.2 (P46)\" counts as the version of its protocol",
+  "input": {
+    "filter": {
+      "version": "1.1.1.0 (P46)"
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "1.1.1.0 - 1.1.2.2 (P46)",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "3 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "1.1.2.0",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": true,
+    "match": [
+      true,
+      false
+    ]
+  },
+  "source": "oracle"
+}

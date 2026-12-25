@@ -1,0 +1,318 @@
+part of 'rcon.dart';
+
+/// Global registry so `DetailsBand` can read live RCON players and run `setCvar`, and traffic pause reaches all controllers.
+class _ActiveRconRegistry extends ChangeNotifier {
+  final List<RconController> _all = <RconController>[];
+
+  void register(RconController c) {
+    if (!_all.contains(c)) {
+      _all.add(c);
+    }
+  }
+
+  void unregister(RconController c) {
+    _all.remove(c);
+  }
+
+  void ping() => notifyListeners();
+
+  void onTrafficPauseChanged() {
+    for (final c in List<RconController>.of(_all)) {
+      c._onTrafficPauseChanged();
+    }
+  }
+
+  RconController? forServer(String serverKey) {
+    if (serverKey.isEmpty) {
+      return null;
+    }
+    for (var i = _all.length - 1; i >= 0; i--) {
+      final c = _all[i];
+      if (!c._disposed && c.row?.key == serverKey) {
+        return c;
+      }
+    }
+    return null;
+  }
+}
+
+/// Extension holding admin actions, tab completion, auto-status, live chat, and CVAR editing on [RconController].
+extension RconControllerAdmin on RconController {
+  /// All maps for the Maps tab: server maps merged with known VPK/stock maps (server maps first, deduplicated).
+  List<(String, String)> get allMaps {
+    final folder = row?.rec.folder ?? '';
+    final appId = row?.rec.appId ?? 0;
+    final gKey = (folder.isNotEmpty && stockMapsForGame(folder).isNotEmpty) ? folder : _gameIdOf(row);
+    final merged = mergeServerAndStockMaps([for (final m in maps) m.$2], gameOrMod: gKey, appId: appId);
+    final byLow = <String, (String, String)>{for (final m in maps) m.$2.toLowerCase(): m};
+    return <(String, String)>[
+      for (final name in merged) byLow[name.toLowerCase()] ?? ('$name.bsp', name),
+    ];
+  }
+
+  /// Preferred map-change command detected from live A2S rules (`amx_map`, `sm_map`, or default `changelevel`).
+  String get detectedMapChangeCommand {
+    final rules = _serverRules[row?.key ?? ''];
+    if (rules == null || rules.isEmpty) {
+      return protocol == 'HL' || protocol == 'HL2' ? 'changelevel' : 'map';
+    }
+    return detectMapChangeCommand(rules, defaultCommand: protocol == 'HL' || protocol == 'HL2' ? 'changelevel' : 'map');
+  }
+
+  /// Updates the known A2S rules for [serverKey] (supplied by `DetailsBody`) so admin-mod map commands are detected.
+  void updateServerRules(String serverKey, Map<String, String> rules) {
+    if (serverKey.isEmpty) {
+      return;
+    }
+    final prev = _serverRules[serverKey];
+    if (prev != null && prev.length == rules.length && prev.entries.every((e) => rules[e.key] == e.value)) {
+      return;
+    }
+    if (prev == null) {
+      while (_serverRules.length >= RconController._maxServerRulesCache) {
+        _serverRules.remove(_serverRules.keys.first);
+      }
+    }
+    _serverRules[serverKey] = Map<String, String>.unmodifiable(rules);
+    if (row?.key == serverKey) {
+      _notify();
+    }
+  }
+
+  /// Secret-filtered persistent command history entries (oldest first).
+  List<String> get persistentHistory => _historyStore.history.entries;
+
+  /// Computes tab-completion candidates and longest common prefix for [input].
+  RconCompletionResult completeCommand(String input) {
+    final completer = RconCompleter(
+      protocol: protocol,
+      history: _historyStore.history.entries,
+      serverCommands: _serverCommands,
+      maps: [for (final m in allMaps) m.$2],
+    );
+    return completer.complete(input);
+  }
+
+  /// Queries `cmdlist` / `cvarlist` (or `listcmds` for id Tech 4) to enrich tab-completion with server commands.
+  Future<void> fetchServerCommands() async {
+    if (!connected) {
+      return;
+    }
+    await _guard((l) async {
+      final cmds = switch (l.protocol) {
+        'HL' || 'Q3' || 'QW' || 'MoHAA' => const <String>['cmdlist', 'cvarlist'],
+        'HL2' => const <String>['cvarlist'],
+        'D3' => const <String>['listcmds'],
+        _ => const <String>[],
+      };
+      if (cmds.isEmpty) {
+        return;
+      }
+      final found = <String>{..._serverCommands};
+      for (final c in cmds) {
+        try {
+          final out = await l.exec(c);
+          found.addAll(parseServerCompleteOutput(out));
+        } on RconError {
+          // ignore if server disables cmdlist/cvarlist
+        }
+      }
+      if (identical(_link, l)) {
+        _serverCommands
+          ..clear()
+          ..addAll(found);
+      }
+    }, retryOnReconnect: true);
+  }
+
+  /// Sends a chat message (`say`) to the connected server.
+  Future<void> sendChat(String text) => say(text);
+
+  /// Clears unread `@` admin alert badge counter.
+  void clearAdminAlerts() {
+    if (unreadAdminAlerts == 0) {
+      return;
+    }
+    unreadAdminAlerts = 0;
+    _notify();
+  }
+
+  /// Configures automatic `status` player polling (5..600 s, default 30 s). Stops automatically on auth error.
+  void setAutoStatus(bool enabled, {int? seconds}) {
+    if (seconds != null) {
+      autoStatusSeconds = seconds.clamp(5, 600);
+      passwords.store.write(RconController._kAutoStatusSec, '$autoStatusSeconds');
+    }
+    autoStatus = enabled;
+    passwords.store.write(RconController._kAutoStatus, enabled ? '1' : '0');
+    _restartAutoStatusTimer();
+    _notify();
+  }
+
+  /// Kicks one or more players with an optional [reason], then refreshes the players list once.
+  Future<void> kickPlayers(List<RconPlayer> list, {String? reason}) async {
+    if (list.isEmpty) {
+      return;
+    }
+    final cleanReason = (reason ?? '').trim();
+    await _guard((l) async {
+      for (final p in list) {
+        await l.kick(p, reason: cleanReason);
+        _consoleAdd('Kicked ${Q3Text.plain(p.name)}.');
+      }
+      _changed();
+      _playersOf(l, await l.players());
+    });
+  }
+
+  /// Kicks [p] and immediately invokes [onConnect] when the kick succeeds.
+  Future<bool> kickAndConnect(RconPlayer p, VoidCallback onConnect) async {
+    var kicked = false;
+    await _guard((l) async {
+      await l.kick(p);
+      _consoleAdd('Kicked ${Q3Text.plain(p.name)} before connecting.');
+      kicked = true;
+      _changed();
+    });
+    if (kicked && !_disposed) {
+      onConnect();
+    }
+    return kicked;
+  }
+
+  /// Bans one or more players by ID or IP, optionally kicking them, then refreshes the players list once.
+  Future<void> banPlayers(
+    List<RconPlayer> list,
+    int minutes, {
+    required bool byIp,
+    required bool kick,
+    String reason = '',
+  }) async {
+    if (list.isEmpty) {
+      return;
+    }
+    if (minutes < 0) {
+      _say(banMinutesHint, bad: true);
+      return;
+    }
+    final min = minutes;
+    await _guard((l) async {
+      final skipped = <String>[];
+      for (final p in list) {
+        try {
+          if (l is RconBanAdvanced) {
+            final adv = l as RconBanAdvanced;
+            if (byIp) {
+              await adv.banIp(p, min, kick: kick, reason: reason);
+            } else {
+              await adv.banId(p, min, kick: kick, reason: reason);
+            }
+          } else {
+            await l.ban(p, min);
+            if (kick) {
+              try {
+                await l.kick(p, reason: reason);
+              } on RconError {
+                // already gone
+              }
+            }
+          }
+          final how = min == 0 ? 'permanent' : '$min min';
+          _consoleAdd('Banned ${Q3Text.plain(p.name)} by ${byIp ? 'IP' : 'ID'} ($how)${kick ? ' + kick' : ''}.');
+        } on RconError catch (e) {
+          if (e.message == rconLostMessage || list.length == 1) {
+            rethrow;
+          }
+          skipped.add('${Q3Text.plain(p.name)} (${e.message})');
+        }
+      }
+      if (skipped.isNotEmpty) {
+        _say('Skipped ${skipped.length} player(s): ${skipped.join(', ')}', bad: true);
+      }
+      _changed();
+      _playersOf(l, await l.players());
+    });
+  }
+
+  /// Manually bans a SteamID/GUID or IP/CIDR address for [minutes] (`0` = permanent), then refreshes bans.
+  Future<bool> addManualBan(String idOrIp, int minutes, {required bool byIp}) async {
+    final target = idOrIp.trim();
+    if (target.isEmpty) {
+      _say('Enter a SteamID or IP address.', bad: true);
+      return false;
+    }
+    if (minutes < 0) {
+      _say(banMinutesHint, bad: true);
+      return false;
+    }
+    final min = minutes;
+    return _guard((l) async {
+      if (l is RconBanAdvanced) {
+        await (l as RconBanAdvanced).addManualBan(target, min, byIp: byIp);
+      } else {
+        final safe = rconSafe(target);
+        if (byIp) {
+          await l.exec('addip $min $safe');
+        } else {
+          await l.exec('banid $min $safe');
+        }
+      }
+      _consoleAdd('Added ${byIp ? 'IP' : 'ID'} ban $target (${min == 0 ? 'permanent' : '$min min'}).');
+      _bansOf(l, await l.bans());
+    });
+  }
+
+  /// Changes the map using [overrideCmd] (`amx_map` / `sm_map` / `changelevel` / `map`), or auto-detected admin-mod command.
+  Future<void> changeMap(String map, {bool kickAll = false, String? overrideCmd}) async {
+    final cleanMap = rconSafe(map);
+    if (cleanMap.isEmpty) {
+      return;
+    }
+    final cmd = (overrideCmd ?? '').trim().toLowerCase();
+    if (cmd == 'amx_map' || cmd == 'sm_map') {
+      await _guard((l) async {
+        await l.exec('$cmd $cleanMap');
+        _consoleAdd('Changing the level to $cleanMap ($cmd).');
+        if (identical(_link, l)) {
+          status = 'Level changed to $cleanMap';
+          statusBad = false;
+        }
+        _changed();
+      });
+      return;
+    }
+    if (cmd == 'changelevel' || cmd == 'map') {
+      await changeLevel(cleanMap, kickAll: kickAll);
+      return;
+    }
+    if (cmd.isEmpty && !kickAll) {
+      final detected = detectedMapChangeCommand;
+      if (detected == 'amx_map' || detected == 'sm_map') {
+        await changeMap(cleanMap, kickAll: false, overrideCmd: detected);
+        return;
+      }
+    }
+    await changeLevel(cleanMap, kickAll: kickAll);
+  }
+
+  /// Sets a server CVAR via RCON, masking secret CVARs in console/status, and triggers a rules refresh.
+  Future<bool> setCvar(String name, String value) async {
+    final cleanName = name.trim();
+    if (!rconValidCvarName.hasMatch(cleanName)) {
+      _say('Invalid cvar name.', bad: true);
+      return false;
+    }
+    final cleanVal = rconSafe(value, allowSemicolon: false);
+    final hideVal = isSecretCvarName(cleanName) || (password.isNotEmpty && cleanVal.contains(password));
+    final ok = await _guard((l) async {
+      final cmd = l.protocol == 'BF3' ? 'vars.$cleanName $cleanVal' : '$cleanName "$cleanVal"';
+      await l.exec(cmd);
+      _consoleAdd(hideVal ? 'Set $cleanName = "****".' : _redactLine('Set $cleanName = "$cleanVal".'));
+      _changed();
+    });
+    if (ok) {
+      onRulesRefresh?.call();
+    }
+    return ok;
+  }
+}

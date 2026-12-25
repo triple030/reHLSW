@@ -1,0 +1,85 @@
+{
+  "id": "live-q3-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3-live",
+  "what": "Quake 3 detail: getstatus, every cvar a rule, players 'score ping \"name\"', bots = ping 0",
+  "input": {
+    "game": "quake3",
+    "family": "q3",
+    "host": "127.0.0.1",
+    "gamePort": 41060,
+    "queryPortArg": 0,
+    "serverPort": 41060,
+    "replies": [
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 1,
+        "desc": "",
+        "folder": "",
+        "game": "Quake 3 Arena",
+        "host": "127.0.0.1",
+        "map": "q3dm6",
+        "max": 12,
+        "mode": "Free For All",
+        "name": "^1Q3 ^7Live",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41060,
+        "proto": 0,
+        "queryPort": 0,
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "^3Visor",
+          "score": 15,
+          "ping": "40"
+        },
+        {
+          "name": "Bot Anarki",
+          "score": 2,
+          "ping": "0"
+        }
+      ],
+      "rules": [
+        [
+          "sv_hostname",
+          "^1Q3 ^7Live"
+        ],
+        [
+          "mapname",
+          "q3dm6"
+        ],
+        [
+          "sv_maxclients",
+          "12"
+        ],
+        [
+          "g_gametype",
+          "0"
+        ],
+        [
+          "version",
+          "ioq3 1.36 linux-x86_64"
+        ],
+        [
+          "protocol",
+          "68"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

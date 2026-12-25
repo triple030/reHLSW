@@ -1,0 +1,47 @@
+{
+  "id": "geometry",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#window-places",
+  "what": "reading a remembered window place",
+  "input": {
+    "screen": "one screen, work area 0,0 to 1920,1040",
+    "minSize": "640x400"
+  },
+  "expected": {
+    "rows": [
+      {
+        "stored": "100,80,900,600",
+        "position": "100,80",
+        "size": "900x600"
+      },
+      {
+        "stored": "100,80,300,200",
+        "position": "100,80",
+        "size": "640x400"
+      },
+      {
+        "stored": "2500,80,900,600",
+        "position": "none (placed as new)",
+        "size": "900x600",
+        "why": "centre of the top row off screen"
+      },
+      {
+        "stored": "10,255,900,600",
+        "position": "none (legacy value)",
+        "size": "900x600"
+      },
+      {
+        "stored": "1,2,3",
+        "position": "none",
+        "size": "none"
+      },
+      {
+        "stored": "a,b,c,d",
+        "position": "none",
+        "size": "none"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "the size excludes the see-through shadow border of the 2005/2007 looks"
+}

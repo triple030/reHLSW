@@ -1,0 +1,40 @@
+games:
+  quake4:
+    title: Quake 4
+    steam: 2210
+    keywords: quake 4, quake4
+    query:
+      family: d3
+      lan-ports: 28004
+    masters:
+      d3m:
+        - master.quakehub.net:27650   # q4master.idsoftware.com lists none
+    join:
+      args: +connect <ADDRPORT>
+      template: Q4
+    identify:
+      priority: 117
+      match:
+        - si_version: Quake4\ Demo\ Final.*
+        - si_version: Quake4\ Final.*
+        - si_version: Quake4.*
+
+join-templates:
+  games:
+    Q4:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Id\Quake 4\InstallPath | Quake4.exe'
+      name: Quake 4
+      type: Parameter
+      noMod: q4base
+      file: Quake4.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+ui_name, <PLAYERNAME>]
+      default: +com_allowconsole 1
+      list: Doom3
+      player:
+        file: Quake4Config.cfg
+        type: 3Param
+        param: seta ui_name

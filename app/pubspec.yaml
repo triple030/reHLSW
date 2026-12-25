@@ -1,0 +1,56 @@
+name: rehlsw
+description: "Game server browser, launcher, and RCON tool for 172 PC games."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+# Runtime: the Flutter SDK (BSD-3-Clause) and the own logic packages (their licences in packages/*/DEPENDENCIES.md).
+dependencies:
+  flutter:
+    sdk: flutter
+  # archive: MIT (streaming bzip2 and xz decompression for native Linux archives and tool helpers).
+  archive: ^4.7.1
+  # ffi: BSD-3-Clause, Dart team (ShellExecuteW for links and elevated starts), already used by rehlsw_platform.
+  ffi: ^2.1.0
+  rehlsw_core:
+    path: ../packages/rehlsw_core
+  rehlsw_platform:
+    path: ../packages/rehlsw_platform
+
+# flutter_lints: BSD-3-Clause, Flutter team, analysis only, not shipped.
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - pixel/logo-mark-16.png
+    - pixel/credits-logo.png
+  fonts:
+    - family: Px Tahoma 13
+      fonts:
+        - asset: fonts/px-tahoma-13.ttf
+    - family: Px Tahoma 13 Bold
+      fonts:
+        - asset: fonts/px-tahoma-13-bold.ttf
+    - family: Px Tahoma 11
+      fonts:
+        - asset: fonts/px-tahoma-11.ttf
+    - family: Px Tahoma 11 Bold
+      fonts:
+        - asset: fonts/px-tahoma-11-bold.ttf
+    - family: Px Tahoma 10
+      fonts:
+        - asset: fonts/px-tahoma-10.ttf
+    - family: Px Tahoma 10 Bold
+      fonts:
+        - asset: fonts/px-tahoma-10-bold.ttf
+    # Roboto: Apache-2.0, Google, bundled for Web so no font requests go to Google CDN
+    - family: Roboto
+      fonts:
+        - asset: fonts/roboto-regular.ttf
+        - asset: fonts/roboto-bold.ttf
+          weight: 700

@@ -1,0 +1,54 @@
+{
+  "id": "live-odamex",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Odamex detail: players are cut to max (20 claimed, 8 max)",
+  "input": {
+    "game": "odamex",
+    "family": "odamex",
+    "host": "127.0.0.1",
+    "gamePort": 41360,
+    "queryPortArg": 0,
+    "serverPort": 41360,
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "a3db0b00"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Odamex",
+        "host": "127.0.0.1",
+        "map": "MAP15",
+        "max": 8,
+        "mode": "",
+        "name": "Odamex Live",
+        "noExtra": false,
+        "password": false,
+        "players": 8,
+        "port": 41360,
+        "proto": 0,
+        "queryPort": 41360,
+        "version": ""
+      },
+      "players": [],
+      "rules": [
+        [
+          "wads",
+          "freedoom2.wad"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

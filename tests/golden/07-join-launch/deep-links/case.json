@@ -1,0 +1,111 @@
+{
+  "id": "deep-links",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#deep-links",
+  "what": "J11: rehlsw:// links: join, server, install only; address and game key, nothing else",
+  "input": {
+    "valid": [
+      "rehlsw://join/1.2.3.4:27015?game=halflife_steam",
+      "REHLSW://join/1.2.3.4:27960",
+      "rehlsw://server/q3.example.org:27960?game=quake3",
+      "rehlsw://join/[2001:db8::1]:27015",
+      "rehlsw://install/quakeworld",
+      "rehlsw://join/localhost:27015"
+    ],
+    "invalid": [
+      "rehlsw://join/1.2.3.4:27015?game=halflife_steam&password=secret",
+      "rehlsw://join/1.2.3.4:27015?pw=x",
+      "rehlsw://join/1.2.3.4",
+      "rehlsw://join/1.2.3.4:0",
+      "rehlsw://join/1.2.3.4:70000",
+      "rehlsw://join/1.2.3.4:+27015",
+      "rehlsw://join/0.0.0.0:27015",
+      "rehlsw://join/255.255.255.255:27015",
+      "rehlsw://join/239.1.2.3:27015",
+      "rehlsw://join/user@1.2.3.4:27015",
+      "rehlsw://join/1.2.3.4:27015#x",
+      "rehlsw://join/bad_host!:27015",
+      "rehlsw://join/singleword:27015",
+      "rehlsw://join/1.2.3.4:27015?game=Half-Life",
+      "rehlsw://open/C:/Windows/notepad.exe",
+      "rehlsw://install/../../etc",
+      "rehlsw://install/quake3?game=quake3",
+      "rehlsw://join/1.2.3.4:27015 --quit",
+      "http://join/1.2.3.4:27015",
+      "",
+      "rehlsw://join/%31.2.3.4:27015",
+      "rehlsw://join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example:1"
+    ]
+  },
+  "expected": {
+    "valid": [
+      {
+        "action": "join",
+        "host": "1.2.3.4",
+        "port": 27015,
+        "game": "halflife_steam",
+        "canonical": "rehlsw://join/1.2.3.4:27015?game=halflife_steam"
+      },
+      {
+        "action": "join",
+        "host": "1.2.3.4",
+        "port": 27960,
+        "game": "",
+        "canonical": "rehlsw://join/1.2.3.4:27960"
+      },
+      {
+        "action": "server",
+        "host": "q3.example.org",
+        "port": 27960,
+        "game": "quake3",
+        "canonical": "rehlsw://server/q3.example.org:27960?game=quake3"
+      },
+      {
+        "action": "join",
+        "host": "2001:db8::1",
+        "port": 27015,
+        "game": "",
+        "canonical": "rehlsw://join/[2001:db8::1]:27015"
+      },
+      {
+        "action": "install",
+        "host": "",
+        "port": 0,
+        "game": "quakeworld",
+        "canonical": "rehlsw://install/quakeworld"
+      },
+      {
+        "action": "join",
+        "host": "localhost",
+        "port": 27015,
+        "game": "",
+        "canonical": "rehlsw://join/localhost:27015"
+      }
+    ],
+    "invalid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "source": "oracle"
+}

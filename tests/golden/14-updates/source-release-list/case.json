@@ -1,0 +1,46 @@
+{
+  "id": "source-release-list",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#release-host",
+  "what": "without update.url the release list on GitHub is the source, never the backend",
+  "input": {
+    "rows": "backend.url, update.url, release list"
+  },
+  "expected": {
+    "rows": [
+      {
+        "backendUrl": "https://198.51.100.7:8445",
+        "updateUrl": "",
+        "releaseUrl": "https://github.com/o/r/releases/latest/download/update.json",
+        "source": "https://github.com/o/r/releases/latest/download/update.json"
+      },
+      {
+        "backendUrl": "https://198.51.100.7:8445",
+        "updateUrl": "",
+        "releaseUrl": "",
+        "source": ""
+      },
+      {
+        "backendUrl": "",
+        "updateUrl": "https://updates.example.org/update.json",
+        "releaseUrl": "https://github.com/o/r/releases/latest/download/update.json",
+        "source": "https://updates.example.org/update.json"
+      },
+      {
+        "backendUrl": "",
+        "updateUrl": "",
+        "releaseUrl": "http://github.com/o/r/update.json",
+        "source": ""
+      }
+    ],
+    "redirect of the release list": {
+      "hops": [
+        "https://github.com/o/r/releases/latest/download/update.json",
+        "https://release-assets.githubusercontent.com/a"
+      ],
+      "result": "read"
+    }
+  },
+  "source": "hand",
+  "note": "changed on purpose (plan 2026-11-27): our server serves no update route, updates come from GitHub"
+}

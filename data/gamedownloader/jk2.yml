@@ -1,0 +1,51 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: jediknight2
+title: Jedi Knight 2
+open-folder: yes
+available: no
+notes:
+  - Needs the game files of JK2 (Steam or CD), patched to 1.04
+  - Copy the base folder of your JK2 into the install folder after installing
+game-data:
+  label: 'Jedi Knight II: Jedi Outcast'
+  games: [jediknight2]
+  require-all: [base/assets0.pk3]
+  copy: [base/]
+  subdirs: [GameData]
+clients:
+  - name: JK2MV (64 bit)
+    order: 0
+    default: yes
+    servers: yes
+    exe: jk2mvmp.exe
+    connect: +connect <ADDRPORT>
+    about: Maintained JK2 multiplayer client, portable
+    items:
+      - name: JK2MV 1.4.1 (64 bit)
+        url: https://github.com/mvdevs/jk2mv/releases/download/1.4.1/jk2mv-v1.4.1-win32-x64-portable.zip
+        sha256: 360ac64b00958e1e09a13067e78eca56ad2163e4fe165adb6d381137614e17b9
+        page: https://github.com/mvdevs/jk2mv
+        strip: 1
+        required: yes
+  - name: JK2MV (32 bit)
+    order: 1
+    exe: jk2mvmp.exe
+    connect: +connect <ADDRPORT>
+    about: Same client for old 32 bit systems, portable
+    items:
+      - name: JK2MV 1.4.1 (32 bit)
+        url: https://github.com/mvdevs/jk2mv/releases/download/1.4.1/jk2mv-v1.4.1-win32-x86-portable.zip
+        sha256: 65b72a5a004e3654004561eb25664388630d9d8ac28d5bea476e8156b59f3b04
+        page: https://github.com/mvdevs/jk2mv
+        strip: 1
+        required: yes
+extras:
+  - name: Jedi Knight 2 on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/6030/
+    group: Game data
+  - name: Jedi Knight 2 on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/star_wars_jedi_knight_ii_jedi_outcast
+    group: Game data

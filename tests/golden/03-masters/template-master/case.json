@@ -1,0 +1,21 @@
+{
+  "id": "template-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#template",
+  "what": "a template master: JSON at master-path, ip:port texts or objects (address, addr, ip, host + port); IPv4 only; the query port is port + port-offset in range",
+  "input": {
+    "body": "{\"data\":{\"servers\":[\"198.51.100.1:7000\",{\"ip\":\"198.51.100.2\",\"port\":7001},{\"address\":\"198.51.100.3\",\"port\":\"7002\"},{\"host\":\"name.example\",\"port\":1},\"[2001:db8::1]:5\",\"198.51.100.4:65535\"]}}",
+    "portOffset": 1
+  },
+  "expected": {
+    "requests": [
+      "https://list.example/servers.json"
+    ],
+    "servers": [
+      "198.51.100.1:7001",
+      "198.51.100.2:7002",
+      "198.51.100.3:7003"
+    ]
+  },
+  "source": "oracle"
+}

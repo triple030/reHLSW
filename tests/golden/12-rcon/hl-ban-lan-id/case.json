@@ -1,0 +1,31 @@
+{
+  "id": "hl-ban-lan-id",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#panel",
+  "what": "A LAN or bot id is no Steam id: such a player is banned by address",
+  "input": {
+    "set": "HL",
+    "player": {
+      "name": "Bob",
+      "id": "STEAM_ID_LAN",
+      "address": "192.168.1.6:27005"
+    },
+    "minutes": 10
+  },
+  "expected": {
+    "sent": [
+      "addip 10 192.168.1.6",
+      "writeip"
+    ],
+    "notIds": [
+      "STEAM_ID_LAN",
+      "STEAM_ID_PENDING",
+      "VALVE_ID_LAN",
+      "VALVE_ID_PENDING",
+      "BOT",
+      "HLTV"
+    ]
+  },
+  "source": "hand",
+  "note": "fix: the old app sends banid 10 STEAM_ID_LAN (the regex takes any STEAM_ prefix), which bans every LAN player (oracle case hl-commands)"
+}

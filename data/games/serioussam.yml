@@ -1,0 +1,35 @@
+games:
+  serioussam:
+    title: Serious Sam
+    keywords: 'serious sam: the second encounter, serious sam, serious sam: the first encounter'
+    query:
+      family: gs1
+      lan-ports: 25601
+    masters:
+      gamespy:
+        serioussamse: AKbna4
+        serioussam: AKbna4
+    join:
+      args: +connect <ADDRPORT>
+      template: SS:TSE
+
+join-templates:
+  games:
+    'SS:TFE':
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Croteam\SeriousSam\Path | SeriousSam.exe'
+      name: 'Serious Sam: The First Encounter'
+      type: Parameter
+      file: SeriousSam.exe
+      sub: \bin
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+    'SS:TSE':
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Croteam\SeriousSamSE\Path | SeriousSam.exe'
+      name: 'Serious Sam: The Second Encounter'
+      type: Parameter
+      file: SeriousSam.exe
+      sub: \bin
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]

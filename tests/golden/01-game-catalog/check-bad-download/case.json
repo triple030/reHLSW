@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-download",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "download not https",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    download: http://example.org/\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 15,
+        "detail": "\"download:\" must be a web address that starts with https:// (the page where the client of the game can be downloaded)."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

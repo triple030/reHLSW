@@ -1,0 +1,44 @@
+{
+  "id": "a2s-info-appid-from-gameid",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-info",
+  "what": "the real AppID is the low 24 bits of the game id when present (short field says 9032)",
+  "input": {
+    "game": "counterstrike_go",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 730,
+    "bots": 0,
+    "desc": "Counter-Strike: Global Offensive",
+    "folder": "csgo",
+    "game": "Counter-Strike: Global Offensive",
+    "host": "203.0.113.10",
+    "map": "de_nuke",
+    "max": 20,
+    "mode": "",
+    "name": "CSGO legacy",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 0,
+    "port": 27015,
+    "proto": 13,
+    "queryPort": 0,
+    "raw": {
+      "appid": "730",
+      "desc": "Counter-Strike: Global Offensive",
+      "folder": "csgo",
+      "gameport": "27015",
+      "name": "CSGO legacy",
+      "proto": "13",
+      "vac": "0",
+      "version": "1.38.8.1"
+    },
+    "version": "1.38.8.1 (P13)"
+  },
+  "source": "oracle"
+}

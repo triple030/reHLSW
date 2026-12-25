@@ -1,0 +1,15 @@
+{
+  "id": "q3-status-cod-pswrd",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "pswrd 1 in a statusResponse locks the server",
+  "input": {
+    "packet": "answer.bin",
+    "game": "callofduty"
+  },
+  "expected": {
+    "password": true
+  },
+  "source": "hand",
+  "note": "the old app gives password false"
+}

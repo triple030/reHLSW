@@ -1,0 +1,16 @@
+# 7daystodie
+games:
+  7daystodie:
+    title: 7 Days to Die
+    steam: 251570
+    keywords: 7 days to die
+    query:
+      family: goldsrc
+      lan-ports: 26900-26905
+    masters: valve:appid=251570
+    folders: 7DTD   # game folder of the Web API rows; asked on the community masters with the app (03 rule 10c)
+    join:
+      args: -SessionInvite=STM<ADDRPORT>
+      password-mode: none
+      steam-run: yes
+      anti-cheat: yes

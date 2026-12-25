@@ -1,0 +1,15 @@
+{
+  "id": "hidden-servers-report",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#window",
+  "what": "F20: (N fake hidden) opens the report: counts per reason, busiest addresses, then every hidden server; a cached list has the count only",
+  "input": {
+    "cachedList": true,
+    "fakeCount": 12
+  },
+  "expected": {
+    "window": "Hidden servers",
+    "text": "12 servers were left out of this list.\nThe reasons are kept after a scan: press Refresh all, then click again."
+  },
+  "source": "hand"
+}

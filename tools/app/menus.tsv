@@ -1,0 +1,19 @@
+# Every menu of the app for tools/app/menu_check.ps1 (13 S89, S92): one --show mode each, run in every skin and mode.
+# name	app arguments	fixture keys (tools/app/bands_fixture.py)	seconds	design extra (- none)	skins (none: every skin)
+row-menu	--show=row-menu	srv.filters=0	8	window-extra-row-menu
+column-menu	--show=column-menu	srv.filters=0	6	window-extra-column-menu
+connect-menu	--show=connect-menu	-	6	window-extra-connect-menu	rehlsw
+connect-menu-old	--show=connect-menu	-	6	-	2003,retrodark,retrobright
+toolbar-menu	--show=toolbar-menu	-	6	-	rehlsw
+sidebar-menu	--show=sidebar-menu	-	8	window-extra-sidebar-menu	rehlsw
+sidebar-sections	--show=sidebar-sections	srv.side.hidden=Recent	8	window-extra-sidebar-sections	rehlsw
+filter-menu	--show=filter-menu	-	8	-
+list-menu	--show=list-menu	srv.tab=1	8	window-extra-lists-row-menu
+panel-menu	--show=panel-menu	srv.filters=0 srv.info=1	10	window-extra-panel-menu	rehlsw,retrodark,retrobright
+band-row-menu	--show=band-row-menu	srv.filters=0 srv.info=1	10	window-extra-band-row-menu	rehlsw,retrodark,retrobright
+band-info-menu	--show=band-info-menu	srv.filters=0 srv.info=1	10	window-extra-band-info-select	rehlsw,retrodark,retrobright
+band-column-menu	--show=band-column-menu	srv.filters=0 srv.info=1	10	-	rehlsw,retrodark,retrobright
+band-players-menu	--show=band-players-menu	srv.filters=0 srv.info=1	10	-	rehlsw,retrodark,retrobright
+games-menu	--window=games --show=games-menu	-	6	window-extra-games-menu
+settings-skin-menu	--show=settings-skin-menu	-	10	window-extra-skin-theme-open
+retro-games-menu	--show=retro-games-menu	srv.filters=0	6	-	retrodark,retrobright

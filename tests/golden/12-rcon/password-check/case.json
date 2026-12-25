@@ -1,0 +1,21 @@
+{
+  "id": "password-check",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#data",
+  "what": "A password with a quote or control character is refused before anything is sent",
+  "input": {
+    "passwords": [
+      "ok-pass",
+      "bad\"pass",
+      "tab\tpass"
+    ]
+  },
+  "expected": {
+    "errors": [
+      null,
+      "The password must not contain quotes or control characters.",
+      "The password must not contain quotes or control characters."
+    ]
+  },
+  "source": "oracle"
+}

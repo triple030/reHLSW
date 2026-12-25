@@ -1,0 +1,80 @@
+{
+  "id": "filter-not-full",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L6: not full",
+  "input": {
+    "filter": {
+      "notFull": true
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "16 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "15 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "16 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": false,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "?",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": true,
+    "match": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "source": "oracle"
+}

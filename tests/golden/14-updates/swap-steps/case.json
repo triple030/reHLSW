@@ -1,0 +1,38 @@
+{
+  "id": "swap-steps",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#swap",
+  "what": "putting the new file in place",
+  "input": {
+    "files": {
+      "<program>": "old program",
+      "<program>.new": "new program"
+    }
+  },
+  "expected": {
+    "rows": [
+      {
+        "step": "delete <program>.old"
+      },
+      {
+        "step": "move <program> to <program>.old",
+        "onFailure": "The program file could not be moved aside."
+      },
+      {
+        "step": "move <program>.new to <program>",
+        "onFailure": "move <program>.old back; The new program file could not take its place. The old one is back."
+      },
+      {
+        "retry": "each move up to 20 times, 500 ms apart, on in-use or access errors; any other error stops the step"
+      }
+    ],
+    "canReplace": {
+      "run through dotnet": false,
+      "program file missing": false,
+      "folder not writable": false,
+      "published program in a writable folder": true
+    },
+    "cannot": "reHLSW cannot replace its own file here. Download it from the release page."
+  },
+  "source": "hand"
+}

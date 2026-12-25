@@ -1,0 +1,28 @@
+{
+  "id": "xash-list-real",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#xash",
+  "what": "a real FWGS list (index and servers/valve, addresses replaced by stand-ins): index lines with 0 live are skipped, ip and gs lines asked",
+  "input": {
+    "files": [
+      "gamedirs.txt",
+      "servers-valve.txt"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "https://raw.githubusercontent.com/FWGS/server-list/gh-pages/v1/gamedirs",
+      "https://raw.githubusercontent.com/FWGS/server-list/gh-pages/v1/servers/valve"
+    ],
+    "asked": [
+      "1.1.1.1:27015",
+      "1.1.1.2:27015",
+      "1.1.1.3:27015",
+      "1.1.1.4:27015"
+    ],
+    "rows": 0,
+    "note": "The list named servers but none answered."
+  },
+  "source": "oracle",
+  "note": "nothing is sent: the probe of the asked addresses is caught inside the harness"
+}

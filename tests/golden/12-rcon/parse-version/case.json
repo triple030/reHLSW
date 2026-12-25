@@ -1,0 +1,29 @@
+{
+  "id": "parse-version",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "The server version from the answer to version",
+  "input": {
+    "answers": [
+      "\"version\" is:\"ioq3 1.36_GIT_b2a4f7f linux-x86_64 Apr 2 2018^7\" default:\"ioq3\"",
+      "Protocol version 46\nExe version 3.1.1.1/Stdio (cstrike)\nExe build: 13:14:24 Dec 22 2003 (2615)",
+      "\"shortversion\" is:\"1.3\"",
+      "R1Q2 b8012 i386 Oct 1 2008 Linux",
+      "print\nunknown command: version\n",
+      "Protocol version 47\n",
+      ""
+    ]
+  },
+  "expected": {
+    "versions": [
+      "ioq3 1.36_GIT_b2a4f7f linux-x86_64 Apr 2 2018",
+      "3.1.1.1/Stdio (cstrike), build 2615",
+      "1.3",
+      "R1Q2 b8012 i386 Oct 1 2008 Linux",
+      "",
+      "Protocol version 47",
+      ""
+    ]
+  },
+  "source": "oracle"
+}

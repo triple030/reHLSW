@@ -1,0 +1,15 @@
+{
+  "id": "savage-cut",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Savage: an answer without its last NUL is cut: no record",
+  "input": {
+    "game": "savage",
+    "family": "savage",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:11235",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "hand"
+}

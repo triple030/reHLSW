@@ -1,0 +1,15 @@
+{
+  "id": "yaml-colon-in-text",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "': ' inside a plain text",
+  "input": {
+    "text": "k: a: b\n"
+  },
+  "expected": {
+    "error": "A text cannot contain \": \" (colon and space) unless it is in quotes.",
+    "line": 1,
+    "col": 5
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "window-untick-hide-fake",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#window",
+  "what": "F11: unticking Hide fake servers when fakes were left out of the list asks the list again (they were never kept)",
+  "input": {
+    "leftOutByScan": 40,
+    "action": "untick"
+  },
+  "expected": {
+    "newScan": true,
+    "leftOutAfter": 0
+  },
+  "source": "hand"
+}

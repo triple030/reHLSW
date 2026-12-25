@@ -1,0 +1,35 @@
+games:
+  battlefield2142:
+    title: Battlefield 2142
+    keywords: battlefield 2142
+    query:
+      family: gs3
+      lan-ports: 29900
+    masters: bflist:bf2142;gs1:stella:M8o1Qw
+    join:
+      args: +joinServer <IP> +port <PORT>
+      template: BF2142
+    identify:
+      match:
+        - gamename: stella.*
+        - gamevariant: bf2142
+        - game_id: bf2142
+    modes:
+      gpm_cq: Conquest
+      gpm_ti: Titan
+      gpm_coop: Co-op
+
+join-templates:
+  games:
+    BF2142:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Electronic Arts\EA Games\Battlefield 2142\InstallDir | BF2142.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Electronic Arts\EA Games\Battlefield 2142 Demo\InstallDir | BF2142.exe'
+      name: Battlefield 2142
+      type: BF
+      file: BF2142.exe
+      game: [+modPath, mods/<GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+joinServer, <CONNECTIP>, +port, <CONNECTPORT>]
+      name_: [+playerName, <PLAYERNAME>]
+      list: BF2142

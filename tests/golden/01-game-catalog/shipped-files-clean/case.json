@@ -1,0 +1,13 @@
+{
+  "id": "shipped-files-clean",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "the shipped files load without one problem",
+  "input": {
+    "files": "data/games"
+  },
+  "expected": {
+    "problems": []
+  },
+  "source": "oracle"
+}

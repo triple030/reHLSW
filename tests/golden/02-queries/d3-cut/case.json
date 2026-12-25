@@ -1,0 +1,15 @@
+{
+  "id": "d3-cut",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "an id Tech 4 answer cut before the protocol gives no record",
+  "input": {
+    "game": "doom3",
+    "family": "d3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27666",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

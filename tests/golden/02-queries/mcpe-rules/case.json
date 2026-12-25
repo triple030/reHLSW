@@ -1,0 +1,60 @@
+{
+  "id": "mcpe-rules",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#mcpe",
+  "what": "Bedrock pong fields as rules",
+  "input": {
+    "packet": "answer.bin"
+  },
+  "expected": [
+    [
+      "edition",
+      "MCPE"
+    ],
+    [
+      "motd",
+      "§aBedrock §lHub"
+    ],
+    [
+      "protocol",
+      "649"
+    ],
+    [
+      "version",
+      "1.20.62"
+    ],
+    [
+      "online",
+      "3"
+    ],
+    [
+      "max",
+      "10"
+    ],
+    [
+      "server id",
+      "13253860892328930865"
+    ],
+    [
+      "level name",
+      "Bedrock level"
+    ],
+    [
+      "game mode",
+      "Survival"
+    ],
+    [
+      "game mode id",
+      "1"
+    ],
+    [
+      "port IPv4",
+      "19132"
+    ],
+    [
+      "port IPv6",
+      "19133"
+    ]
+  ],
+  "source": "oracle"
+}

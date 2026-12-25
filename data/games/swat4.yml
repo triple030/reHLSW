@@ -1,0 +1,28 @@
+games:
+  swat4:
+    title: SWAT 4
+    keywords: 'swat 4, swat 4: the stetchkov syndicate'
+    query:
+      family: gs3
+      lan-ports: 10481   # the query port most servers use
+    masters: swat4:https://swat4stats.com/api/servers/;gs1:swat4:tG3j8c
+    join:
+      args: <ADDRPORT>
+
+join-templates:
+  games:
+    SWAT4:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Sierra\SWAT 4\InstallPath | Swat4.exe'
+      name: SWAT 4
+      type: URL
+      file: Swat4.exe
+      sub: \content\system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      player:
+        file: system\user.ini
+        type: Begin
+        param: MPName=

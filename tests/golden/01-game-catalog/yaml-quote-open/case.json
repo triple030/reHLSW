@@ -1,0 +1,15 @@
+{
+  "id": "yaml-quote-open",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "a quote that never closes",
+  "input": {
+    "text": "k: 'abc\n"
+  },
+  "expected": {
+    "error": "This quote is never closed.",
+    "line": 1,
+    "col": 4
+  },
+  "source": "oracle"
+}

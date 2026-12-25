@@ -1,0 +1,17 @@
+# ark_evolved
+games:
+  ark_evolved:
+    title: 'ARK: Survival Evolved'
+    steam: 346110
+    keywords: 'ark: survival evolved'
+    query:
+      family: goldsrc
+      lan-ports: 27015-27020
+      query-ports: +4, +1, 27015, +2   # community masters list the game port; common offsets from Steam Web API
+    masters: valve:appid=346110
+    folders: ark_survival_evolved   # game folder of the Web API rows; asked on the community masters with the app (03 rule 10c)
+    join:
+      args: +connect <QADDRPORT>
+      password-mode: none
+      steam-run: yes
+      anti-cheat: yes

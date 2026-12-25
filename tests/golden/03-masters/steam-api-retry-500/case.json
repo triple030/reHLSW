@@ -1,0 +1,25 @@
+{
+  "id": "steam-api-retry-500",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "HTTP 500: tried again after 1.5 s x try",
+  "input": {
+    "filter": "\\appid\\14"
+  },
+  "expected": {
+    "calls": [
+      "\\appid\\14 -> 500",
+      "\\appid\\14 -> 500",
+      "\\appid\\14 -> 200"
+    ],
+    "gapsMs": [
+      1500,
+      3000
+    ],
+    "rows": 2,
+    "error": null,
+    "brakeOn": false
+  },
+  "source": "oracle",
+  "note": "gaps rounded down to 500 ms"
+}

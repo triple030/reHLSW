@@ -1,0 +1,15 @@
+games:
+  kingpin:
+    title: Kingpin
+    icon: kingpin.png
+    steam: 38430
+    keywords: kingpin
+    query:
+      family: gs1
+      lan-ports: 31500
+    masters:
+      gamespy:
+        kingpin: QFWxY2
+    join:
+      args: +connect <ADDRPORT>
+      password-mode: set

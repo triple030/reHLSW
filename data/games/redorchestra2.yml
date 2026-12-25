@@ -1,0 +1,19 @@
+games:
+  redorchestra2:
+    title: 'Red Orchestra 2: Heroes of Stalingrad'
+    steam: 35450
+    keywords: red orchestra 2, rising storm, ro2
+    query:
+      family: goldsrc
+      lan-ports: 27015, 7777
+      query-ports: +19238, +1
+    masters: valve:appid=35450
+    join:
+      args: <ADDRPORT>
+      template: RO2
+      password-mode: urlQuery
+      steam-run: yes
+    identify:
+      priority: 10
+      match:
+        - appid: 35450

@@ -1,0 +1,42 @@
+{
+  "id": "gs3-info-splitnum",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs3",
+  "what": "a first packet with splitnum: the 2 bytes after it are skipped, then key/values; no hostport = query port",
+  "input": {
+    "game": "battlefield2",
+    "family": "gs3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:29900",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "",
+    "folder": "",
+    "game": "Battlefield 2",
+    "gameKey": "battlefield2",
+    "host": "203.0.113.10",
+    "map": "Karkand",
+    "max": 16,
+    "mode": "",
+    "name": "Split BF2",
+    "noExtra": false,
+    "password": false,
+    "pingMs": 25,
+    "players": 2,
+    "port": 29900,
+    "proto": 0,
+    "queryPort": 29900,
+    "raw": {
+      "gamename": "battlefield2",
+      "hostname": "Split BF2",
+      "mapname": "Karkand",
+      "maxplayers": "16",
+      "numplayers": "2"
+    },
+    "version": ""
+  },
+  "source": "oracle"
+}

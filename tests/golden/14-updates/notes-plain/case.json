@@ -1,0 +1,26 @@
+{
+  "id": "notes-plain",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#whats-new",
+  "what": "control, format and bidi characters dropped, tab to space, CRLF to LF, trimmed",
+  "input": {
+    "notes": [
+      {
+        "version": "0.3.0",
+        "text": "  line‮ one\r\nline\ttwo​\u0007  "
+      }
+    ],
+    "from": "0.2.33",
+    "to": "0.3.0",
+    "note": "notes field of a list signed by the test key"
+  },
+  "expected": {
+    "result": [
+      {
+        "version": "0.3.0",
+        "text": "line one\nline two"
+      }
+    ]
+  },
+  "source": "oracle"
+}

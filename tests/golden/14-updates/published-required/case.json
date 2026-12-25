@@ -1,0 +1,30 @@
+{
+  "id": "published-required",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#list",
+  "what": "fix: a list without published or with another form is refused",
+  "input": {
+    "rows": "published field, update.published"
+  },
+  "expected": {
+    "rows": [
+      {
+        "published": null,
+        "seen": "2026-11-21",
+        "result": "refused"
+      },
+      {
+        "published": "20.11.2026",
+        "seen": "",
+        "result": "refused"
+      },
+      {
+        "published": "2026-11-20",
+        "seen": "",
+        "result": "read"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old: both pass without a replay check (cases read-no-published, read-bad-published)"
+}

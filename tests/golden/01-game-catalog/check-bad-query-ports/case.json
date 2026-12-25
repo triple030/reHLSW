@@ -1,0 +1,33 @@
+{
+  "id": "check-bad-query-ports",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "query-ports more than 4 or not a port",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    query:\n      query-ports: +1, +2, +3, +4, +5\n  quake2:\n    query:\n      query-ports: +0\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 20,
+        "detail": "\"query-ports\" is up to 4 ports or offsets, for example: +1, 27016."
+      },
+      {
+        "line": 7,
+        "col": 20,
+        "detail": "\"query-ports\" is up to 4 ports or offsets, for example: +1, 27016."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      },
+      {
+        "key": "quake2"
+      }
+    ]
+  },
+  "source": "oracle"
+}

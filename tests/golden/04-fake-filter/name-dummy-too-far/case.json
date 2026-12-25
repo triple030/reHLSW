@@ -1,0 +1,26 @@
+{
+  "id": "name-dummy-too-far",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F6: a server that calls itself a dummy (This is a dummy xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx server)",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.40",
+        "port": 27015,
+        "name": "This is a dummy xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx server",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,40 @@
+{
+  "id": "goldsrc-version",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#versions",
+  "what": "Half-Life engine version of a program: steam.inf next to it wins, hl.exe by its file version, other launchers only through the launchers table; protocol from the builds table, unknown is 0",
+  "input": {
+    "programs": [
+      "hl.exe 1.1.1.1 with valve/steam.inf PatchVersion=1.1.2.2",
+      "cstrike.exe 1.0.0.5 (Counter-Strike retail)",
+      "hl.exe 1.0.0.5",
+      "cstrike.exe 1.0.0.3 (not in the table)",
+      "hl.exe 1.1.1.0"
+    ]
+  },
+  "expected": {
+    "results": [
+      {
+        "version": "1.1.2.2",
+        "protocol": 48
+      },
+      {
+        "version": "1.1.1.0",
+        "protocol": 46
+      },
+      {
+        "version": "1.0.0.5",
+        "protocol": 35
+      },
+      {
+        "version": "",
+        "protocol": 0
+      },
+      {
+        "version": "1.1.1.0",
+        "protocol": 46
+      }
+    ]
+  },
+  "source": "oracle"
+}

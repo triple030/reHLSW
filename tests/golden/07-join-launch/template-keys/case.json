@@ -1,0 +1,64 @@
+{
+  "id": "template-keys",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-templates",
+  "what": "J1: template of a game and its default mod folder",
+  "input": {
+    "games": [
+      "quake3",
+      "halflife_won",
+      "halflife_steam",
+      "cs_source",
+      "ut99",
+      "openttd",
+      "minecraft"
+    ]
+  },
+  "expected": {
+    "templates": [
+      {
+        "key": "Q3",
+        "defaultMod": "",
+        "raw": "Q3",
+        "preview": "+set password <PASSWORD> +connect 192.168.1.10:27015"
+      },
+      {
+        "key": "HLWON",
+        "defaultMod": "",
+        "raw": "HLWON",
+        "preview": "-game <MOD> +password <PASSWORD> +connect 192.168.1.10:27015"
+      },
+      {
+        "key": "HLSTEAM",
+        "defaultMod": "",
+        "raw": "HL",
+        "preview": "-game <MOD> +password <PASSWORD> +connect 192.168.1.10:27015"
+      },
+      {
+        "key": "HL2",
+        "defaultMod": "cstrike",
+        "raw": "HL2",
+        "preview": "-game <MOD> +password <PASSWORD> +connect 192.168.1.10:27015"
+      },
+      {
+        "key": "UT",
+        "defaultMod": "",
+        "raw": "UT",
+        "preview": "192.168.1.10:27015?password=<PASSWORD>"
+      },
+      {
+        "key": "OpenTTD",
+        "defaultMod": "",
+        "raw": "OpenTTD",
+        "preview": "-p <PASSWORD> -n 192.168.1.10:27015"
+      },
+      {
+        "key": "",
+        "defaultMod": "",
+        "raw": "",
+        "preview": ""
+      }
+    ]
+  },
+  "source": "oracle"
+}

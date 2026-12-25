@@ -1,0 +1,12 @@
+games:
+  teamfortress2:
+    title: Team Fortress 2
+    steam: 440
+    keywords: team fortress 2
+    query:
+      family: goldsrc
+      lan-ports: 27010-27030
+    masters: valve:appid=440
+    join:
+      args: +connect <ADDRPORT>
+    folders: tf

@@ -1,0 +1,77 @@
+{
+  "id": "steam-api-filters",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#valve",
+  "what": "the Web API knows GoldSrc games only by their app: a GoldSrc gamedir filter gets \\appid\\N in front; valve, ns, svencoop and the whole list (empty filter) are app 70 (every Half-Life mod); other filters stay",
+  "input": [
+    "\\gamedir\\valve",
+    "\\gamedir\\cstrike",
+    "\\gamedir\\tfc",
+    "\\gamedir\\dod",
+    "\\gamedir\\dmc",
+    "\\gamedir\\gearbox",
+    "\\gamedir\\ricochet",
+    "\\gamedir\\czero",
+    "\\gamedir\\svencoop",
+    "\\gamedir\\ns",
+    "",
+    "\\appid\\440",
+    "\\appid\\243750\\gamedir\\hidden"
+  ],
+  "expected": [
+    {
+      "filter": "\\gamedir\\valve",
+      "api": "\\appid\\70"
+    },
+    {
+      "filter": "\\gamedir\\cstrike",
+      "api": "\\appid\\10\\gamedir\\cstrike"
+    },
+    {
+      "filter": "\\gamedir\\tfc",
+      "api": "\\appid\\20\\gamedir\\tfc"
+    },
+    {
+      "filter": "\\gamedir\\dod",
+      "api": "\\appid\\30\\gamedir\\dod"
+    },
+    {
+      "filter": "\\gamedir\\dmc",
+      "api": "\\appid\\40\\gamedir\\dmc"
+    },
+    {
+      "filter": "\\gamedir\\gearbox",
+      "api": "\\appid\\50\\gamedir\\gearbox"
+    },
+    {
+      "filter": "\\gamedir\\ricochet",
+      "api": "\\appid\\60\\gamedir\\ricochet"
+    },
+    {
+      "filter": "\\gamedir\\czero",
+      "api": "\\appid\\80\\gamedir\\czero"
+    },
+    {
+      "filter": "\\gamedir\\svencoop",
+      "api": "\\appid\\70"
+    },
+    {
+      "filter": "\\gamedir\\ns",
+      "api": "\\appid\\70"
+    },
+    {
+      "filter": "",
+      "api": "\\appid\\70"
+    },
+    {
+      "filter": "\\appid\\440",
+      "api": "\\appid\\440"
+    },
+    {
+      "filter": "\\appid\\243750\\gamedir\\hidden",
+      "api": "\\appid\\243750\\gamedir\\hidden"
+    }
+  ],
+  "source": "hand",
+  "note": "hand since 2026-12-02 (the old app asked ns alone and valve with its folder): measured with a key, app 70 alone 1540 rows (ag 90, ts 24, ns 23, action 17, esf 10 ...), app 70 with folder valve 1293, folder ns alone 0; svencoop by app 70 since Sven Co-op 5 is its own game (the old mod runs on app 70)"
+}

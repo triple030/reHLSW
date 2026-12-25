@@ -1,0 +1,95 @@
+{
+  "id": "live-gs1-players",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1-live",
+  "what": "GameSpy 1 detail: \\basic\\\\info\\\\rules\\ and \\players\\ on game port + 1; player_N, frags_N, ping_N joined by N",
+  "input": {
+    "game": "ut99",
+    "family": "gs1",
+    "host": "127.0.0.1",
+    "gamePort": 41110,
+    "queryPortArg": 0,
+    "serverPort": 41111,
+    "replies": [
+      "info.bin",
+      "players.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "5c62617369635c5c696e666f5c5c72756c65735c00",
+      "5c706c61796572735c00"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament",
+        "host": "127.0.0.1",
+        "map": "CTF-Face",
+        "max": 12,
+        "mode": "CTFGame",
+        "name": "UT99 Live",
+        "noExtra": false,
+        "password": false,
+        "players": 2,
+        "port": 41110,
+        "proto": 0,
+        "queryPort": 41110,
+        "version": "451"
+      },
+      "players": [
+        {
+          "name": "Xan",
+          "score": 9,
+          "ping": "40"
+        },
+        {
+          "name": "Loque",
+          "score": -2,
+          "ping": "80"
+        }
+      ],
+      "rules": [
+        [
+          "hostname",
+          "UT99 Live"
+        ],
+        [
+          "hostport",
+          "41110"
+        ],
+        [
+          "mapname",
+          "CTF-Face"
+        ],
+        [
+          "gametype",
+          "CTFGame"
+        ],
+        [
+          "numplayers",
+          "2"
+        ],
+        [
+          "maxplayers",
+          "12"
+        ],
+        [
+          "gamever",
+          "451"
+        ],
+        [
+          "password",
+          "False"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

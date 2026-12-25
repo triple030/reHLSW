@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>reHLSW - Server Browser and Game Launcher for 172 Games</title>
+  <meta name="description" content="Free, open-source server browser and game launcher for 172 multiplayer games, from Half-Life and Quake to Counter-Strike 2. Steam server lists work without a Steam API key.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand-lockup" href="#top" aria-label="reHLSW home">
+        <img class="brand-mark" src="assets/logo-mark.svg" width="36" height="33" alt="reHLSW mark">
+        <span class="brand-copy">
+          <span class="brand-title">reHLSW</span>
+          <span class="brand-sub">For the games that never died</span>
+        </span>
+      </a>
+
+      <div class="masthead-right">
+        <nav class="nav-bar" aria-label="Primary navigation">
+          <a href="#overview" data-nav-target="overview" class="is-active">Overview</a>
+          <a href="#features" data-nav-target="features">Screenshots</a>
+          <a href="#skins" data-nav-target="skins">Skins</a>
+          <a href="#feature-list" data-nav-target="feature-list">Features</a>
+          <a href="#download" data-nav-target="download">Download</a>
+          <a href="#games" data-nav-target="games">Games</a>
+          <a href="#credits" data-nav-target="credits">Credits</a>
+          <span class="nav-sep" aria-hidden="true"></span>
+          <a href="https://lite.rehlsw.workers.dev" target="_blank" rel="noopener noreferrer">Web Lite</a>
+          <a href="https://github.com/triple030/reHLSW" target="_blank" rel="noopener noreferrer"><svg class="nav-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+          <a href="https://discord.gg/JsQGqjFXR" target="_blank" rel="noopener noreferrer"><svg class="nav-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M13.55 2.94A13.1 13.1 0 0 0 10.27 1.9a.05.05 0 0 0-.05.02c-.14.25-.3.59-.41.85a12.1 12.1 0 0 0-3.62 0c-.11-.27-.28-.6-.42-.85a.05.05 0 0 0-.05-.02 13.1 13.1 0 0 0-3.28 1.04.05.05 0 0 0-.02.02C.33 6.08-.24 9.13.04 12.14a.06.06 0 0 0 .02.04 13.2 13.2 0 0 0 3.99 2.02.05.05 0 0 0 .06-.02c.31-.42.58-.86.82-1.33a.05.05 0 0 0-.03-.07 8.7 8.7 0 0 1-1.24-.59.05.05 0 0 1-.01-.08c.08-.06.17-.13.25-.19a.05.05 0 0 1 .05-.01c2.6 1.19 5.42 1.19 7.99 0a.05.05 0 0 1 .05.01c.08.07.17.13.25.2a.05.05 0 0 1 0 .08c-.4.23-.81.43-1.25.59a.05.05 0 0 0-.03.07c.24.47.52.91.82 1.33a.05.05 0 0 0 .06.02 13.1 13.1 0 0 0 4-2.02.05.05 0 0 0 .02-.04c.33-3.48-.56-6.5-2.37-9.18a.04.04 0 0 0-.02-.02zM5.34 10.3c-.79 0-1.44-.72-1.44-1.61s.64-1.61 1.44-1.61c.81 0 1.45.73 1.44 1.61 0 .89-.64 1.61-1.44 1.61zm5.32 0c-.79 0-1.44-.72-1.44-1.61s.64-1.61 1.44-1.61c.81 0 1.45.73 1.44 1.61 0 .89-.63 1.61-1.44 1.61z"/></svg><span>Discord</span></a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <section class="hero-band" aria-label="Application preview">
+      <div class="hero-aside">
+        <div class="hero-actions">
+          <a class="hero-action-primary" href="#download">Download -&gt;</a>
+          <a href="https://lite.rehlsw.workers.dev" target="_blank" rel="noopener noreferrer">Web Lite -&gt;</a>
+          <button type="button" data-open-gallery="0">Gallery (<span data-gallery-count>13</span>)</button>
+          <a href="#games">Supported games</a>
+        </div>
+      </div>
+
+      <div class="hero-main">
+        <h1 class="hero-headline">Server browser and launcher for 172 games</h1>
+        <div class="hero-screen" data-zoomable role="button" tabindex="0" aria-label="View Live Server Browser screenshot">
+          <img class="is-inset" src="assets/shots/hero-browse.png" width="1300" height="828" alt="Live Server Browser" data-zoom-title="Live Server Browser">
+          <div class="stage-corner-cut" aria-hidden="true">
+            <div class="stage-corner-inner">
+              <div class="stage-corner-stack">
+                <img class="stage-corner-mark" src="assets/logo-mark.svg" width="38" height="35" alt="">
+                <p class="stage-corner-title">reHLSW</p>
+                <div class="stage-corner-sub">The Swiss Army knife<br>game server browser.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-caption">
+          <span>Counter-Strike 2 community servers. Click to open gallery (left/right keys).</span>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="ed-section" id="overview" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Overview</h2>
+          <p class="ed-lead">Query Steam master servers, community master servers, and local LAN games.</p>
+        </div>
+        <div class="ed-body">
+            <div class="icon-strip" aria-label="Supported game icons">
+              <img src="assets/icons/cs2.png" width="16" height="16" alt="Counter-Strike 2" title="Counter-Strike 2">
+              <img src="assets/icons/csgo.png" width="16" height="16" alt="Counter-Strike: Global Offensive" title="Counter-Strike: Global Offensive">
+              <img src="assets/icons/hl_cs.png" width="16" height="16" alt="Counter-Strike 1.6" title="Counter-Strike 1.6">
+              <img src="assets/icons/hl_csbeta.png" width="16" height="16" alt="Counter-Strike Beta" title="Counter-Strike Beta 1 - CS 1.5">
+              <img src="assets/icons/hl_cz.png" width="16" height="16" alt="Counter-Strike: Condition Zero" title="Counter-Strike: Condition Zero">
+              <img src="assets/icons/css.png" width="16" height="16" alt="Counter-Strike: Source" title="Counter-Strike: Source">
+              <img src="assets/icons/hl.png" width="16" height="16" alt="Half-Life" title="Half-Life">
+              <img src="assets/icons/hl2dm.png" width="16" height="16" alt="Half-Life 2: Deathmatch" title="Half-Life 2: Deathmatch">
+              <img src="assets/icons/hl_tfc.png" width="16" height="16" alt="Team Fortress Classic" title="Team Fortress Classic">
+              <img src="assets/icons/teamfortress2.png" width="16" height="16" alt="Team Fortress 2" title="Team Fortress 2">
+              <img src="assets/icons/hl_dod.png" width="16" height="16" alt="Day of Defeat" title="Day of Defeat">
+              <img src="assets/icons/dods.png" width="16" height="16" alt="Day of Defeat: Source" title="Day of Defeat: Source">
+              <img src="assets/icons/q1.png" width="16" height="16" alt="Quake" title="Quake">
+              <img src="assets/icons/qw.png" width="16" height="16" alt="QuakeWorld" title="QuakeWorld">
+              <img src="assets/icons/q2.png" width="16" height="16" alt="Quake II" title="Quake II">
+              <img src="assets/icons/quake3.png" width="16" height="16" alt="Quake 3 Arena" title="Quake 3 Arena">
+              <img src="assets/icons/quakelive.png" width="16" height="16" alt="Quake Live" title="Quake Live">
+              <img src="assets/icons/unreal.png" width="16" height="16" alt="Unreal" title="Unreal">
+              <img src="assets/icons/ut99.png" width="16" height="16" alt="Unreal Tournament" title="Unreal Tournament">
+              <img src="assets/icons/ut2004.png" width="16" height="16" alt="Unreal Tournament 2004" title="Unreal Tournament 2004">
+              <img src="assets/icons/cod.png" width="16" height="16" alt="Call of Duty" title="Call of Duty">
+              <img src="assets/icons/cod2.png" width="16" height="16" alt="Call of Duty 2" title="Call of Duty 2">
+              <img src="assets/icons/cod4.png" width="16" height="16" alt="Call of Duty 4" title="Call of Duty 4">
+              <img src="assets/icons/battlefield1942.png" width="16" height="16" alt="Battlefield 1942" title="Battlefield 1942">
+              <img src="assets/icons/battlefield2.png" width="16" height="16" alt="Battlefield 2" title="Battlefield 2">
+              <img src="assets/icons/bfbc2.png" width="16" height="16" alt="Battlefield: Bad Company 2" title="Battlefield: Bad Company 2">
+              <img src="assets/icons/mohaa.png" width="16" height="16" alt="Medal of Honor: Allied Assault" title="Medal of Honor: Allied Assault">
+              <img src="assets/icons/rtcw.png" width="16" height="16" alt="Return to Castle Wolfenstein" title="Return to Castle Wolfenstein">
+              <img src="assets/icons/et.png" width="16" height="16" alt="Wolfenstein: Enemy Territory" title="Wolfenstein: Enemy Territory">
+              <img src="assets/icons/jk2.png" width="16" height="16" alt="Jedi Knight II: Jedi Outcast" title="Jedi Knight II: Jedi Outcast">
+              <img src="assets/icons/jk3.png" width="16" height="16" alt="Jedi Knight: Jedi Academy" title="Jedi Knight: Jedi Academy">
+              <img src="assets/icons/sof2.png" width="16" height="16" alt="Soldier of Fortune II" title="Soldier of Fortune II">
+              <img src="assets/icons/swat4.png" width="16" height="16" alt="SWAT 4" title="SWAT 4">
+              <img src="assets/icons/halo.png" width="16" height="16" alt="Halo" title="Halo">
+              <img src="assets/icons/doom.png" width="16" height="16" alt="Doom" title="Doom">
+              <img src="assets/icons/garrysmod.png" width="16" height="16" alt="Garry's Mod" title="Garry's Mod">
+              <img src="assets/icons/l4d2_steam.png" width="16" height="16" alt="Left 4 Dead 2" title="Left 4 Dead 2">
+              <img src="assets/icons/dayz.png" width="16" height="16" alt="DayZ" title="DayZ">
+              <img src="assets/icons/rust.png" width="16" height="16" alt="Rust" title="Rust">
+              <img src="assets/icons/hellletloose.png" width="16" height="16" alt="Hell Let Loose" title="Hell Let Loose">
+              <img src="assets/icons/minecraft.png" width="16" height="16" alt="Minecraft" title="Minecraft">
+              <img src="assets/icons/openra_ra.png" width="16" height="16" alt="OpenRA" title="OpenRA">
+              <a class="icon-strip-more" href="#games">+ 130 more &gt;</a>
+            </div>
+
+            <div class="overview-tiles">
+              <figure class="ov-tile" data-zoomable role="button" tabindex="0" aria-label="View LAN Scanner screenshot">
+                <div class="ov-tile-shot">
+                  <img class="is-inset" src="assets/shots/feat-lan-20.png" width="1300" height="824" alt="Server Browser and LAN" data-zoom-title="LAN Scanner">
+                </div>
+                <figcaption class="ov-tile-body">
+                  <span class="ov-tile-title">Server Browser &amp; LAN</span>
+                  <span class="ov-tile-desc">Browse 172 classic and modern games across Steam, community masters, and local networks, with live player previews, fake-server filtering, and auto-retry.</span>
+                </figcaption>
+              </figure>
+
+              <figure class="ov-tile" data-zoomable role="button" tabindex="0" aria-label="View RCON Admin screenshot">
+                <div class="ov-tile-shot ov-tile-shot--bottom">
+                  <img src="assets/shots/demo-rcon.webp" width="1140" height="680" alt="Server Admin (RCON)" data-zoom-title="RCON Admin">
+                </div>
+                <figcaption class="ov-tile-body">
+                  <span class="ov-tile-title">Server Admin (RCON)</span>
+                  <span class="ov-tile-desc">Manage your own servers across 14 engines directly from the app: console commands, map changes, kicks and bans, live chat, and server logs.</span>
+                </figcaption>
+              </figure>
+
+              <figure class="ov-tile" data-zoomable role="button" tabindex="0" aria-label="View Open-Source Client Installer screenshot">
+                <div class="ov-tile-shot">
+                  <img src="assets/shots/demo-install.webp" width="1180" height="744" alt="Game Launcher and Open Clients" data-zoom-title="Open-Source Client Installer">
+                </div>
+                <figcaption class="ov-tile-body">
+                  <span class="ov-tile-title">Game Launcher &amp; Open Clients</span>
+                  <span class="ov-tile-desc">Keep multiple game versions side by side with per-game launch options, automatic detection of installed games, and built-in open-source client downloads.</span>
+                </figcaption>
+              </figure>
+
+              <figure class="ov-tile" data-zoomable role="button" tabindex="0" aria-label="View reHLSW skin screenshot">
+                <div class="ov-tile-shot">
+                  <img src="assets/shots/skin-modern-split.png" width="1672" height="852" alt="Skins, Languages and Privacy" data-zoom-title="reHLSW">
+                </div>
+                <figcaption class="ov-tile-body">
+                  <span class="ov-tile-title">Skins, Languages &amp; Privacy</span>
+                  <span class="ov-tile-desc">Switch between reHLSW, reHLSW Retro, and 2003 skins with 20 color themes, live color and font controls, 29 languages, and zero telemetry.</span>
+                </figcaption>
+              </figure>
+            </div>
+        </div>
+      </section>
+
+      <section class="ed-section" id="features" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Screenshots</h2>
+          <ul class="side-tabs" role="tablist" aria-label="Feature screenshots">
+            <li role="presentation"><button id="featTab-find" type="button" role="tab" aria-selected="true" aria-controls="featPair" tabindex="0" class="is-active" data-feat-tab="find"><span>Find and join</span></button></li>
+            <li role="presentation"><button id="featTab-admin-lan" type="button" role="tab" aria-selected="false" aria-controls="featPair" tabindex="-1" data-feat-tab="admin-lan"><span>RCON and LAN</span></button></li>
+            <li role="presentation"><button id="featTab-install" type="button" role="tab" aria-selected="false" aria-controls="featPair" tabindex="-1" data-feat-tab="install"><span>Free games and Web Lite</span></button></li>
+            <li role="presentation"><button id="featTab-settings" type="button" role="tab" aria-selected="false" aria-controls="featPair" tabindex="-1" data-feat-tab="settings"><span>Settings</span></button></li>
+          </ul>
+          <div class="side-pager">
+            <button id="featPrev" class="text-ctrl" type="button" aria-label="Previous feature slide">Prev</button>
+            <span id="featCount" class="pager-count">1 / 4</span>
+            <button id="featNext" class="text-ctrl" type="button" aria-label="Next feature slide">Next</button>
+            <button class="text-ctrl" type="button" data-open-gallery="0">Full gallery</button>
+          </div>
+        </div>
+        <div class="ed-body">
+          <div id="featPair" class="gallery-pair" role="tabpanel" aria-labelledby="featTab-find">
+            <figure id="featLeftCard" class="shot-card">
+              <div class="shot-frame" data-zoomable role="button" tabindex="0" aria-label="View Find and Join screenshot">
+                <img id="featLeftImg" src="assets/shots/demo-find-join.webp" width="1220" height="744" alt="Find and Join" data-zoom-title="Find and Join" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span id="featLeftTitle" class="shot-title">Find and Join</span>
+                <span id="featLeftDesc" class="shot-desc">Filter servers by map, players, or ping, inspect players, and join directly.</span>
+              </figcaption>
+            </figure>
+
+            <figure id="featRightCard" class="shot-card">
+              <div class="shot-frame" data-zoomable role="button" tabindex="0" aria-label="View Fake Server Filter screenshot">
+                <img id="featRightImg" src="assets/shots/feat-fake-filter.png" width="1220" height="744" alt="Fake Server Filter" data-zoom-title="Fake Server Filter" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span id="featRightTitle" class="shot-title">Fake Server Filter</span>
+                <span id="featRightDesc" class="shot-desc">Hides spoofed player counts and redirect traps. Inspect hidden servers and why each was flagged.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="ed-section" id="skins" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Skins</h2>
+          <p class="ed-lead">Every skin takes all 20 themes.</p>
+          <div class="side-pager">
+            <button class="text-ctrl" type="button" data-open-gallery="skins">Full gallery</button>
+          </div>
+        </div>
+        <div class="ed-body">
+          <div class="gallery-pair">
+            <figure class="shot-card">
+              <div class="shot-frame shot-frame--skin" data-zoomable role="button" tabindex="0" aria-label="View reHLSW skin screenshot">
+                <img src="assets/shots/skin-modern-split.png" width="1672" height="852" alt="reHLSW" data-zoom-title="reHLSW" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span class="shot-title">reHLSW</span>
+                <span class="shot-desc">Dark, bright, and 20 themes.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="shot-card">
+              <div class="shot-frame shot-frame--skin" data-zoomable role="button" tabindex="0" aria-label="View reHLSW Retro skin screenshot">
+                <img src="assets/shots/skin-retro-split.png" width="1672" height="852" alt="reHLSW Retro" data-zoom-title="reHLSW Retro" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span class="shot-title">reHLSW Retro</span>
+                <span class="shot-desc">The classic HLSW layout.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="shot-card">
+              <div class="shot-frame shot-frame--skin" data-zoomable role="button" tabindex="0" aria-label="View 2003 skin screenshot">
+                <img src="assets/shots/skin-2003.png" width="1587" height="808" alt="2003" data-zoom-title="2003" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span class="shot-title">2003</span>
+                <span class="shot-desc">For everyone who never really left 1.6.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="shot-card">
+              <div class="shot-frame shot-frame--skin" data-zoomable role="button" tabindex="0" aria-label="View Theme Editor screenshot">
+                <img class="is-contain" src="assets/shots/skin-color-slider.webp" width="1662" height="628" alt="Theme Editor" data-zoom-title="Theme Editor" loading="lazy">
+              </div>
+              <figcaption class="shot-cap">
+                <span class="shot-title">Theme Editor</span>
+                <span class="shot-desc">Edit colors, borders, and transparency live, save .yml themes, or import Valve TrackerScheme.res files.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="ed-section" id="feature-list" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Features</h2>
+          <p class="ed-lead">Server browser, multi-version launcher, LAN scanner, and RCON admin.</p>
+        </div>
+        <div class="ed-body">
+            <div class="feature-spec-grid">
+              <div class="spec-group">
+                <h3>Server Browser</h3>
+                <ul class="spec-list">
+                  <li>Support for 172 games.</li>
+                  <li>Scan Steam master servers, community master servers, or your LAN for game servers.</li>
+                  <li>Steam listings are provided via our master server (or locally using your own Steam Web API key).</li>
+                  <li>Advanced fake server filtering.</li>
+                  <li>LAN scanner for local networks and VPN adapters, custom host lists, and built-in traceroute (<span class="mono">Ctrl+T</span>).</li>
+                </ul>
+              </div>
+
+              <div class="spec-group">
+                <h3>Live Info &amp; Filters</h3>
+                <ul class="spec-list">
+                  <li>Click any server to preview players, scores, play time, server variables, and server add-ons.</li>
+                  <li>Region filter plus filters for server name, map, ping, game mode, version, password, bots, and free slots.</li>
+                  <li>Auto-retry joins automatically when a slot opens on a full server.</li>
+                </ul>
+              </div>
+
+              <div class="spec-group">
+                <h3>Game Launcher &amp; Open-Source Clients</h3>
+                <ul class="spec-list">
+                  <li>Games Library with multiple installations of different versions and automatic client matching per server.</li>
+                  <li>Custom launch options, variables, Steam connect or direct executable launch per game.</li>
+                  <li>Client downloader covering open-source clients and automatic local copy of game assets for clients requiring original game files.</li>
+                  <li>Automatic detection of installed Steam and retail games.</li>
+                </ul>
+              </div>
+
+              <div class="spec-group">
+                <h3>Server Admin</h3>
+                <ul class="spec-list">
+                  <li>RCON across 14 engines: GoldSrc, Source, Quake 3, QuakeWorld, id Tech 4, Battlefield 1942, Battlefield 2, Frostbite, BattlEye, Hell Let Loose, Rust WebRCON, Medal of Honor, PunkBuster UCON, and TrackMania (GBX).</li>
+                  <li>Console access, kick &amp; ban, live chat, map switching, server logs.</li>
+                </ul>
+              </div>
+
+              <div class="spec-group spec-group--wide">
+                <h3>Skins, Customization &amp; Privacy</h3>
+                <ul class="spec-list spec-list--cols">
+                  <li>3 skins (reHLSW, reHLSW Retro, 2003) including 20 color themes.</li>
+                  <li>Live color editor &amp; font picker.</li>
+                  <li>29 languages.</li>
+                  <li>Add custom games or master servers via <span class="mono">.yml</span> files in <span class="mono">usergames/</span>.</li>
+                  <li>No account, zero telemetry, local protected storage for keys and RCON passwords.</li>
+                </ul>
+              </div>
+            </div>
+        </div>
+      </section>
+
+      <section class="ed-section ed-section--download" id="download" data-nav-section>
+        <div class="download-cd-bg" aria-hidden="true">
+          <img class="download-cd-img" src="assets/cd-credits.webp" width="1500" height="1500" alt="" decoding="async">
+        </div>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Download</h2>
+          <p class="ed-lead">Windows and Linux releases, plus APT and DNF repositories. Licensed under <span class="mono">AGPL-3.0-or-later</span>.</p>
+        </div>
+        <div class="ed-body">
+          <div class="dl-panel">
+            <div class="dl-brand">
+              <img src="assets/logo-mark.svg" width="42" height="38" alt="reHLSW mark">
+              <span class="dl-brand-name">reHLSW</span>
+            </div>
+            <div class="dl-grid">
+              <a class="dl-tile dl-tile--primary" href="https://github.com/triple030/reHLSW/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span class="dl-tile-os">Windows Installer (x64)</span>
+                <span class="dl-tile-file">Windows installer (.exe)</span>
+                <span class="dl-tile-req">Windows 10 / 11</span>
+              </a>
+              <a class="dl-tile" href="https://github.com/triple030/reHLSW/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span class="dl-tile-os">Windows Portable (x64)</span>
+                <span class="dl-tile-file">Windows portable (.zip)</span>
+                <span class="dl-tile-req">Windows 10 / 11, portable</span>
+              </a>
+              <a class="dl-tile" href="https://github.com/triple030/reHLSW/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span class="dl-tile-os">Linux (x64 / arm64)</span>
+                <span class="dl-tile-file">.deb / .rpm / .tar.gz</span>
+                <span class="dl-tile-req">GTK 3, OpenGL, X11 / Wayland</span>
+              </a>
+            </div>
+            <div class="dl-links">
+              <a href="https://github.com/triple030/reHLSW/releases/latest" target="_blank" rel="noopener noreferrer">All files and SHA256SUMS.txt</a>
+              <span>/</span>
+              <a href="https://github.com/triple030/reHLSW/blob/main/docs/guides/LINUX-INSTALL.md" target="_blank" rel="noopener noreferrer">Linux install guide</a>
+              <span>/</span>
+              <a href="https://lite.rehlsw.workers.dev" target="_blank" rel="noopener noreferrer">Web Lite</a>
+              <span>/</span>
+              <a href="https://discord.gg/JsQGqjFXR" target="_blank" rel="noopener noreferrer">Discord</a>
+            </div>
+          </div>
+
+          <div class="dl-linux-cmds">
+            <div class="dl-cmd-block">
+              <h3>Debian / Ubuntu (APT)</h3>
+              <pre>curl -fsSL https://triple030.github.io/reHLSW/apt/rehlsw.gpg | sudo tee /usr/share/keyrings/rehlsw.gpg &gt;/dev/null
+echo "deb [signed-by=/usr/share/keyrings/rehlsw.gpg] https://triple030.github.io/reHLSW/apt stable main" | sudo tee /etc/apt/sources.list.d/rehlsw.list
+sudo apt update &amp;&amp; sudo apt install rehlsw</pre>
+            </div>
+            <div class="dl-cmd-block">
+              <h3>Fedora / RHEL (DNF)</h3>
+              <pre>sudo curl -fsSL https://triple030.github.io/reHLSW/rpm/rehlsw.repo -o /etc/yum.repos.d/rehlsw.repo
+sudo dnf install rehlsw</pre>
+            </div>
+          </div>
+
+          <div class="setup-note" id="steam-feed">
+            <h3 class="setup-note-head">Steam server lists</h3>
+            <p>
+              Valve shut down the public UDP Steam master servers in late 2025. reHLSW ships with a hosted read-only feed (<span class="mono">master.rehlsw.workers.dev</span>) and a shared fake-server blocklist so Steam games list servers immediately.
+            </p>
+            <p>
+              Both can be toggled independently with checkboxes in <span class="mono">Settings &gt; Master Servers &gt; Steam</span>.
+            </p>
+            <p>
+              To query Valve directly instead, enter your own free Steam Web API key from <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">steamcommunity.com/dev/apikey</a> in the same tab. See <a href="https://github.com/triple030/reHLSW/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md</a> for details.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="ed-section" id="games" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Supported Games</h2>
+          <p class="ed-lead">172 built-in games. Add custom games or masters as YAML files in <span class="mono">usergames/</span>.</p>
+        </div>
+        <div class="ed-body">
+          <div class="catalog-head">
+            <input id="gameSearch" class="catalog-search" type="search" placeholder="Filter by game, protocol, or server list..." aria-label="Filter supported games">
+            <span id="gamesMatchCount" class="catalog-count">172 / 172</span>
+          </div>
+
+          <div class="family-bar" role="group" aria-label="Filter by protocol family">
+            <button type="button" class="fam-btn is-active" data-family-filter="all">All (172)</button>
+            <button type="button" class="fam-btn" data-family-filter="goldsrc">GoldSrc / Steam (55)</button>
+            <button type="button" class="fam-btn" data-family-filter="idtech">Quake / idTech (37)</button>
+            <button type="button" class="fam-btn" data-family-filter="gamespy">GameSpy v1/v3 (42)</button>
+            <button type="button" class="fam-btn" data-family-filter="other">Other (38)</button>
+          </div>
+
+            <div class="catalog-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-num">#</th>
+                    <th>Game</th>
+                    <th>Protocol</th>
+                    <th>Server list</th>
+                    <th>Client</th>
+                  </tr>
+                </thead>
+                <tbody id="gamesTableBody">
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="7 days to die 7daystodie steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">001</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/7daystodie.png" width="16" height="16" alt="" loading="lazy"><span>7 Days to Die</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/251570/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="age of chivalry ageofchivalry steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">002</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ageofchivalry.png" width="16" height="16" alt="" loading="lazy"><span>Age of Chivalry</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17510/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="alien arena alienarena quake 2 quake 2 master alien arena open client free steam"><td class="col-num">003</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/alienarena.png" width="16" height="16" alt="" loading="lazy"><span>Alien Arena</span></span></td><td class="col-proto">Quake 2</td><td class="muted">Quake 2 Master</td><td class="col-client"><a href="https://alienarena.org/" target="_blank" rel="noopener noreferrer">Alien Arena</a>, <a href="https://store.steampowered.com/app/629540/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="alien vs. predator 2 avp2 gamespy v1 avp2 / gamespy"><td class="col-num">004</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/avp2.png" width="16" height="16" alt="" loading="lazy"><span>Alien vs. Predator 2</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">AvP2 / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="america&#x27;s army: operations americasarmy gamespy v1 gamespy / 333networks"><td class="col-num">005</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/aao.png" width="16" height="16" alt="" loading="lazy"><span>America&#x27;s Army: Operations</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="ark: survival evolved ark_evolved steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">006</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ark_evolved.png" width="16" height="16" alt="" loading="lazy"><span>ARK: Survival Evolved</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/346110/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="arma 2 arma2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">007</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/arma2.png" width="16" height="16" alt="" loading="lazy"><span>Arma 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/33930/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="arma 3 arma3 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">008</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/arma3.png" width="16" height="16" alt="" loading="lazy"><span>Arma 3</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/107410/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="armed assault armedassault gamespy v3 gamespy / 333networks steam"><td class="col-num">009</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/arma.png" width="16" height="16" alt="" loading="lazy"><span>Armed Assault</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/2780/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="assaultcube assaultcube assaultcube cube master assaultcube open client free"><td class="col-num">010</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/assaultcube.png" width="16" height="16" alt="" loading="lazy"><span>AssaultCube</span></span></td><td class="col-proto">AssaultCube</td><td class="muted">Cube Master</td><td class="col-client"><a href="https://assault.cubers.net/" target="_blank" rel="noopener noreferrer">AssaultCube</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="automobilista 2 automobilista2 ams2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">011</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/automobilista2.png" width="16" height="16" alt="" loading="lazy"><span>Automobilista 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/1066890/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="barotrauma barotrauma steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">012</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/barotrauma.png" width="16" height="16" alt="" loading="lazy"><span>Barotrauma</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/602960/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="battlefield 1942 battlefield1942 gamespy v1 bflist.io / gamespy"><td class="col-num">013</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/battlefield1942.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield 1942</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">bflist.io / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="battlefield 2 battlefield2 gamespy v3 bflist.io / gamespy bf2hub"><td class="col-num">014</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/battlefield2.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield 2</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">bflist.io / GameSpy</td><td class="col-client"><a href="https://www.bf2hub.com/" target="_blank" rel="noopener noreferrer">BF2Hub</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="battlefield 2142 battlefield2142 gamespy v3 bflist.io / gamespy"><td class="col-num">015</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/bf2142.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield 2142</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">bflist.io / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="battlefield 3 battlefield3 frostbite direct / lan steam"><td class="col-num">016</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/bf3.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield 3</span></span></td><td class="col-proto">Frostbite</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/1238820/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="battlefield 4 battlefield4 bf4 frostbite direct / lan steam"><td class="col-num">017</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/bf4.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield 4</span></span></td><td class="col-proto">Frostbite</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/1238860/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="battlefield vietnam bfvietnam gamespy v3 bflist.io / gamespy"><td class="col-num">018</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/bfv.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield Vietnam</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">bflist.io / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="battlefield: bad company 2 battlefield_bc2 frostbite direct / lan steam"><td class="col-num">019</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/bfbc2.png" width="16" height="16" alt="" loading="lazy"><span>Battlefield: Bad Company 2</span></span></td><td class="col-proto">Frostbite</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/24960/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="black mesa blackmesa steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">020</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/blackmesa.png" width="16" height="16" alt="" loading="lazy"><span>Black Mesa</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/362890/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="c&amp;c renegade renegade gamespy v1 w3d hub api w3d hub steam"><td class="col-num">021</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ccr.png" width="16" height="16" alt="" loading="lazy"><span>C&amp;C Renegade</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">W3D Hub API</td><td class="col-client"><a href="https://w3dhub.com/" target="_blank" rel="noopener noreferrer">W3D Hub</a>, <a href="https://store.steampowered.com/app/2229890/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty callofduty quake 3 dpmaster steam"><td class="col-num">022</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/cod.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://store.steampowered.com/app/2620/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty 2 callofduty2 quake 3 dpmaster steam"><td class="col-num">023</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/cod2.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty 2</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://store.steampowered.com/app/2630/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty 4 callofduty4 quake 3 dpmaster steam"><td class="col-num">024</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/cod4.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty 4</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://store.steampowered.com/app/7940/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: black ops callofduty_bo quake 3 plutonium api steam"><td class="col-num">025</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/callofduty_bo.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: Black Ops</span></span></td><td class="col-proto">Quake 3</td><td class="muted">Plutonium API</td><td class="col-client"><a href="https://store.steampowered.com/app/42710/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: black ops ii callofduty_bo2 quake 3 plutonium api steam"><td class="col-num">026</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/callofduty_bo2.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: Black Ops II</span></span></td><td class="col-proto">Quake 3</td><td class="muted">Plutonium API</td><td class="col-client"><a href="https://store.steampowered.com/app/202990/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: modern warfare 2 callofduty_mw2 quake 3 iw4x / alterware steam"><td class="col-num">027</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/callofduty_mw2.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: Modern Warfare 2</span></span></td><td class="col-proto">Quake 3</td><td class="muted">IW4x / AlterWare</td><td class="col-client"><a href="https://store.steampowered.com/app/10190/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: modern warfare 3 callofduty_mw3 quake 3 plutonium api steam"><td class="col-num">028</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/iw5.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: Modern Warfare 3</span></span></td><td class="col-proto">Quake 3</td><td class="muted">Plutonium API</td><td class="col-client"><a href="https://store.steampowered.com/app/42690/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: united offensive callofduty_uo quake 3 dpmaster steam"><td class="col-num">029</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/coduo.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: United Offensive</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://store.steampowered.com/app/2640/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="call of duty: world at war callofduty_waw quake 3 plutonium api steam"><td class="col-num">030</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/cod5.png" width="16" height="16" alt="" loading="lazy"><span>Call of Duty: World at War</span></span></td><td class="col-proto">Quake 3</td><td class="muted">Plutonium API</td><td class="col-client"><a href="https://store.steampowered.com/app/10090/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="conan exiles conanexiles steam (a2s) a2s direct / lan steam"><td class="col-num">031</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/conanexiles.png" width="16" height="16" alt="" loading="lazy"><span>Conan Exiles</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/440900/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="1" data-search="counter-strike 1.6 counterstrike16 goldsrc a2s rehlsw feed steam cs16client xash3d open client free steam"><td class="col-num">032</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_cs.png" width="16" height="16" alt="" loading="lazy"><span>Counter-Strike 1.6</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://github.com/FWGS/cs16-client" target="_blank" rel="noopener noreferrer">CS16Client (Xash3D)</a>, <a href="https://store.steampowered.com/app/10/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="counter-strike 2 counterstrike2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">033</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/cs2.png" width="16" height="16" alt="" loading="lazy"><span>Counter-Strike 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/730/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="counter-strike: condition zero cs_cz goldsrc a2s rehlsw feed steam steam"><td class="col-num">034</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_cz.png" width="16" height="16" alt="" loading="lazy"><span>Counter-Strike: Condition Zero</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/80/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="counter-strike: global offensive counterstrike_go steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">035</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/csgo.png" width="16" height="16" alt="" loading="lazy"><span>Counter-Strike: Global Offensive</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/4465480/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="counter-strike: source cs_source steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">036</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/css.png" width="16" height="16" alt="" loading="lazy"><span>Counter-Strike: Source</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/240/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="1" data-search="crysis crysis gamespy v3 crymp master crymp open client free steam"><td class="col-num">037</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/crysis.png" width="16" height="16" alt="" loading="lazy"><span>Crysis</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">CryMP Master</td><td class="col-client"><a href="https://github.com/crymp-net/crymp-client" target="_blank" rel="noopener noreferrer">CryMP</a>, <a href="https://store.steampowered.com/app/17300/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="crysis wars crysiswars gamespy v3 gamespy / 333networks"><td class="col-num">038</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/crysiswars.png" width="16" height="16" alt="" loading="lazy"><span>Crysis Wars</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="cube 2: sauerbraten sauerbraten cube 2 cube master sauerbraten open client free"><td class="col-num">039</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/sauerbraten.png" width="16" height="16" alt="" loading="lazy"><span>Cube 2: Sauerbraten</span></span></td><td class="col-proto">Cube 2</td><td class="muted">Cube Master</td><td class="col-client"><a href="https://sourceforge.net/projects/sauerbraten/files/" target="_blank" rel="noopener noreferrer">Sauerbraten</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="day of defeat dod_13 goldsrc a2s rehlsw feed steam steam"><td class="col-num">040</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_dod.png" width="16" height="16" alt="" loading="lazy"><span>Day of Defeat</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/30/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="day of defeat: source dod_source steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">041</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/dods.png" width="16" height="16" alt="" loading="lazy"><span>Day of Defeat: Source</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/300/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="dayz dayz steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">042</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/dayz.png" width="16" height="16" alt="" loading="lazy"><span>DayZ</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/221100/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="dino d-day dinodday steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">043</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/dinodday.png" width="16" height="16" alt="" loading="lazy"><span>Dino D-Day</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/70000/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="doom doom odamex / zandronum odamex / zandronum odamex zandronum open client free steam"><td class="col-num">044</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/doom.png" width="16" height="16" alt="" loading="lazy"><span>Doom</span></span></td><td class="col-proto">Odamex / Zandronum</td><td class="muted">Odamex / Zandronum</td><td class="col-client"><a href="https://odamex.net/" target="_blank" rel="noopener noreferrer">Odamex</a>, <a href="https://zandronum.com/" target="_blank" rel="noopener noreferrer">Zandronum</a>, <a href="https://store.steampowered.com/app/2280/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="doom 3 doom3 doom 3 / idtech4 doom 3 master dhewm3 open client free steam"><td class="col-num">045</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/d3.png" width="16" height="16" alt="" loading="lazy"><span>Doom 3</span></span></td><td class="col-proto">Doom 3 / idTech4</td><td class="muted">Doom 3 Master</td><td class="col-client"><a href="https://github.com/dhewm/dhewm3" target="_blank" rel="noopener noreferrer">dhewm3</a>, <a href="https://store.steampowered.com/app/208200/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="doom ii doom2 odamex / zandronum odamex / zandronum odamex zandronum open client free steam"><td class="col-num">046</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/doom2.png" width="16" height="16" alt="" loading="lazy"><span>Doom II</span></span></td><td class="col-proto">Odamex / Zandronum</td><td class="muted">Odamex / Zandronum</td><td class="col-client"><a href="https://odamex.net/" target="_blank" rel="noopener noreferrer">Odamex</a>, <a href="https://zandronum.com/" target="_blank" rel="noopener noreferrer">Zandronum</a>, <a href="https://store.steampowered.com/app/2300/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="dystopia dystopia steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">047</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/dystopia.png" width="16" height="16" alt="" loading="lazy"><span>Dystopia</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17580/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="elite force eliteforce quake 3 dpmaster ioef cmod open client free"><td class="col-num">048</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ef.png" width="16" height="16" alt="" loading="lazy"><span>Elite Force</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/Chomenor/ioef-cmod" target="_blank" rel="noopener noreferrer">ioEF cMod</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="elite force ii eliteforce2 quake 3 direct / lan"><td class="col-num">049</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ef2.png" width="16" height="16" alt="" loading="lazy"><span>Elite Force II</span></span></td><td class="col-proto">Quake 3</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="empires empires steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">050</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/empires.png" width="16" height="16" alt="" loading="lazy"><span>Empires</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17740/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="enemy territory: quake wars quakewars doom 3 / idtech4 direct / lan"><td class="col-num">051</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/etqw.png" width="16" height="16" alt="" loading="lazy"><span>Enemy Territory: Quake Wars</span></span></td><td class="col-proto">Doom 3 / idTech4</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="f.e.a.r. fear gamespy v3 gamespy / 333networks steam"><td class="col-num">052</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/fear.png" width="16" height="16" alt="" loading="lazy"><span>F.E.A.R.</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/21090/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="far cry farcry all-seeing eye direct / lan steam"><td class="col-num">053</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/farcry_steam.png" width="16" height="16" alt="" loading="lazy"><span>Far Cry</span></span></td><td class="col-proto">All-Seeing Eye</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/13520/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="fistful of frags fistfulfrags steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">054</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/fistfulfrags.png" width="16" height="16" alt="" loading="lazy"><span>Fistful of Frags</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/265630/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="fivem (gta v) fivem fivem http direct / lan fivem"><td class="col-num">055</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/gtasa.png" width="16" height="16" alt="" loading="lazy"><span>FiveM (GTA V)</span></span></td><td class="col-proto">FiveM HTTP</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://fivem.net/" target="_blank" rel="noopener noreferrer">FiveM</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="flatout 2 flatout2 gamespy v1 gamespy / 333networks steam"><td class="col-num">056</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/flatout2.png" width="16" height="16" alt="" loading="lazy"><span>FlatOut 2</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/2990/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="fortress forever fortressforever steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">057</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/fortressforever.png" width="16" height="16" alt="" loading="lazy"><span>Fortress Forever</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/253530/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="garry&#x27;s mod garrysmod steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">058</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/garrysmod.png" width="16" height="16" alt="" loading="lazy"><span>Garry&#x27;s Mod</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/4000/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="half-life (steam) halflife_steam goldsrc a2s rehlsw feed steam xash3d fwgs steam"><td class="col-num">059</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_steam.png" width="16" height="16" alt="" loading="lazy"><span>Half-Life (Steam)</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://github.com/FWGS/xash3d-fwgs" target="_blank" rel="noopener noreferrer">Xash3D FWGS</a>, <a href="https://store.steampowered.com/app/70/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="half-life (won) halflife_won goldsrc a2s won2 masters"><td class="col-num">060</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl.png" width="16" height="16" alt="" loading="lazy"><span>Half-Life (WON)</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">WON2 Masters</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="1" data-search="half-life (xash3d) halflife_xash3d goldsrc a2s xash3d fwgs xash3d fwgs open client free"><td class="col-num">061</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_steam.png" width="16" height="16" alt="" loading="lazy"><span>Half-Life (Xash3D)</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">Xash3D FWGS</td><td class="col-client"><a href="https://github.com/FWGS/xash3d-fwgs" target="_blank" rel="noopener noreferrer">Xash3D FWGS</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="half-life 2: deathmatch halflife2dm steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">062</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl2dm.png" width="16" height="16" alt="" loading="lazy"><span>Half-Life 2: Deathmatch</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/320/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="halo halo gamespy v1 hosthpc.com / gamespy 2"><td class="col-num">063</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/halo.png" width="16" height="16" alt="" loading="lazy"><span>Halo</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">hosthpc.com / GameSpy 2</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="halo custom edition haloce gamespy v1 hosthpc.com / gamespy 2"><td class="col-num">064</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/halo.png" width="16" height="16" alt="" loading="lazy"><span>Halo Custom Edition</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">hosthpc.com / GameSpy 2</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="hell let loose hellletloose steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">065</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hellletloose.png" width="16" height="16" alt="" loading="lazy"><span>Hell Let Loose</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/686810/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="insurgency insurgency steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">066</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/insurgency.png" width="16" height="16" alt="" loading="lazy"><span>Insurgency</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/222880/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="insurgency: sandstorm sandstorm steam (a2s) a2s direct / lan steam"><td class="col-num">067</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/sandstorm.png" width="16" height="16" alt="" loading="lazy"><span>Insurgency: Sandstorm</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/581320/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="james bond: nightfire nightfire gamespy v1 gamespy / 333networks"><td class="col-num">068</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/nightfire.png" width="16" height="16" alt="" loading="lazy"><span>James Bond: Nightfire</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="jedi knight 2 jediknight2 quake 3 dpmaster jk2mv open client free steam"><td class="col-num">069</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/jk2.png" width="16" height="16" alt="" loading="lazy"><span>Jedi Knight 2</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/mvdevs/jk2mv" target="_blank" rel="noopener noreferrer">JK2MV</a>, <a href="https://store.steampowered.com/app/6030/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="jedi knight: jedi academy jediacademy quake 3 dpmaster openjk open client free steam"><td class="col-num">070</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/jk3.png" width="16" height="16" alt="" loading="lazy"><span>Jedi Knight: Jedi Academy</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/JACoders/OpenJK" target="_blank" rel="noopener noreferrer">OpenJK</a>, <a href="https://store.steampowered.com/app/6020/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="killing floor killingfloor gamespy v1 ut2004 masters steam"><td class="col-num">071</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/killingfloor.png" width="16" height="16" alt="" loading="lazy"><span>Killing Floor</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">UT2004 Masters</td><td class="col-client"><a href="https://store.steampowered.com/app/1250/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="killing floor 2 killingfloor2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">072</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/killingfloor2.png" width="16" height="16" alt="" loading="lazy"><span>Killing Floor 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/232090/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="kingpin kingpin gamespy v1 gamespy / 333networks steam"><td class="col-num">073</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/kingpin.png" width="16" height="16" alt="" loading="lazy"><span>Kingpin</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/38430/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="left 4 dead left4dead steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">074</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/l4d.png" width="16" height="16" alt="" loading="lazy"><span>Left 4 Dead</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/500/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="left 4 dead 2 left4dead2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">075</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/l4d2_steam.png" width="16" height="16" alt="" loading="lazy"><span>Left 4 Dead 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/550/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="luanti minetest luanti luanti server list open client free"><td class="col-num">076</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/luanti.png" width="16" height="16" alt="" loading="lazy"><span>Luanti</span></span></td><td class="col-proto">Luanti</td><td class="muted">Luanti Server List</td><td class="col-client"><a href="https://www.luanti.org/downloads/" target="_blank" rel="noopener noreferrer">Luanti</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="medal of honor airborne moh_airborne gamespy v1 direct / lan steam"><td class="col-num">077</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/moha.png" width="16" height="16" alt="" loading="lazy"><span>Medal of Honor Airborne</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/24840/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="1" data-search="medal of honor: allied assault moh_allied gamespy v1 gamespy / 333networks openmohaa open client free"><td class="col-num">078</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/mohaa.png" width="16" height="16" alt="" loading="lazy"><span>Medal of Honor: Allied Assault</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://www.openmohaa.org/" target="_blank" rel="noopener noreferrer">OpenMoHAA</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="medal of honor: pacific assault moh_pacific gamespy v1 gamespy / 333networks"><td class="col-num">079</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/mohpa.png" width="16" height="16" alt="" loading="lazy"><span>Medal of Honor: Pacific Assault</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="minecraft: bedrock edition minecraft_be minecraft bedrock direct / lan"><td class="col-num">080</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/minecraft_be.png" width="16" height="16" alt="" loading="lazy"><span>Minecraft: Bedrock Edition</span></span></td><td class="col-proto">Minecraft Bedrock</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="minecraft: java edition minecraft minecraft java direct / lan minecraft"><td class="col-num">081</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/minecraft.png" width="16" height="16" alt="" loading="lazy"><span>Minecraft: Java Edition</span></span></td><td class="col-proto">Minecraft Java</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="mordhau mordhau steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">082</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/mordhau.png" width="16" height="16" alt="" loading="lazy"><span>Mordhau</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/629760/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="multi theft auto multitheftauto all-seeing eye mta master mta:sa open client free"><td class="col-num">083</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/multitheftauto.png" width="16" height="16" alt="" loading="lazy"><span>Multi Theft Auto</span></span></td><td class="col-proto">All-Seeing Eye</td><td class="muted">MTA Master</td><td class="col-client"><a href="https://github.com/multitheftauto/mtasa-blue" target="_blank" rel="noopener noreferrer">MTA:SA</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="natural selection 2 natselection2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">084</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/natselection2.png" width="16" height="16" alt="" loading="lazy"><span>Natural Selection 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/4920/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="netquake netquake netquake quake 1 quakeone / dpmaster vkquake open client free"><td class="col-num">085</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/q1.png" width="16" height="16" alt="" loading="lazy"><span>NetQuake</span></span></td><td class="col-proto">NetQuake</td><td class="muted">QuakeOne / dpmaster</td><td class="col-client"><a href="https://github.com/Novum/vkQuake" target="_blank" rel="noopener noreferrer">vkQuake</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="neverwinter nights neverwinter nwn direct / lan"><td class="col-num">086</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/neverwinter.png" width="16" height="16" alt="" loading="lazy"><span>Neverwinter Nights</span></span></td><td class="col-proto">NWN</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="neverwinter nights 2 neverwinter2 nwn direct / lan"><td class="col-num">087</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/neverwinter.png" width="16" height="16" alt="" loading="lazy"><span>Neverwinter Nights 2</span></span></td><td class="col-proto">NWN</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="neverwinter nights: enhanced edition neverwinter_ee nwn beamdog nwn api steam"><td class="col-num">088</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/neverwinter.png" width="16" height="16" alt="" loading="lazy"><span>Neverwinter Nights: Enhanced Edition</span></span></td><td class="col-proto">NWN</td><td class="muted">Beamdog NWN API</td><td class="col-client"><a href="https://store.steampowered.com/app/704450/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="nexuiz nexuiz quake 3 dpmaster nexuiz classic open client free"><td class="col-num">089</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/nexuiz.png" width="16" height="16" alt="" loading="lazy"><span>Nexuiz</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://sourceforge.net/projects/nexuiz/" target="_blank" rel="noopener noreferrer">Nexuiz Classic</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="no more room in hell nmrih steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">090</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/nmrih.png" width="16" height="16" alt="" loading="lazy"><span>No More Room in Hell</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/224260/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="nuclear dawn nucleardawn steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">091</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/nucleardawn.png" width="16" height="16" alt="" loading="lazy"><span>Nuclear Dawn</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17710/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="odamex odamex odamex odamex master odamex open client free"><td class="col-num">092</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/doom.png" width="16" height="16" alt="" loading="lazy"><span>Odamex</span></span></td><td class="col-proto">Odamex</td><td class="muted">Odamex Master</td><td class="col-client"><a href="https://odamex.net/" target="_blank" rel="noopener noreferrer">Odamex</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="openarena openarena quake 3 dpmaster openarena open client free"><td class="col-num">093</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openarena.png" width="16" height="16" alt="" loading="lazy"><span>OpenArena</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://openarena.ws/" target="_blank" rel="noopener noreferrer">OpenArena</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openhv openra_hv openra hv hard vacuum openra openra master open client free"><td class="col-num">094</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openra_hv.png" width="16" height="16" alt="" loading="lazy"><span>OpenHV</span></span></td><td class="col-proto">OpenRA</td><td class="muted">OpenRA Master</td><td class="col-client"><a href="https://www.openhv.net/" target="_blank" rel="noopener noreferrer">OpenHV</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openra combined arms openra_ca combined arms camod openra openra master open client free"><td class="col-num">095</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openra_ca.png" width="16" height="16" alt="" loading="lazy"><span>OpenRA Combined Arms</span></span></td><td class="col-proto">OpenRA</td><td class="muted">OpenRA Master</td><td class="col-client"><a href="https://github.com/Inq8/CAmod/releases" target="_blank" rel="noopener noreferrer">Combined Arms</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openra dune 2000 openra_d2k openra openra master openra open client free"><td class="col-num">096</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openra_d2k.png" width="16" height="16" alt="" loading="lazy"><span>OpenRA Dune 2000</span></span></td><td class="col-proto">OpenRA</td><td class="muted">OpenRA Master</td><td class="col-client"><a href="https://github.com/OpenRA/OpenRA" target="_blank" rel="noopener noreferrer">OpenRA</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openra red alert openra_ra openra openra master openra open client free"><td class="col-num">097</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openra_ra.png" width="16" height="16" alt="" loading="lazy"><span>OpenRA Red Alert</span></span></td><td class="col-proto">OpenRA</td><td class="muted">OpenRA Master</td><td class="col-client"><a href="https://github.com/OpenRA/OpenRA" target="_blank" rel="noopener noreferrer">OpenRA</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openra tiberian dawn openra_cnc openra openra master openra open client free"><td class="col-num">098</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openra_cnc.png" width="16" height="16" alt="" loading="lazy"><span>OpenRA Tiberian Dawn</span></span></td><td class="col-proto">OpenRA</td><td class="muted">OpenRA Master</td><td class="col-client"><a href="https://github.com/OpenRA/OpenRA" target="_blank" rel="noopener noreferrer">OpenRA</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openrct2 rollercoaster tycoon 2 rct2 openrct2 openrct2 master open client free"><td class="col-num">099</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openrct2.png" width="16" height="16" alt="" loading="lazy"><span>OpenRCT2</span></span></td><td class="col-proto">OpenRCT2</td><td class="muted">OpenRCT2 Master</td><td class="col-client"><a href="https://openrct2.io/download" target="_blank" rel="noopener noreferrer">OpenRCT2</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="openttd openttd openttd openttd coordinator openttd open client free"><td class="col-num">100</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/openttd.png" width="16" height="16" alt="" loading="lazy"><span>OpenTTD</span></span></td><td class="col-proto">OpenTTD</td><td class="muted">OpenTTD Coordinator</td><td class="col-client"><a href="https://www.openttd.org/" target="_blank" rel="noopener noreferrer">OpenTTD</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="operation flashpoint opflashpoint gamespy v1 powerserver / gamespy"><td class="col-num">101</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/opfr.png" width="16" height="16" alt="" loading="lazy"><span>Operation Flashpoint</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">PowerServer / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="painkiller painkiller gamespy v3 gamespy / 333networks steam"><td class="col-num">102</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/painkiller.png" width="16" height="16" alt="" loading="lazy"><span>Painkiller</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/39530/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="pirates, vikings, and knights ii piratesvikings steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">103</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/piratesvikings.png" width="16" height="16" alt="" loading="lazy"><span>Pirates, Vikings, and Knights II</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17570/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="postal 2 postal2 gamespy v1 gamespy / 333networks steam"><td class="col-num">104</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/postal2.png" width="16" height="16" alt="" loading="lazy"><span>Postal 2</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/223470/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="prey prey doom 3 / idtech4 direct / lan"><td class="col-num">105</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/prey.png" width="16" height="16" alt="" loading="lazy"><span>Prey</span></span></td><td class="col-proto">Doom 3 / idTech4</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="project igi2: covert strike projectigi2 gamespy v1 gamespy / 333networks"><td class="col-num">106</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/igi2.png" width="16" height="16" alt="" loading="lazy"><span>Project IGI2: Covert Strike</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="project zomboid projectzomboid steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">107</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/projectzomboid.png" width="16" height="16" alt="" loading="lazy"><span>Project Zomboid</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/108600/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="q3rally q3rally quake 3 dpmaster q3rally open client free"><td class="col-num">108</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/q3rally.png" width="16" height="16" alt="" loading="lazy"><span>Q3Rally</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/Q3Rally-Team/q3rally" target="_blank" rel="noopener noreferrer">Q3Rally</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="quake 2 quake2 quake 2 quake 2 master q2pro open client free steam"><td class="col-num">109</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/q2.png" width="16" height="16" alt="" loading="lazy"><span>Quake 2</span></span></td><td class="col-proto">Quake 2</td><td class="muted">Quake 2 Master</td><td class="col-client"><a href="https://github.com/q2pro/q2pro" target="_blank" rel="noopener noreferrer">Q2PRO</a>, <a href="https://store.steampowered.com/app/2320/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="quake 3 arena quake3 quake 3 dpmaster ioquake3 open client free steam"><td class="col-num">110</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/quake3.png" width="16" height="16" alt="" loading="lazy"><span>Quake 3 Arena</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://ioquake3.org/" target="_blank" rel="noopener noreferrer">ioquake3</a>, <a href="https://store.steampowered.com/app/2200/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="quake 4 quake4 doom 3 / idtech4 doom 3 master steam"><td class="col-num">111</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/q4.png" width="16" height="16" alt="" loading="lazy"><span>Quake 4</span></span></td><td class="col-proto">Doom 3 / idTech4</td><td class="muted">Doom 3 Master</td><td class="col-client"><a href="https://store.steampowered.com/app/2210/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="1" data-search="quake live quakelive steam (a2s) a2s rehlsw feed steam ioquakezero open client free steam"><td class="col-num">112</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/quakelive.png" width="16" height="16" alt="" loading="lazy"><span>Quake Live</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://github.com/foressssst/quakezero" target="_blank" rel="noopener noreferrer">ioquakezero</a>, <a href="https://store.steampowered.com/app/282440/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="quakeworld quakeworld quakeworld quakeworld master ezquake open client free"><td class="col-num">113</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/qw.png" width="16" height="16" alt="" loading="lazy"><span>QuakeWorld</span></span></td><td class="col-proto">QuakeWorld</td><td class="muted">QuakeWorld Master</td><td class="col-client"><a href="https://ezquake.com/" target="_blank" rel="noopener noreferrer">ezQuake</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="rainbow six 3: raven shield ravenshield gamespy v1 direct / lan steam"><td class="col-num">114</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ravenshield.png" width="16" height="16" alt="" loading="lazy"><span>Rainbow Six 3: Raven Shield</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/19830/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="red eclipse redeclipse red eclipse cube master red eclipse open client free"><td class="col-num">115</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/redeclipse.png" width="16" height="16" alt="" loading="lazy"><span>Red Eclipse</span></span></td><td class="col-proto">Red Eclipse</td><td class="muted">Cube Master</td><td class="col-client"><a href="https://www.redeclipse.net/" target="_blank" rel="noopener noreferrer">Red Eclipse</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="red orchestra 2: heroes of stalingrad redorchestra2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">116</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ro2.png" width="16" height="16" alt="" loading="lazy"><span>Red Orchestra 2: Heroes of Stalingrad</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/35450/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="red orchestra: ostfront 41-45 redorchestra gamespy v1 ut2004 masters steam"><td class="col-num">117</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/redorchestra.png" width="16" height="16" alt="" loading="lazy"><span>Red Orchestra: Ostfront 41-45</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">UT2004 Masters</td><td class="col-client"><a href="https://store.steampowered.com/app/1200/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="redm (red dead redemption 2) redm cfx rdr2 fivem http direct / lan redm"><td class="col-num">118</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/gtasa.png" width="16" height="16" alt="" loading="lazy"><span>RedM (Red Dead Redemption 2)</span></span></td><td class="col-proto">FiveM HTTP</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://redm.net/" target="_blank" rel="noopener noreferrer">RedM</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="return to castle wolfenstein rtcw quake 3 dpmaster iortcw open client free steam"><td class="col-num">119</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/rtcw.png" width="16" height="16" alt="" loading="lazy"><span>Return to Castle Wolfenstein</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/iortcw/iortcw" target="_blank" rel="noopener noreferrer">iortcw</a>, <a href="https://store.steampowered.com/app/9010/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="rising storm 2: vietnam risingstorm2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">120</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/risingstorm2.png" width="16" height="16" alt="" loading="lazy"><span>Rising Storm 2: Vietnam</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/418460/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="rune rune gamespy v1 gamespy / 333networks steam"><td class="col-num">121</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/rune.png" width="16" height="16" alt="" loading="lazy"><span>Rune</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/210950/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="rust rust steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">122</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/rust.png" width="16" height="16" alt="" loading="lazy"><span>Rust</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/252490/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="s.t.a.l.k.e.r. - shadow of chernobyl stalker gamespy v3 direct / lan steam"><td class="col-num">123</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/stalker.png" width="16" height="16" alt="" loading="lazy"><span>S.T.A.L.K.E.R. - Shadow of Chernobyl</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/4500/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="san andreas multiplayer (sa-mp) samp sa-mp open.mp api open.mp open client free"><td class="col-num">124</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/gtasa.png" width="16" height="16" alt="" loading="lazy"><span>San Andreas Multiplayer (SA-MP)</span></span></td><td class="col-proto">SA-MP</td><td class="muted">open.mp API</td><td class="col-client"><a href="https://github.com/openmultiplayer/launcher" target="_blank" rel="noopener noreferrer">open.mp</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="savage: the battle for newerth savage savage direct / lan savage drx"><td class="col-num">125</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/savage.png" width="16" height="16" alt="" loading="lazy"><span>Savage: The Battle for Newerth</span></span></td><td class="col-proto">Savage</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://savagedrx.com/downloads" target="_blank" rel="noopener noreferrer">Savage DRX</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="serious sam serioussam gamespy v1 gamespy / 333networks"><td class="col-num">126</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/serioussam.png" width="16" height="16" alt="" loading="lazy"><span>Serious Sam</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="smokin&#x27; guns smokinguns quake 3 dpmaster smokin&#x27; guns open client free"><td class="col-num">127</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/smokinguns.png" width="16" height="16" alt="" loading="lazy"><span>Smokin&#x27; Guns</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://www.smokin-guns.org/" target="_blank" rel="noopener noreferrer">Smokin&#x27; Guns</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="soldat soldat soldat http soldat api opensoldat open client free steam"><td class="col-num">128</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/soldat.png" width="16" height="16" alt="" loading="lazy"><span>Soldat</span></span></td><td class="col-proto">Soldat HTTP</td><td class="muted">Soldat API</td><td class="col-client"><a href="https://github.com/opensoldat/opensoldat" target="_blank" rel="noopener noreferrer">OpenSoldat</a>, <a href="https://store.steampowered.com/app/638490/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="soldier of fortune 2 soldierfortune2 quake 3 dpmaster"><td class="col-num">129</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/sof2.png" width="16" height="16" alt="" loading="lazy"><span>Soldier of Fortune 2</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="space engineers spaceengineers steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">130</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/spaceengineers.png" width="16" height="16" alt="" loading="lazy"><span>Space Engineers</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/244850/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="space station 14 ss14 spacestation14 ss14 ss14 hub open client free"><td class="col-num">131</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ss14.png" width="16" height="16" alt="" loading="lazy"><span>Space Station 14</span></span></td><td class="col-proto">SS14</td><td class="muted">SS14 Hub</td><td class="col-client"><a href="https://spacestation14.com/" target="_blank" rel="noopener noreferrer">Space Station 14</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="squad squad steam (a2s) a2s direct / lan steam"><td class="col-num">132</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/squad.png" width="16" height="16" alt="" loading="lazy"><span>Squad</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/393380/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="squad 44 (post scriptum) postscriptum steam (a2s) a2s direct / lan steam"><td class="col-num">133</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/postscriptum.png" width="16" height="16" alt="" loading="lazy"><span>Squad 44 (Post Scriptum)</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/736220/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="star wars republic commando republiccommando gamespy v3 gamespy / 333networks steam"><td class="col-num">134</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/swrc.png" width="16" height="16" alt="" loading="lazy"><span>Star Wars Republic Commando</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/6000/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="star wars: battlefront battlefront gamespy v3 gamespy / 333networks steam"><td class="col-num">135</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/swbf.png" width="16" height="16" alt="" loading="lazy"><span>Star Wars: Battlefront</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/1058020/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="star wars: battlefront ii battlefront2 gamespy v3 gamespy / 333networks steam"><td class="col-num">136</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/swbf2.png" width="16" height="16" alt="" loading="lazy"><span>Star Wars: Battlefront II</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/6060/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="starsiege: tribes tribes tribes direct / lan"><td class="col-num">137</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/tribes.png" width="16" height="16" alt="" loading="lazy"><span>Starsiege: Tribes</span></span></td><td class="col-proto">Tribes</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="sven co-op svencoop goldsrc a2s rehlsw feed steam steam"><td class="col-num">138</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/svencoop.png" width="16" height="16" alt="" loading="lazy"><span>Sven Co-op</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/225840/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="swat 4 swat4 gamespy v3 swat4stats / gamespy"><td class="col-num">139</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/swat4.png" width="16" height="16" alt="" loading="lazy"><span>SWAT 4</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">swat4stats / GameSpy</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="synergy synergy steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">140</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/synergy.png" width="16" height="16" alt="" loading="lazy"><span>Synergy</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17520/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="team fortress 2 teamfortress2 steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">141</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/teamfortress2.png" width="16" height="16" alt="" loading="lazy"><span>Team Fortress 2</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/440/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="team fortress classic tfc goldsrc a2s rehlsw feed steam steam"><td class="col-num">142</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/hl_tfc.png" width="16" height="16" alt="" loading="lazy"><span>Team Fortress Classic</span></span></td><td class="col-proto">GoldSrc</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/20/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="teeworlds teeworlds teeworlds ddnet / teeworlds ddnet open client free"><td class="col-num">143</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/teeworlds.png" width="16" height="16" alt="" loading="lazy"><span>Teeworlds</span></span></td><td class="col-proto">Teeworlds</td><td class="muted">DDNet / Teeworlds</td><td class="col-client"><a href="https://ddnet.org/" target="_blank" rel="noopener noreferrer">DDNet</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="the forest theforest steam (a2s) a2s direct / lan steam"><td class="col-num">144</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/theforest.png" width="16" height="16" alt="" loading="lazy"><span>The Forest</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/242760/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="trackmania nations eswc trackmania_eswc direct / lan direct / lan"><td class="col-num">145</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/trackmania_nf.png" width="16" height="16" alt="" loading="lazy"><span>TrackMania Nations ESWC</span></span></td><td class="col-proto">Direct / LAN</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="trackmania nations forever trackmania_nf direct / lan direct / lan steam"><td class="col-num">146</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/trackmania_nf.png" width="16" height="16" alt="" loading="lazy"><span>TrackMania Nations Forever</span></span></td><td class="col-proto">Direct / LAN</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/11020/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="trackmania united forever trackmania_uf direct / lan direct / lan steam"><td class="col-num">147</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/trackmania_nf.png" width="16" height="16" alt="" loading="lazy"><span>TrackMania United Forever</span></span></td><td class="col-proto">Direct / LAN</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/7200/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="tremulous tremulous quake 3 dpmaster tremulous"><td class="col-num">148</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/tremulous.png" width="16" height="16" alt="" loading="lazy"><span>Tremulous</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://tremulous.net/" target="_blank" rel="noopener noreferrer">Tremulous</a></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="tribes 2 tribes2 tribes 2 tribesnext master tribesnext"><td class="col-num">149</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/tribes2_steam.png" width="16" height="16" alt="" loading="lazy"><span>Tribes 2</span></span></td><td class="col-proto">Tribes 2</td><td class="muted">TribesNext Master</td><td class="col-client"><a href="https://www.tribesnext.com/" target="_blank" rel="noopener noreferrer">TribesNext</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="tribes vengeance tribesvengeance gamespy v3 gamespy / 333networks"><td class="col-num">150</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/tribesv.png" width="16" height="16" alt="" loading="lazy"><span>Tribes Vengeance</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="1" data-search="unreal unreal gamespy v1 gamespy / 333networks oldunreal open client free steam"><td class="col-num">151</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/unreal.png" width="16" height="16" alt="" loading="lazy"><span>Unreal</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://github.com/OldUnreal/FullGameInstallers" target="_blank" rel="noopener noreferrer">OldUnreal</a>, <a href="https://store.steampowered.com/app/13250/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="unreal ii: the awakening unreal2 gamespy v1 gamespy / 333networks steam"><td class="col-num">152</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/unreal2.png" width="16" height="16" alt="" loading="lazy"><span>Unreal II: The Awakening</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://store.steampowered.com/app/13200/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="1" data-search="unreal tournament ut99 gamespy v1 gamespy / 333networks oldunreal open client free steam"><td class="col-num">153</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ut99.png" width="16" height="16" alt="" loading="lazy"><span>Unreal Tournament</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"><a href="https://github.com/OldUnreal/FullGameInstallers" target="_blank" rel="noopener noreferrer">OldUnreal</a>, <a href="https://store.steampowered.com/app/13240/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="unreal tournament 2003 ut2003 gamespy v1 gamespy / 333networks"><td class="col-num">154</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ut2003.png" width="16" height="16" alt="" loading="lazy"><span>Unreal Tournament 2003</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="1" data-search="unreal tournament 2004 ut2004 gamespy v1 ut2004 masters oldunreal open client free steam"><td class="col-num">155</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ut2004.png" width="16" height="16" alt="" loading="lazy"><span>Unreal Tournament 2004</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">UT2004 Masters</td><td class="col-client"><a href="https://github.com/OldUnreal/FullGameInstallers" target="_blank" rel="noopener noreferrer">OldUnreal</a>, <a href="https://store.steampowered.com/app/13230/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="unreal tournament 3 ut3 gamespy v3 direct / lan steam"><td class="col-num">156</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/ut3.png" width="16" height="16" alt="" loading="lazy"><span>Unreal Tournament 3</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">Direct / LAN</td><td class="col-client"><a href="https://store.steampowered.com/app/13210/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="unturned unturned steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">157</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/unturned.png" width="16" height="16" alt="" loading="lazy"><span>Unturned</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/304930/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="unvanquished unvanquished quake 3 dpmaster unvanquished open client free"><td class="col-num">158</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/unvanquished.png" width="16" height="16" alt="" loading="lazy"><span>Unvanquished</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://unvanquished.net/" target="_blank" rel="noopener noreferrer">Unvanquished</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="urban terror urbanterror quake 3 dpmaster urban terror open client free"><td class="col-num">159</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/urt.png" width="16" height="16" alt="" loading="lazy"><span>Urban Terror</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://www.urbanterror.info/" target="_blank" rel="noopener noreferrer">Urban Terror</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="v rising vrising steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">160</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/vrising.png" width="16" height="16" alt="" loading="lazy"><span>V Rising</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/1604030/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="valheim valheim steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">161</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/valheim.png" width="16" height="16" alt="" loading="lazy"><span>Valheim</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/892970/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="vietcong vietcong gamespy v1 gamespy / 333networks"><td class="col-num">162</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/vietcong.png" width="16" height="16" alt="" loading="lazy"><span>Vietcong</span></span></td><td class="col-proto">GameSpy v1</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="gamespy" data-free="0" data-search="vietcong 2 vietcong2 gamespy v3 gamespy / 333networks"><td class="col-num">163</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/vietcong.png" width="16" height="16" alt="" loading="lazy"><span>Vietcong 2</span></span></td><td class="col-proto">GameSpy v3</td><td class="muted">GameSpy / 333networks</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="other" data-free="0" data-search="wardogs wardogs https snapshot wardogs api steam"><td class="col-num">164</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/wardogs.png" width="16" height="16" alt="" loading="lazy"><span>WARDOGS</span></span></td><td class="col-proto">HTTPS Snapshot</td><td class="muted">WARDOGS API</td><td class="col-client"><a href="https://store.steampowered.com/app/1867240/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="warfork warfork quake 3 dpmaster warfork open client free steam"><td class="col-num">165</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/warfork.png" width="16" height="16" alt="" loading="lazy"><span>Warfork</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://warfork.com/" target="_blank" rel="noopener noreferrer">Warfork</a>, <a href="https://store.steampowered.com/app/671610/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="warsow warsow quake 3 dpmaster warsow open client free"><td class="col-num">166</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/warsow.png" width="16" height="16" alt="" loading="lazy"><span>Warsow</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://warsow.net/" target="_blank" rel="noopener noreferrer">Warsow</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="0" data-search="wolfenstein (2009) wolfenstein09 doom 3 / idtech4 direct / lan"><td class="col-num">167</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/wolfenstein09.png" width="16" height="16" alt="" loading="lazy"><span>Wolfenstein (2009)</span></span></td><td class="col-proto">Doom 3 / idTech4</td><td class="muted">Direct / LAN</td><td class="col-client"></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="wolfenstein - enemy territory wolfenstein_et quake 3 dpmaster et: legacy open client free steam"><td class="col-num">168</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/et.png" width="16" height="16" alt="" loading="lazy"><span>Wolfenstein - Enemy Territory</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://www.etlegacy.com/" target="_blank" rel="noopener noreferrer">ET: Legacy</a>, <a href="https://store.steampowered.com/app/1873030/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="world of padman padman quake 3 dpmaster world of padman open client free"><td class="col-num">169</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/padman.png" width="16" height="16" alt="" loading="lazy"><span>World of Padman</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://github.com/PadWorld-Entertainment/worldofpadman" target="_blank" rel="noopener noreferrer">World of Padman</a></td></tr>
+                <tr data-game-row data-group="idtech" data-free="1" data-search="xonotic xonotic quake 3 dpmaster xonotic open client free"><td class="col-num">170</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/xonotic.png" width="16" height="16" alt="" loading="lazy"><span>Xonotic</span></span></td><td class="col-proto">Quake 3</td><td class="muted">dpmaster</td><td class="col-client"><a href="https://xonotic.org/" target="_blank" rel="noopener noreferrer">Xonotic</a></td></tr>
+                <tr data-game-row data-group="other" data-free="1" data-search="zandronum zandronum zandronum zandronum master zandronum open client free"><td class="col-num">171</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/doom.png" width="16" height="16" alt="" loading="lazy"><span>Zandronum</span></span></td><td class="col-proto">Zandronum</td><td class="muted">Zandronum Master</td><td class="col-client"><a href="https://zandronum.com/" target="_blank" rel="noopener noreferrer">Zandronum</a></td></tr>
+                <tr data-game-row data-group="goldsrc" data-free="0" data-search="zombie panic! source zombiepanic steam (a2s) a2s rehlsw feed steam steam"><td class="col-num">172</td><td><span class="game-cell"><img class="game-ico" src="assets/icons/zombiepanic.png" width="16" height="16" alt="" loading="lazy"><span>Zombie Panic! Source</span></span></td><td class="col-proto">Steam (A2S)</td><td class="muted">reHLSW feed</td><td class="col-client"><a href="https://store.steampowered.com/app/17500/" target="_blank" rel="noopener noreferrer">Steam</a></td></tr>
+                  <tr id="gamesEmptyRow" class="empty-row" hidden>
+                    <td colspan="5">No match.</td>
+                  </tr>
+                </tbody>
+              </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="ed-section" id="credits" data-nav-section>
+        <div class="ed-aside">
+          <h2 class="ed-heading">Credits &amp; License</h2>
+        </div>
+        <div class="ed-body">
+          <div class="credits-meta">
+            <span><strong>Author:</strong> <a href="https://github.com/triple030" target="_blank" rel="noopener noreferrer">triple</a> (Berlin, Germany)</span>
+            <span><strong>License:</strong> <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noopener noreferrer">GNU AGPL v3.0 or later</a></span>
+          </div>
+
+          <div class="credits-grid">
+            <div class="credit-block">
+              <h3>Built With &amp; Data</h3>
+              <ul class="credit-list">
+                <li><a href="https://flutter.dev" target="_blank" rel="noopener noreferrer">Flutter</a> &amp; <a href="https://dart.dev" target="_blank" rel="noopener noreferrer">Dart</a> - Cross-platform UI framework and runtime (Google, BSD-3-Clause)</li>
+                <li><a href="https://github.com/dart-lang/core" target="_blank" rel="noopener noreferrer">Dart core packages</a> - SHA-256 hashing and FFI bindings (Dart team, BSD-3-Clause)</li>
+                <li><a href="https://github.com/material-foundation/material-color-utilities" target="_blank" rel="noopener noreferrer">material_color_utilities</a> - Perceptual color palette calculations (Google / Material Foundation, Apache-2.0)</li>
+                <li><a href="https://github.com/brendan-duncan/archive" target="_blank" rel="noopener noreferrer">archive</a> - ZIP and gzip decompression (Brendan Duncan, MIT)</li>
+                <li><a href="https://pub.dev/packages/posix" target="_blank" rel="noopener noreferrer">posix</a> - POSIX file permission helpers on Linux (Brett Sutton, MIT)</li>
+                <li><a href="https://github.com/bcgit/pc-dart" target="_blank" rel="noopener noreferrer">PointyCastle</a> - Cryptographic primitives (Bouncy Castle, MIT)</li>
+                <li><a href="https://www.winehq.org" target="_blank" rel="noopener noreferrer">WineTahoma</a> - Classic pixel font metrics (Larry Snyder, 2004, LGPL-2.1-or-later, based on Bitstream Vera Sans, Bitstream Inc., 2003)</li>
+                <li><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">DB-IP</a> - Offline IP geolocation (DB-IP Country Lite, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, modified binary conversion bundled offline with no external requests)</li>
+                <li><a href="https://github.com/hampusborgos/country-flags" target="_blank" rel="noopener noreferrer">Country Flags</a> - Public Domain local 3:2 flag sprite atlas</li>
+              </ul>
+            </div>
+
+            <div class="credit-block credit-block--tribute">
+              <h3>Special Thanks</h3>
+              <p class="tribute-name">Timo Stripf</p>
+              <p class="tribute-text">
+                Thanks to Timo Stripf for creating the original HLSW, which helped thousands of players, clans, and server admins manage matches and browse servers back in the day. reHLSW would not exist without his work. Thank you!
+              </p>
+            </div>
+          </div>
+
+          <h3 class="subhead">Master Lists &amp; Services</h3>
+          <ul class="master-list">
+            <li><a href="https://steamcommunity.com/dev" target="_blank" rel="noopener noreferrer">Valve / Steam Web API</a> - GoldSrc and Source server lists</li>
+            <li><a href="https://333networks.com" target="_blank" rel="noopener noreferrer">333networks</a> - Unreal, UT99, UT2004, Rune, and GameSpy</li>
+            <li><a href="https://gonespy.com" target="_blank" rel="noopener noreferrer">GoneSpy</a> - Classic GameSpy and UT2004</li>
+            <li><a href="https://qtracker.com" target="_blank" rel="noopener noreferrer">QTracker</a> - GameSpy</li>
+            <li><a href="https://gs4u.net" target="_blank" rel="noopener noreferrer">GS4u.net</a> - GameSpy and Steam</li>
+            <li><a href="https://github.com/OldUnreal" target="_blank" rel="noopener noreferrer">OldUnreal</a> - Unreal and Unreal Tournament</li>
+            <li><a href="https://errorist.eu" target="_blank" rel="noopener noreferrer">The Errorist network</a> - GameSpy and UT2004</li>
+            <li><a href="https://bflist.io" target="_blank" rel="noopener noreferrer">bflist.io</a> - Battlefield 1942, Vietnam, 2, and 2142</li>
+            <li><a href="https://playbf2.ru" target="_blank" rel="noopener noreferrer">playbf2.ru</a> - Battlefield 2</li>
+            <li><a href="https://swat4stats.com" target="_blank" rel="noopener noreferrer">SWAT4Stats</a> - SWAT 4</li>
+            <li><a href="https://order-of-phalanx.net" target="_blank" rel="noopener noreferrer">order-of-phalanx.net</a> - WON2 Half-Life</li>
+            <li><a href="https://github.com/FWGS/server-list" target="_blank" rel="noopener noreferrer">FWGS server list</a> - Xash3D FWGS</li>
+            <li><a href="https://w3dhub.com" target="_blank" rel="noopener noreferrer">W3D Hub</a> - C&amp;C Renegade and W3D Hub</li>
+            <li><a href="https://www.tribesnext.com" target="_blank" rel="noopener noreferrer">TribesNext</a> - Tribes 2</li>
+            <li><a href="https://crymp.org" target="_blank" rel="noopener noreferrer">CryMP</a> - Crysis multiplayer</li>
+            <li><a href="https://dpmaster.deathmask.net" target="_blank" rel="noopener noreferrer">dpmaster</a> - Quake 3, Warsow, Warfork, and id Tech 3</li>
+            <li><a href="https://ioquake3.org" target="_blank" rel="noopener noreferrer">ioquake3</a> - Quake 3 Arena</li>
+            <li><a href="https://www.quakeservers.net" target="_blank" rel="noopener noreferrer">QuakeServers</a> - Quake 2 and QuakeWorld</li>
+            <li><a href="https://www.quakeworld.nu" target="_blank" rel="noopener noreferrer">QuakeWorld.nu</a> - QuakeWorld</li>
+            <li><a href="https://quakeone.com" target="_blank" rel="noopener noreferrer">QuakeOne</a> - NetQuake</li>
+            <li><a href="https://github.com/iortcw/iortcw" target="_blank" rel="noopener noreferrer">ioRTCW</a> - Return to Castle Wolfenstein</li>
+            <li><a href="https://www.etlegacy.com" target="_blank" rel="noopener noreferrer">ET: Legacy</a> - Wolfenstein: Enemy Territory</li>
+            <li><a href="https://jk2mv.org" target="_blank" rel="noopener noreferrer">JK2MV</a> &amp; <a href="https://jkhub.org" target="_blank" rel="noopener noreferrer">JKHub</a> - Jedi Outcast and Jedi Academy</li>
+            <li><a href="https://cod.pm" target="_blank" rel="noopener noreferrer">cod.pm</a> - Call of Duty 1, 2, and 4</li>
+            <li><a href="https://plutonium.pw" target="_blank" rel="noopener noreferrer">Plutonium</a> - Call of Duty WaW, BO1, BO2, and MW3</li>
+            <li><a href="https://iw4x.io" target="_blank" rel="noopener noreferrer">IW4x</a> - Call of Duty MW2</li>
+            <li><a href="https://alterware.dev" target="_blank" rel="noopener noreferrer">AlterWare</a> - Call of Duty client and master infrastructure</li>
+            <li><a href="https://www.open.mp" target="_blank" rel="noopener noreferrer">open.mp</a> - SA-MP and open.mp</li>
+            <li><a href="https://multitheftauto.com" target="_blank" rel="noopener noreferrer">MTA:SA</a> - Multi Theft Auto</li>
+            <li><a href="https://ddnet.org" target="_blank" rel="noopener noreferrer">DDNet</a> - DDNet and Teeworlds</li>
+            <li><a href="https://odamex.net" target="_blank" rel="noopener noreferrer">Odamex</a> &amp; <a href="https://zandronum.com" target="_blank" rel="noopener noreferrer">Zandronum</a> - Classic Doom</li>
+            <li><a href="https://www.beamdog.com" target="_blank" rel="noopener noreferrer">Beamdog</a> - Neverwinter Nights: Enhanced Edition</li>
+            <li><a href="https://www.openra.net" target="_blank" rel="noopener noreferrer">OpenRA</a> - OpenRA, Combined Arms, and OpenHV</li>
+            <li><a href="https://www.openttd.org" target="_blank" rel="noopener noreferrer">OpenTTD</a> - OpenTTD</li>
+            <li><a href="https://www.soldat.pl" target="_blank" rel="noopener noreferrer">Soldat</a> - Soldat</li>
+            <li><a href="https://spacestation14.com" target="_blank" rel="noopener noreferrer">Space Station 14</a> - Space Station 14 hub</li>
+            <li><a href="https://www.luanti.org" target="_blank" rel="noopener noreferrer">Luanti</a> - Luanti public server list</li>
+            <li><a href="https://openrct2.io" target="_blank" rel="noopener noreferrer">OpenRCT2</a> - OpenRCT2</li>
+            <li><a href="https://wardogservers.com" target="_blank" rel="noopener noreferrer">Wardog Servers</a> by @xcausxn - WARDOGS live server API (<a href="https://discord.gg/ER5bkkm7ba" target="_blank" rel="noopener noreferrer">Discord</a>)</li>
+            <li><a href="https://wardogserverlist.com" target="_blank" rel="noopener noreferrer">WARDOGS Server List</a> by @inch - WARDOGS Steam lobby links (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</li>
+            <li><a href="https://assault.cubers.net" target="_blank" rel="noopener noreferrer">AssaultCube</a> &amp; <a href="https://www.redeclipse.net" target="_blank" rel="noopener noreferrer">Red Eclipse</a> - Cube engine masters</li>
+            <li><a href="https://alienarena.org" target="_blank" rel="noopener noreferrer">Alien Arena</a>, <a href="https://www.smokin-guns.org" target="_blank" rel="noopener noreferrer">Smokin' Guns</a>, <a href="https://tremulous.net" target="_blank" rel="noopener noreferrer">Tremulous</a>, <a href="https://unvanquished.net" target="_blank" rel="noopener noreferrer">Unvanquished</a>, <a href="https://www.urbanterror.info" target="_blank" rel="noopener noreferrer">Urban Terror</a>, <a href="https://github.com/PadWorld-Entertainment/worldofpadman" target="_blank" rel="noopener noreferrer">World of Padman</a> - Arena shooters</li>
+          </ul>
+
+          <h3 class="subhead">Thanks</h3>
+          <p class="shoutout-text">
+            Everyone who keeps old servers and games alive, Steamlessproject for 20+ years of running WON2, <a href="https://333networks.com" target="_blank" rel="noopener noreferrer">333networks</a>, <a href="https://gonespy.com" target="_blank" rel="noopener noreferrer">GoneSpy</a>, <a href="https://bflist.io" target="_blank" rel="noopener noreferrer">bflist.io</a>, <a href="https://errorist.eu" target="_blank" rel="noopener noreferrer">The Errorist network</a>, dpmaster and community master server operators, Juri Hahn for the gs4u master server and <a href="https://gs4u.net" target="_blank" rel="noopener noreferrer">GS4u.net</a>, M. Duivenvoorde for master.hypercoop.tk, Smirftsch for <a href="https://github.com/OldUnreal" target="_blank" rel="noopener noreferrer">OldUnreal</a>, <a href="https://order-of-phalanx.net" target="_blank" rel="noopener noreferrer">order-of-phalanx.net</a> for their WON2 master server, ben from NDLP (cstrike.ndlp.info), <a href="https://github.com/a1batross" target="_blank" rel="noopener noreferrer">a1batross</a> (<a href="https://github.com/FWGS" target="_blank" rel="noopener noreferrer">FWGS</a>) for Xash3D FWGS and their server list, the whole WON2 community, Cnegurozka for betastrike.net, CS Beta 6.1 Discord, Ch0wW from BaseQ.fr, Eisbaer (eisbaer.essentrix.net), BAILOPAN for AMXX and CSDM, <a href="https://github.com/rehlds/ReHLDS" target="_blank" rel="noopener noreferrer">ReHLDS team</a>, YaPB team, DAXS - Dachschaden, @xcausxn for <a href="https://wardogservers.com" target="_blank" rel="noopener noreferrer">Wardog Servers</a>, @inch for <a href="https://wardogserverlist.com" target="_blank" rel="noopener noreferrer">WARDOGS Server List</a>, schuh, w0000tz, huetchentraeger, ScreaMisKing, nonni, Chrizhype, Holly, Bzdelnick, croniXs, $ilver$oldier, Marcus (hl.la10cy.net), hypE, Froop, the old Warsow community, LOKI (LOKIDEATHMATCH), and DM17*ELITE'Z*.
+          </p>
+          <h3 class="subhead">Game Icons, Trademarks &amp; Removal Requests</h3>
+          <p class="legal-note">
+            reHLSW is a non-commercial independent open-source project and is not affiliated with or endorsed by Valve Corporation or any game publisher. Game names, logos, and icons belong to their respective owners, are excluded from AGPL-3.0, and are used solely to identify supported games and servers. Rights-holder removal requests: <a href="mailto:rehlsw@proton.me">rehlsw@proton.me</a> or <a href="https://github.com/triple030/reHLSW/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div><strong>reHLSW</strong> - Multi-game server browser</div>
+      <div class="site-footer-links">
+        <a href="https://github.com/triple030/reHLSW" target="_blank" rel="noopener noreferrer">GitHub</a> /
+        <a href="https://github.com/triple030/reHLSW/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Code signing policy</a> /
+        <a href="https://github.com/triple030/reHLSW/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a> /
+        <a href="https://github.com/triple030/reHLSW/blob/main/LICENSES/THIRD-PARTY-NOTICES.md" target="_blank" rel="noopener noreferrer">Third-Party Notices</a> /
+        <a href="https://discord.gg/JsQGqjFXR" target="_blank" rel="noopener noreferrer">Discord</a> /
+        AGPL-3.0-or-later
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-resolution keyboard & click screenshot gallery -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
+    <div class="lightbox-frame">
+      <div class="lightbox-bar">
+        <div class="lightbox-bar-left">
+          <span id="lightboxTitle">Screenshot</span>
+          <span id="lightboxCount" class="lightbox-count">1 / 13</span>
+          <span class="lightbox-hint">Left / Right arrows, Esc to close</span>
+        </div>
+        <div class="lightbox-bar-actions">
+          <button id="lightboxPrevTop" class="lightbox-btn" type="button" aria-label="Previous screenshot">&lt; Prev</button>
+          <button id="lightboxNextTop" class="lightbox-btn" type="button" aria-label="Next screenshot">Next &gt;</button>
+          <button id="lightboxClose" class="lightbox-btn" type="button">Close</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <button id="lightboxPrev" class="lightbox-arrow lightbox-arrow--prev" type="button" aria-label="Previous screenshot">&lt;</button>
+        <div class="lightbox-body">
+          <img id="lightboxImg" alt="">
+          <p class="lightbox-desc"><span id="lightboxDesc"></span></p>
+        </div>
+        <button id="lightboxNext" class="lightbox-arrow lightbox-arrow--next" type="button" aria-label="Next screenshot">&gt;</button>
+      </div>
+      <div class="lightbox-foot">
+        <div id="lightboxThumbs" class="lightbox-thumbs" aria-label="Screenshot thumbnails"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "id": "latency-shown",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#latency",
+  "what": "S10: the latency field shows the lowest of the last three answers; no answer leaves a gap in the graph",
+  "input": {
+    "answers": [
+      40,
+      300,
+      42,
+      -1,
+      41
+    ]
+  },
+  "expected": {
+    "shownAfterEach": [
+      40,
+      40,
+      40,
+      42,
+      41
+    ]
+  },
+  "source": "hand"
+}

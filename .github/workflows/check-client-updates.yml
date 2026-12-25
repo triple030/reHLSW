@@ -1,0 +1,85 @@
+name: check-client-updates
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-client-updates
+  cancel-in-progress: true
+
+jobs:
+  update-pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: false
+
+      - name: Check and update pinned client manifests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I tools/qa/check_client_updates.py --markdown "${RUNNER_TEMP}/client-updates.md"
+
+      - name: Detect manifest changes
+        id: changes
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- data/gamedownloader/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- data/gamedownloader/
+          fi
+
+      - name: Validate updated manifests
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          (cd packages/rehlsw_core && dart pub get --enforce-lockfile && dart test test/data_manifests_test.dart test/data_comments_test.dart test/client_manifest_pins_test.dart)
+
+      - name: Open or update pull request
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="chore/update-client-pins"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add data/gamedownloader/
+          git commit -m "update client pins"
+          auth_header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          expected_oid="$(
+            GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth_header}" \
+              git ls-remote origin "refs/heads/${branch}" | awk '{print $1}'
+          )"
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth_header}" \
+            git push --force-with-lease="refs/heads/${branch}:${expected_oid}" origin "$branch"
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "update pinned game client manifests" --body-file "${RUNNER_TEMP}/client-updates.md"
+          else
+            gh pr create --head "$branch" --base main --title "update pinned game client manifests" --body-file "${RUNNER_TEMP}/client-updates.md"
+          fi

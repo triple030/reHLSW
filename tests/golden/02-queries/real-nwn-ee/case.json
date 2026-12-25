@@ -1,0 +1,103 @@
+{
+  "id": "real-nwn-ee",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "a real NWN EE detail: BNXR, BNER, BNDR (server name, module, description replaced)",
+  "input": {
+    "game": "neverwinter_ee",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "424e58490000",
+        "replies": 1
+      },
+      {
+        "request": "424e4553000000",
+        "replies": 1
+      },
+      {
+        "request": "424e44530000",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "424e58490000",
+      "424e4553000000",
+      "424e44530000"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Neverwinter Nights: Enhanced Edition",
+        "host": "127.0.0.1",
+        "map": "Text placeholder ",
+        "max": 250,
+        "mode": "Role Play",
+        "name": "Server Name Placeholder ",
+        "noExtra": false,
+        "password": false,
+        "players": 11,
+        "port": 48180,
+        "proto": 0,
+        "queryPort": 48180,
+        "raw": {
+          "description": "Text placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "elc": "no",
+          "expansions": "",
+          "game": "neverwinter_ee",
+          "levels": "1 - 30",
+          "module": "Text placeholder ",
+          "nwsync": "Text placeholder xxxxxxxxxxx",
+          "pause allowed": "no",
+          "pvp": "full"
+        },
+        "version": "8193.37.17"
+      },
+      "players": [],
+      "rules": [
+        [
+          "game",
+          "neverwinter_ee"
+        ],
+        [
+          "module",
+          "Text placeholder "
+        ],
+        [
+          "pvp",
+          "full"
+        ],
+        [
+          "levels",
+          "1 - 30"
+        ],
+        [
+          "description",
+          "Text placeholder xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "elc",
+          "no"
+        ],
+        [
+          "pause allowed",
+          "no"
+        ],
+        [
+          "nwsync",
+          "Text placeholder xxxxxxxxxxx"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

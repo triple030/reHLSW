@@ -1,0 +1,39 @@
+games:
+  jediknight2:
+    title: Jedi Knight 2
+    download: https://jk2mv.org/
+    steam: 6030
+    steam-exe: jk2mp.exe
+    keywords: jedi knight 2
+    query:
+      family: q3
+      lan-ports: 28070
+    masters:
+      dp:
+        - master.jk2mv.org:28060/16
+        - master.jk2mv.org:28060/15   # 1.02 and 1.03
+        - master.jkhub.org:28060/16
+        - master.jkhub.org:28060/15
+    join:
+      args: +connect <ADDRPORT>
+      template: JK2
+    identify:
+      priority: 106
+      match:
+        - version: JK2MP:.*
+
+join-templates:
+  games:
+    JK2:
+      name: Jedi Knight 2
+      type: Parameter
+      noMod: base
+      file: JK2MP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: jk2mpconfig.cfg
+        type: 3Param
+        param: seta name

@@ -1,0 +1,54 @@
+{
+  "id": "game-url",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#steam",
+  "what": "J6: games that join by their own URL (Multi Theft Auto: mtasa://host:port), only known schemes",
+  "input": {
+    "joins": [
+      {
+        "joinArgs": [
+          "mtasa://<ADDRPORT>"
+        ],
+        "host": "198.51.100.12",
+        "port": 22003
+      },
+      {
+        "joinArgs": [
+          "mtasa://<ADDRPORT>"
+        ],
+        "host": "bad host",
+        "port": 22003
+      },
+      {
+        "joinArgs": [
+          "evil://<ADDRPORT>"
+        ],
+        "host": "198.51.100.12",
+        "port": 1
+      },
+      {
+        "joinArgs": [
+          "+connect",
+          "<ADDRPORT>"
+        ],
+        "host": "198.51.100.12",
+        "port": 1
+      },
+      {
+        "joinArgs": null,
+        "host": "198.51.100.12",
+        "port": 1
+      }
+    ]
+  },
+  "expected": {
+    "url": [
+      "mtasa://198.51.100.12:22003",
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

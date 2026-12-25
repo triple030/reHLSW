@@ -1,0 +1,23 @@
+{
+  "id": "starts-using-steam",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#find-installed-games",
+  "what": "A program below a folder named SteamApps starts and joins through Steam unless the entry says otherwise",
+  "input": {
+    "programs": [
+      "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\hl.exe",
+      "D:\\SteamLibrary\\SteamApps\\common\\x\\x.exe",
+      "C:\\Games\\Half-Life\\hl.exe",
+      "C:\\steamapps.exe"
+    ]
+  },
+  "expected": {
+    "belowSteamApps": [
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle"
+}

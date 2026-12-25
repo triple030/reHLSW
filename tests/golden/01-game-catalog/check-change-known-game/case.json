@@ -1,0 +1,23 @@
+{
+  "id": "check-change-known-game",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a known game without a title: only the named fields change",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    keywords+: my shortcut\n    icon: q3_blue.png\n"
+  },
+  "expected": {
+    "problems": [],
+    "entries": [
+      {
+        "key": "quake3",
+        "titles+": [
+          "my shortcut"
+        ],
+        "icon": "q3_blue.png"
+      }
+    ]
+  },
+  "source": "oracle"
+}

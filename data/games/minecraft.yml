@@ -1,0 +1,9 @@
+# minecraft
+games:
+  minecraft:
+    title: 'Minecraft: Java Edition'
+    download: https://www.minecraft.net/en-us/download
+    keywords: 'minecraft: java, minecraft java, minecraft'
+    query:
+      family: mc
+      lan-ports: 25565

@@ -1,0 +1,87 @@
+{
+  "id": "banlist-hand-line",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#ban-list",
+  "what": "F17: hand and allow lines: ip or ip:port then a reason; # comment; IPv4 only, port 1 to 65535",
+  "input": {
+    "lines": [
+      "203.0.113.5 redirects on join",
+      "203.0.113.6:27015",
+      "203.0.113.7:27016\tspam names",
+      "# comment",
+      "",
+      "  ",
+      "not-an-ip x",
+      "1.2.3",
+      "1.2.3.4:0",
+      "1.2.3.4:99999",
+      "2001:db8::1",
+      "001.002.003.004 padded"
+    ]
+  },
+  "expected": {
+    "parsed": [
+      {
+        "entry": true,
+        "key": "203.0.113.5",
+        "reason": "redirects on join"
+      },
+      {
+        "entry": true,
+        "key": "203.0.113.6:27015",
+        "reason": ""
+      },
+      {
+        "entry": true,
+        "key": "203.0.113.7:27016",
+        "reason": "spam names"
+      },
+      {
+        "entry": null,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": null,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": null,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": false,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": false,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": false,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": false,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": false,
+        "key": "",
+        "reason": ""
+      },
+      {
+        "entry": true,
+        "key": "1.2.3.4",
+        "reason": "padded"
+      }
+    ]
+  },
+  "source": "oracle"
+}

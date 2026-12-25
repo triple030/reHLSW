@@ -1,0 +1,18 @@
+games:
+  callofduty_mw2:
+    title: 'Call of Duty: Modern Warfare 2'
+    keywords: 'call of duty: modern warfare 2, modern warfare 2, iw4mp, iw4x'
+    query:
+      family: q3
+      probe: getinfo
+      lan-ports: 28960-28965
+    masters:
+      dp:
+        - server.alterware.dev:20810/IW4 152;iw4x:https://master.iw4x.io/v1/servers/iw4x?protocol=153
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        - gamename: IW4.*
+        - protocol: '142|152|153'

@@ -1,0 +1,46 @@
+{
+  "id": "field-fetch",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "fetch: github:OWNER/REPO/ASSET[@TAG][#SHA] or url:https://ALLOWED/...#SHA",
+  "input": [
+    "github:etlegacy/etlegacy/etlegacy-*-x86_64.zip",
+    "github:o/r/a.zip@v1.2#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "url:https://www.etlegacy.com/file.zip#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "url:https://evil.example/file.zip#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "url:https://www.etlegacy.com/file.zip",
+    "https://github.com/o/r/releases/latest/download/a.zip",
+    "github:o/r"
+  ],
+  "expected": [
+    {
+      "f": "github:etlegacy/etlegacy/etlegacy-*-x86_64.zip",
+      "valid": true
+    },
+    {
+      "f": "github:o/r/a.zip@v1.2#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "f": "url:https://www.etlegacy.com/file.zip#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": true
+    },
+    {
+      "f": "url:https://evil.example/file.zip#bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "valid": false
+    },
+    {
+      "f": "url:https://www.etlegacy.com/file.zip",
+      "valid": false
+    },
+    {
+      "f": "https://github.com/o/r/releases/latest/download/a.zip",
+      "valid": false
+    },
+    {
+      "f": "github:o/r",
+      "valid": false
+    }
+  ],
+  "source": "oracle"
+}

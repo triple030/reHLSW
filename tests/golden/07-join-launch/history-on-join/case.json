@@ -1,0 +1,13 @@
+{
+  "id": "history-on-join",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-flow",
+  "what": "J16: every join that reaches the start records the server in History",
+  "input": {
+    "join": "198.51.100.21:27960 Quake 3 Arena \"My server\""
+  },
+  "expected": {
+    "historyFirst": "198.51.100.21:27960"
+  },
+  "source": "hand"
+}

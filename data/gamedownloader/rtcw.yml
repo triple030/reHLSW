@@ -1,0 +1,87 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: rtcw
+available: no
+notes:
+  - Copy the pak files of your RTCW into main
+game-data:
+  label: Return to Castle Wolfenstein
+  games: [rtcw]
+  require-all: [main/mp_pak0.pk3, main/pak0.pk3]
+  copy: [main/]
+# main/wolfconfig_mp.cfg is read at the first start, the game writes its own copy later
+preset-prefix: seta
+preset:
+  r_mode: -2
+  r_fullscreen: 1
+  cg_fixedAspect: 2
+  s_volume: 0.4
+  s_musicvolume: 0.4
+  com_introPlayed: 1
+  cl_consoleKeys: '^ ~ ` 0x5e 0x7e 0x60 0xb0'
+clients:
+  - name: neoRTCW
+    order: 0
+    exe: iowolfmp.x86_64.exe
+    exe-linux: iowolfmp.x86_64
+    preset-file: main/wolfconfig_mp.cfg
+    about: Maintained RTCW port
+    info: Version 1.1.0
+    items:
+      - name: neoRTCW 1.1.0
+        url: https://github.com/klaussilveira/neortcw/releases/download/1.1.0/iortcw-1.1.0-windows-x86_64.zip
+        sha256: da8fe905b8c3a9d022d20507df4144759a8572c80bfc2cec960b80561b2c779c
+        url-linux: https://github.com/klaussilveira/neortcw/releases/download/1.1.0/iortcw-1.1.0-linux-x86_64.tar.gz
+        sha256-linux: e500058e8c6534aeef67e41ff445d49cb516867e4ebe0c7604f44c32f028db07
+        page: https://github.com/klaussilveira/neortcw
+        required: yes
+      - name: RTCW 1.41 patch data (official patch files)
+        url: https://github.com/iortcw/iortcw/releases/download/1.51c/patch-data-141.zip
+        sha256: 7fe0f5d04967bd3f2f66017a832d1bffec8796a04cf651401c0ff3d5024f3e47
+        page: https://github.com/iortcw/iortcw
+        eula: https://raw.githubusercontent.com/iortcw/iortcw/master/MP/README.txt
+        eula-name: id Software RTCW License
+        eula-start: Game data and patching
+        eula-end: Compiling on win32
+        group: Game data
+  - name: ioRTCW
+    order: 1
+    exe: iortcw-1.51c-win-x64/ioWolfMP.x64.exe
+    exe-linux: iortcw-1.51c-linux-x86_64/iowolfmp.x86_64
+    preset-file: iortcw-1.51c-win-x64/Main/wolfconfig_mp.cfg
+    preset-file-linux: iortcw-1.51c-linux-x86_64/main/wolfconfig_mp.cfg
+    about: Original RTCW port, 1.51c
+    game-data:
+      into: iortcw-1.51c-win-x64/
+      into-linux: iortcw-1.51c-linux-x86_64/
+    items:
+      - name: ioRTCW 1.51c
+        url: https://github.com/iortcw/iortcw/releases/download/1.51c/iortcw-1.51c-win-x64.zip
+        sha256: 17315ee0ee69ed48874c5af17b31f6dc7fd7a040814b43dbc485686d261405d1
+        url-linux: https://github.com/iortcw/iortcw/releases/download/1.51c/iortcw-1.51c-linux-x86_64.zip
+        sha256-linux: b322dcfd997c5e3e5a5b3f86d1b3525190b1fb5aee36fe4afa65a01b7cec845e
+        required: yes
+      - name: RTCW 1.41 patch data (official patch files)
+        url: https://github.com/iortcw/iortcw/releases/download/1.51c/patch-data-141.zip
+        sha256: 7fe0f5d04967bd3f2f66017a832d1bffec8796a04cf651401c0ff3d5024f3e47
+        into: iortcw-1.51c-win-x64/
+        into-linux: iortcw-1.51c-linux-x86_64/
+        page: https://github.com/iortcw/iortcw
+        eula: https://raw.githubusercontent.com/iortcw/iortcw/master/MP/README.txt
+        eula-name: id Software RTCW License
+        eula-start: Game data and patching
+        eula-end: Compiling on win32
+        group: Game data
+extras:
+  - name: Return to Castle Wolfenstein on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/9010/
+    group: Game data
+  - name: Return to Castle Wolfenstein on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/return_to_castle_wolfenstein
+    group: Game data
+  - name: RealRTCW realism mod (ModDB page)
+    manual: yes
+    page: https://www.moddb.com/mods/realrtcw-realism-mod
+    group: Mods

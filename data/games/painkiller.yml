@@ -1,0 +1,35 @@
+games:
+  painkiller:
+    title: Painkiller
+    steam: 39530
+    keywords: painkiller, painkiller overdose
+    query:
+      family: gs3
+      lan-ports: 3455   # the query port most servers use
+    masters:
+      gamespy:
+        painkiller: k7F4d2
+        painkillerod: zW4TsZ
+    join:
+      args: <ADDRPORT>
+    identify:   # GameSpy 3 answers have no gamename; only Painkiller sends PKTVProxy
+      match:
+        - PKTVProxy: .*
+
+join-templates:
+  games:
+    PK:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\PeopleCanFly\Painkiller\EXEPath | Painkiller.exe'
+      name: Painkiller
+      type: Parameter
+      file: Painkiller.exe
+      sub: \bin
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      display: <CONNECTADDRPORT>
+      player:
+        file: bin\config.ini
+        type: 3Param
+        param: Cfg.PlayerName =

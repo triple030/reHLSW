@@ -1,0 +1,11 @@
+games:
+  battlefield3:
+    title: Battlefield 3
+    steam: 1238820
+    keywords: battlefield 3, bf3, venice unleashed
+    query:
+      family: frostbite
+      lan-ports: 47200
+      query-ports: +22000, 47200
+    join:
+      password-mode: none

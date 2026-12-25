@@ -1,0 +1,15 @@
+{
+  "id": "source-update-url",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "update.url (https) replaces the backend as source; its host is allowed",
+  "input": {
+    "backendUrl": "https://198.51.100.7:8445",
+    "updateUrl": "https://updates.example.org/rehlsw/update.json"
+  },
+  "expected": {
+    "source": "https://updates.example.org/rehlsw/update.json",
+    "hostAllowed:https://updates.example.org/f.exe": true
+  },
+  "source": "oracle"
+}

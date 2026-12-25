@@ -1,0 +1,19 @@
+games:
+  luanti:
+    title: Luanti
+    download: https://www.luanti.org/downloads/
+    keywords: luanti, minetest
+    masters: luanti:https://servers.luanti.org/list
+    join:
+      args: --address <IP> --port <PORT> --go
+      template: Luanti
+
+join-templates:
+  games:
+    Luanti:
+      name: Luanti
+      type: Parameter
+      file: luanti.exe
+      connect: [--address, <CONNECTIP>, --port, <CONNECTPORT>, --go]
+      name_: [--name, <PLAYERNAME>]
+      password: [--password, <PASSWORD>]

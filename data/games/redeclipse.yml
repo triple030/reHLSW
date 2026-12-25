@@ -1,0 +1,21 @@
+games:
+  redeclipse:
+    title: Red Eclipse
+    download: https://www.redeclipse.net/download
+    keywords: red eclipse, redeclipse
+    query:
+      family: recl
+      lan-ports: 28802
+      protocols: 0-100000
+    masters: cubem:play.redeclipse.net/28800
+    join:
+      args: -xconnect <IP> <PORT>
+      template: RedEclipse
+
+join-templates:
+  games:
+    RedEclipse:
+      name: Red Eclipse
+      type: Parameter
+      file: redeclipse.exe
+      connect: ['-xconnect <CONNECTIP> <CONNECTPORT> <PASSWORD>']   # one argument: -x runs it as a script

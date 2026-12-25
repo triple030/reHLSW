@@ -1,0 +1,66 @@
+{
+  "id": "real-tribes2",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "a real Tribes 2 info and status answer (name replaced)",
+  "input": {
+    "game": "tribes2",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "0e0201020304",
+        "replies": 1
+      },
+      {
+        "request": "120201020304",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "0e0201020304",
+      "120201020304"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Tribes 2",
+        "host": "127.0.0.1",
+        "map": "DMP_Cinerarium",
+        "max": 30,
+        "mode": "CTF",
+        "name": "Server Name Placeholde",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 48080,
+        "proto": 0,
+        "queryPort": 48080,
+        "raw": {
+          "mod": "Classic"
+        },
+        "version": "VER5"
+      },
+      "players": [],
+      "rules": [
+        [
+          "mod",
+          "Classic"
+        ],
+        [
+          "query version",
+          "VER5"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "address-paste-many",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L17: pasted text: split at line breaks, tabs, spaces, commas, semicolons; scheme and trailing / dropped; duplicates once (ignoring case); at most 500 pieces; bad pieces cut to 40 + \"..\"",
+  "input": {
+    "text": "udp://1.2.3.4:27015, 1.2.3.4:27015;\r\nEXAMPLE.com:27960/ example.com:27960\t5.6.7.8:7777:7778 !!! bad_host:1",
+    "longPiece": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "count600": "600 valid addresses"
+  },
+  "expected": {
+    "valid": [
+      {
+        "host": "1.2.3.4",
+        "port": 27015,
+        "qport": 0
+      },
+      {
+        "host": "EXAMPLE.com",
+        "port": 27960,
+        "qport": 0
+      },
+      {
+        "host": "5.6.7.8",
+        "port": 7777,
+        "qport": 7778
+      }
+    ],
+    "invalid": [
+      "!!!",
+      "bad_host:1"
+    ],
+    "longPieceShown": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_yyyyyyyyy.."
+    ],
+    "count600Valid": 500
+  },
+  "source": "oracle"
+}

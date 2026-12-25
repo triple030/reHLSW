@@ -1,0 +1,95 @@
+{
+  "id": "live-gs3-split",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs3-split",
+  "what": "GameSpy 3 detail: request FF FF FF 01, answer in split packets; columns player_, score_, ping_ keyed by the first player number",
+  "input": {
+    "game": "battlefield2",
+    "family": "gs3",
+    "host": "127.0.0.1",
+    "gamePort": 41120,
+    "queryPortArg": 41120,
+    "serverPort": 41120,
+    "replies": [
+      "part0.bin",
+      "part1.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "fefd0000000000ffffff01"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Battlefield 2",
+        "host": "127.0.0.1",
+        "map": "Strike at Karkand",
+        "max": 64,
+        "mode": "gpm_cq",
+        "name": "BF2 Live",
+        "noExtra": false,
+        "password": false,
+        "players": 3,
+        "port": 41120,
+        "proto": 0,
+        "queryPort": 41120,
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Ann",
+          "score": 10,
+          "ping": "30"
+        },
+        {
+          "name": "Ben",
+          "score": 5,
+          "ping": "40"
+        },
+        {
+          "name": "Cid",
+          "score": -1,
+          "ping": "50"
+        }
+      ],
+      "rules": [
+        [
+          "hostname",
+          "BF2 Live"
+        ],
+        [
+          "gamename",
+          "battlefield2"
+        ],
+        [
+          "numplayers",
+          "3"
+        ],
+        [
+          "maxplayers",
+          "64"
+        ],
+        [
+          "mapname",
+          "Strike at Karkand"
+        ],
+        [
+          "gametype",
+          "gpm_cq"
+        ],
+        [
+          "password",
+          "0"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

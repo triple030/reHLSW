@@ -1,0 +1,21 @@
+{
+  "id": "steam-api-exclusion-round",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "a capped answer (9900 or more rows): the farm IPs found are excluded with \\nor\\N\\gameaddr\\IP... and the filter asked again until an answer is under the cap",
+  "input": {
+    "baseFilter": "\\appid\\10\\gamedir\\cstrike",
+    "firstAnswerRows": 9950,
+    "excludedAnswerRows": 40
+  },
+  "expected": {
+    "filters": [
+      "\\appid\\10\\gamedir\\cstrike (limit 20000)",
+      "\\appid\\10\\gamedir\\cstrike\\nor\\5\\gameaddr\\198.51.100.191\\gameaddr\\198.51.100.190\\gameaddr\\198.51.100.193\\gameaddr\\198.51.100.192\\gameaddr\\198.51.100.194 (limit 20000)"
+    ],
+    "rows": 9990,
+    "complete": true
+  },
+  "source": "oracle",
+  "note": "the API key of the case is a dummy; requests are 300 ms apart"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "et-modes",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#versions",
+  "what": "Enemy Territory g_gametype names from the modes table of data/games/wolfenstein_et.yml (this repo)",
+  "input": {
+    "file": "data/games/wolfenstein_et.yml",
+    "packets": "statusResponse with g_gametype 2 to 6"
+  },
+  "expected": {
+    "modes": {
+      "2": "Objective",
+      "3": "Stopwatch",
+      "4": "Campaign",
+      "5": "Last Man Standing",
+      "6": "Map Voting"
+    },
+    "problems": []
+  },
+  "source": "oracle"
+}

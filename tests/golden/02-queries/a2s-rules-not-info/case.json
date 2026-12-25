@@ -1,0 +1,15 @@
+{
+  "id": "a2s-rules-not-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#bounds",
+  "what": "an A2S_RULES packet given to the info parser gives no record",
+  "input": {
+    "game": "halflife_steam",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": null,
+  "source": "oracle"
+}

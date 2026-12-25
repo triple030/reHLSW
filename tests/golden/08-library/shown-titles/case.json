@@ -1,0 +1,42 @@
+{
+  "id": "shown-titles",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#entries",
+  "what": "The Games list cuts the engine tail (WON ..., Steam, retail) of a title; the tail shows small only when two entries share a name",
+  "input": {
+    "titles": [
+      "Half-Life (WON 1.1.1.0)",
+      "Half-Life (WON)",
+      "Counter-Strike 1.6 (Steam)",
+      "Counter-Strike 1.5 retail (WON 1.1.1.0)",
+      "Counter-Strike 1.5 (WON 1.1.1.0)  ",
+      "Quake 3 Arena",
+      "Unreal (1998)",
+      "Steam retail"
+    ],
+    "duplicates": [
+      "Half-Life (WON 1.1.1.0)",
+      "Half-Life (Steam)",
+      "Quake 3 Arena"
+    ]
+  },
+  "expected": {
+    "shown": [
+      "Half-Life",
+      "Half-Life",
+      "Counter-Strike 1.6",
+      "Counter-Strike 1.5",
+      "Counter-Strike 1.5",
+      "Quake 3 Arena",
+      "Unreal (1998)",
+      "Steam retail"
+    ],
+    "notes": [
+      "WON 1.1.1.0",
+      "Steam",
+      ""
+    ],
+    "aloneNote": ""
+  },
+  "source": "oracle"
+}

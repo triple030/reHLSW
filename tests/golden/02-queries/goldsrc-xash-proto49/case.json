@@ -1,0 +1,76 @@
+{
+  "id": "goldsrc-xash-proto49",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#a2s-details",
+  "what": "Xash3D answers protocol 49: no Half-Life table version",
+  "input": {
+    "game": "halflife_xash3d",
+    "family": "goldsrc",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27015",
+    "pingMs": 25
+  },
+  "expected": {
+    "parsed": {
+      "appId": 70,
+      "bots": 0,
+      "desc": "Half-Life",
+      "folder": "valve",
+      "game": "Half-Life (Xash3D)",
+      "host": "203.0.113.10",
+      "map": "crossfire",
+      "max": 32,
+      "mode": "",
+      "name": "Xash FWGS",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 25,
+      "players": 1,
+      "port": 27015,
+      "proto": 49,
+      "queryPort": 0,
+      "raw": {
+        "appid": "70",
+        "desc": "Half-Life",
+        "folder": "valve",
+        "gameport": "27015",
+        "name": "Xash FWGS",
+        "proto": "49",
+        "vac": "0",
+        "version": "0.21"
+      },
+      "version": "0.21 (P49)"
+    },
+    "quickFinish": {
+      "appId": 70,
+      "bots": 0,
+      "desc": "Half-Life",
+      "folder": "valve",
+      "game": "Half-Life (Xash3D)",
+      "host": "203.0.113.10",
+      "map": "crossfire",
+      "max": 32,
+      "mode": "",
+      "name": "Xash FWGS",
+      "noExtra": false,
+      "password": false,
+      "pingMs": 25,
+      "players": 1,
+      "port": 27015,
+      "proto": 49,
+      "queryPort": 0,
+      "raw": {
+        "appid": "70",
+        "desc": "Half-Life",
+        "folder": "valve",
+        "gameport": "27015",
+        "name": "Xash FWGS",
+        "proto": "49",
+        "vac": "0",
+        "version": "0.21"
+      },
+      "version": "0.21 (P49)"
+    }
+  },
+  "source": "oracle"
+}

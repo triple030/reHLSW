@@ -1,0 +1,31 @@
+games:
+  nexuiz:
+    title: Nexuiz
+    keywords: nexuiz
+    query:
+      family: q3
+      lan-ports: 26000
+    masters:
+      dp:
+        - dpmaster.deathmask.net:27950/Nexuiz 3
+    join:
+      args: +connect <ADDRPORT>
+      template: Nexuiz
+    identify:
+      priority: 500
+      match:
+        - gamename: Nexuiz
+
+join-templates:
+  games:
+    Nexuiz:
+      name: Nexuiz
+      type: Parameter
+      file: Nexuiz.exe
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      player:
+        file: data\config.cfg
+        type: 2Param
+        param: _cl_name

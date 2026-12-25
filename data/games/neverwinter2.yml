@@ -1,0 +1,12 @@
+games:
+  neverwinter2:
+    title: Neverwinter Nights 2
+    keywords: neverwinter nights 2
+    query:
+      family: nwn
+      lan-ports: 5121
+    join:
+      args: +connect <ADDRPORT>
+    identify:   # the reader names the game by the answer
+      match:
+        - game: neverwinter2

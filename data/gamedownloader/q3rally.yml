@@ -1,0 +1,22 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: q3rally
+title: Q3Rally
+name: Q3Rally 0.9.1
+order: 0
+default: yes
+servers: yes
+exe: q3rally.x86_64.exe
+exe-linux: q3rally.x86_64
+connect: +connect <ADDRPORT>
+about: Official release, free racing game on the Quake 3 engine
+items:
+  - name: Q3Rally 0.9.1 (408 MB)
+    url: https://github.com/Q3Rally-Team/q3rally/releases/download/v0.9.1/Q3Rally-v0.9.1-windows-x86_64.zip
+    url-linux: https://github.com/Q3Rally-Team/q3rally/releases/download/v0.9.1/Q3Rally-v0.9.1-linux-x86_64.zip
+    sha256: 569b5348f6b487cd3f9ee6e31e5ac28337dea4d10ac58e1277c0b71d3b6c078e
+    sha256-linux: 08efbad6d45ea8f0e7f51c6fcb5f3676765c55ea14c69f8a87180fd90b7d95a4
+    page: https://github.com/Q3Rally-Team/q3rally
+    required: yes
+    strip: 1
+    strip-linux: 1

@@ -1,0 +1,37 @@
+games:
+  callofduty_waw:
+    title: 'Call of Duty: World at War'
+    keywords: 'call of duty: world at war'
+    redist: directx9
+    query:
+      family: q3
+      lan-ports: 28960
+    join:
+      args: +connect <ADDRPORT>
+      template: CoDWW
+    masters: plutonium:t4mp,t4sp
+    identify:
+      priority: 500
+      match:
+        - gamename: Call\ of\ Duty:\ World\ at\ War
+
+join-templates:
+  games:
+    CoDWW:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Call of Duty WAW\InstallPath | CoDWaWmp.exe'
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\CODWAWbeta\InstallPath | CoDWaWbeta.exe'
+      name: 'Call of Duty: World at War'
+      type: Parameter
+      noMod: main
+      file: CoDWaWmp.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      default: +com_introPlayed 1
+      list: CoD2
+      player:
+        file: mp\config_mp.cfg
+        type: 3Param
+        param: seta name

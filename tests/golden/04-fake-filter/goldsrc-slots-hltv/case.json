@@ -1,0 +1,26 @@
+{
+  "id": "goldsrc-slots-hltv",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F3: an HLTV relay may have 255 slots",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.20",
+        "port": 27020,
+        "name": "DomTVInet HLTV Server",
+        "players": 0,
+        "max": 255,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      null
+    ]
+  },
+  "source": "oracle"
+}

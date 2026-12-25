@@ -1,0 +1,9 @@
+games:
+  doom2:
+    title: Doom II
+    download: https://github.com/UZDoom/UZDoom/releases
+    icon: doom2.png
+    masters: odamexm:master1.odamex.net/15000;zanm:master.zandronum.com/15300
+    keywords: doom ii, doom 2, doom ii hell on earth, final doom
+    join:
+      template: GZD

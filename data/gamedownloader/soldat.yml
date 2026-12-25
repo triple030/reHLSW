@@ -1,0 +1,26 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: soldat
+title: Soldat
+clients:
+  - name: OpenSoldat
+    order: 0
+    default: yes
+    exe: OpenSoldat.exe
+    exe-linux: OpenSoldat
+    about: Open-source Soldat 1.8 build with base assets
+    info: Version 1.8.0 (2022-08)
+    items:
+      - name: OpenSoldat 1.8.0 (64 bit)
+        url: https://github.com/opensoldat/opensoldat/releases/download/continuous-2022-08/OpenSoldat-win32-x64-1.8.0.zip
+        sha256: 3e1d94be9884889dc773e1e25f42f81d867db9c51a055eb662fbd4d6b3205317
+        url-linux: https://github.com/opensoldat/opensoldat/releases/download/continuous-2022-08/OpenSoldat-linux-x64-1.8.0.zip
+        sha256-linux: 1e000217008ec0047b92cf9be28ec9f5e3072a1cd3a6141ce92fdafcaaa3876d
+        strip-linux: 1
+        page: https://github.com/opensoldat/opensoldat/releases/tag/continuous-2022-08
+        required: yes
+  - name: Soldat on Steam
+    order: 1
+    servers: yes
+    steam: 638490
+    about: Official free Soldat 1.7.1.1 on Steam

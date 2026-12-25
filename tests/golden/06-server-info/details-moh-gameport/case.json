@@ -1,0 +1,95 @@
+{
+  "id": "details-moh-gameport",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S3a: Medal of Honor answered on its game port: mode and version from its status",
+  "input": {
+    "game": "moh_allied",
+    "family": "gs1",
+    "info": {
+      "name": "LinuxGSM",
+      "version": "Medal of Honor Allied Assault 1.11 linux-i386 Jul 22 2004",
+      "proto": 0,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "version",
+        "value": "Medal of Honor Allied Assault 1.11 linux-i386 Jul 22 2004"
+      },
+      {
+        "key": "fraglimit",
+        "value": "0"
+      },
+      {
+        "key": "timelimit",
+        "value": "10"
+      },
+      {
+        "key": "protocol",
+        "value": "8"
+      },
+      {
+        "key": "mapname",
+        "value": "dm/mohdm1"
+      },
+      {
+        "key": "sv_hostname",
+        "value": "LinuxGSM"
+      },
+      {
+        "key": "sv_maxclients",
+        "value": "14"
+      },
+      {
+        "key": "g_gametype",
+        "value": "3"
+      },
+      {
+        "key": "g_gametypestring",
+        "value": "Round-Based-Match"
+      },
+      {
+        "key": "sv_info",
+        "value": "MoH:AA 1.12 Reborn Patch RC3.5 (NIX)"
+      },
+      {
+        "key": "roundlimit",
+        "value": "0"
+      }
+    ],
+    "os": "",
+    "type": "",
+    "protocol": 0
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "10 min"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "Not set"
+      },
+      {
+        "label": "Mode",
+        "value": "Round-Based-Match"
+      },
+      {
+        "label": "Version",
+        "value": "v1.11"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "status rules of a local Medal of Honor: Allied Assault 1.11 server on its game port (tools/gameservers/mohaa.ps1), 2026-11-30; old app: no Mode, no Version"
+}

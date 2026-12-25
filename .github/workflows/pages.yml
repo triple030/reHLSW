@@ -1,0 +1,102 @@
+# Composes and deploys the GitHub Pages site (site/ plus the signed APT and DNF package repositories).
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Compose site and signed package repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          rm -rf dist/pages dist/pkg-tar
+          mkdir -p dist/pages dist/pkg-tar
+          cp -a site/. dist/pages/
+
+          RELEASES="$(gh release list --exclude-drafts --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName')"
+          TAG=""
+          while IFS= read -r t; do
+            [ -n "$t" ] || continue
+            has_asset="$(gh release view "$t" --json assets --jq '[.assets[]? | select(.name == "rehlsw-pkg-repo.tar.gz")] | length')"
+            if [ "$has_asset" -gt 0 ]; then
+              TAG="$t"
+              break
+            fi
+          done <<< "$RELEASES"
+
+          if [ -n "$TAG" ]; then
+            if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Error: invalid release tag '$TAG'" >&2
+              exit 1
+            fi
+            gh release download "$TAG" --pattern 'rehlsw-pkg-repo.tar.gz' --dir dist/pkg-tar
+            ARCHIVE="dist/pkg-tar/rehlsw-pkg-repo.tar.gz"
+            gh attestation verify "$ARCHIVE" \
+              --repo "$GITHUB_REPO" \
+              --signer-workflow "$GITHUB_REPO/.github/workflows/package-repo.yml" \
+              --predicate-type "https://slsa.dev/provenance/v1" \
+              --deny-self-hosted-runners
+
+            tar -tzf "$ARCHIVE" | awk '
+              /^\// || /(^|\/)\.\.(\/|$)/ { print "Unsafe path: " $0 > "/dev/stderr"; exit 1 }
+              !/^(\.\/)?(apt($|\/)|rpm($|\/)|rehlsw\.gpg$|rehlsw\.asc$)/ { print "Unexpected path: " $0 > "/dev/stderr"; exit 1 }
+            '
+
+            tar -xzf "$ARCHIVE" -C dist/pages --no-same-owner -- apt rpm rehlsw.gpg rehlsw.asc
+
+            test -s dist/pages/rehlsw.gpg
+            test -s dist/pages/rehlsw.asc
+            test -s dist/pages/apt/dists/stable/InRelease
+            gpgv --keyring "$(pwd)/dist/pages/rehlsw.gpg" dist/pages/apt/dists/stable/InRelease
+            test -s dist/pages/rpm/rehlsw.repo
+          else
+            echo "Note: no release with rehlsw-pkg-repo.tar.gz found yet, publishing site only"
+          fi
+
+          cmp site/index.html dist/pages/index.html
+          touch dist/pages/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist/pages
+
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

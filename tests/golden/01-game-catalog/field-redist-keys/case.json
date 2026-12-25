@@ -1,0 +1,13 @@
+{
+  "id": "field-redist-keys",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "the names redist may use (data/redist)",
+  "input": {
+    "file": "data/redist/redist.yml"
+  },
+  "expected": [
+    "directx9"
+  ],
+  "source": "oracle"
+}

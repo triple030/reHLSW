@@ -1,0 +1,26 @@
+{
+  "id": "valve-two-ports",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#valve",
+  "what": "entry host/A+B: gamedir filters go to port A, appid filters to port B; an entry with port 27010 only is not asked appid filters (other single ports are)",
+  "input": {
+    "entries": [
+      "127.0.0.1:44500+44501",
+      "127.0.0.1:44502"
+    ]
+  },
+  "expected": {
+    "gamedir": [
+      "198.51.100.1:27015",
+      "198.51.100.3:27015"
+    ],
+    "appid": [
+      "198.51.100.2:27016",
+      "198.51.100.3:27015"
+    ],
+    "requestsA": 1,
+    "requestsB": 1,
+    "requestsC": 2
+  },
+  "source": "oracle"
+}

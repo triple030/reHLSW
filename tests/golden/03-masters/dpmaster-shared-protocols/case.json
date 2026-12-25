@@ -1,0 +1,30 @@
+{
+  "id": "dpmaster-shared-protocols",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#dpmaster",
+  "what": "kind dpmaster: every host of the shared list is asked for protocols 68, 71 and 43; each answer is kept under its own key",
+  "input": {
+    "hosts": [
+      "127.0.0.1:44510"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "FF FF FF FF getservers 43 empty full\n",
+      "FF FF FF FF getservers 68 empty full\n",
+      "FF FF FF FF getservers 71 empty full\n"
+    ],
+    "keys": {
+      "dp:127.0.0.1:44510:43": [
+        "198.51.100.12:27960"
+      ],
+      "dp:127.0.0.1:44510:68": [
+        "198.51.100.10:27960"
+      ],
+      "dp:127.0.0.1:44510:71": [
+        "198.51.100.11:27960"
+      ]
+    }
+  },
+  "source": "oracle"
+}

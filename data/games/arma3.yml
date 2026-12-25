@@ -1,0 +1,15 @@
+games:
+  arma3:
+    title: Arma 3
+    steam: 107410
+    keywords: arma 3
+    query:
+      family: goldsrc
+      lan-ports: 2303-2305
+      query-ports: +1   # community masters list the game port
+    masters: valve:appid=107410
+    join:
+      args: -noLauncher -useBE -connect=<IP> -port=<PORT>
+      password-mode: dashEquals
+      steam-run: yes
+      anti-cheat: yes

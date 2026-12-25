@@ -1,0 +1,28 @@
+{
+  "id": "live-zandronum-none",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#zandronum",
+  "what": "the old app sends nothing for a Zandronum detail (no live query): empty result",
+  "input": {
+    "game": "zandronum",
+    "family": "zandronum",
+    "host": "127.0.0.1",
+    "gamePort": 41400,
+    "queryPortArg": 0,
+    "serverPort": 41400,
+    "replies": []
+  },
+  "expected": {
+    "requests": [],
+    "result": {
+      "info": null,
+      "players": [],
+      "rules": [],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle",
+  "note": "fix: the rebuild asks the server query for the detail too"
+}

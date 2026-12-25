@@ -1,0 +1,19 @@
+{
+  "id": "steam-or-exe",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#steam",
+  "what": "J5: a Steam game without a library entry: not in Steam = store page offer; else Steam or the game executable",
+  "input": {
+    "cases": [
+      "app not in the Steam library",
+      "app installed in Steam, no library entry"
+    ]
+  },
+  "expected": {
+    "ask": [
+      "Not installed: Steam Store, Choose executable..., Cancel",
+      "Steam or executable?: Steam, Choose executable..., Cancel"
+    ]
+  },
+  "source": "hand"
+}

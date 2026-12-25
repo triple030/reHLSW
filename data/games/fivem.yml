@@ -1,0 +1,10 @@
+games:
+  fivem:
+    title: FiveM (GTA V)
+    download: https://fivem.net/
+    keywords: fivem, cfx, gta v, gtav
+    query:
+      family: fivem
+      lan-ports: 30120
+    join:
+      args: fivem://connect/<ADDRPORT>

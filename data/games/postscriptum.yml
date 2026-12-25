@@ -1,0 +1,18 @@
+games:
+  postscriptum:
+    title: Squad 44 (Post Scriptum)
+    steam: 736220
+    keywords: squad 44, post scriptum
+    query:
+      family: goldsrc
+      lan-ports: 27165, 27166
+      query-ports: +19378, +1, 27165
+    join:
+      password-mode: none
+      steam-run: yes
+    identify:
+      strict: yes
+      match:
+        - appid: 736220
+        - folder: postscriptum
+        - folder: squad44

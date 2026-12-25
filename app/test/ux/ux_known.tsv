@@ -1,0 +1,229 @@
+id	severity	look	window	element	check	note
+UX-04	major	Retro Dark	servers-info	text:7, 5 more connecting	cut-big	Largest text step (13 S34b): the bands keep their least heights and scroll under the list; the Preview band's columns and the Rcon login line do not fit the window's width at this step (seen once the overflow error of UX-04 went)
+UX-04	major	Retro Bright	servers-info	text:7, 5 more connecting	cut-big	Largest text step (13 S34b): the bands keep their least heights and scroll under the list; the Preview band's columns and the Rcon login line do not fit the window's width at this step (seen once the overflow error of UX-04 went)
+UX-04	major	reHLSW	servers-info	text:7, 5 more connecting	cut-big	
+UX-04	major	Retro Dark	servers-info	text:28	cut-big	
+UX-04	major	Retro Bright	servers-info	text:28	cut-big	
+UX-04	major	reHLSW	servers-info	text:28	cut-big	
+UX-04	major	Retro Dark	servers-info	text:35	cut-big	
+UX-04	major	Retro Bright	servers-info	text:35	cut-big	
+UX-04	major	reHLSW	servers-info	text:35	cut-big	
+UX-04	major	reHLSW	servers-info	text:Players	cut-big	
+UX-04	major	reHLSW	servers-info	text:31	cut-big	
+UX-04	major	reHLSW	servers-info	text:27	cut-big	
+UX-06	minor	reHLSW	choose-version	text:Quake3\quake3.exe	cut-big	Largest text step: labels cut or pushed out of the window
+UX-06	minor	Retro Dark	choose-version	text:Quake3\quake3.exe	cut-big	
+UX-06	minor	Retro Bright	choose-version	text:Quake3\quake3.exe	cut-big	
+UX-06	minor	reHLSW	choose-version	text:Wolfenstein: Enemy Territory	cut-big	
+UX-06	minor	Retro Dark	choose-version	text:Wolfenstein: Enemy Territory	cut-big	
+UX-06	minor	Retro Bright	choose-version	text:Wolfenstein: Enemy Territory	cut-big	
+UX-06	minor	reHLSW	server-info	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Dark	server-info	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Bright	server-info	text:198.51.100.1:27960	cut-big	
+UX-06	minor	reHLSW	server-info	text:20	cut-big	
+UX-06	minor	Retro Dark	server-info	text:20	cut-big	
+UX-06	minor	Retro Bright	server-info	text:20	cut-big	
+UX-06	minor	reHLSW	server-info	text:28	cut-big	
+UX-06	minor	Retro Dark	server-info	text:28	cut-big	
+UX-06	minor	Retro Bright	server-info	text:28	cut-big	
+UX-06	minor	reHLSW	server-info	text:31	cut-big	
+UX-06	minor	Retro Dark	server-info	text:31	cut-big	
+UX-06	minor	Retro Bright	server-info	text:31	cut-big	
+UX-06	minor	reHLSW	server-info	text:Auto-retry when the server is full	cut-big	
+UX-06	minor	Retro Dark	server-info	text:Auto-retry when the server is full	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Auto-retry when the server is full	cut-big	
+UX-06	minor	reHLSW	server-info	text:Server info - Server 0 new	cut-big	
+UX-06	minor	Retro Dark	server-info	text:Server info - Server 0 new	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Server info - Server 0 new	cut-big	
+UX-06	minor	reHLSW	server-info	text:Latency:	cut-big	
+UX-06	minor	Retro Dark	server-info	text:Latency:	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Latency:	cut-big	
+UX-06	minor	reHLSW	server-info	text:Quake 3 Arena - FFA	cut-big	
+UX-06	minor	Retro Dark	server-info	text:Quake 3 Arena - FFA	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Quake 3 Arena - FFA	cut-big	
+UX-06	minor	reHLSW	server-info	text:Server 0 new	cut-big	
+UX-06	minor	Retro Dark	server-info	text:Server 0 new	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Server 0 new	cut-big	
+UX-06	minor	reHLSW	server-info	text:7 / 16	cut-big	
+UX-06	minor	Retro Dark	server-info	text:7 / 16	cut-big	
+UX-06	minor	Retro Bright	server-info	text:7 / 16	cut-big	
+UX-06	minor	reHLSW	game-options	text:.ico, .png, .bmp, .jpg, .gif	cut-big	
+UX-06	minor	Retro Dark	game-options	text:.ico, .png, .bmp, .jpg, .gif	cut-big	
+UX-06	minor	Retro Bright	game-options	text:.ico, .png, .bmp, .jpg, .gif	cut-big	
+UX-06	minor	reHLSW	game-options	text:Browse...	cut-big	
+UX-06	minor	Retro Dark	game-options	text:Browse...	cut-big	
+UX-06	minor	Retro Bright	game-options	text:Browse...	cut-big	
+UX-06	minor	reHLSW	game-options	text:Example: +set fs_game <MOD> +set passwor	cut-big	
+UX-06	minor	Retro Dark	game-options	text:Example: +set fs_game <MOD> +set passwor	cut-big	
+UX-06	minor	Retro Bright	game-options	text:Example: +set fs_game <MOD> +set passwor	cut-big	
+UX-06	minor	reHLSW	new-game	text:Passed to the program of this game. <ADD	cut-big	
+UX-06	minor	Retro Dark	new-game	text:Passed to the program of this game. <ADD	cut-big	
+UX-06	minor	Retro Bright	new-game	text:Passed to the program of this game. <ADD	cut-big	
+UX-06	minor	reHLSW	servers	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers	text:Add a server	cut-big	
+UX-06	minor	2003	servers	text:Games	cut-big	
+UX-06	minor	Retro Dark	servers	text:Quake 3 Arena	cut-big	
+UX-06	minor	Retro Bright	servers	text:Quake 3 Arena	cut-big	
+UX-06	minor	reHLSW	servers	text:Rcon	cut-big	
+UX-06	minor	2003	servers	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers	text:Sources	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-filters	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-filters	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:Add a server	cut-big	
+UX-06	minor	2003	servers-filters	text:Games	cut-big	
+UX-06	minor	Retro Dark	servers-filters	text:Quake 3 Arena	cut-big	
+UX-06	minor	Retro Bright	servers-filters	text:Quake 3 Arena	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:Rcon	cut-big	
+UX-06	minor	2003	servers-filters	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:Sources	cut-big	
+UX-06	minor	reHLSW	servers-history	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-history	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-history	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-history	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-history	text:Add a server	cut-big	
+UX-06	minor	reHLSW	servers-history	text:Rcon	cut-big	
+UX-06	minor	2003	servers-history	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-info	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-info	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-info	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-info	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Add a server	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Ben	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Dana	cut-big	
+UX-06	minor	2003	servers-info	text:Games	cut-big	
+UX-06	minor	Retro Dark	servers-info	text:Quake 3 Arena	cut-big	
+UX-06	minor	Retro Bright	servers-info	text:Quake 3 Arena	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Rcon	cut-big	
+UX-06	minor	2003	servers-info	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Sources	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-lan	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-lan	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:Add a server	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:Rcon	cut-big	
+UX-06	minor	2003	servers-lan	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:0 servers in 0 games Last updated: -	cut-big	
+UX-06	minor	Retro Dark	servers-lists	text:0 servers in 0 games Last updated: -	cut-big	
+UX-06	minor	Retro Bright	servers-lists	text:0 servers in 0 games Last updated: -	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Add a server	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Add servers: paste IP:port, one or many	cut-big	
+UX-06	minor	Retro Dark	servers-lists	text:Favorites	cut-big	
+UX-06	minor	Retro Bright	servers-lists	text:Favorites	cut-big	
+UX-06	minor	2003	servers-lists	text:Games	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Rcon	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Remove	cut-big	
+UX-06	minor	2003	servers-lists	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Add a server	cut-big	
+UX-06	minor	2003	servers-rcon	text:Games	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:Quake 3 Arena	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:Quake 3 Arena	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Rcon	cut-big	
+UX-06	minor	2003	servers-rcon	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Sources	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:0 minutes ago	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:82 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Add a server	cut-big	
+UX-06	minor	2003	servers-rcon-on	text:Games	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:Quake 3 Arena	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:Quake 3 Arena	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Rcon	cut-big	
+UX-06	minor	2003	servers-rcon-on	text:Settings	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Sources	cut-big	
+UX-06	minor	reHLSW	settings-masters	text:Check connection	cut-big	
+UX-06	minor	2003	settings-masters	text:Check connection	cut-big	
+UX-06	minor	Retro Dark	settings-masters	text:Check connection	cut-big	
+UX-06	minor	Retro Bright	settings-masters	text:Check connection	cut-big	
+UX-06	minor	2003	settings-masters	text:Default	cut-big	
+UX-06	minor	reHLSW	settings-masters	text:Master servers, comma separated	cut-big	
+UX-06	minor	2003	settings-masters	text:Master servers, comma separated	cut-big	
+UX-06	minor	Retro Dark	settings-masters	text:Master servers, comma separated	cut-big	
+UX-06	minor	Retro Bright	settings-masters	text:Master servers, comma separated	cut-big	
+UX-06	minor	reHLSW	settings-masters	text:Protocol: Quake 3 (UDP, default port 279	cut-big	
+UX-06	minor	2003	settings-masters	text:Protocol: Quake 3 (UDP, default port 279	cut-big	
+UX-06	minor	Retro Dark	settings-masters	text:Protocol: Quake 3 (UDP, default port 279	cut-big	
+UX-06	minor	Retro Bright	settings-masters	text:Protocol: Quake 3 (UDP, default port 279	cut-big	
+OK		reHLSW	servers-info	text:28	cut-min	05 L25: columns wider than the band table scroll sideways in their lane (Ping of the players table)
+OK		reHLSW	servers-info	text:35	cut-min	05 L25: columns wider than the band table scroll sideways in their lane (Ping of the players table)
+OK		*	move-library	(window)	esc	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		2003	move-library	caption@CaptionButton2003#2	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		reHLSW	move-library	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Dark	move-library	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Bright	move-library	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		*	progress	(window)	esc	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		2003	progress	caption@CaptionButton2003#2	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		reHLSW	progress	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Dark	progress	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Bright	progress	caption@_CaptionButton	dead	08 GD8a: while the job runs Esc and the close button are Cancel; the sample job has nothing to stop, the window stays and tells how it ended
+OK		reHLSW	servers-rcon	rcon-tab:Console	dead	the tab shown already: a click on it has nothing to do (as nav:Servers)
+OK		*	crash-notice	dialog-button:Open folder	dead	sample state without a folder: Open folder has nothing to open
+OK		*	game-files	dialog-button:Open folder	dead	sample state without a folder: Open folder has nothing to open
+OK		reHLSW	server-info	header:info-players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Dark	server-info	header:info-players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Bright	server-info	header:info-players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		*	move-library	dialog-button:Cancel	dead	sample state without a running job: Cancel has nothing to stop
+OK		*	progress	dialog-button:Cancel	dead	sample state without a running job: Cancel has nothing to stop
+OK		*	rename	rename:field (right click) > Select all	dead	Select all in an empty or fully selected field changes nothing
+OK		reHLSW	servers	nav:Servers	dead	the page shown already: its nav entry has nothing to do
+OK		Retro Dark	servers	win-menu:reHLSW/pointer > Exit	dead	no runner in widget tests: Exit has no window to close
+OK		Retro Bright	servers	win-menu:reHLSW/pointer > Exit	dead	no runner in widget tests: Exit has no window to close
+OK		reHLSW	servers-info	header:cvars (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Dark	servers-info	header:cvars (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Bright	servers-info	header:cvars (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		reHLSW	servers-info	header:players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Dark	servers-info	header:players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+OK		Retro Bright	servers-info	header:players (right click) > Reset column width	dead	widths are the default ones: nothing to reset
+UX-06	minor	2003	settings-games	text:Master server type	cut-big	
+UX-06	minor	Retro Dark	settings-games	text:Master server type	cut-big	
+UX-06	minor	Retro Bright	settings-games	text:Master server type	cut-big	
+UX-06	minor	reHLSW	settings-games	text:Master server type	cut-big	
+UX-06	minor	2003	settings-games	text:Installed	cut-big	
+UX-06	minor	Retro Dark	settings-games	text:Installed	cut-big	
+UX-06	minor	Retro Bright	settings-games	text:Installed	cut-big	
+UX-06	minor	reHLSW	settings-games	text:Installed	cut-big	
+UX-06	minor	Retro Dark	servers	text:Internet	cut-big	
+UX-06	minor	Retro Bright	servers	text:Internet	cut-big	
+UX-06	minor	Retro Dark	servers	text:82 servers	cut-big	
+UX-06	minor	Retro Bright	servers	text:82 servers	cut-big	
+UX-06	minor	Retro Dark	servers-filters	text:Internet	cut-big	
+UX-06	minor	Retro Bright	servers-filters	text:Internet	cut-big	
+UX-06	minor	Retro Dark	servers-filters	text:82 servers	cut-big	
+UX-06	minor	Retro Bright	servers-filters	text:82 servers	cut-big	
+UX-06	minor	Retro Dark	servers-info	text:Internet	cut-big	
+UX-06	minor	Retro Bright	servers-info	text:Internet	cut-big	
+UX-06	minor	Retro Dark	servers-info	text:82 servers	cut-big	
+UX-06	minor	Retro Bright	servers-info	text:82 servers	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:Internet	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:Internet	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:82 servers	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:82 servers	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:Internet	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:Internet	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:82 servers	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:82 servers	cut-big	
+UX-06	minor	Retro Dark	servers-lists	text:0 servers	cut-big	
+UX-06	minor	Retro Bright	servers-lists	text:0 servers	cut-big	
+UX-06	minor	Retro Dark	servers-history	text:History	cut-big	
+UX-06	minor	Retro Bright	servers-history	text:History	cut-big	
+UX-06	minor	Retro Dark	servers-history	text:2 servers	cut-big	
+UX-06	minor	Retro Bright	servers-history	text:2 servers	cut-big	
+UX-06	minor	Retro Dark	servers-lan	text:2 servers	cut-big	
+UX-06	minor	Retro Bright	servers-lan	text:2 servers	cut-big	
+OK		*	uninstall	(window)	esc	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended
+OK		2003	uninstall	caption@CaptionButton2003#2	dead	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended
+OK		reHLSW	uninstall	caption@_CaptionButton	dead	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Dark	uninstall	caption@_CaptionButton	dead	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended
+OK		Retro Bright	uninstall	caption@_CaptionButton	dead	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended
+OK		*	uninstall	dialog-button:Cancel	dead	08 GD9b: while the uninstall runs Esc, Cancel and the close button stop it; the sample job has nothing to stop, the window stays and tells how it ended

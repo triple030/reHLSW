@@ -1,0 +1,68 @@
+{
+  "id": "title-profiles",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#fallback-profiles",
+  "what": "J9: a library entry without a game definition joins by its title (longest keyword wins); unknown: address shown to type in",
+  "input": {
+    "titles": [
+      "Counter-Strike 1.6",
+      "Counter-Strike: Source",
+      "Quake III Arena",
+      "Unreal Tournament",
+      "Quake",
+      "Half-Life 2: Deathmatch",
+      "Some Unknown Game"
+    ],
+    "host": "198.51.100.13",
+    "port": 27015,
+    "password": "pw"
+  },
+  "expected": {
+    "family": [
+      "goldsrc",
+      "source",
+      "idtech3",
+      "unreal",
+      "quake1",
+      "source",
+      null
+    ],
+    "args": [
+      [
+        "+connect",
+        "198.51.100.13:27015",
+        "+setinfo",
+        "_pw",
+        "pw"
+      ],
+      [
+        "+connect",
+        "198.51.100.13:27015",
+        "+password",
+        "pw"
+      ],
+      [
+        "+connect",
+        "198.51.100.13:27015",
+        "+set",
+        "password",
+        "pw"
+      ],
+      [
+        "198.51.100.13:27015?password=pw"
+      ],
+      [
+        "+connect",
+        "198.51.100.13:27015"
+      ],
+      [
+        "+connect",
+        "198.51.100.13:27015",
+        "+password",
+        "pw"
+      ],
+      null
+    ]
+  },
+  "source": "oracle"
+}

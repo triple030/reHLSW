@@ -1,0 +1,435 @@
+{
+  "id": "identify-table",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#identify",
+  "what": "every rule of the priority 100+ games fed a made up answer from its own patterns (version texts get ' 1.0 linux-x86'): the game it leads to",
+  "input": {
+    "games": "priority >= 100",
+    "made": "pattern unescaped, '.*' removed"
+  },
+  "expected": [
+    {
+      "rule": {
+        "gamename": "Call\\ of\\ Duty"
+      },
+      "facts": {
+        "gamename": "Call of Duty"
+      },
+      "game": "callofduty",
+      "got": "callofduty"
+    },
+    {
+      "rule": {
+        "protocol": "20604"
+      },
+      "facts": {
+        "protocol": "20604"
+      },
+      "game": "callofduty_mw3",
+      "got": "callofduty_mw3"
+    },
+    {
+      "rule": {
+        "gamename": "CoD:United\\ Offensive"
+      },
+      "facts": {
+        "gamename": "CoD:United Offensive"
+      },
+      "game": "callofduty_uo",
+      "got": "callofduty_uo"
+    },
+    {
+      "rule": {
+        "gamename": "Call\\ of\\ Duty:\\ World\\ at\\ War"
+      },
+      "facts": {
+        "gamename": "Call of Duty: World at War"
+      },
+      "game": "callofduty_waw",
+      "got": "callofduty_waw"
+    },
+    {
+      "rule": {
+        "gamename": "Call\\ of\\ Duty\\ 2"
+      },
+      "facts": {
+        "gamename": "Call of Duty 2"
+      },
+      "game": "callofduty2",
+      "got": "callofduty2"
+    },
+    {
+      "rule": {
+        "gamename": "Call\\ of\\ Duty\\ 4"
+      },
+      "facts": {
+        "gamename": "Call of Duty 4"
+      },
+      "game": "callofduty4",
+      "got": "callofduty4"
+    },
+    {
+      "rule": {
+        "si_version": "DOOM.*"
+      },
+      "facts": {
+        "si_version": "DOOM 1.0 linux-x86"
+      },
+      "game": "doom3",
+      "got": "doom3"
+    },
+    {
+      "rule": {
+        "version": "ST:V\\ HM.*"
+      },
+      "facts": {
+        "version": "ST:V HM 1.0 linux-x86"
+      },
+      "game": "eliteforce",
+      "got": "eliteforce"
+    },
+    {
+      "rule": {
+        "version": "Elite\\ Force\\ II.*"
+      },
+      "facts": {
+        "version": "Elite Force II 1.0 linux-x86"
+      },
+      "game": "eliteforce2",
+      "got": "eliteforce2"
+    },
+    {
+      "rule": {
+        "game": "farcry"
+      },
+      "facts": {
+        "game": "farcry"
+      },
+      "game": "farcry",
+      "got": "farcry"
+    },
+    {
+      "rule": {
+        "version": "\\(internal\\)JAmp:.*"
+      },
+      "facts": {
+        "version": "(internal)JAmp: 1.0 linux-x86"
+      },
+      "game": "jediacademy",
+      "got": "jediacademy"
+    },
+    {
+      "rule": {
+        "version": "JAmp:.*"
+      },
+      "facts": {
+        "version": "JAmp: 1.0 linux-x86"
+      },
+      "game": "jediacademy",
+      "got": "jediacademy"
+    },
+    {
+      "rule": {
+        "version": "JK2MP:.*"
+      },
+      "facts": {
+        "version": "JK2MP: 1.0 linux-x86"
+      },
+      "game": "jediknight2",
+      "got": "jediknight2"
+    },
+    {
+      "rule": {
+        "version": "Medal\\ of\\ Honor\\ Allied\\ Assault.*"
+      },
+      "facts": {
+        "version": "Medal of Honor Allied Assault 1.0 linux-x86"
+      },
+      "game": "moh_allied",
+      "got": "moh_allied"
+    },
+    {
+      "rule": {
+        "version": "Medal\\ of\\ Honor:\\ Breakthrough.*"
+      },
+      "facts": {
+        "version": "Medal of Honor: Breakthrough 1.0 linux-x86"
+      },
+      "game": "moh_allied",
+      "got": "moh_allied"
+    },
+    {
+      "rule": {
+        "version": "Medal\\ of\\ Honor\\ Spearhead.*"
+      },
+      "facts": {
+        "version": "Medal of Honor Spearhead 1.0 linux-x86"
+      },
+      "game": "moh_allied",
+      "got": "moh_allied"
+    },
+    {
+      "rule": {
+        "version": "Medal\\ of\\ Honor\\ Pacific\\ Assault.*"
+      },
+      "facts": {
+        "version": "Medal of Honor Pacific Assault 1.0 linux-x86"
+      },
+      "game": "moh_pacific",
+      "got": "moh_pacific"
+    },
+    {
+      "rule": {
+        "game": "mta"
+      },
+      "facts": {
+        "game": "mta"
+      },
+      "game": "multitheftauto",
+      "got": "multitheftauto"
+    },
+    {
+      "rule": {
+        "gamename": "Nexuiz"
+      },
+      "facts": {
+        "gamename": "Nexuiz"
+      },
+      "game": "nexuiz",
+      "got": "nexuiz"
+    },
+    {
+      "rule": {
+        "com_gamename": "WorldofPadman"
+      },
+      "facts": {
+        "com_gamename": "WorldofPadman"
+      },
+      "game": "padman",
+      "got": "padman"
+    },
+    {
+      "rule": {
+        "gamename": "wop"
+      },
+      "facts": {
+        "gamename": "wop"
+      },
+      "game": "padman",
+      "got": "padman"
+    },
+    {
+      "rule": {
+        "version": "wop .*"
+      },
+      "facts": {
+        "version": "wop  1.0 linux-x86"
+      },
+      "game": "padman",
+      "got": "padman"
+    },
+    {
+      "rule": {
+        "si_version": "Prey.*"
+      },
+      "facts": {
+        "si_version": "Prey 1.0 linux-x86"
+      },
+      "game": "prey",
+      "got": "prey"
+    },
+    {
+      "rule": {
+        "version": "GTV\\ \\-\\ Gamers\\ TV\\ \\-\\ www\\.gamerstv\\.net\\ \\-\\ Version.*"
+      },
+      "facts": {
+        "version": "GTV - Gamers TV - www.gamerstv.net - Version 1.0 linux-x86"
+      },
+      "game": "quake3",
+      "got": "quake3"
+    },
+    {
+      "rule": {
+        "version": "CNQ3.*"
+      },
+      "facts": {
+        "version": "CNQ3 1.0 linux-x86"
+      },
+      "game": "quake3",
+      "got": "quake3"
+    },
+    {
+      "rule": {
+        "version": "ioQ3.*"
+      },
+      "facts": {
+        "version": "ioQ3 1.0 linux-x86"
+      },
+      "game": "quake3",
+      "got": "quake3"
+    },
+    {
+      "rule": {
+        "version": "GTD.*"
+      },
+      "facts": {
+        "version": "GTD 1.0 linux-x86"
+      },
+      "game": "quake3",
+      "got": "quake3"
+    },
+    {
+      "rule": {
+        "version": "Q3.*"
+      },
+      "facts": {
+        "version": "Q3 1.0 linux-x86"
+      },
+      "game": "quake3",
+      "got": "quake3"
+    },
+    {
+      "rule": {
+        "si_version": "Quake4\\ Demo\\ Final.*"
+      },
+      "facts": {
+        "si_version": "Quake4 Demo Final 1.0 linux-x86"
+      },
+      "game": "quake4",
+      "got": "quake4"
+    },
+    {
+      "rule": {
+        "si_version": "Quake4\\ Final.*"
+      },
+      "facts": {
+        "si_version": "Quake4 Final 1.0 linux-x86"
+      },
+      "game": "quake4",
+      "got": "quake4"
+    },
+    {
+      "rule": {
+        "si_version": "Quake4.*"
+      },
+      "facts": {
+        "si_version": "Quake4 1.0 linux-x86"
+      },
+      "game": "quake4",
+      "got": "quake4"
+    },
+    {
+      "rule": {
+        "si_version": "ETQW.*"
+      },
+      "facts": {
+        "si_version": "ETQW 1.0 linux-x86"
+      },
+      "game": "quakewars",
+      "got": "quakewars"
+    },
+    {
+      "rule": {
+        "version": "Wolf.*"
+      },
+      "facts": {
+        "version": "Wolf 1.0 linux-x86"
+      },
+      "game": "rtcw",
+      "got": "rtcw"
+    },
+    {
+      "rule": {
+        "version": "SOF2MP.*"
+      },
+      "facts": {
+        "version": "SOF2MP 1.0 linux-x86"
+      },
+      "game": "soldierfortune2",
+      "got": "soldierfortune2"
+    },
+    {
+      "rule": {
+        "version": "tremulous.*"
+      },
+      "facts": {
+        "version": "tremulous 1.0 linux-x86"
+      },
+      "game": "tremulous",
+      "got": "tremulous"
+    },
+    {
+      "rule": {
+        "fs_game": "q3ut4"
+      },
+      "facts": {
+        "fs_game": "q3ut4",
+        "version": "Q3 1.32c linux-i386"
+      },
+      "game": "urbanterror",
+      "got": "urbanterror"
+    },
+    {
+      "rule": {
+        "gamename": "q3ut.*"
+      },
+      "facts": {
+        "gamename": "q3ut"
+      },
+      "game": "urbanterror",
+      "got": "urbanterror"
+    },
+    {
+      "rule": {
+        "gamename": "q3urt.*"
+      },
+      "facts": {
+        "gamename": "q3urt"
+      },
+      "game": "urbanterror",
+      "got": "urbanterror"
+    },
+    {
+      "rule": {
+        "version": ".* urt .*"
+      },
+      "facts": {
+        "version": " urt  1.0 linux-x86"
+      },
+      "game": "urbanterror",
+      "got": "urbanterror"
+    },
+    {
+      "rule": {
+        "version": "ETTV.*"
+      },
+      "facts": {
+        "version": "ETTV 1.0 linux-x86"
+      },
+      "game": "wolfenstein_et",
+      "got": "wolfenstein_et"
+    },
+    {
+      "rule": {
+        "version": "ET.*"
+      },
+      "facts": {
+        "version": "ET 1.0 linux-x86"
+      },
+      "game": "wolfenstein_et",
+      "got": "wolfenstein_et"
+    },
+    {
+      "rule": {
+        "si_version": "WolfMP.*"
+      },
+      "facts": {
+        "si_version": "WolfMP 1.0 linux-x86"
+      },
+      "game": "wolfenstein09",
+      "got": "wolfenstein09"
+    }
+  ],
+  "source": "oracle",
+  "note": "rows where got differs from game are rule overlaps of the shipped data, recorded as they are"
+}

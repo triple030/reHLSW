@@ -1,0 +1,47 @@
+{
+  "id": "extra-names",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#client-downloader",
+  "what": "Files of extras: no programs or scripts by extension, no trailing dot or blank, no colon, no versioned shared library, no own marker, an extension is needed",
+  "input": {
+    "entries": [
+      "baseq3/pak9.pk3",
+      "maps/x.bsp",
+      "bin/tool.exe",
+      "lib/libfoo.so.1",
+      "x.exe.",
+      "a /b.pk3",
+      "c:stream.txt",
+      ".rehlsw-uninstall.sh",
+      "noext",
+      "README",
+      "docs/readme.txt",
+      "a//b.txt",
+      "game.DLL",
+      "run.sh",
+      "x.desktop",
+      "pic.png"
+    ]
+  },
+  "expected": {
+    "allowed": [
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "source": "oracle"
+}

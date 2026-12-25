@@ -1,0 +1,20 @@
+games:
+  automobilista2:
+    title: Automobilista 2
+    steam: 1066890
+    keywords: automobilista 2, ams2
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+      query-ports: +1, +10, +2
+    masters: valve:appid=1066890
+    folders: AMS2
+    join:
+      args: -connect <ADDRPORT>
+      password-mode: dashAfter
+      steam-run: yes
+    identify:
+      priority: 10
+      match:
+        - appid: 1066890
+        - folder: AMS2

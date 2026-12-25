@@ -1,0 +1,634 @@
+[
+ {
+  "file": "doom.yml",
+  "client": "Odamex",
+  "os": "windows",
+  "archive": "odamex-win64-12.3.0.zip",
+  "entries": 67,
+  "programs": [
+   "odalaunch.exe",
+   "odamex.exe",
+   "odasrv.exe",
+   "redist/vc_redist.x64.exe"
+  ]
+ },
+ {
+  "file": "doom.yml",
+  "client": "Zandronum",
+  "os": "windows",
+  "archive": "zandronum3.2.1-win64-base.zip",
+  "entries": 4,
+  "programs": [
+   "zandronum.exe"
+  ]
+ },
+ {
+  "file": "doom.yml",
+  "client": "UZDoom",
+  "os": "windows",
+  "archive": "Windows-UZDoom-Release-x86_64.zip",
+  "entries": 16,
+  "programs": [
+   "updater.exe",
+   "uzdoom.exe"
+  ]
+ },
+ {
+  "file": "doom.yml",
+  "client": "LZDoom",
+  "os": "windows",
+  "archive": "lzdoom-l4.14.4-x64.zip",
+  "entries": 15,
+  "programs": [
+   "lzdoom.exe"
+  ]
+ },
+ {
+  "file": "jk2.yml",
+  "client": "JK2MV (64 bit)",
+  "os": "windows",
+  "archive": "jk2mv-v1.4.1-win32-x64-portable.zip",
+  "entries": 11,
+  "programs": [
+   "jk2mv-v1.4.1-win32-x64-portable/jk2mvded.exe",
+   "jk2mv-v1.4.1-win32-x64-portable/jk2mvmp.exe"
+  ]
+ },
+ {
+  "file": "jk2.yml",
+  "client": "JK2MV (32 bit)",
+  "os": "windows",
+  "archive": "jk2mv-v1.4.1-win32-x86-portable.zip",
+  "entries": 11,
+  "programs": [
+   "jk2mv-v1.4.1-win32-x86-portable/jk2mvded.exe",
+   "jk2mv-v1.4.1-win32-x86-portable/jk2mvmp.exe"
+  ]
+ },
+ {
+  "file": "openra.yml",
+  "client": "OpenRA Red Alert",
+  "os": "windows",
+  "archive": "OpenRA-release-20250330-x64-winportable.zip",
+  "entries": 2859,
+  "programs": [
+   "Dune2000.exe",
+   "OpenRA.Server.exe",
+   "OpenRA.Utility.exe",
+   "RedAlert.exe",
+   "TiberianDawn.exe",
+   "createdump.exe"
+  ]
+ },
+ {
+  "file": "quake2.yml",
+  "client": "Q2PRO",
+  "os": "windows",
+  "archive": "q2pro-client_win64_x64.zip",
+  "entries": 6,
+  "programs": [
+   "q2pro64.exe"
+  ]
+ },
+ {
+  "file": "quake2.yml",
+  "client": "Yamagi Quake II",
+  "os": "windows",
+  "archive": "quake2-8.70a.zip",
+  "entries": 81,
+  "programs": [
+   "quake2-8.70a/q2ded.exe",
+   "quake2-8.70a/quake2.exe",
+   "quake2-8.70a/yquake2.exe"
+  ]
+ },
+ {
+  "file": "quake2.yml",
+  "client": "Q2REPRO",
+  "os": "windows",
+  "archive": "q2repro-rerelease-client_win64_x64.zip",
+  "entries": 4,
+  "programs": [
+   "q2repro.exe",
+   "q2reproded.exe"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "ioquake3",
+  "os": "windows",
+  "archive": "Windows.zip",
+  "entries": 22,
+  "programs": [
+   "ioquake3/ioq3ded.x86_64.exe",
+   "ioquake3/ioquake3.x86_64.exe"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "ioquake3",
+  "os": "linux",
+  "archive": "Linux.zip",
+  "entries": 21,
+  "programs": [
+   "ioquake3/ioq3ded.x86_64",
+   "ioquake3/ioquake3.x86_64"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "Quake3e",
+  "os": "windows",
+  "archive": "quake3e-windows-mingw-x86_64.zip",
+  "entries": 3,
+  "programs": [
+   "quake3e-vulkan.x64.exe",
+   "quake3e.ded.x64.exe",
+   "quake3e.x64.exe"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "Quake3e",
+  "os": "linux",
+  "archive": "quake3e-linux-x86_64.zip",
+  "entries": 3,
+  "programs": [
+   "quake3e.x64"
+  ]
+ },
+ {
+  "file": "quakeworld.yml",
+  "client": "ezQuake",
+  "os": "windows",
+  "archive": "ezQuake-windows-x64.zip",
+  "entries": 1,
+  "programs": [
+   "ezquake.exe"
+  ]
+ },
+ {
+  "file": "quakeworld.yml",
+  "client": "ezQuake",
+  "os": "linux",
+  "archive": "ezQuake-linux-x86_64.zip",
+  "entries": 1,
+  "programs": [
+   "ezQuake-x86_64.AppImage"
+  ]
+ },
+ {
+  "file": "quakeworld.yml",
+  "client": "nQuake",
+  "os": "windows",
+  "archive": "gpl.zip",
+  "entries": 33,
+  "programs": [
+   "ezquake.exe"
+  ]
+ },
+ {
+  "file": "rtcw.yml",
+  "client": "neoRTCW",
+  "os": "windows",
+  "archive": "iortcw-1.0.0-windows-x86_64.zip",
+  "entries": 15,
+  "programs": [
+   "iowolfded.x86_64.exe",
+   "iowolfsp.x86_64.exe",
+   "iowolfmp.x86_64.exe"
+  ]
+ },
+ {
+  "file": "rtcw.yml",
+  "client": "ioRTCW",
+  "os": "windows",
+  "archive": "iortcw-1.51c-win-x64.zip",
+  "entries": 34,
+  "programs": [
+   "iortcw-1.51c-win-x64/ioWolfMP.x64.exe",
+   "iortcw-1.51c-win-x64/ioWolfSP.x64.exe",
+   "iortcw-1.51c-win-x64/ioWolfDED.x64.exe"
+  ]
+ },
+ {
+  "file": "rtcw.yml",
+  "client": "ioRTCW",
+  "os": "linux",
+  "archive": "iortcw-1.51c-linux-x86_64.zip",
+  "entries": 33,
+  "programs": [
+   "iortcw-1.51c-linux-x86_64/iowolfmp.x86_64"
+  ]
+ },
+ {
+  "file": "padman.yml",
+  "client": "World of Padman",
+  "os": "windows",
+  "archive": "wop-1.7.0-unified.zip",
+  "entries": 196,
+  "programs": [
+   "wop.x86_64",
+   "wop.x86_64.app/Contents/MacOS/wop.x86_64",
+   "wop.x86_64.exe",
+   "wopded.x86_64.exe"
+  ]
+ },
+ {
+  "file": "padman.yml",
+  "client": "World of Padman",
+  "os": "linux",
+  "archive": "wop-1.7.0-unified.zip",
+  "entries": 196,
+  "programs": [
+   "wop.x86_64",
+   "wopded.x86_64"
+  ]
+ },
+ {
+  "file": "openttd.yml",
+  "client": "OpenTTD",
+  "os": "windows",
+  "archive": "openttd-15.3-windows-win64.zip",
+  "entries": 150,
+  "programs": [
+   "openttd-15.3-windows-win64/openttd.exe"
+  ]
+ },
+ {
+  "file": "xonotic.yml",
+  "client": "Xonotic 0.8.6",
+  "os": "windows",
+  "archive": "xonotic-0.8.6.zip",
+  "entries": 2894,
+  "programs": [
+   "Xonotic/misc/tools/rsync-updater/chmod.exe",
+   "Xonotic/misc/tools/rsync-updater/rsync.exe",
+   "Xonotic/xonotic-dedicated.exe",
+   "Xonotic/xonotic-linux-sdl.sh",
+   "Xonotic/xonotic-wgl.exe",
+   "Xonotic/xonotic-x86-dedicated.exe",
+   "Xonotic/xonotic-x86-wgl.exe",
+   "Xonotic/xonotic-x86.exe",
+   "Xonotic/xonotic.exe"
+  ]
+ },
+ {
+  "file": "xonotic.yml",
+  "client": "Xonotic 0.8.6",
+  "os": "linux",
+  "archive": "xonotic-0.8.6.zip",
+  "entries": 2894,
+  "programs": [
+   "Xonotic/xonotic-linux64-dedicated",
+   "Xonotic/xonotic-linux64-glx",
+   "Xonotic/xonotic-linux64-sdl"
+  ]
+ },
+ {
+  "file": "openarena.yml",
+  "client": "OpenArena 0.8.8",
+  "os": "windows",
+  "archive": "openarena-0.8.8.zip",
+  "entries": 73,
+  "programs": [
+   "openarena-0.8.8/openarena.exe",
+   "openarena-0.8.8/oa_ded.exe"
+  ]
+ },
+ {
+  "file": "openarena.yml",
+  "client": "OpenArena 0.8.8",
+  "os": "linux",
+  "archive": "openarena-0.8.8.zip",
+  "entries": 73,
+  "programs": [
+   "openarena-0.8.8/openarena.x86_64"
+  ]
+ },
+ {
+  "file": "q3rally.yml",
+  "client": "Q3Rally 0.9.1",
+  "os": "windows",
+  "archive": "Q3Rally-v0.9.1-windows-x86_64.zip",
+  "entries": 13,
+  "programs": [
+   "Q3Rally-v0.9.1-windows-x86_64/q3rally-server.x86_64.exe",
+   "Q3Rally-v0.9.1-windows-x86_64/q3rally.x86_64.exe"
+  ]
+ },
+ {
+  "file": "q3rally.yml",
+  "client": "Q3Rally 0.9.1",
+  "os": "linux",
+  "archive": "Q3Rally-v0.9.1-linux-x86_64.zip",
+  "entries": 11,
+  "programs": [
+   "Q3Rally-v0.9.1-linux-x86_64/q3rally-server.x86_64",
+   "Q3Rally-v0.9.1-linux-x86_64/q3rally.x86_64"
+  ]
+ },
+ {
+  "file": "smokinguns.yml",
+  "client": "Smokin' Guns 1.1",
+  "os": "windows",
+  "archive": "Smokin_Guns_1.1.zip",
+  "entries": 38,
+  "programs": [
+   "Smokin' Guns 1.1/smokinguns.exe",
+   "Smokin' Guns 1.1/smokinguns_dedicated.exe"
+  ]
+ },
+ {
+  "file": "teeworlds.yml",
+  "client": "DDNet 20.3",
+  "os": "windows",
+  "archive": "DDNet-20.3-win64.zip",
+  "entries": 960,
+  "programs": [
+   "DDNet-20.3-win64/map_diff.exe",
+   "DDNet-20.3-win64/dilate.exe",
+   "DDNet-20.3-win64/map_extract.exe",
+   "DDNet-20.3-win64/DDNet.exe",
+   "DDNet-20.3-win64/demo_extract_chat.exe",
+   "DDNet-20.3-win64/map_convert_07.exe",
+   "DDNet-20.3-win64/config_retrieve.exe",
+   "DDNet-20.3-win64/DDNet-Server.exe",
+   "DDNet-20.3-win64/config_store.exe"
+  ]
+ },
+ {
+  "file": "teeworlds.yml",
+  "client": "Teeworlds 0.7.5",
+  "os": "windows",
+  "archive": "teeworlds-0.7.5-win64.zip",
+  "entries": 665,
+  "programs": [
+   "teeworlds-0.7.5-win64/teeworlds.exe",
+   "teeworlds-0.7.5-win64/teeworlds_srv.exe"
+  ]
+ },
+ {
+  "file": "redeclipse.yml",
+  "client": "Red Eclipse 2.0.0",
+  "os": "windows",
+  "archive": "redeclipse_2.0.0_win.zip",
+  "entries": 7945,
+  "programs": [
+   "redeclipse-2.0.0-win/bin/x86/genkey.exe",
+   "redeclipse-2.0.0-win/bin/x86/cube2font.exe",
+   "redeclipse-2.0.0-win/bin/x86/redeclipse_server.exe",
+   "redeclipse-2.0.0-win/bin/x86/redeclipse.exe",
+   "redeclipse-2.0.0-win/bin/amd64/genkey.exe",
+   "redeclipse-2.0.0-win/bin/amd64/cube2font.exe",
+   "redeclipse-2.0.0-win/bin/amd64/redeclipse_server.exe",
+   "redeclipse-2.0.0-win/bin/amd64/redeclipse.exe"
+  ]
+ },
+ {
+  "file": "urbanterror.yml",
+  "client": "Urban Terror 4.3.4",
+  "os": "windows",
+  "archive": "UrbanTerror434_full.zip",
+  "entries": 45,
+  "programs": [
+   "UrbanTerror43/Quake3-UrT-Ded.exe",
+   "UrbanTerror43/Quake3-UrT.exe"
+  ]
+ },
+ {
+  "file": "urbanterror.yml",
+  "client": "Urban Terror 4.3.4",
+  "os": "linux",
+  "archive": "UrbanTerror434_full.zip",
+  "entries": 45,
+  "programs": [
+   "UrbanTerror43/Quake3-UrT-Ded.x86_64",
+   "UrbanTerror43/Quake3-UrT.app/Contents/MacOS/Quake3-UrT.x86_64",
+   "UrbanTerror43/Quake3-UrT.x86_64"
+  ]
+ },
+ {
+  "file": "tremulous.yml",
+  "client": "GrangerHub Tremulous",
+  "os": "windows",
+  "archive": "tremulous-v1.3.0-alpha.0.15.2-Windows32.zip",
+  "entries": 42,
+  "programs": [
+   "tremulous-v1.3.0-alpha.0.15_candidate-Windows32/granger.exe",
+   "tremulous-v1.3.0-alpha.0.15_candidate-Windows32/tremded.exe",
+   "tremulous-v1.3.0-alpha.0.15_candidate-Windows32/tremulous.exe"
+  ]
+ },
+ {
+  "file": "tremulous.yml",
+  "client": "GrangerHub Tremulous",
+  "os": "linux",
+  "archive": "tremulous-v1.3.0-alpha.0.15.2-Linux64.zip",
+  "entries": 41,
+  "programs": [
+   "tremulous-v1.3.0-alpha.0.15.2-Linux64/tremulous"
+  ]
+ },
+ {
+  "file": "nexuiz.yml",
+  "client": "Nexuiz Classic 2.5.2",
+  "os": "windows",
+  "archive": "nexuiz-252.zip",
+  "entries": 657,
+  "programs": [
+   "Nexuiz/nexuiz-dedicated.exe",
+   "Nexuiz/nexuiz.exe",
+   "Nexuiz/nexuiz-sdl.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/radiant.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/q3data.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/heretic2/h2data.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/q3map2.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/qdata3.exe",
+   "Nexuiz/extra/netradiant-1.5.0-svn389-win32/q2map.exe"
+  ]
+ },
+ {
+  "file": "nexuiz.yml",
+  "client": "Nexuiz Classic 2.5.2",
+  "os": "linux",
+  "archive": "nexuiz-252.zip",
+  "entries": 657,
+  "programs": [
+   "Nexuiz/nexuiz-linux-sdl.sh",
+   "Nexuiz/nexuiz-linux-x86_64-dedicated",
+   "Nexuiz/nexuiz-linux-x86_64-glx",
+   "Nexuiz/nexuiz-linux-x86_64-sdl"
+  ]
+ },
+ {
+  "file": "netquake.yml",
+  "client": "vkQuake",
+  "os": "windows",
+  "archive": "vkQuake-1.37.0_windows_x64.zip",
+  "entries": 5,
+  "programs": [
+   "vkQuake.exe"
+  ]
+ },
+ {
+  "file": "netquake.yml",
+  "client": "Ironwail",
+  "os": "windows",
+  "archive": "ironwail-0.8.2-win64.zip",
+  "entries": 5,
+  "programs": [
+   "ironwail-0.8.2-win64/ironwail.exe"
+  ]
+ },
+ {
+  "file": "netquake.yml",
+  "client": "FTEQW",
+  "os": "windows",
+  "archive": "fteqw-win64-c781d13.zip",
+  "entries": 2,
+  "programs": [
+   "fteqw64.exe"
+  ]
+ },
+ {
+  "file": "quakeworld.yml",
+  "client": "unezQuake",
+  "os": "windows",
+  "archive": "unezQuake-windows-x64.zip",
+  "entries": 1,
+  "programs": [
+   "unezquake.exe"
+  ]
+ },
+ {
+  "file": "quakeworld.yml",
+  "client": "unezQuake",
+  "os": "linux",
+  "archive": "unezQuake-linux-x86_64.zip",
+  "entries": 1,
+  "programs": [
+   "unezQuake-x86_64.AppImage"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "CNQ3",
+  "os": "windows",
+  "archive": "cnq3-1.53.zip",
+  "entries": 8,
+  "programs": [
+   "cnq3-server-x64.exe",
+   "cnq3-server-x86.exe",
+   "cnq3-x64.exe",
+   "cnq3-x86.exe"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "CNQ3",
+  "os": "linux",
+  "archive": "cnq3-1.53.zip",
+  "entries": 8,
+  "programs": [
+   "cnq3-server-x64",
+   "cnq3-x64"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "oDFe",
+  "os": "windows",
+  "archive": "oDFe-windows-x86_64.zip",
+  "entries": 3,
+  "programs": [
+   "oDFe.ded.x64.exe",
+   "oDFe.vk.x64.exe",
+   "oDFe.x64.exe"
+  ]
+ },
+ {
+  "file": "quake3.yml",
+  "client": "oDFe",
+  "os": "linux",
+  "archive": "oDFe-linux-x86_64.zip",
+  "entries": 3,
+  "programs": [
+   "oDFe.ded.x64",
+   "oDFe.vk.x64",
+   "oDFe.x64"
+  ]
+ },
+ {
+  "file": "openra_ca.yml",
+  "client": "OpenRA Combined Arms 1.10",
+  "os": "windows",
+  "archive": "CombinedArms-1.10-x64-winportable.zip",
+  "entries": 9022,
+  "programs": [
+   "CombinedArms.exe",
+   "OpenRA.Server.exe",
+   "OpenRA.Utility.exe",
+   "createdump.exe"
+  ]
+ },
+ {
+  "file": "openra_hv.yml",
+  "client": "OpenHV 20250725",
+  "os": "windows",
+  "archive": "OpenHV-20250725-x64-winportable.zip",
+  "entries": 3044,
+  "programs": [
+   "OpenHV.exe",
+   "OpenRA.Server.exe",
+   "OpenRA.Utility.exe",
+   "createdump.exe"
+  ]
+ },
+ {
+  "file": "ss14.yml",
+  "client": "SS14 Launcher 0.41.1",
+  "os": "windows",
+  "archive": "SS14.Launcher_Windows.zip",
+  "entries": 290,
+  "programs": [
+   "Space Station 14 Launcher.exe",
+   "bin_x64/SS14.Launcher.exe",
+   "bin_x64/SS14.Loader.exe",
+   "dotnet_x64/dotnet.exe"
+  ]
+ },
+ {
+  "file": "ss14.yml",
+  "client": "SS14 Launcher 0.41.1",
+  "os": "linux",
+  "archive": "SS14.Launcher_Linux.zip",
+  "entries": 564,
+  "programs": [
+   "SS14.Launcher",
+   "bin_x64/SS14.Launcher",
+   "bin_x64/SS14.Loader",
+   "dotnet_x64/dotnet"
+  ]
+ },
+ {
+  "file": "luanti.yml",
+  "client": "Luanti 5.18.1",
+  "os": "windows",
+  "archive": "luanti-5.18.1-win64.zip",
+  "entries": 639,
+  "programs": [
+   "luanti-5.18.1-win64/bin/luanti.exe"
+  ]
+ },
+ {
+  "file": "openrct2.yml",
+  "client": "OpenRCT2 0.5.8",
+  "os": "windows",
+  "archive": "OpenRCT2-v0.5.8-windows-portable-x64.zip",
+  "entries": 2792,
+  "programs": [
+   "openrct2.exe"
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+{
+  "id": "check-game-not-block",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a game that is a text",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3: yes\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 2,
+        "col": 11,
+        "detail": "\"quake3\" must be a block with the fields of the game (title, query ...)."
+      }
+    ],
+    "entries": []
+  },
+  "source": "oracle"
+}

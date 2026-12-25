@@ -1,0 +1,112 @@
+{
+  "id": "start-window",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#start-window",
+  "what": "what opens at start",
+  "input": {
+    "rows": "app.startWindow, app.lastWindow, tray"
+  },
+  "expected": {
+    "rows": [
+      {
+        "start": null,
+        "last": "",
+        "tray": true,
+        "opens": [
+          "Servers"
+        ],
+        "mainMenu": "hidden"
+      },
+      {
+        "start": "Games",
+        "last": "",
+        "tray": true,
+        "opens": [
+          "Games"
+        ],
+        "mainMenu": "hidden"
+      },
+      {
+        "start": "Rooms",
+        "last": "",
+        "tray": true,
+        "opens": [
+          "Servers"
+        ],
+        "mainMenu": "hidden",
+        "why": "Friends and IRC were dropped 2026-12-03: a saved Rooms is Servers"
+      },
+      {
+        "start": "Friends",
+        "last": "",
+        "tray": true,
+        "opens": [
+          "Servers"
+        ],
+        "mainMenu": "hidden",
+        "why": "Friends and IRC were dropped 2026-12-03: a saved Friends is Servers"
+      },
+      {
+        "start": "Games",
+        "last": "",
+        "tray": false,
+        "opens": [
+          "Games"
+        ],
+        "mainMenu": "shown"
+      },
+      {
+        "start": "Last",
+        "last": "Friends,Settings,Servers",
+        "tray": true,
+        "opens": [
+          "Servers"
+        ],
+        "mainMenu": "hidden",
+        "why": "Settings is not kept, Friends was dropped 2026-12-03"
+      },
+      {
+        "start": "Last",
+        "last": "Games,Settings,Servers",
+        "tray": true,
+        "opens": [
+          "Games",
+          "Servers"
+        ],
+        "mainMenu": "hidden",
+        "why": "Settings is not kept"
+      },
+      {
+        "start": "Last",
+        "last": "",
+        "tray": true,
+        "opens": [],
+        "mainMenu": "shown"
+      },
+      {
+        "start": "Main",
+        "last": "",
+        "tray": true,
+        "opens": [],
+        "mainMenu": "shown",
+        "new": "Servers (the main window of every new skin)"
+      },
+      {
+        "start": "Nonsense",
+        "last": "",
+        "tray": true,
+        "opens": [],
+        "mainMenu": "shown",
+        "new": "Servers"
+      }
+    ],
+    "lastWindow": {
+      "opened Servers then Games": "Servers,Games",
+      "Games closed by hand": "Servers",
+      "program ended": "kept",
+      "closed for a game launch": "kept"
+    }
+  },
+  "source": "hand",
+  "note": "old: Main and an unknown value show the main menu; decided 2026-11-27: Servers"
+}

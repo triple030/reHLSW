@@ -1,0 +1,38 @@
+{
+  "id": "choose-version-rows",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#choose-a-version",
+  "what": "J14: Choose a version: the fitting entries, then the AVAILABLE GAMES heading and the rest of the library by title (\"Connect using other client...\")",
+  "input": {
+    "fitting": [
+      "Half-Life 1.1.1.0",
+      "Half-Life 1.1.2.7"
+    ],
+    "library": [
+      "Quake 3 Arena",
+      "Half-Life 1.1.2.7",
+      "aliens vs predator 2"
+    ],
+    "exes": [
+      "C:\\won\\hl.exe",
+      "C:\\steam\\hl.exe",
+      "C:\\q3\\quake3.exe",
+      "C:\\avp2\\lithtech.exe"
+    ]
+  },
+  "expected": {
+    "lines": [
+      "Half-Life 1.1.1.0   hl.exe",
+      "Half-Life 1.1.2.7   hl.exe",
+      "AVAILABLE GAMES",
+      "aliens vs predator 2   lithtech.exe",
+      "Quake 3 Arena   quake3.exe"
+    ],
+    "headingIndex": 2,
+    "linesWithoutOthers": [
+      "Half-Life 1.1.1.0   hl.exe",
+      "Half-Life 1.1.2.7   hl.exe"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,13 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: warfork
+title: Warfork
+name: Warfork (Steam)
+order: 0
+default: yes
+servers: yes
+steam: 671610
+connect: +connect <ADDRPORT>
+about: Free on Steam, fast-paced arena shooter forked from Warsow
+notes:
+  - Free standalone game on Steam

@@ -1,0 +1,14 @@
+{
+  "id": "targets-per-ip",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#targets",
+  "what": "at most 300 ports per address, duplicates once",
+  "input": {
+    "addresses": 401,
+    "distinct": 400
+  },
+  "expected": {
+    "kept": 300
+  },
+  "source": "oracle"
+}

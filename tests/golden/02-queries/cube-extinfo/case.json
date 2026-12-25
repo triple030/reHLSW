@@ -1,0 +1,21 @@
+{
+  "id": "cube-extinfo",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "extinfo: ids packet (-10) gives the count, a stats packet (-11) one player; cut or error packets give null",
+  "input": {
+    "ids": "0001ffff6900f60001",
+    "player": "0001ffff6900f50032416e6e00676f6f6400070001",
+    "cut": "0001ffff6900f5003241"
+  },
+  "expected": {
+    "ids": 2,
+    "player": {
+      "Name": "Ann",
+      "Score": 7,
+      "Ping": "50"
+    },
+    "cut": "null"
+  },
+  "source": "oracle"
+}

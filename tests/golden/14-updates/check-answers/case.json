@@ -1,0 +1,41 @@
+{
+  "id": "check-answers",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "answers of the update look",
+  "input": {
+    "rows": "status, length"
+  },
+  "expected": {
+    "rows": [
+      {
+        "status": 404,
+        "result": "no update"
+      },
+      {
+        "status": 500,
+        "result": "error"
+      },
+      {
+        "status": 200,
+        "contentLength": 70000,
+        "result": "error: The update list is too big."
+      },
+      {
+        "status": 200,
+        "bodyBytes": 65537,
+        "result": "error: The update list is too big."
+      },
+      {
+        "status": 200,
+        "body": "valid newer list",
+        "result": "offer; update.lastCheck = now"
+      }
+    ],
+    "client": {
+      "backend host": "backend client: pin, 20 s",
+      "other host": "normal certificate check, 20 min (fix: 20 s for the list)"
+    }
+  },
+  "source": "hand"
+}

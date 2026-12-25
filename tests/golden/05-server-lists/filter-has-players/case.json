@@ -1,0 +1,97 @@
+{
+  "id": "filter-has-players",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#filters",
+  "what": "L7: has players: humans only when the server reports its bots (owner 2026-11-27: bot-only servers are out); guessed bots (Quake 3 ping 0) still count",
+  "input": {
+    "filter": {
+      "hasPlayers": true
+    },
+    "rows": [
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "0 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "0 (2) / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "1 / 16",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "^1Red ^7Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "?",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": ""
+      },
+      {
+        "name": "Bot Server",
+        "title": "",
+        "game": "Quake 3 Arena",
+        "players": "0 (7) / 20",
+        "map": "q3dm17",
+        "latency": "40",
+        "online": true,
+        "locked": false,
+        "mode": "",
+        "version": "",
+        "folder": "",
+        "invite": "",
+        "botsByServer": true
+      }
+    ]
+  },
+  "expected": {
+    "active": true,
+    "narrowing": true,
+    "match": [
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "source": "oracle",
+  "note": "fix (2026-11-27): the oracle counts bots here; the last row (server-reported bots) is new"
+}

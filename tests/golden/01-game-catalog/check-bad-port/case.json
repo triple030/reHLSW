@@ -1,0 +1,33 @@
+{
+  "id": "check-bad-port",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "a port that is no number and a range wider than 2000",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    query:\n      lan-ports: 27960, abc\n  quake2:\n    query:\n      lan-ports: 1000-5000\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 25,
+        "detail": "\"abc\" is not a port. Write ports like: 27015, 27016 or a range 27015-27030."
+      },
+      {
+        "line": 7,
+        "col": 18,
+        "detail": "\"1000-5000\" is not a port. Write ports like: 27015, 27016 or a range 27015-27030."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      },
+      {
+        "key": "quake2"
+      }
+    ]
+  },
+  "source": "oracle"
+}

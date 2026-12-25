@@ -1,0 +1,79 @@
+{
+  "id": "theme-migration",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#skins",
+  "what": "old ui.theme values read once into skin and theme",
+  "input": {
+    "rows": "old ui.theme"
+  },
+  "expected": {
+    "rows": [
+      {
+        "old": "2003 (default)",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "Steam (default)",
+        "skin": "reHLSW",
+        "theme": "reHLSW Dark"
+      },
+      {
+        "old": "2004 Grey",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2005",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2005 Clay",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2005 original",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2005 unified",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2007",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2007 unified",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "2007 Flat Ice",
+        "skin": "2003",
+        "theme": "2003 Original"
+      },
+      {
+        "old": "Olive Night",
+        "skin": "reHLSW",
+        "theme": "reHLSW Dark"
+      },
+      {
+        "old": "Classic",
+        "skin": "reHLSW",
+        "theme": "reHLSW Dark"
+      },
+      {
+        "old": "My own theme (own)",
+        "skin": "reHLSW",
+        "theme": "reHLSW Dark"
+      }
+    ]
+  },
+  "source": "hand"
+}

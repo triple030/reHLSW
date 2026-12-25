@@ -1,0 +1,84 @@
+{
+  "id": "data-folder-rules",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#data-folder",
+  "what": "which data folder a start uses",
+  "input": {
+    "rows": "env REHLSW_DATA, program path, data folder exists, program folder writable"
+  },
+  "expected": {
+    "rows": [
+      {
+        "REHLSW_DATA": "D:/t/data",
+        "program": "C:/Games/reHLSW/reHLSW.exe",
+        "dataExists": true,
+        "writable": true,
+        "uses": "D:/t/data"
+      },
+      {
+        "REHLSW_DATA": "relative/data",
+        "program": "C:/Games/reHLSW/reHLSW.exe",
+        "dataExists": true,
+        "writable": true,
+        "uses": "C:/Games/reHLSW/data",
+        "why": "REHLSW_DATA must be absolute"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "C:/Games/reHLSW/reHLSW.exe",
+        "dataExists": true,
+        "writable": true,
+        "uses": "C:/Games/reHLSW/data"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "C:/Games/reHLSW/reHLSW.exe",
+        "dataExists": true,
+        "writable": false,
+        "uses": "%APPDATA%/reHLSW"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "C:/Games/reHLSW/reHLSW.exe",
+        "dataExists": false,
+        "writable": true,
+        "uses": "C:/Games/reHLSW/data",
+        "creates": true
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "C:/Program Files/reHLSW/reHLSW.exe",
+        "dataExists": false,
+        "writable": true,
+        "uses": "%APPDATA%/reHLSW",
+        "why": "protected folder"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "/opt/rehlsw/rehlsw",
+        "dataExists": false,
+        "writable": true,
+        "uses": "~/.config/rehlsw",
+        "why": "protected folder"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "/home/u/rehlsw/rehlsw",
+        "dataExists": false,
+        "writable": false,
+        "uses": "~/.config/rehlsw"
+      },
+      {
+        "REHLSW_DATA": "",
+        "program": "C:/tools/dart/bin/dart.exe",
+        "dataExists": true,
+        "writable": true,
+        "uses": "%APPDATA%/reHLSW",
+        "why": "run through dart"
+      }
+    ]
+  },
+  "source": "hand",
+  "oracle": "read from the old code: src/shared/common/CommonPaths.cs of the old app previous reference implementation",
+  "note": "writable = a probe file .w<pid> can be written and deleted; the result is kept for the whole process"
+}

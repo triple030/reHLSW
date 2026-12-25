@@ -1,0 +1,24 @@
+{
+  "id": "read-only-tests",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#safety",
+  "what": "Tests never send rcon to a real game server",
+  "input": {
+    "targets": [
+      "fake servers on 127.0.0.1",
+      "the local test stack",
+      "a user's server"
+    ]
+  },
+  "expected": {
+    "allowed": [
+      true,
+      true,
+      false
+    ],
+    "password": "from an environment variable only, never in files or logs",
+    "console": "the shown command line hides the password (rcon ****)"
+  },
+  "source": "hand",
+  "note": "user rule: read-only on game servers"
+}

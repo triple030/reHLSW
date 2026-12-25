@@ -1,0 +1,14 @@
+{
+  "id": "master-cache-age",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#cache",
+  "what": "a cached answer 4 minutes old is used, one 6 minutes old is asked again (the clock of the entry is moved back in the harness)",
+  "input": {
+    "ttlMinutes": 5
+  },
+  "expected": {
+    "asksAfter4Minutes": 1,
+    "asksAfter6Minutes": 2
+  },
+  "source": "oracle"
+}

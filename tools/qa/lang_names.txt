@@ -1,0 +1,199 @@
+# Texts the program shows as they are in every language (tools/qa/lang_check.py): names of skins, themes, colour
+# presets, languages, protocols and games that stand in the sources, shortcuts, and words that are no texts of a
+# window but stand as literals in the sources. One text per line; games and clients of the data files need no line.
+reHLSW
+REHLSW
+reHLSW Dark
+reHLSW Bright
+reHLSW Retro
+Retro Bright
+Retro Dark
+2003 Original
+Dark Grey
+Dark Glass
+Black & White
+Black
+Acid
+Grey & Orange
+Classic Dark
+Khaki
+Night
+Black & Gold
+Black & Red
+Moss
+Deep Blue
+Navy
+Black & Blue
+Gruvbox
+Paper
+Noir Glass
+Steel
+Slate Glass
+Carbon
+Smoked Glass
+Monochrome
+Void
+Source
+Gunmetal
+Phantom
+Amber
+Crimson
+Sage
+Cobalt
+Deep Marine
+Ice Steel
+Obsidian
+Steel Blue
+Clear Dark
+Khaki Glass
+Amber Glass
+Sage Glass
+Cobalt Glass
+Noir
+Smoke
+Slate
+Marine
+Ink
+Pine
+Mist
+Graphite
+Kanagawa
+Rose Pine
+Everforest
+Nord
+Mocha
+Tokyo
+Olive
+Alabaster
+Linen
+Stone
+Solar
+Obsidian Glass
+Steam Olive
+Steel Tactical
+Sven Slate
+Hazard Amber
+Quake Crimson
+Phosphor CRT
+Cyber Indigo
+Parchment
+Swiss Blueprint
+Midnight
+Tactical Olive
+Espresso
+Amethyst
+Frost
+Gruvbox Dark
+Gruvbox Light
+English
+German
+Spanish
+Russian
+French
+Italian
+Portuguese
+Turkish
+Ukrainian
+Bulgarian
+Croatian
+Czech
+Danish
+Dutch
+Estonian
+Finnish
+Greek
+Hungarian
+Latvian
+Lithuanian
+Norwegian
+Polish
+Romanian
+Serbian
+Slovak
+Slovenian
+Swedish
+# protocols, engines, masters
+Steam
+WON
+WON2
+GameSpy
+GameSpy v1 (\info\)
+GameSpy v3 / QR2
+GoldSrc / Steam
+Quake 2
+Quake 2 (status)
+Quake 3
+Quake 3 family (getstatus)
+QuakeWorld
+QuakeWorld (status)
+Doom 3
+Doom 3 / id Tech 4 (getInfo)
+Unreal
+Cube
+Odamex
+Zandronum
+OpenTTD
+github.com
+github.com/triple030/reHLSW
+reHLSW Desktop
+https://lists.example.org/v1
+# games and mods named in the sources
+Half-Life
+Half-Life (Steam)
+Half-Life (WON)
+Counter-Strike 1.5
+Counter-Strike 1.6
+Quake 3 Arena
+Doom
+Doom II
+Cube 2: Sauerbraten
+Teeworlds
+OpenArena
+Tremulous
+Smokin' Guns
+Sven Co-op
+Team Fortress
+Clan Arena
+Starsiege: Tribes
+Tribes 2
+Neverwinter Nights
+Unreal Tournament 2004
+# shortcuts and fixed words
+Ctrl+A
+Ctrl+D
+Ctrl+G
+Ctrl+I
+Ctrl+O
+Ctrl+P
+F5
+F6
+ID
+LAN
+Cvars «
+Cvars »
++connect <ADDRPORT>
+-connect <ADDRPORT>
+-join <ADDRPORT>
+<ADDRPORT>
++password X
++set password X
+?password=X
+-p X
+# literals of the sources that are no texts of a window (kit variant names, prefixes the code looks for, keys)
+First
+Last
+Middle
+Asking
+Probe
+Duel
+ase
+nwn
+savage
+teeworlds
+tribes
+tribes2
+# sample data of check runs that stands in window sources
+Clan Base CTF
+North Duel League
+Hut Shooter
+Hut Arena

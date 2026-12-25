@@ -1,0 +1,15 @@
+games:
+  alienarena:
+    title: Alien Arena
+    download: https://alienarena.org/
+    steam: 629540   # free on Steam; alienarena.org has only a ClickOnce updater
+    keywords: alien arena
+    query:
+      family: q2
+      lan-ports: 27910
+    masters:
+      q2m:
+        - master2.alienarena.org:27900
+    join:
+      args: +connect <ADDRPORT>
+    folders: arena   # keeps Quake 2 LAN servers on 27910 out

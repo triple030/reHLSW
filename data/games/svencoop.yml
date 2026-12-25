@@ -1,0 +1,34 @@
+games:
+  svencoop:
+    title: Sven Co-op
+    steam: 225840
+    keywords: sven co-op, sven coop, svencoop
+    query:
+      family: goldsrc
+      lan-ports: 27015-27030
+    masters: valve:appid=225840;valve:gamedir=svencoop   # Sven Co-op 5 (own Steam app); gs4u lists it by folder on its GoldSrc port
+    join:
+      args: +connect <ADDRPORT>
+      template: SVEN
+    folders: svencoop
+    identify:
+      priority: 30
+      match:
+        - appid: 225840
+
+join-templates:
+  games:
+    SVEN:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | svencoop.exe | SteamApps\common\Sven Co-op\svencoop.exe'
+        - 'HKEY_LOCAL_MACHINE\Software\WOW6432Node\Valve\Steam\InstallPath | svencoop.exe | SteamApps\common\Sven Co-op\svencoop.exe'
+        - 'HKEY_CURRENT_USER\Software\Valve\Steam\SteamPath | svencoop.exe | steamapps\common\Sven Co-op\svencoop.exe'
+      name: Sven Co-op
+      type: HL
+      noMod: svencoop
+      file: svencoop.exe
+      game: [-game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      default: -console -novid
+      list: HLSteam

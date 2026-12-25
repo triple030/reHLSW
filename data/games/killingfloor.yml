@@ -1,0 +1,29 @@
+games:
+  killingfloor:
+    title: Killing Floor
+    steam: 1250
+    keywords: killing floor
+    query:
+      family: gs1
+      lan-ports: 7707-7717
+    masters: ut2k4:KFGameType
+    join:
+      args: <ADDRPORT>
+
+join-templates:
+  games:
+    KF:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Valve\Steam\InstallPath | steam.exe | SteamApps\common\killingfloor\System\KillingFloor.exe'
+      name: Killing Floor
+      type: URL
+      noMod: SteamApps\common\killingfloor
+      file: steam.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=

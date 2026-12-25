@@ -1,0 +1,23 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: tremulous
+title: Tremulous
+name: GrangerHub Tremulous
+order: 0
+default: yes
+servers: yes
+exe: tremulous.exe
+exe-linux: tremulous
+connect: +connect <ADDRPORT>
+about: Free standalone aliens vs humans team shooter (GrangerHub 1.3)
+info: Version 1.3.0-alpha.0.15.2
+items:
+  - name: GrangerHub Tremulous 1.3.0-alpha.0.15.2 (139 MB)
+    url: https://github.com/GrangerHub/tremulous/releases/download/v1.3.0-alpha.0.15.2/tremulous-v1.3.0-alpha.0.15.2-Windows32.zip
+    sha256: 59aa519cbab962d32c28903bf7213387f2bb1ba13a2eb0f71955b577e22fde48
+    url-linux: https://github.com/GrangerHub/tremulous/releases/download/v1.3.0-alpha.0.15.2/tremulous-v1.3.0-alpha.0.15.2-Linux64.zip
+    sha256-linux: 41d82fa8c4822786fc412fec91edd777ce4bb785f2beb054273e4f18f942f364
+    page: https://github.com/GrangerHub/tremulous
+    required: yes
+    strip: 1
+    strip-linux: 1

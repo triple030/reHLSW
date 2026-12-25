@@ -1,0 +1,28 @@
+{
+  "id": "tls-rules",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#tls",
+  "what": "certificate rules",
+  "input": {
+    "rows": "connection"
+  },
+  "expected": {
+    "rows": [
+      {
+        "connection": "backend without pin",
+        "check": "system certificate check"
+      },
+      {
+        "connection": "backend with pin",
+        "check": "SHA-256 of the DER certificate equals the pin"
+      },
+      {
+        "connection": "GitHub release download",
+        "check": "system certificate check"
+      }
+    ],
+    "noSwitch": "no setting, environment variable or test flag turns a certificate check off"
+  },
+  "source": "hand",
+  "note": "dropped: the rows of the sign in bridge (browser sign in page over http, login token to another bridge host); no bridge (11 I17 to I21)"
+}

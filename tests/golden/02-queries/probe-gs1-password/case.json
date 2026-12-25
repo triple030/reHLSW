@@ -1,0 +1,38 @@
+{
+  "id": "probe-gs1-password",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#gs1",
+  "what": "GameSpy 1 probe: \\info\\ and \\basic\\, then \\status\\ for the password (True) and the mod folder",
+  "input": {
+    "game": "ut99",
+    "queryPort": 41481
+  },
+  "expected": {
+    "requests": [
+      "5c696e666f5c",
+      "5c62617369635c",
+      "5c7374617475735c"
+    ],
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "",
+      "game": "Unreal Tournament",
+      "host": "127.0.0.1",
+      "map": "DM-Deck16][",
+      "max": 8,
+      "mode": "DeathMatchPlus",
+      "name": "Locked UT",
+      "noExtra": false,
+      "password": false,
+      "players": 0,
+      "port": 41480,
+      "proto": 0,
+      "queryPort": 41481,
+      "version": "436"
+    }
+  },
+  "source": "oracle",
+  "note": "fix: the status reader takes the late basic answer (it ends with \\final\\) and stops before the status answer: password and mod are lost; see probe-gs1-password-fixed"
+}

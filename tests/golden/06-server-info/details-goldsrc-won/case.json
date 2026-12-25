@@ -1,0 +1,55 @@
+{
+  "id": "details-goldsrc-won",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S1: an old WON server without version text shows the version of its protocol",
+  "input": {
+    "game": "halflife_won",
+    "family": "goldsrc",
+    "info": {
+      "name": "srv",
+      "version": "P46",
+      "proto": 46,
+      "raw": null
+    },
+    "rules": [
+      {
+        "key": "mp_friendlyfire",
+        "value": "0"
+      },
+      {
+        "key": "mp_timelimit",
+        "value": "25.5"
+      }
+    ],
+    "os": "Windows",
+    "type": "Dedicated",
+    "protocol": 46
+  },
+  "expected": {
+    "lines": [
+      {
+        "label": "Limits",
+        "value": "25.5 min"
+      },
+      {
+        "label": "Friendly Fire",
+        "value": "No"
+      },
+      {
+        "label": "Version",
+        "value": "1.1.1.0 (Windows, Dedicated, Protocol 46)"
+      },
+      {
+        "label": "AddOns",
+        "value": "None"
+      },
+      {
+        "label": "Anticheat",
+        "value": "None"
+      }
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: Limits: 25.5 min; Friendly Fire: No; Version: 1.1.1.0 (Windows, Dedicated, Protocol 46); AddOns: None; Anticheat Tool: None"
+}

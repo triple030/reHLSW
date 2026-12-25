@@ -1,0 +1,44 @@
+{
+  "id": "auto-q3-port",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#detect",
+  "what": "detection of an unknown address on port 27960: the Quake 3 query goes first; the rules name the game",
+  "input": {
+    "host": "127.0.0.1",
+    "port": 27960,
+    "reply": "status.bin"
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a"
+    ],
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "etmain",
+      "folder": "",
+      "game": "Wolfenstein - Enemy Territory",
+      "host": "127.0.0.1",
+      "map": "goldrush",
+      "max": 24,
+      "mode": "Free For All",
+      "name": "Auto ET",
+      "noExtra": false,
+      "password": false,
+      "players": 0,
+      "port": 27960,
+      "proto": 0,
+      "queryPort": 27960,
+      "raw": {
+        "gamename": "etmain",
+        "mapname": "goldrush",
+        "protocol": "84",
+        "sv_hostname": "Auto ET",
+        "sv_maxclients": "24",
+        "version": "ET 2.60b linux-i386 May  8 2006"
+      },
+      "version": "2.60b (P84)"
+    }
+  },
+  "source": "oracle"
+}

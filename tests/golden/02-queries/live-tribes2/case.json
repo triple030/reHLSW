@@ -1,0 +1,63 @@
+{
+  "id": "live-tribes2",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Tribes 2 detail: info (0x0E) then status (0x12); flags bit 2 = password",
+  "input": {
+    "game": "tribes2",
+    "family": "tribes2",
+    "host": "127.0.0.1",
+    "gamePort": 41340,
+    "queryPortArg": 0,
+    "serverPort": 41340,
+    "replies": [
+      "info.bin",
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "0e0201020304",
+      "120201020304"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Tribes 2",
+        "host": "127.0.0.1",
+        "map": "Katabatic",
+        "max": 32,
+        "mode": "CTF",
+        "name": "T2 Live",
+        "noExtra": false,
+        "password": true,
+        "players": 5,
+        "port": 41340,
+        "proto": 0,
+        "queryPort": 41340,
+        "raw": {
+          "mod": "Classic"
+        },
+        "version": "v25034"
+      },
+      "players": [],
+      "rules": [
+        [
+          "mod",
+          "Classic"
+        ],
+        [
+          "query version",
+          "v25034"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

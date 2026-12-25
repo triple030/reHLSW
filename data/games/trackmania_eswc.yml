@@ -1,0 +1,28 @@
+games:
+  trackmania_eswc:
+    title: TrackMania Nations ESWC
+    keywords: trackmania nations eswc, trackmania eswc, tmn eswc, tmnations
+    query:
+      family: trackmania
+      lan-ports: 5000, 5001
+      query-ports: 5000
+    join:
+      args: 'tmtp://#join=<ADDRPORT>'
+      template: TrackManiaESWC
+    identify:
+      priority: 310
+      match:
+        - tm_name: '(?i).*eswc.*'
+
+join-templates:
+  games:
+    TrackManiaESWC:
+      name: TrackMania Nations ESWC
+      type: Parameter
+      file: TmNationsESWC.exe
+      password: ['/serverpassword=<PASSWORD>']
+      connect: ['/join=<CONNECTADDRPORT>']
+
+icons:
+  defs:
+    trackmania_eswc: trackmania_nf

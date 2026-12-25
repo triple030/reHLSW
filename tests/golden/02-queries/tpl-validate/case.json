@@ -1,0 +1,61 @@
+{
+  "id": "tpl-validate",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#tpl",
+  "what": "query template checks: transport, master-url scheme, unknown keys, at least name or map, escapes, 64 bytes, offsets, path, delimiter, field keys",
+  "input": [
+    "transport=ftp\nname=a\n",
+    "name=a\nmaster-url=file:///etc/passwd\n",
+    "evil=1\n",
+    "transport=udp\n",
+    "request=\\q\nname=a\n",
+    "port-offset=5000\nname=a\n",
+    "transport=http\nrequest=status\nname=a\n",
+    "delimiter=#x\nname=a\n",
+    "name=bad key!\n",
+    "request=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nname=a\n"
+  ],
+  "expected": [
+    {
+      "text": "transport=ftp\nname=a\n",
+      "error": "transport must be udp, tcp or http."
+    },
+    {
+      "text": "name=a\nmaster-url=file:///etc/passwd\n",
+      "error": "master-url must be an http(s) address without login."
+    },
+    {
+      "text": "evil=1\n",
+      "error": "Unknown key: evil"
+    },
+    {
+      "text": "transport=udp\n",
+      "error": "Map at least name or map to a field of the answer."
+    },
+    {
+      "text": "request=\\q\nname=a\n",
+      "error": "request: at most 64 bytes, escapes \\xNN \\0 \\n \\r \\t \\\\ only."
+    },
+    {
+      "text": "port-offset=5000\nname=a\n",
+      "error": "port-offset must be between -1000 and 1000."
+    },
+    {
+      "text": "transport=http\nrequest=status\nname=a\n",
+      "error": "For http, request is a path like /status.json"
+    },
+    {
+      "text": "delimiter=#x\nname=a\n",
+      "error": "delimiter: \\  nul  newline  ;  ,  |  =  or /"
+    },
+    {
+      "text": "name=bad key!\n",
+      "error": "bad field mapping: name"
+    },
+    {
+      "text": "request=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nname=a\n",
+      "error": "request: at most 64 bytes, escapes \\xNN \\0 \\n \\r \\t \\\\ only."
+    }
+  ],
+  "source": "oracle"
+}

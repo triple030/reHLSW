@@ -1,0 +1,31 @@
+{
+  "id": "goldsrc-protocol-of-version",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#client-detection",
+  "what": "J13: the protocol a Half-Life version speaks (0 = not known)",
+  "input": {
+    "versions": [
+      "1.0.1.6",
+      "1.1.0.7",
+      "1.1.0.8",
+      "1.1.1.0",
+      "1.1.2.0",
+      "1.1.2.7",
+      "9.9.9.9",
+      ""
+    ]
+  },
+  "expected": {
+    "protocol": [
+      40,
+      43,
+      45,
+      46,
+      47,
+      48,
+      0,
+      0
+    ]
+  },
+  "source": "oracle"
+}

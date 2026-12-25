@@ -1,0 +1,20 @@
+{
+  "id": "export-csv-line-breaks",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#import-and-export",
+  "what": "L20 fix: a CSV export never splits an entry: line breaks in a title become spaces",
+  "input": {
+    "entry": {
+      "host": "198.51.100.3",
+      "port": 1,
+      "game": "No such game",
+      "title": "\"Quoted\"\ntitle"
+    }
+  },
+  "expected": {
+    "csv": "198.51.100.3:1;No such game;\"Quoted\" title\n",
+    "readBackEntries": 1
+  },
+  "source": "hand",
+  "note": "old app wrote the line break as is: the file read back held a second entry with host \"title\" (see export-formats)"
+}

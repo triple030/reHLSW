@@ -1,0 +1,13 @@
+games:
+  vietcong:
+    title: Vietcong
+    icon: vietcong.png
+    keywords: vietcong
+    query:
+      family: gs1
+      lan-ports: 15425   # the query port most servers use
+    masters:
+      gamespy:
+        vietcong: bq98mE
+    join:
+      args: <ADDRPORT>

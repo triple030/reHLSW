@@ -1,0 +1,89 @@
+{
+  "id": "deep-scan-fakes",
+  "area": "09-lan",
+  "spec": "docs/spec/09-lan.md#lan-server-search",
+  "what": "Deep scan: every query of every family to each port of each computer, one answer per address, a challenge answered, skipped addresses not asked",
+  "input": {
+    "fakes": [
+      "127.0.0.1:27015 GoldSrc A2S, asks a challenge first",
+      "127.0.0.2:27960 Quake 3",
+      "127.0.0.1:27961 Quake 3 on an odd port"
+    ],
+    "families": [
+      "halflife_steam (goldsrc)",
+      "quake3 (q3)"
+    ],
+    "hosts": [
+      "127.0.0.1",
+      "127.0.0.2"
+    ],
+    "ports": [
+      27015,
+      27960,
+      27961,
+      27962
+    ],
+    "skip": [
+      "127.0.0.2:27962"
+    ]
+  },
+  "expected": {
+    "found": [
+      {
+        "family": "goldsrc",
+        "servers": [
+          {
+            "host": "127.0.0.1",
+            "port": 27015,
+            "name": "LAN CS",
+            "map": "de_dust2",
+            "folder": "cstrike",
+            "proto": 48,
+            "version": "1.1.2.x (P48)"
+          }
+        ]
+      },
+      {
+        "family": "q3",
+        "servers": [
+          {
+            "host": "127.0.0.1",
+            "port": 27961,
+            "name": "Odd Port",
+            "map": "q3dm6",
+            "folder": "",
+            "proto": 0,
+            "version": "P68"
+          },
+          {
+            "host": "127.0.0.2",
+            "port": 27960,
+            "name": "Second Address",
+            "map": "q3dm17",
+            "folder": "",
+            "proto": 0,
+            "version": "P68"
+          }
+        ]
+      }
+    ],
+    "receivedAtGoldSrc": [
+      "\\xFF\\xFF\\xFF\\xFFTSource Engine Query\\x00",
+      "\\xFF\\xFF\\xFF\\xFFTSource Engine Query\\x00\\x11\"3D",
+      "\\xFF\\xFF\\xFF\\xFFdetails\\x00",
+      "\\xFF\\xFF\\xFF\\xFFgetstatus\\x0A"
+    ],
+    "receivedAtQuake3": [
+      "\\xFF\\xFF\\xFF\\xFFTSource Engine Query\\x00",
+      "\\xFF\\xFF\\xFF\\xFFdetails\\x00",
+      "\\xFF\\xFF\\xFF\\xFFgetstatus\\x0A"
+    ],
+    "receivedAtOddPort": [
+      "\\xFF\\xFF\\xFF\\xFFTSource Engine Query\\x00",
+      "\\xFF\\xFF\\xFF\\xFFdetails\\x00",
+      "\\xFF\\xFF\\xFF\\xFFgetstatus\\x0A"
+    ]
+  },
+  "source": "oracle",
+  "note": "broadcast and the ping sweep are not recorded: they would reach the real network"
+}

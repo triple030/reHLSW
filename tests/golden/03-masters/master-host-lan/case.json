@@ -1,0 +1,51 @@
+{
+  "id": "master-host-lan",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#lan-masters",
+  "what": "is a master host in the LAN (its list may then name LAN addresses)? by text: private IP, LAN ending; a public name needs DNS (null)",
+  "input": [
+    "192.168.1.10",
+    "10.0.0.1",
+    "8.8.8.8",
+    "100.64.1.1",
+    "master.lan",
+    "x.local",
+    "1.2.3",
+    "master.example.org"
+  ],
+  "expected": [
+    {
+      "host": "192.168.1.10",
+      "lan": true
+    },
+    {
+      "host": "10.0.0.1",
+      "lan": true
+    },
+    {
+      "host": "8.8.8.8",
+      "lan": false
+    },
+    {
+      "host": "100.64.1.1",
+      "lan": true
+    },
+    {
+      "host": "master.lan",
+      "lan": true
+    },
+    {
+      "host": "x.local",
+      "lan": true
+    },
+    {
+      "host": "1.2.3",
+      "lan": false
+    },
+    {
+      "host": "master.example.org",
+      "lan": null
+    }
+  ],
+  "source": "oracle"
+}

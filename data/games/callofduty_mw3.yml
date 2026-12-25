@@ -1,0 +1,16 @@
+games:
+  callofduty_mw3:
+    title: 'Call of Duty: Modern Warfare 3'
+    icon: iw5.png
+    keywords: 'call of duty: modern warfare 3, modern warfare 3, iw5mp, plutonium iw5'
+    query:
+      family: q3
+      probe: getinfo
+      lan-ports: 27016-27017
+    masters: plutonium:iw5mp
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        - protocol: 20604

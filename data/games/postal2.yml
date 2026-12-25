@@ -1,0 +1,28 @@
+games:
+  postal2:
+    title: Postal 2
+    steam: 223470
+    steam-exe: ShareThePain/System/Postal2MP.exe
+    keywords: postal 2
+    query:
+      family: gs1
+      lan-ports: 7778
+    masters:
+      gamespy:
+        postal2: yw3R9c
+    join:
+      args: <ADDRPORT>
+      template: Postal2
+
+join-templates:
+  games:
+    Postal2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Running With Scissors\Postal2STP\Full\US\InstallDir | Postal2.exe'
+      name: Postal 2
+      type: URL
+      file: Postal2.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME>]

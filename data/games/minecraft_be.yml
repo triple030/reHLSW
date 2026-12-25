@@ -1,0 +1,9 @@
+# minecraft_be
+games:
+  minecraft_be:
+    title: 'Minecraft: Bedrock Edition'
+    keywords: 'minecraft: bedrock, minecraft bedrock, minecraft for windows'
+    query:
+      family: mcpe
+      lan-ports: 19132
+      protocols: 0-100000

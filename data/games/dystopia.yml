@@ -1,0 +1,13 @@
+games:
+  dystopia:
+    title: Dystopia
+    steam: 17580
+    icon: dystopia.png
+    keywords: dystopia
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=dystopia
+    join:
+      args: +connect <ADDRPORT>
+    folders: dystopia

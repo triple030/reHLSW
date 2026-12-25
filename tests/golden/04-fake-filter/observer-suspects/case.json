@@ -1,0 +1,57 @@
+{
+  "id": "observer-suspects",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#backend-observer",
+  "what": "F19: candidates: GoldSrc protocol 40-48 with more than 32 slots, or 31/32 and 32/32",
+  "input": {
+    "rows": [
+      {
+        "proto": 48,
+        "players": 10,
+        "max": 33
+      },
+      {
+        "proto": 48,
+        "players": 31,
+        "max": 32
+      },
+      {
+        "proto": 48,
+        "players": 32,
+        "max": 32
+      },
+      {
+        "proto": 48,
+        "players": 30,
+        "max": 32
+      },
+      {
+        "proto": 49,
+        "players": 31,
+        "max": 32
+      },
+      {
+        "proto": 17,
+        "players": 40,
+        "max": 64
+      },
+      {
+        "proto": 40,
+        "players": 0,
+        "max": 255
+      }
+    ]
+  },
+  "expected": {
+    "suspect": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "source": "oracle"
+}

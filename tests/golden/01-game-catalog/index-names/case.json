@@ -1,0 +1,34 @@
+{
+  "id": "index-names",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#files",
+  "what": "index.yml: plain names with .yml (letters, digits, _ -), not index.yml, duplicates once (case blind), at most 400",
+  "input": {
+    "text": "files:\n  - a.yml\n  - A.yml\n  - index.yml\n  - ../x.yml\n  - b.yaml\n  - c-d_e.yml\n"
+  },
+  "expected": {
+    "names": [
+      "a.yml",
+      "c-d_e.yml"
+    ],
+    "problems": [
+      {
+        "line": 4,
+        "col": 5,
+        "detail": "\"index.yml\" is not a usable file name (letters, digits, _ and -, ending .yml)."
+      },
+      {
+        "line": 5,
+        "col": 5,
+        "detail": "\"../x.yml\" is not a usable file name (letters, digits, _ and -, ending .yml)."
+      },
+      {
+        "line": 6,
+        "col": 5,
+        "detail": "\"b.yaml\" is not a usable file name (letters, digits, _ and -, ending .yml)."
+      }
+    ],
+    "max": 400
+  },
+  "source": "oracle"
+}

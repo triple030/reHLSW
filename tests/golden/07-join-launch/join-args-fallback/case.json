@@ -1,0 +1,37 @@
+{
+  "id": "join-args-fallback",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#join-templates",
+  "what": "J1: join arguments of the game file when no template applies",
+  "input": {
+    "games": [
+      "quake3",
+      "minecraft",
+      "teamspeak3",
+      "multitheftauto",
+      "arma3"
+    ],
+    "host": "198.51.100.6",
+    "port": 27015
+  },
+  "expected": {
+    "args": [
+      [
+        "+connect",
+        "198.51.100.6:27015"
+      ],
+      [],
+      [],
+      [
+        "mtasa://198.51.100.6:27015"
+      ],
+      [
+        "-noLauncher",
+        "-useBE",
+        "-connect=198.51.100.6",
+        "-port=27015"
+      ]
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "read-other-key",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#check",
+  "what": "a list signed by another key is refused",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlL3JlaGxzdy9yZWxlYXNlcy9kb3dubG9hZC92MC4zLjAvcmVITFNXLmV4ZSIsInNpemUiOjEyMzQ1Niwic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9fX0=\",\"sig\":\"Fe6ClH4l\\u002ByyID6omcvanLjdpKms9lz9jUEkp8vBhk1iDGp2q8Jq3uGujS/QsTlXwnwLRELEkgsLP/Ux2raJi2g==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFtc82T31KcKGQ2esytgX+Z2QF5MdVbAdYgCt0/KYxub575O/INsKgMwta/9eTiyyuHYIfUmAdCtKtJ1PXUdzQA==",
+    "current": "0.2.33",
+    "rid": "win-x64",
+    "lastPublished": "",
+    "backendUrl": "https://198.51.100.7:8445"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update list is not signed by reHLSW."
+  },
+  "source": "oracle"
+}

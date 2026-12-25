@@ -1,0 +1,205 @@
+{
+  "id": "master-slots",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#user-masters",
+  "what": "the slot of the Masters page per game: id, default port, transport (null = not configurable)",
+  "input": [
+    "halflife_won",
+    "quake3",
+    "ut99",
+    "ut2004",
+    "quakeworld",
+    "doom3",
+    "sauerbraten",
+    "openttd",
+    "counterstrike2",
+    "openra_ra",
+    "wolfenstein_et",
+    "quake2",
+    "zandronum",
+    "odamex",
+    "multitheftauto",
+    "neverwinter_ee"
+  ],
+  "expected": [
+    {
+      "key": "halflife_won",
+      "source": "won2",
+      "slot": "won2",
+      "port": 27010,
+      "transport": "UDP",
+      "defaults": [
+        "master.won2.steamlessproject.nl",
+        "master2.won2.steamlessproject.nl",
+        "hlmaster.baseq.fr",
+        "hlmaster.order-of-phalanx.net",
+        "hlmaster3.order-of-phalanx.net"
+      ]
+    },
+    {
+      "key": "quake3",
+      "source": "dpmaster",
+      "slot": "dpmaster",
+      "port": 27950,
+      "transport": "UDP",
+      "defaults": [
+        "master.quake3arena.com",
+        "master.ioquake3.org",
+        "master.maverickservers.com",
+        "master0.excessiveplus.net",
+        "dpmaster.deathmask.net"
+      ]
+    },
+    {
+      "key": "ut99",
+      "source": "gs1:ut:Z5Nfb0",
+      "slot": "gs1",
+      "port": 28900,
+      "transport": "TCP",
+      "defaults": [
+        "master.333networks.com",
+        "master.openspy.net",
+        "utmaster.openspy.net",
+        "master.oldunreal.com",
+        "master.errorist.eu",
+        "master.hypercoop.tk",
+        "ms4u.gs4u.net"
+      ]
+    },
+    {
+      "key": "ut2004",
+      "source": "ut2k4",
+      "slot": "ut2k4",
+      "port": 28902,
+      "transport": "TCP",
+      "defaults": [
+        "utmaster.openspy.net",
+        "ut2004master.333networks.com"
+      ]
+    },
+    {
+      "key": "quakeworld",
+      "source": "qwm:master.quakeservers.net/27000,qwmaster.fodquake.net/27000,master.quakeworld.nu/27000",
+      "slot": "qwm",
+      "port": 27000,
+      "transport": "UDP",
+      "defaults": [
+        "master.quakeservers.net/27000",
+        "qwmaster.fodquake.net/27000",
+        "master.quakeworld.nu/27000"
+      ]
+    },
+    {
+      "key": "doom3",
+      "source": "d3m:idnet.ua-corp.com/27650",
+      "slot": "d3m",
+      "port": 27650,
+      "transport": "UDP",
+      "defaults": [
+        "idnet.ua-corp.com/27650"
+      ]
+    },
+    {
+      "key": "sauerbraten",
+      "source": "cubem:sauerbraten.org/28787",
+      "slot": "cubem",
+      "port": 28787,
+      "transport": "TCP",
+      "defaults": [
+        "sauerbraten.org/28787"
+      ]
+    },
+    {
+      "key": "openttd",
+      "source": "ottd:coordinator.openttd.org/3976",
+      "slot": "ottd",
+      "port": 3976,
+      "transport": "TCP",
+      "defaults": [
+        "coordinator.openttd.org/3976"
+      ]
+    },
+    {
+      "key": "counterstrike2",
+      "source": "valve:appid=730",
+      "slot": "valve",
+      "port": 27011,
+      "transport": "UDP",
+      "defaults": [
+        "ms.cs16.net/27010",
+        "master1.cs16.net/27010",
+        "ms.gs4u.net/27010+27011"
+      ]
+    },
+    {
+      "key": "openra_ra",
+      "source": "openra:ra",
+      "slot": null,
+      "port": null,
+      "transport": null,
+      "defaults": null
+    },
+    {
+      "key": "wolfenstein_et",
+      "source": "dp:etmaster.idsoftware.com/27950/84,master.etlegacy.com/27950/84,etmaster.idsoftware.com/27950/82,etmaster.idsoftware.com/27950/83,master0.etmaster.net/27950/84,master0.etmaster.net/27950/82",
+      "slot": "game:wolfenstein_et",
+      "port": 0,
+      "transport": "UDP",
+      "defaults": [
+        "etmaster.idsoftware.com/27950/84",
+        "master.etlegacy.com/27950/84",
+        "etmaster.idsoftware.com/27950/82",
+        "etmaster.idsoftware.com/27950/83",
+        "master0.etmaster.net/27950/84",
+        "master0.etmaster.net/27950/82"
+      ]
+    },
+    {
+      "key": "quake2",
+      "source": "q2m:master.quakeservers.net/27900",
+      "slot": "q2m",
+      "port": 27900,
+      "transport": "UDP",
+      "defaults": [
+        "master.quakeservers.net/27900"
+      ]
+    },
+    {
+      "key": "zandronum",
+      "source": "zanm:master.zandronum.com/15300",
+      "slot": "zanm",
+      "port": 15300,
+      "transport": "UDP",
+      "defaults": [
+        "master.zandronum.com/15300"
+      ]
+    },
+    {
+      "key": "odamex",
+      "source": "odamexm:master1.odamex.net/15000",
+      "slot": "odamexm",
+      "port": 15000,
+      "transport": "UDP",
+      "defaults": [
+        "master1.odamex.net/15000"
+      ]
+    },
+    {
+      "key": "multitheftauto",
+      "source": "mta:master.mtasa.com/ase/mta/?v=1.6;mta05:master.retro-core.de",
+      "slot": null,
+      "port": null,
+      "transport": null,
+      "defaults": null
+    },
+    {
+      "key": "neverwinter_ee",
+      "source": "nwnm:https://api.nwn.beamdog.net/v1/servers",
+      "slot": null,
+      "port": null,
+      "transport": null,
+      "defaults": null
+    }
+  ],
+  "source": "oracle"
+}

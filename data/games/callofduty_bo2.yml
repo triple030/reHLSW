@@ -1,0 +1,15 @@
+games:
+  callofduty_bo2:
+    title: 'Call of Duty: Black Ops II'
+    keywords: 'call of duty: black ops ii, black ops 2, plutonium t6, t6mp'
+    query:
+      family: q3
+      probe: getinfo
+      lan-ports: 4976-4980
+    masters: plutonium:t6mp,t6zm
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        - gamename: T6.*

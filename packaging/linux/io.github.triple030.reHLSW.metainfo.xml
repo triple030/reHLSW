@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.triple030.reHLSW</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>reHLSW</name>
+  <summary>Game server browser, LAN scanner, and RCON console</summary>
+  <developer id="io.github.triple030">
+    <name>triple</name>
+  </developer>
+  <description>
+    <p>
+      reHLSW is a desktop game server browser, LAN scanner, and RCON administration
+      tool supporting classic and modern multiplayer games including Half-Life 1.0.x.x,
+      Half-Life 1.1.x.x, Counter-Strike, Quake, Unreal, Call of Duty, and Battlefield.
+    </p>
+    <p>
+      Features include live server queries, fake-server filtering, favorites and history,
+      auto-retry on full servers, multi-version game launching, and RCON console, player,
+      map, ban, and log management across 14 engines.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.triple030.reHLSW.desktop</launchable>
+  <provides>
+    <binary>rehlsw</binary>
+  </provides>
+  <url type="homepage">https://github.com/triple030/reHLSW</url>
+  <url type="bugtracker">https://github.com/triple030/reHLSW/issues</url>
+  <url type="vcs-browser">https://github.com/triple030/reHLSW</url>
+  <categories>
+    <category>Game</category>
+    <category>Network</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>hlsw</keyword>
+    <keyword>server browser</keyword>
+    <keyword>rcon</keyword>
+    <keyword>lan</keyword>
+    <keyword>half-life</keyword>
+    <keyword>quake</keyword>
+  </keywords>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-24">
+      <description>
+        <p>First public release for Windows and Linux.</p>
+      </description>
+    </release>
+  </releases>
+</component>

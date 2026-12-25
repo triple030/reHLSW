@@ -1,0 +1,37 @@
+{
+  "id": "auto-won-details",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#detect",
+  "what": "detection: A2S_INFO first, 1.1 s pause, then 'details'; a 0x6D answer with protocol 43 is Half-Life (WON)",
+  "input": {
+    "host": "127.0.0.1",
+    "port": 41491,
+    "reply": "details.bin"
+  },
+  "expected": {
+    "requests": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff64657461696c7300"
+    ],
+    "found": {
+      "appId": 0,
+      "bots": 0,
+      "desc": "",
+      "folder": "valve",
+      "game": "Half-Life (WON)",
+      "host": "127.0.0.1",
+      "map": "bounce",
+      "max": 8,
+      "mode": "",
+      "name": "Auto WON",
+      "noExtra": true,
+      "password": false,
+      "players": 0,
+      "port": 41491,
+      "proto": 43,
+      "queryPort": 41491,
+      "version": "1.1.0.7 (P43)"
+    }
+  },
+  "source": "oracle"
+}

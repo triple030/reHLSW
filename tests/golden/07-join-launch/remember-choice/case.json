@@ -1,0 +1,16 @@
+{
+  "id": "remember-choice",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#choose-a-version",
+  "what": "J14: Remember my choice stores the entry for the game (join.pick.<game>) only when it is a fitting entry",
+  "input": {
+    "picked": "fitting entry",
+    "remember": true
+  },
+  "expected": {
+    "settingKey": "join.pick.<game name>",
+    "value": "entry id",
+    "rememberedForOtherGame": false
+  },
+  "source": "hand"
+}

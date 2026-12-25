@@ -1,0 +1,59 @@
+{
+  "id": "live-tpl-tcp",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#tpl",
+  "what": "template over TCP: request sent, answer read until 1.2 s of silence, newline delimiter",
+  "input": {
+    "template": "transport = tcp\nrequest = STATUS\\n\nport-offset = 0\nheader = \nformat = kv\ndelimiter = newline\nname = name\nmap = map\nplayers = players\nmax = max\npassword = \nmode = \nversion = \nmaster-url = \nmaster-path = \n",
+    "reply": "reply.bin"
+  },
+  "expected": {
+    "request": [
+      "5354415455530a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "TCP Game",
+        "host": "127.0.0.1",
+        "map": "arena",
+        "max": 10,
+        "mode": "",
+        "name": "Tcp Server",
+        "noExtra": false,
+        "password": false,
+        "players": 4,
+        "port": 41431,
+        "proto": 0,
+        "queryPort": 41431,
+        "version": ""
+      },
+      "players": [],
+      "rules": [
+        [
+          "name",
+          "Tcp Server"
+        ],
+        [
+          "map",
+          "arena"
+        ],
+        [
+          "players",
+          "4"
+        ],
+        [
+          "max",
+          "10"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

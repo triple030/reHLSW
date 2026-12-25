@@ -1,0 +1,25 @@
+{
+  "id": "check-masters-two-kinds",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "masters block with two kinds",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    masters:\n      dp:\n        - a.example:27950/68\n      qwm:\n        - b.example\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 4,
+        "col": 7,
+        "detail": "\"masters:\" takes exactly one of: dp, qwm, q2m, d3m, gamespy."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

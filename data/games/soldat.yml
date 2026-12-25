@@ -1,0 +1,18 @@
+games:
+  soldat:
+    title: Soldat
+    steam: 638490
+    download: https://www.soldat.pl/
+    keywords: soldat
+    masters: soldat:https://api.soldat.pl/v0/servers
+    join:
+      args: -join <IP> <PORT>
+      template: Soldat
+
+join-templates:
+  games:
+    Soldat:
+      name: Soldat
+      type: Parameter
+      file: Soldat.exe
+      connect: [-join, <CONNECTIP>, <CONNECTPORT>, <PASSWORD>]

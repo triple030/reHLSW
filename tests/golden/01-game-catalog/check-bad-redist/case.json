@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-redist",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "redist names an unknown package",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    redist: directx99\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 13,
+        "detail": "\"redist:\" names what the game needs: directx9."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "log-redact-cap",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#logging",
+  "what": "at most 40 hidden forms are kept, the oldest go",
+  "input": {
+    "hidden": "secret-00 to secret-44 (45 plain secrets after Dummy Pw/1)",
+    "line": "first secret-00 last secret-44"
+  },
+  "expected": {
+    "logged": "first secret-00 last ****"
+  },
+  "source": "oracle"
+}

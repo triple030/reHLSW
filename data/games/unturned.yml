@@ -1,0 +1,18 @@
+# unturned
+games:
+  unturned:
+    title: Unturned
+    steam: 304930
+    keywords: unturned
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+    masters: valve:appid=304930
+    folders: Unturned   # game folder of the Web API rows; asked on the community masters with the app (03 rule 10c)
+    join:
+      args: +connect <QADDRPORT>
+      password-mode: none
+
+rcon:
+  games:
+    unturned: none

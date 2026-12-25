@@ -1,0 +1,45 @@
+{
+  "id": "q3-info",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3",
+  "what": "getinfo answer (game with probe: getinfo): clients, hostport overrides the port, pswrd counts",
+  "input": {
+    "game": "callofduty_mw3",
+    "family": "q3",
+    "packet": "answer.bin",
+    "from": "203.0.113.10:27016",
+    "pingMs": 25
+  },
+  "expected": {
+    "appId": 0,
+    "bots": 0,
+    "desc": "IW5",
+    "folder": "",
+    "game": "Call of Duty: Modern Warfare 3",
+    "host": "203.0.113.10",
+    "map": "mp_dome",
+    "max": 18,
+    "mode": "war",
+    "name": "MW3 Plutonium",
+    "noExtra": false,
+    "password": true,
+    "pingMs": 25,
+    "players": 5,
+    "port": 27017,
+    "proto": 0,
+    "queryPort": 0,
+    "raw": {
+      "clients": "5",
+      "gamename": "IW5",
+      "gametype": "war",
+      "hostname": "MW3 Plutonium",
+      "hostport": "27017",
+      "mapname": "mp_dome",
+      "protocol": "20604",
+      "pswrd": "1",
+      "sv_maxclients": "18"
+    },
+    "version": "P20604"
+  },
+  "source": "oracle"
+}

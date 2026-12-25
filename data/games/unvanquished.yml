@@ -1,0 +1,17 @@
+games:
+  unvanquished:
+    title: Unvanquished
+    download: https://unvanquished.net/download/
+    keywords: unvanquished
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - master.unvanquished.net:27950/86
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 150
+      match:
+        - gamename: Unvanquished

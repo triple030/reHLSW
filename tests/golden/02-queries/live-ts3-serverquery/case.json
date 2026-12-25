@@ -1,0 +1,44 @@
+{
+  "id": "live-ts3-serverquery",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ts3",
+  "what": "TeamSpeak 3: ServerQuery TCP 10011, 'use port=VOICE', 'serverinfo', 'quit'; escapes \\s \\p; clients minus query clients; no login",
+  "input": {
+    "game": "teamspeak3",
+    "voicePort": 10008
+  },
+  "expected": {
+    "requests": [
+      "use port=10008\n",
+      "serverinfo\n",
+      "quit\n"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "TeamSpeak 3",
+        "host": "127.0.0.1",
+        "map": "",
+        "max": 32,
+        "mode": "",
+        "name": "LAN Voice|1",
+        "noExtra": false,
+        "password": true,
+        "players": 4,
+        "port": 10008,
+        "proto": 0,
+        "queryPort": 10008,
+        "version": "3.13.7 [Build: 1655727713] (Linux)"
+      },
+      "players": [],
+      "rules": [],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

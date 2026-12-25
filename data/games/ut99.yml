@@ -1,0 +1,50 @@
+games:
+  ut99:
+    title: Unreal Tournament
+    steam: 13240
+    download: https://github.com/OldUnreal/FullGameInstallers/releases/tag/windows-game-installers
+    keywords: unreal tournament 99, unreal tournament, ut99
+    query:
+      family: gs1
+      lan-ports: 7778-7786
+    masters:
+      gamespy:
+        ut: Z5Nfb0
+    join:
+      args: <ADDRPORT>
+
+join-templates:
+  games:
+    UT:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\Unreal Technology\Installed Apps\UnrealTournament\Folder | UnrealTournament.exe'
+      name: Unreal Tournament
+      type: URL
+      file: UnrealTournament.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>]
+      name_: [?Name=<PLAYERNAME2>]
+      display: Unreal://<CONNECTADDRPORT>/index.unr
+      list: UT
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=
+  lists:
+    UT:
+      - name: Disable audio
+        values: [-nosound]
+        desc: Disables all sound
+      - name: Show log window
+        values: [-log]
+        desc: Opens the engine log window on startup
+      - name: Safe mode
+        values: [-safe]
+        desc: Starts in safe mode to avoid crashing drivers
+      - name: Choose video driver
+        values: [-changevideo]
+        desc: Shows the video driver selection dialog at startup
+      - name: Portable game folder
+        values: [-nohomedir]
+        desc: Keeps all files in the game folder (v469 only)

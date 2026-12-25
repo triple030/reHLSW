@@ -1,0 +1,356 @@
+{
+  "id": "busy-farm-31",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F2: more than 30 servers with 20 or more human players each on average",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.12",
+        "port": 27015,
+        "name": "Busy 0",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27016,
+        "name": "Busy 1",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27017,
+        "name": "Busy 2",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27018,
+        "name": "Busy 3",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27019,
+        "name": "Busy 4",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27020,
+        "name": "Busy 5",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27021,
+        "name": "Busy 6",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27022,
+        "name": "Busy 7",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27023,
+        "name": "Busy 8",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27024,
+        "name": "Busy 9",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27025,
+        "name": "Busy 10",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27026,
+        "name": "Busy 11",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27027,
+        "name": "Busy 12",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27028,
+        "name": "Busy 13",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27029,
+        "name": "Busy 14",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27030,
+        "name": "Busy 15",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27031,
+        "name": "Busy 16",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27032,
+        "name": "Busy 17",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27033,
+        "name": "Busy 18",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27034,
+        "name": "Busy 19",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27035,
+        "name": "Busy 20",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27036,
+        "name": "Busy 21",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27037,
+        "name": "Busy 22",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27038,
+        "name": "Busy 23",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27039,
+        "name": "Busy 24",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27040,
+        "name": "Busy 25",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27041,
+        "name": "Busy 26",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27042,
+        "name": "Busy 27",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27043,
+        "name": "Busy 28",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27044,
+        "name": "Busy 29",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.12",
+        "port": 27045,
+        "name": "Busy 30",
+        "players": 20,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address",
+      "farm: 31 servers with 620 players on one address"
+    ]
+  },
+  "source": "oracle"
+}

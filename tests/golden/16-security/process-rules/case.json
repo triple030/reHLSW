@@ -1,0 +1,16 @@
+{
+  "id": "process-rules",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#processes",
+  "what": "starting programs from data",
+  "input": {},
+  "expected": {
+    "game": "argument list, no shell",
+    "address": "host name or IP, port 1..65535, IPv6 [addr]:port",
+    "password": "no quotes, no control characters, no ;",
+    "mod": "first character letter, digit or _ (-dev is dropped)",
+    "launcherUrl": "scheme checked by pattern, templates from shipped data or the user's file",
+    "installer": "known checksum, file held open until it started"
+  },
+  "source": "hand"
+}

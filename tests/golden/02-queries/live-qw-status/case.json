@@ -1,0 +1,76 @@
+{
+  "id": "live-qw-status",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#qw",
+  "what": "QuakeWorld detail: 'status 23', players 'id frags time ping \"name\"'; needpass > 0 locks",
+  "input": {
+    "game": "quakeworld",
+    "family": "qw",
+    "host": "127.0.0.1",
+    "gamePort": 41080,
+    "queryPortArg": 0,
+    "serverPort": 41080,
+    "replies": [
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff7374617475732032330a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "QuakeWorld",
+        "host": "127.0.0.1",
+        "map": "e1m1",
+        "max": 8,
+        "mode": "ktx",
+        "name": "QW Live",
+        "noExtra": false,
+        "password": true,
+        "players": 1,
+        "port": 41080,
+        "proto": 0,
+        "queryPort": 41080,
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Ranger",
+          "score": 10,
+          "ping": "33"
+        }
+      ],
+      "rules": [
+        [
+          "maxclients",
+          "8"
+        ],
+        [
+          "map",
+          "e1m1"
+        ],
+        [
+          "hostname",
+          "QW Live"
+        ],
+        [
+          "*gamedir",
+          "ktx"
+        ],
+        [
+          "needpass",
+          "4"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

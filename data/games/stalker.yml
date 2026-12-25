@@ -1,0 +1,21 @@
+games:
+  stalker:
+    title: S.T.A.L.K.E.R. - Shadow of Chernobyl
+    steam: 4500
+    keywords: s.t.a.l.k.e.r. - shadow of chernobyl
+    query:
+      family: gs3
+      lan-ports: 5447
+    join:
+      args: -start client(<IP>/port=<PORT>/name=Player)
+      template: STALKER
+
+join-templates:
+  games:
+    STALKER:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\GSC Game World\STALKER-SHOC\InstallPath | XR_3DA.exe'
+      name: S.T.A.L.K.E.R. - Shadow of Chernobyl
+      type: Parameter
+      file: XR_3DA.exe
+      connect: [-start, client(<CONNECTIP>/port=<CONNECTPORT>/psw=<PASSWORD>/name=<PLAYERNAME>)]

@@ -1,0 +1,289 @@
+id	severity	look	window	element	check	note
+UX-02	major	*	choose-version	join-button:Cancel	no-tab	13 S56a Choose a version: Tab reaches Start, Cancel and Choose executable...
+UX-02	major	*	choose-version	join-button:Choose executable...	no-tab	
+UX-02	major	*	choose-version	join-button:Start	no-tab	
+UX-03	major	reHLSW	servers-rcon	rcon:input	no-tab	13 S56a Rcon band: Tab reaches the command line when it takes typing; the crawler counts a field that takes no typing as off
+UX-03	major	Retro Dark	servers-rcon	rcon:input	no-tab	
+UX-03	major	Retro Bright	servers-rcon	rcon:input	no-tab	
+UX-10	minor	*	progress-done	(window)	esc	08 GD8a Installing GAME when done: Esc and the title bar's close button close it
+UX-10	minor	2003	progress-done	caption@CaptionButton2003#2	dead	
+UX-10	minor	reHLSW	progress-done	caption@_CaptionButton	dead	
+UX-10	minor	Retro Dark	progress-done	caption@_CaptionButton	dead	
+UX-10	minor	Retro Bright	progress-done	caption@_CaptionButton	dead	
+UX-11	minor	reHLSW	servers-filters	filter:reset	dead	05 L2b Reset, Remove, Add and the Retro tool Server info: off or saying why when they have nothing to do
+UX-11	minor	Retro Dark	servers-filters	filter:reset	dead	
+UX-11	minor	Retro Bright	servers-filters	filter:reset	dead	
+UX-11	minor	reHLSW	servers-lists	button:remove	dead	
+UX-11	minor	reHLSW	servers-lists	paste-add	dead	
+UX-11	minor	Retro Dark	servers-none	win-tool:properties	dead	
+UX-11	minor	Retro Bright	servers-none	win-tool:properties	dead	
+UX-13	minor	reHLSW	server-info	header:info-players	dead	06 S8b the titles of the players and cvars tables sort like the list's titles
+UX-13	minor	Retro Dark	server-info	header:info-players	dead	
+UX-13	minor	Retro Bright	server-info	header:info-players	dead	
+UX-13	minor	reHLSW	servers-info	header:cvars	dead	
+UX-13	minor	Retro Dark	servers-info	header:cvars	dead	
+UX-13	minor	Retro Bright	servers-info	header:cvars	dead	
+UX-13	minor	reHLSW	servers-info	header:players	dead	
+UX-13	minor	Retro Dark	servers-info	header:players	dead	
+UX-13	minor	Retro Bright	servers-info	header:players	dead	
+UX-14	minor	2003	games	games:add	focus	13 S56a Games: after Esc in Add a game the focus is back where it was
+UX-04	major	Retro Dark	add-game-advanced	(window)	error-big	13 S34a the largest text step: no layout overflow in the windows the lane fixed
+UX-04	major	Retro Bright	add-game-advanced	(window)	error-big	13 S34a the largest text step: no layout overflow in the windows the lane fixed
+UX-04	major	Retro Dark	add-game-import	(window)	error-big	
+UX-04	major	Retro Bright	add-game-import	(window)	error-big	
+UX-04	major	Retro Dark	add-game-join	(window)	error-big	
+UX-04	major	Retro Bright	add-game-join	(window)	error-big	
+UX-04	major	Retro Dark	add-game-more	(window)	error-big	
+UX-04	major	Retro Bright	add-game-more	(window)	error-big	
+UX-04	major	Retro Dark	add-game-name	(window)	error-big	
+UX-04	major	Retro Bright	add-game-name	(window)	error-big	
+UX-04	major	Retro Dark	add-game-program	(window)	error-big	
+UX-04	major	Retro Bright	add-game-program	(window)	error-big	
+UX-04	major	Retro Dark	add-game-servers	(window)	error-big	
+UX-04	major	Retro Bright	add-game-servers	(window)	error-big	
+UX-04	major	Retro Dark	add-game-servers-many	(window)	error-big	
+UX-04	major	Retro Bright	add-game-servers-many	(window)	error-big	
+UX-04	major	Retro Dark	add-game-tie	(window)	error-big	
+UX-04	major	Retro Bright	add-game-tie	(window)	error-big	
+UX-04	major	Retro Dark	add-server	(window)	error-big	
+UX-04	major	Retro Bright	add-server	(window)	error-big	
+UX-04	major	Retro Dark	choose-version	(window)	error-big	
+UX-04	major	Retro Bright	choose-version	(window)	error-big	
+UX-04	major	Retro Dark	crash-notice	(window)	error-big	
+UX-04	major	Retro Bright	crash-notice	(window)	error-big	
+UX-04	major	Retro Dark	credits	(window)	error-big	
+UX-04	major	Retro Bright	credits	(window)	error-big	
+UX-04	major	Retro Dark	game-files	(window)	error-big	
+UX-04	major	Retro Bright	game-files	(window)	error-big	
+UX-04	major	Retro Dark	game-news	(window)	error-big	
+UX-04	major	Retro Bright	game-news	(window)	error-big	
+UX-04	major	Retro Dark	game-options	(window)	error-big	
+UX-04	major	Retro Bright	game-options	(window)	error-big	
+UX-04	major	Retro Dark	game-required	(window)	error-big	
+UX-04	major	Retro Bright	game-required	(window)	error-big	
+UX-04	major	Retro Dark	games	(window)	error-big	
+UX-04	major	Retro Bright	games	(window)	error-big	
+UX-04	major	Retro Dark	ignored-servers	(window)	error-big	
+UX-04	major	Retro Bright	ignored-servers	(window)	error-big	
+UX-04	major	Retro Dark	install	(window)	error-big	
+UX-04	major	Retro Bright	install	(window)	error-big	
+UX-04	major	Retro Dark	install-official	(window)	error-big	
+UX-04	major	Retro Bright	install-official	(window)	error-big	
+UX-04	major	Retro Dark	launcher	(window)	error-big	
+UX-04	major	Retro Bright	launcher	(window)	error-big	
+UX-04	major	Retro Dark	license	(window)	error-big	
+UX-04	major	Retro Bright	license	(window)	error-big	
+UX-04	major	Retro Dark	move-library	(window)	error-big	
+UX-04	major	Retro Bright	move-library	(window)	error-big	
+UX-04	major	Retro Dark	new-game	(window)	error-big	
+UX-04	major	Retro Bright	new-game	(window)	error-big	
+UX-04	major	Retro Dark	news-important	(window)	error-big	
+UX-04	major	Retro Bright	news-important	(window)	error-big	
+UX-04	major	Retro Dark	news-list	(window)	error-big	
+UX-04	major	Retro Bright	news-list	(window)	error-big	
+UX-04	major	Retro Dark	note	(window)	error-big	
+UX-04	major	Retro Bright	note	(window)	error-big	
+UX-04	major	Retro Dark	password	(window)	error-big	
+UX-04	major	Retro Bright	password	(window)	error-big	
+UX-04	major	Retro Dark	preparing	(window)	error-big	
+UX-04	major	Retro Bright	preparing	(window)	error-big	
+UX-04	major	Retro Dark	problem-log	(window)	error-big	
+UX-04	major	Retro Bright	problem-log	(window)	error-big	
+UX-04	major	Retro Dark	progress	(window)	error-big	
+UX-04	major	Retro Bright	progress	(window)	error-big	
+UX-04	major	Retro Dark	progress-done	(window)	error-big	
+UX-04	major	Retro Bright	progress-done	(window)	error-big	
+UX-04	major	Retro Dark	redist	(window)	error-big	
+UX-04	major	Retro Bright	redist	(window)	error-big	
+UX-04	major	Retro Dark	rename	(window)	error-big	
+UX-04	major	Retro Bright	rename	(window)	error-big	
+UX-04	major	Retro Dark	server-lists	(window)	error-big	
+UX-04	major	Retro Bright	server-lists	(window)	error-big	
+UX-04	major	Retro Dark	servers	(window)	error-big	
+UX-04	major	Retro Bright	servers	(window)	error-big	
+UX-04	major	Retro Dark	servers-history	(window)	error-big	
+UX-04	major	Retro Bright	servers-history	(window)	error-big	
+UX-04	major	Retro Dark	servers-lan	(window)	error-big	
+UX-04	major	Retro Bright	servers-lan	(window)	error-big	
+UX-04	major	Retro Dark	servers-lists	(window)	error-big	
+UX-04	major	Retro Bright	servers-lists	(window)	error-big	
+UX-04	major	2003	settings-games	(window)	error-big	
+UX-04	major	reHLSW	settings-interface	(window)	error-big	
+UX-04	major	Retro Dark	settings-interface	(window)	error-big	
+UX-04	major	Retro Bright	settings-interface	(window)	error-big	
+UX-04	major	Retro Dark	sources	(window)	error-big	
+UX-04	major	Retro Bright	sources	(window)	error-big	
+UX-04	major	Retro Dark	steam-key-hint	(window)	error-big	
+UX-04	major	Retro Bright	steam-key-hint	(window)	error-big	
+UX-04	major	Retro Dark	tray-notice	(window)	error-big	
+UX-04	major	Retro Bright	tray-notice	(window)	error-big	
+UX-04	major	Retro Dark	uninstall	(window)	error-big	
+UX-04	major	Retro Bright	uninstall	(window)	error-big	
+UX-04	major	Retro Dark	update-offer	(window)	error-big	
+UX-04	major	Retro Bright	update-offer	(window)	error-big	
+UX-04	major	Retro Dark	whats-new	(window)	error-big	
+UX-04	major	Retro Bright	whats-new	(window)	error-big	
+UX-05	major	2003	servers	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-filters	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-history	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-info	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-lan	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-lists	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-rcon	button:Add a server / button:Quick refresh	overlap-big	
+UX-05	major	2003	servers-rcon-on	button:Add a server / button:Quick refresh	overlap-big	
+UX-06	minor	reHLSW	server-info	text:Close	cut-big	13 S34a the largest text step: labels the same fixes no longer cut
+UX-06	minor	Retro Dark	server-info	text:Close	cut-big	
+UX-06	minor	Retro Bright	server-info	text:Close	cut-big	
+UX-06	minor	2003	servers	text:20 servers (<fffc>) Last updated: 12:00:00	cut-big	
+UX-06	minor	2003	servers	text:Add a server	cut-big	
+UX-06	minor	2003	servers	text:Rcon	cut-big	
+UX-06	minor	2003	servers	text:Sources	cut-big	
+UX-06	minor	2003	servers-filters	text:Add a server	cut-big	
+UX-06	minor	2003	servers-filters	text:Rcon	cut-big	
+UX-06	minor	2003	servers-filters	text:Sources	cut-big	
+UX-06	minor	2003	servers-history	text:2 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	2003	servers-history	text:Add a server	cut-big	
+UX-06	minor	2003	servers-history	text:Games	cut-big	
+UX-06	minor	2003	servers-history	text:Rcon	cut-big	
+UX-06	minor	2003	servers-info	text:20 servers (<fffc>) Last updated: 12:00:00	cut-big	
+UX-06	minor	2003	servers-info	text:Add a server	cut-big	
+UX-06	minor	2003	servers-info	text:Rcon	cut-big	
+UX-06	minor	2003	servers-info	text:Sources	cut-big	
+UX-06	minor	2003	servers-lan	text:0 servers Last updated: 12:00:00	cut-big	
+UX-06	minor	2003	servers-lan	text:Add a server	cut-big	
+UX-06	minor	2003	servers-lan	text:Games	cut-big	
+UX-06	minor	2003	servers-lan	text:Rcon	cut-big	
+UX-06	minor	2003	servers-lists	text:0 servers in 0 games Last updated: -	cut-big	
+UX-06	minor	2003	servers-lists	text:Add a server	cut-big	
+UX-06	minor	2003	servers-lists	text:Lists	cut-big	
+UX-06	minor	2003	servers-lists	text:Rcon	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:198.51.100.1:27960	cut-big	
+UX-06	minor	2003	servers-rcon	text:Add a server	cut-big	
+UX-06	minor	2003	servers-rcon	text:Rcon	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:Rcon	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:Rcon	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Server 0	cut-big	
+UX-06	minor	Retro Dark	servers-rcon	text:Server 0	cut-big	
+UX-06	minor	Retro Bright	servers-rcon	text:Server 0	cut-big	
+UX-06	minor	2003	servers-rcon	text:Sources	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:198.51.100.1:27960	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:198.51.100.1:27960	cut-big	
+UX-06	minor	2003	servers-rcon-on	text:Add a server	cut-big	
+UX-06	minor	2003	servers-rcon-on	text:Rcon	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:Rcon	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:Rcon	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Server 0	cut-big	
+UX-06	minor	Retro Dark	servers-rcon-on	text:Server 0	cut-big	
+UX-06	minor	Retro Bright	servers-rcon-on	text:Server 0	cut-big	
+UX-06	minor	2003	servers-rcon-on	text:Sources	cut-big	
+UX-06	minor	reHLSW	settings-games	text:Age of Chivalry	cut-big	
+UX-06	minor	2003	settings-games	text:Age of Chivalry	cut-big	
+UX-06	minor	Retro Dark	settings-games	text:Age of Chivalry	cut-big	
+UX-06	minor	Retro Bright	settings-games	text:Age of Chivalry	cut-big	
+UX-06	minor	reHLSW	settings-games	text:Alien Arena	cut-big	
+UX-06	minor	2003	settings-games	text:Alien Arena	cut-big	
+UX-06	minor	Retro Dark	settings-games	text:Alien Arena	cut-big	
+UX-06	minor	Retro Bright	settings-games	text:Alien Arena	cut-big	
+UX-06	minor	2003	settings-games	text:Alien vs. Predator 2	cut-big	
+UX-06	minor	2003	settings-games	text:Arma 2	cut-big	
+UX-06	minor	2003	settings-games	text:Arma 3	cut-big	
+UX-06	minor	2003	settings-games	text:Game	cut-big	
+UX-06	minor	reHLSW	settings-games	text:Game ^	cut-big	
+UX-06	minor	Retro Dark	settings-games	text:Game ^	cut-big	
+UX-06	minor	Retro Bright	settings-games	text:Game ^	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:10%	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:10%	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:10%	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:26%	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:26%	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:26%	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:275<b0>	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:275<b0>	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:275<b0>	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:40%	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:40%	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:40%	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Brightness	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Brightness	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Brightness	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Button intensity	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Button intensity	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Button intensity	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Color intensity	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Color intensity	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Color intensity	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Colors	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Colors	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Colors	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Compact	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Compact	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Compact	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Default	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Default	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Default	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Games	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Games	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Games	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Hue	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Hue	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Hue	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Large	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Large	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Large	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Modern	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Modern	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Reset to Modern	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Reset to Modern	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Servers	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Servers	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Servers	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Size	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Size	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Size	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Skin	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Skin	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Skin	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Start Window	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Start Window	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Start Window	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:Theme	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:Theme	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:Theme	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:reHLSW	cut-big	
+UX-06	minor	reHLSW	settings-interface	text:reHLSW Dark	cut-big	
+UX-06	minor	Retro Dark	settings-interface	text:reHLSW Retro	cut-big	
+UX-06	minor	Retro Bright	settings-interface	text:reHLSW Retro	cut-big	
+UX-06	minor	reHLSW	servers	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-filters	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-history	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-history	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-info	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-lan	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-lists	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-rcon	text:Refresh all	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Quick refresh	cut-big	
+UX-06	minor	reHLSW	servers-rcon-on	text:Refresh all	cut-big	
+UX-07	major	2003	servers	text:20 servers (<fffc>) Last updated: 12:00:00	cut-min	13 S53d, 05 L23b the smallest Servers window: Filters band, count line
+UX-07	major	reHLSW	servers-filters	check:Hide fake servers / filter:reset	overlap-min	
+UX-07	major	reHLSW	servers-filters	filter:mode / check:Has users playing	overlap-min	
+UX-07	major	reHLSW	servers-filters	filter:mode / check:Server not full	overlap-min	
+UX-07	major	reHLSW	servers-filters	text:Hide fake servers	cut-min	
+UX-07	major	reHLSW	servers-filters	text:Hide unresponsive	cut-min	
+UX-07	major	2003	servers-info	text:20 servers (<fffc>) Last updated: 12:00:00	cut-min	
+UX-08	minor	reHLSW	license	text:I Disagree	cut	05 L23b, UX-08 labels cut at the default size: License, count line, Master Servers
+UX-08	minor	Retro Dark	license	text:I Disagree	cut	
+UX-08	minor	Retro Bright	license	text:I Disagree	cut	
+UX-08	minor	2003	servers	text:20 servers (<fffc>) Last updated: 12:00:00	cut	
+UX-08	minor	2003	servers-info	text:20 servers (<fffc>) Last updated: 12:00:00	cut	
+UX-06	minor	reHLSW	game-options	text:Joins started from the server browser us	cut-big	13 S34a Game Options at the largest text step: the joins note wraps, never cut
+UX-06	minor	Retro Dark	game-options	text:Joins started from the server browser us	cut-big	
+UX-06	minor	Retro Bright	game-options	text:Joins started from the server browser us	cut-big	

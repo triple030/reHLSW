@@ -1,0 +1,88 @@
+{
+  "id": "real-cube-extinfo",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#cube",
+  "what": "a real Sauerbraten info and extinfo answer with players (names replaced)",
+  "input": {
+    "game": "sauerbraten",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "80424c",
+        "replies": 1
+      },
+      {
+        "request": "0001ff",
+        "replies": 4
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "80424c",
+      "0001ff"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Cube 2: Sauerbraten",
+        "host": "127.0.0.1",
+        "map": "conflict",
+        "max": 24,
+        "mode": "Instagib",
+        "name": "Server Name Placehol",
+        "noExtra": false,
+        "password": false,
+        "players": 3,
+        "port": 48200,
+        "proto": 260,
+        "queryPort": 48200,
+        "raw": {
+          "mastermode": "locked",
+          "minutes left": "399",
+          "protocol": "260"
+        },
+        "version": ""
+      },
+      "players": [
+        {
+          "name": "Text placeholde",
+          "score": 0,
+          "ping": "152"
+        },
+        {
+          "name": "Player2xx",
+          "score": 0,
+          "ping": "50"
+        },
+        {
+          "name": "Player3xxxx",
+          "score": -1,
+          "ping": "117"
+        }
+      ],
+      "rules": [
+        [
+          "mastermode",
+          "locked"
+        ],
+        [
+          "minutes left",
+          "399"
+        ],
+        [
+          "protocol",
+          "260"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 260
+    }
+  },
+  "source": "oracle",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

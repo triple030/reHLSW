@@ -1,0 +1,26 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: unvanquished
+title: Unvanquished
+name: Unvanquished 0.56.2
+order: 0
+default: yes
+servers: yes
+exe: daemon.exe
+exe-linux: daemon
+connect: +connect <ADDRPORT>
+about: Official release, free team shooter with strategy
+items:
+  - name: Unvanquished 0.56.2 (627 MB)
+    url: https://github.com/Unvanquished/Unvanquished/releases/download/v0.56.2/unvanquished_0.56.2.zip
+    sha256: 81a82712e774a9c11bbe4ad9e34fc6eca0ec92e69a72cb2a9f320fadf5db66ff
+    url-linux: https://github.com/Unvanquished/Unvanquished/releases/download/v0.56.2/unvanquished_0.56.2.zip
+    sha256-linux: 81a82712e774a9c11bbe4ad9e34fc6eca0ec92e69a72cb2a9f320fadf5db66ff
+    page: https://unvanquished.net/download/
+    required: yes
+    strip: 1
+    strip-linux: 1
+    only: [pkg/, windows-amd64.zip, README.txt]
+    only-linux: [pkg/, linux-amd64.zip, README.txt]
+    inner: windows-amd64.zip
+    inner-linux: linux-amd64.zip

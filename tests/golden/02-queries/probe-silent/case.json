@@ -1,0 +1,18 @@
+{
+  "id": "probe-silent",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "a silent server: two sends 1.5 s apart, then no row",
+  "input": {
+    "game": "quake3",
+    "queryPort": 41471
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a",
+      "ffffffff6765747374617475730a"
+    ],
+    "found": null
+  },
+  "source": "oracle"
+}

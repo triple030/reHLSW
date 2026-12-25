@@ -1,0 +1,23 @@
+{
+  "id": "client-update-origin",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#updates",
+  "what": "Two download specs of one origin (GitHub owner/repo, or host) are versions of one client",
+  "input": {
+    "specs": [
+      "github:ioquake/ioq3/ioquake3.zip",
+      "github:IOQuake/IOQ3/other.zip@v1.36",
+      "url:https://files.ioquake3.org/a.zip#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "odd"
+    ]
+  },
+  "expected": {
+    "origins": [
+      "github:ioquake/ioq3",
+      "github:ioquake/ioq3",
+      "url:files.ioquake3.org",
+      "odd"
+    ]
+  },
+  "source": "oracle"
+}

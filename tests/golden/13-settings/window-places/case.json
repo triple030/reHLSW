@@ -1,0 +1,32 @@
+{
+  "id": "window-places",
+  "area": "13-settings",
+  "spec": "docs/spec/13-settings.md#window-places",
+  "what": "which windows remember their place",
+  "input": {
+    "windows": "all windows"
+  },
+  "expected": {
+    "rememberPlaceAndSize": [
+      "Servers",
+      "Games"
+    ],
+    "keepsPlace": [
+      "main window (main menu of old skins)"
+    ],
+    "centredEveryTime": [
+      "Settings",
+      "Server info",
+      "game options",
+      "Choose a version",
+      "Server password",
+      "Server sources",
+      "Update",
+      "What's New",
+      "notices",
+      "every other dialog"
+    ],
+    "besideRule": "right of the active window at its top edge, then left of it, then beside the others; never over a window; no room: centre"
+  },
+  "source": "hand"
+}

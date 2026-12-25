@@ -1,0 +1,4 @@
+# Tags of the app's tests.
+tags:
+  # the UX crawler (test/ux, about 20 minutes at -j 2): left out by tools/check.ps1 -Quick, run by the full check
+  ux-crawl:

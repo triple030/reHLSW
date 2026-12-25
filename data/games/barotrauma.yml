@@ -1,0 +1,18 @@
+# barotrauma
+games:
+  barotrauma:
+    title: Barotrauma
+    steam: 602960
+    keywords: barotrauma
+    query:
+      family: goldsrc
+      lan-ports: 27015, 27016
+    masters: valve:appid=602960
+    join:
+      args: -connect <ADDRPORT> <ADDRPORT>   # -connect NAME ENDPOINT (ConnectCommand.cs of the game); the name is only shown
+      password-mode: none
+      steam-run: yes
+
+rcon:
+  games:
+    barotrauma: none

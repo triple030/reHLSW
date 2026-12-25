@@ -1,0 +1,13 @@
+games:
+  nucleardawn:
+    title: Nuclear Dawn
+    steam: 17710
+    icon: nucleardawn.png
+    keywords: nuclear dawn
+    query:
+      family: goldsrc
+      lan-ports: 27015
+    masters: valve:mod=nucleardawn
+    join:
+      args: +connect <ADDRPORT>
+    folders: nucleardawn

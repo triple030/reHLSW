@@ -1,0 +1,42 @@
+{
+  "id": "flow",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#flow",
+  "what": "when the program looks and what it counts",
+  "input": {},
+  "expected": {
+    "auto": {
+      "after start": "20 s",
+      "only if": [
+        "update.auto is not 0",
+        "update.lastCheck 20 h or more ago (or unreadable)",
+        "no game running",
+        "the program can replace itself",
+        "no look running"
+      ]
+    },
+    "manual": {
+      "always": true,
+      "upToDate": "reHLSW VERSION is up to date.",
+      "error": "Could not look for updates: REASON",
+      "badVersion": "offered with: This version did not start last time."
+    },
+    "dialog": {
+      "title": "Update",
+      "lines": [
+        "reHLSW V is available.",
+        "You have X. The download is SIZE, checked before it is used."
+      ],
+      "buttons": [
+        "Update now",
+        "Later"
+      ],
+      "progress": [
+        "Downloading NN%",
+        "Installing ..."
+      ],
+      "failure": "Update failed: REASON"
+    }
+  },
+  "source": "hand"
+}

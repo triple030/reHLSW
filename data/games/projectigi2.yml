@@ -1,0 +1,24 @@
+games:
+  projectigi2:
+    title: 'Project IGI2: Covert Strike'
+    keywords: 'project igi2: covert strike'
+    query:
+      family: gs1
+      lan-ports: 26001
+    masters:
+      gamespy:
+        projectigi2: j4F9cY
+        projectigi2r: j4F9cY
+    join:
+      args: ip<IP> port<PORT>
+      template: IGI2
+
+join-templates:
+  games:
+    IGI2:
+      name: 'Project IGI2: Covert Strike'
+      type: Parameter
+      file: IGI2.exe
+      password: [password<PASSWORD>]
+      connect: [ip<CONNECTIP>, port<CONNECTPORT>]
+      name_: [player<PLAYERNAME>]

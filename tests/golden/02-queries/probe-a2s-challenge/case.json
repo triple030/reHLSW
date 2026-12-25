@@ -1,0 +1,47 @@
+{
+  "id": "probe-a2s-challenge",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "list probe of one server: 'details' and A2S_INFO sent together, the challenge answered once, the answer parsed and checked against the game",
+  "input": {
+    "game": "counterstrike2",
+    "queryPort": 41441
+  },
+  "expected": {
+    "requests": [
+      "ffffffff64657461696c7300",
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff54536f7572636520456e67696e652051756572790011223344"
+    ],
+    "found": {
+      "appId": 730,
+      "bots": 0,
+      "desc": "Counter-Strike 2",
+      "folder": "csgo",
+      "game": "Counter-Strike 2",
+      "host": "127.0.0.1",
+      "map": "de_anubis",
+      "max": 10,
+      "mode": "",
+      "name": "Probe CS2",
+      "noExtra": false,
+      "password": false,
+      "players": 3,
+      "port": 41441,
+      "proto": 17,
+      "queryPort": 41441,
+      "raw": {
+        "appid": "730",
+        "desc": "Counter-Strike 2",
+        "folder": "csgo",
+        "gameport": "41441",
+        "name": "Probe CS2",
+        "proto": "17",
+        "vac": "1",
+        "version": "1.40.4.2"
+      },
+      "version": "1.40.4.2 (P17)"
+    }
+  },
+  "source": "oracle"
+}

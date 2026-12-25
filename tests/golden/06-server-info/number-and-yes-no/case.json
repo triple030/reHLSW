@@ -1,0 +1,48 @@
+{
+  "id": "number-and-yes-no",
+  "area": "06-server-info",
+  "spec": "docs/spec/06-server-info.md#details",
+  "what": "S7: numbers in limits: positive only, at most 2 decimals; yes/no words",
+  "input": {
+    "numbers": [
+      "20",
+      "0",
+      "-5",
+      "25.555",
+      "abc",
+      null
+    ],
+    "flags": [
+      "1",
+      "true",
+      "on",
+      "0",
+      "off",
+      "False",
+      "2",
+      null
+    ]
+  },
+  "expected": {
+    "numbers": [
+      "20",
+      null,
+      null,
+      "25.56",
+      null,
+      null
+    ],
+    "flags": [
+      "Yes",
+      "Yes",
+      "Yes",
+      "No",
+      "No",
+      "No",
+      "2",
+      "Not set"
+    ]
+  },
+  "source": "hand",
+  "note": "old app fcc6de57: a missing value is \"Unspecified\""
+}

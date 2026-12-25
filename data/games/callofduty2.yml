@@ -1,0 +1,54 @@
+games:
+  callofduty2:
+    title: Call of Duty 2
+    steam: 2630
+    steam-exe: CoD2MP_s.exe
+    keywords: call of duty 2
+    query:
+      family: q3
+      lan-ports: 28960
+    masters:
+      dp:
+        - cod2master.activision.com:20710/118
+        - cod2master.activision.com:20710/115
+        - cod2master.activision.com:20710/117
+        - cod2master.activision.com:20710/120
+        - cod2master.activision.com:20710/119
+        - master.cod.pm:20710/118
+        - master.cod.pm:20710/115
+        - master.cod.pm:20710/117
+        - master.cod.pm:20710/120
+        - master.cod.pm:20710/119
+    join:
+      args: +connect <ADDRPORT>
+      template: CoD2
+    identify:
+      priority: 500
+      match:
+        - gamename: Call\ of\ Duty\ 2
+    modes:
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      sd: Search and Destroy
+      ctf: Capture the Flag
+      hq: Headquarters
+
+join-templates:
+  games:
+    CoD2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Call of Duty 2\InstallPath | CoD2MP_s.exe'
+      name: Call of Duty 2
+      type: Parameter
+      noMod: main
+      file: CoD2MP_s.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      default: +com_introPlayed 1
+      list: CoD2
+      player:
+        file: mp\config_mp.cfg
+        type: 3Param
+        param: seta name

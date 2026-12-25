@@ -1,0 +1,15 @@
+{
+  "id": "link-rules",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#links",
+  "what": "links never act by themselves",
+  "input": {},
+  "expected": {
+    "rehlsw": {
+      "join": "always asks",
+      "rate": "6 a minute",
+      "register": "links.register = 0: not registered"
+    }
+  },
+  "source": "hand"
+}

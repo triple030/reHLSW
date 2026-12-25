@@ -1,0 +1,32 @@
+{
+  "id": "blacklist-app-of-key",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#curated-blacklists",
+  "what": "F13: a list applies only to the Steam app of the list key (no prefix match)",
+  "input": {
+    "keys": [
+      "api:\\appid\\240",
+      "valve:ms.gs4u.net:27011:\\appid\\240",
+      "api:\\appid\\10\\gamedir\\cstrike",
+      "api:\\appid\\2400",
+      "api:\\gamedir\\ns",
+      ""
+    ]
+  },
+  "expected": {
+    "apps": [
+      240,
+      240,
+      10,
+      2400,
+      0,
+      0
+    ],
+    "covers": {
+      "app240": true,
+      "app10": false,
+      "app2400": false
+    }
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,235 @@
+{
+  "id": "same-name-20",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#list-rules",
+  "what": "F5: one name 20 times on one address, at least half empty",
+  "input": {
+    "items": [
+      {
+        "host": "198.51.100.30",
+        "port": 27015,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27016,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27017,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27018,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27019,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27020,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27021,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27022,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27023,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27024,
+        "name": "Copied Name",
+        "players": 0,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27025,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27026,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27027,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27028,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27029,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27030,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27031,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27032,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27033,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.30",
+        "port": 27034,
+        "name": "Copied Name",
+        "players": 5,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "expected": {
+    "reasons": [
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty",
+      "same name 20 times on one address, mostly empty"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "live-q3-getinfo-fallback",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#q3-live",
+  "what": "no statusResponse: getinfo follows; name, map, players without a player list",
+  "input": {
+    "game": "callofduty_mw3",
+    "family": "q3",
+    "host": "127.0.0.1",
+    "gamePort": 41070,
+    "queryPortArg": 0,
+    "serverPort": 41070,
+    "replies": [
+      "info.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff6765747374617475730a",
+      "ffffffff676574696e666f20787878"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Call of Duty: Modern Warfare 3",
+        "host": "127.0.0.1",
+        "map": "mp_seatown",
+        "max": 18,
+        "mode": "dm",
+        "name": "Only Info",
+        "noExtra": false,
+        "password": false,
+        "players": 4,
+        "port": 41070,
+        "proto": 0,
+        "queryPort": 0,
+        "raw": {
+          "clients": "4",
+          "gametype": "dm",
+          "hostname": "Only Info",
+          "mapname": "mp_seatown",
+          "protocol": "20604",
+          "sv_maxclients": "18"
+        },
+        "version": "P20604"
+      },
+      "players": [],
+      "rules": [
+        [
+          "hostname",
+          "Only Info"
+        ],
+        [
+          "clients",
+          "4"
+        ],
+        [
+          "sv_maxclients",
+          "18"
+        ],
+        [
+          "mapname",
+          "mp_seatown"
+        ],
+        [
+          "protocol",
+          "20604"
+        ],
+        [
+          "gametype",
+          "dm"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

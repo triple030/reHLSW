@@ -1,0 +1,19 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: unreal
+title: Unreal
+name: 'Unreal Gold (OldUnreal)'
+order: 0
+default: yes
+servers: yes
+exe: Unreal.exe
+about: OldUnreal installer (with Epic Games permission), patch 227k
+info: Manual download from OldUnreal on GitHub
+notes:
+  - Download the OldUnreal installer from GitHub to install the game and newest patch
+  - The [Epic Games Terms of Service](https://legal.epicgames.com/en-US/epicgames/tos) apply
+items:
+  - name: Unreal Gold full game installer (OldUnreal)
+    manual: yes
+    page: https://github.com/OldUnreal/FullGameInstallers
+    required: yes

@@ -1,0 +1,183 @@
+{
+  "id": "item-of-answer",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#items",
+  "what": "F10: what the rules see of a server answer (GoldSrc by protocol 40-48 or Half-Life app; protocol 0 + P0 on Half-Life = no engine)",
+  "input": {
+    "answers": [
+      {
+        "what": "protocol 48",
+        "name": "A",
+        "game": "Half-Life (Steam)",
+        "players": 10,
+        "max": 32,
+        "proto": 48,
+        "appId": 0,
+        "version": "1.1.2.7/Stdio (P48)",
+        "bots": 0
+      },
+      {
+        "what": "protocol 40",
+        "name": "B",
+        "game": "Half-Life (WON)",
+        "players": 10,
+        "max": 32,
+        "proto": 40,
+        "appId": 0,
+        "version": "1.0.1.6 (P40)",
+        "bots": 0
+      },
+      {
+        "what": "protocol 49 (Xash3D)",
+        "name": "C",
+        "game": "Half-Life (Xash3D)",
+        "players": 10,
+        "max": 32,
+        "proto": 49,
+        "appId": 0,
+        "version": "0.21 (P49)",
+        "bots": 0
+      },
+      {
+        "what": "app 10, version text without protocol",
+        "name": "D",
+        "game": "Half-Life (Steam)",
+        "players": 0,
+        "max": 64,
+        "proto": 0,
+        "appId": 10,
+        "version": "1.6.3.7",
+        "bots": 0
+      },
+      {
+        "what": "app 240 (Source)",
+        "name": "E",
+        "game": "Counter-Strike: Source",
+        "players": 10,
+        "max": 64,
+        "proto": 17,
+        "appId": 240,
+        "version": "9540945",
+        "bots": 0
+      },
+      {
+        "what": "Half-Life, protocol 0, version P0",
+        "name": "F",
+        "game": "Half-Life (Steam)",
+        "players": 32,
+        "max": 32,
+        "proto": 0,
+        "appId": 0,
+        "version": "P0",
+        "bots": 0
+      },
+      {
+        "what": "Quake 3, version P0",
+        "name": "G",
+        "game": "Quake 3 Arena",
+        "players": 3,
+        "max": 16,
+        "proto": 0,
+        "appId": 0,
+        "version": "P0",
+        "bots": 0
+      },
+      {
+        "what": "bots",
+        "name": "H",
+        "game": "Counter-Strike: Source",
+        "players": 18,
+        "max": 30,
+        "proto": 17,
+        "appId": 240,
+        "version": "1",
+        "bots": 9
+      }
+    ]
+  },
+  "expected": {
+    "items": [
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "A",
+        "players": 10,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "B",
+        "players": 10,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "C",
+        "players": 10,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "D",
+        "players": 0,
+        "max": 64,
+        "bots": 0,
+        "goldsrc": true,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "E",
+        "players": 10,
+        "max": 64,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "F",
+        "players": 32,
+        "max": 32,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": true
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "G",
+        "players": 3,
+        "max": 16,
+        "bots": 0,
+        "goldsrc": false,
+        "noEngine": false
+      },
+      {
+        "host": "198.51.100.60",
+        "port": 27015,
+        "name": "H",
+        "players": 18,
+        "max": 30,
+        "bots": 9,
+        "goldsrc": false,
+        "noEngine": false
+      }
+    ]
+  },
+  "source": "oracle"
+}

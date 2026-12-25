@@ -1,0 +1,208 @@
+{
+  "id": "password-args",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#passwords",
+  "what": "J3: the server password in the form the engine reads; a ; never starts a second console command",
+  "input": {
+    "joins": [
+      {
+        "game": "quake3",
+        "family": "q3",
+        "args": [
+          "+connect",
+          "1.2.3.4:27960"
+        ],
+        "password": "secret"
+      },
+      {
+        "game": "halflife_won",
+        "family": "goldsrc",
+        "args": [
+          "-game",
+          "cstrike",
+          "+connect",
+          "1.2.3.4:27015"
+        ],
+        "password": "secret"
+      },
+      {
+        "game": "ut99",
+        "family": "gs1",
+        "args": [
+          "1.2.3.4:7777",
+          "-log"
+        ],
+        "password": "secret"
+      },
+      {
+        "game": "ut2004",
+        "family": "gs1",
+        "args": [
+          "unreal://1.2.3.4:7777"
+        ],
+        "password": "secret"
+      },
+      {
+        "game": "ut99",
+        "family": "gs1",
+        "args": [
+          "-x"
+        ],
+        "password": "secret"
+      },
+      {
+        "game": "quake3",
+        "family": "q3",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": "pw;quit"
+      },
+      {
+        "game": "quake3",
+        "family": "q3",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": ";;"
+      },
+      {
+        "game": "ut99",
+        "family": "gs1",
+        "args": [
+          "1.2.3.4:7777"
+        ],
+        "password": "a;b"
+      },
+      {
+        "game": "quake3",
+        "family": "q3",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": ""
+      },
+      {
+        "game": "quake3",
+        "family": "q3",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": null
+      },
+      {
+        "game": "quake2",
+        "family": "q2",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": "pw"
+      },
+      {
+        "game": "cs_source",
+        "family": "goldsrc",
+        "args": [
+          "+connect",
+          "h:1"
+        ],
+        "password": "pw"
+      }
+    ],
+    "arma3": [
+      "-connect=h pw a;b, no mods",
+      "-connect=h no pw",
+      "-connect=h pw, mods -mod=@CBA_A3"
+    ]
+  },
+  "expected": {
+    "args": [
+      [
+        "+set",
+        "password",
+        "secret",
+        "+connect",
+        "1.2.3.4:27960"
+      ],
+      [
+        "+password",
+        "secret",
+        "-game",
+        "cstrike",
+        "+connect",
+        "1.2.3.4:27015"
+      ],
+      [
+        "1.2.3.4:7777?password=secret",
+        "-log"
+      ],
+      [
+        "unreal://1.2.3.4:7777?password=secret"
+      ],
+      [
+        "+password",
+        "secret",
+        "-x"
+      ],
+      [
+        "+set",
+        "password",
+        "pwquit",
+        "+connect",
+        "h:1"
+      ],
+      [
+        "+connect",
+        "h:1"
+      ],
+      [
+        "1.2.3.4:7777?password=ab"
+      ],
+      [
+        "+connect",
+        "h:1"
+      ],
+      [
+        "+connect",
+        "h:1"
+      ],
+      [
+        "+set",
+        "password",
+        "pw",
+        "+connect",
+        "h:1"
+      ],
+      [
+        "+password",
+        "pw",
+        "+connect",
+        "h:1"
+      ]
+    ],
+    "arma3": [
+      [
+        "-connect=h",
+        "-password=a;b"
+      ],
+      [
+        "-connect=h"
+      ],
+      [
+        "-connect=h",
+        "-mod=@CBA_A3",
+        "-password=pw"
+      ]
+    ],
+    "noGame": [
+      "+password",
+      "pw",
+      "x"
+    ]
+  },
+  "source": "oracle"
+}

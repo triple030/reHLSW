@@ -1,0 +1,32 @@
+# An own game: copy this file, give the game its own key and list the file in index.yml.
+# A key of a shipped game changes only the fields you name; a new key is a new game and needs a title.
+games:
+  my_quake:
+    title: My QuakeWorld
+    icon: my_quake.png
+    keywords: my quakeworld
+    query:
+      family: qw
+      lan-ports: 27500
+    masters:
+      qwm:
+        - master.quakeservers.net:27000
+    join:
+      args: +connect <ADDRPORT>
+      template: MyQuake
+
+join-templates:
+  games:
+    MyQuake:
+      name: My QuakeWorld
+      type: Parameter
+      noMod: qw
+      file: ezquake.exe
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: MyQuake
+  lists:
+    MyQuake:
+      - name: -window
+        values: [-window]
+        desc: Starts in a window

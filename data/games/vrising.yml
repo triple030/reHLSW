@@ -1,0 +1,13 @@
+# vrising
+games:
+  vrising:
+    title: V Rising
+    steam: 1604030
+    keywords: v rising
+    query:
+      family: goldsrc
+      lan-ports: 9876, 9877
+    masters: valve:appid=1604030
+    join:
+      password-mode: none
+      steam-run: yes

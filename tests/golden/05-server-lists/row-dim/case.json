@@ -1,0 +1,65 @@
+{
+  "id": "row-dim",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#rows",
+  "what": "L1 (owner 2026-11-27): a server that did not answer is dim as a whole row; an empty server (0 players) keeps the normal colour, only its players text is dim; a row not asked yet is normal",
+  "input": {
+    "rows": [
+      {
+        "online": true,
+        "asked": true,
+        "players": 4,
+        "slots": 16
+      },
+      {
+        "online": true,
+        "asked": true,
+        "players": 0,
+        "slots": 16
+      },
+      {
+        "online": false,
+        "asked": true,
+        "players": 0,
+        "slots": 16
+      },
+      {
+        "online": true,
+        "asked": false,
+        "players": 0,
+        "slots": 0
+      },
+      {
+        "online": true,
+        "asked": true,
+        "players": 0,
+        "slots": 0
+      }
+    ]
+  },
+  "expected": {
+    "dim": [
+      {
+        "row": false,
+        "players": false
+      },
+      {
+        "row": false,
+        "players": true
+      },
+      {
+        "row": true,
+        "players": false
+      },
+      {
+        "row": false,
+        "players": false
+      },
+      {
+        "row": false,
+        "players": false
+      }
+    ]
+  },
+  "source": "hand"
+}

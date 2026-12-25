@@ -1,0 +1,106 @@
+{
+  "id": "hl-commands",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#panel",
+  "what": "Kick, ban (by Steam id when the game can, else by address; minutes times BanTimeMult, 0 = PermBanTime; then the write command), unban, say, change level",
+  "input": {
+    "set": "HL (bBanID, bBanIP, bBanSave, PermBanTime 0, BanTimeMult 1)",
+    "templates": {
+      "say": "say \"<ARG>\"",
+      "listplayers": "status",
+      "listmaps": "maps *",
+      "changemap": "changelevel <ARG>",
+      "changemapkick": "map <ARG>",
+      "kick": "kick \"<PLAYERNAME>\"",
+      "listipbans": "listip",
+      "listidbans": "listid",
+      "banip": "addip <BANTIME> <BAN>",
+      "banid": "banid <BANTIME> <BAN>",
+      "removebanip": "removeip <BAN>",
+      "removebanid": "removeid <BAN>",
+      "banipwrite": "writeip",
+      "banidwrite": "writeid"
+    },
+    "steps": [
+      "ban Steam id 30 min",
+      "ban Steam id permanent",
+      "ban LAN id by address",
+      "ban bot without address",
+      "unban id",
+      "kick",
+      "say",
+      "change level",
+      "change level, kick all"
+    ]
+  },
+  "expected": {
+    "results": [
+      {
+        "what": "ban Steam id 30 min",
+        "sent": [
+          "rcon 42 \"pw\" banid 30 STEAM_0:1:1234\\x0A",
+          "rcon 42 \"pw\" writeid\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "ban Steam id permanent",
+        "sent": [
+          "rcon 42 \"pw\" banid 0 STEAM_0:1:1234\\x0A",
+          "rcon 42 \"pw\" writeid\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "ban LAN id by address",
+        "sent": [
+          "rcon 42 \"pw\" banid 10 STEAM_ID_LAN\\x0A",
+          "rcon 42 \"pw\" writeid\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "ban bot without address",
+        "sent": [],
+        "error": "This game cannot ban this player from here (no ID or IP known)."
+      },
+      {
+        "what": "unban id",
+        "sent": [
+          "rcon 42 \"pw\" removeid STEAM_0:1:1234\\x0A",
+          "rcon 42 \"pw\" writeid\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "kick",
+        "sent": [
+          "rcon 42 \"pw\" kick \"Bob 'x'\"\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "say",
+        "sent": [
+          "rcon 42 \"pw\" say \"map change in 1 'min'\"\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "change level",
+        "sent": [
+          "rcon 42 \"pw\" changelevel de_dust2\\x0A"
+        ],
+        "error": null
+      },
+      {
+        "what": "change level, kick all",
+        "sent": [
+          "rcon 42 \"pw\" map de_dust2\\x0A"
+        ],
+        "error": null
+      }
+    ]
+  },
+  "source": "oracle"
+}

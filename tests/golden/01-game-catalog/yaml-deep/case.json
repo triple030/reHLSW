@@ -1,0 +1,15 @@
+{
+  "id": "yaml-deep",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "nesting deeper than 24 levels",
+  "input": {
+    "text": "k0:\n  k1:\n    k2:\n      k3:\n        k4:\n          k5:\n            k6:\n              k7:\n                k8:\n                  k9:\n                    k10:\n                      k11:\n                        k12:\n                          k13:\n                            k14:\n                              k15:\n                                k16:\n                                  k17:\n                                    k18:\n                                      k19:\n                                        k20:\n                                          k21:\n                                            k22:\n                                              k23:\n                                                k24:\n                                                  k25:\n                                                    k26:\n                                                      k27:\n                                                        k28:\n                                                          k29:\n                                                            x: 1\n"
+  },
+  "expected": {
+    "error": "Nested deeper than 24 levels.",
+    "line": 26,
+    "col": 51
+  },
+  "source": "oracle"
+}

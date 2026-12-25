@@ -1,0 +1,26 @@
+{
+  "id": "window-hide-fake",
+  "area": "04-fake-filter",
+  "spec": "docs/spec/04-fake-filter.md#window",
+  "what": "F11: Hide fake servers: Internet tab only, on by default; with backend lists always on (box hidden); the count is the fakes of the shown game and filters plus those left out of the list",
+  "input": {
+    "setting": "srv.hideFake default true",
+    "tab": "Internet",
+    "backendLists": false,
+    "rows": 100,
+    "fakeRowsMatchingFilter": 7,
+    "fakeRowsNotMatchingFilter": 3,
+    "realRowsMatchingFilter": 60,
+    "leftOutByScan": 40
+  },
+  "expected": {
+    "shownRows": 60,
+    "fakeCount": 47,
+    "boxVisible": true,
+    "withBackendLists": {
+      "boxVisible": false,
+      "fakesHidden": true
+    }
+  },
+  "source": "hand"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "redist-trust",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#redistributables",
+  "what": "Installer checks: Authenticode signature of the expected signer, a changed file fails; the checked file is held open (no write, delete or rename) until it started",
+  "input": {
+    "samples": [
+      "a copy of dotnet.exe (Authenticode signed, signer CN .NET), checked against its own signer and against Creative Labs Inc",
+      "the same with one byte changed",
+      "an unsigned test program"
+    ],
+    "held": "a file held with its SHA-256"
+  },
+  "expected": {
+    "trust": {
+      "signedRightSigner": null,
+      "signedOtherSigner": true,
+      "tampered": true,
+      "unsigned": true,
+      "signerName": ".NET"
+    },
+    "reasons": [
+      "Signed by .NET, not by Creative Labs Inc.",
+      "The signature is not valid (0x80096010).",
+      "The signature is not valid (0x800B0100)."
+    ],
+    "whileHeld": {
+      "held": true,
+      "write": "refused (IOException)",
+      "delete": "refused (IOException)",
+      "rename": "refused (IOException)",
+      "read": "allowed"
+    },
+    "wrongChecksumHeld": false,
+    "missingHeld": false
+  },
+  "source": "oracle",
+  "note": "needs Windows and the .NET SDK program as the signed sample; reason texts may carry Windows error codes"
+}

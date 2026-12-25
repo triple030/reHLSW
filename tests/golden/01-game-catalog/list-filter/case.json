@@ -1,0 +1,249 @@
+{
+  "id": "list-filter",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#list-filter",
+  "what": "which answers a game's list keeps: protocol range, Source vs GoldSrc protocol, AppID, folders, strict rules, the family rule of q3 and d3",
+  "input": [
+    {
+      "label": "ark with its AppID",
+      "key": "ark_evolved",
+      "appid": 346110,
+      "folder": "ark_survival_evolved",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "ark with a CS server",
+      "key": "ark_evolved",
+      "appid": 240,
+      "folder": "cstrike",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "ark without AppID",
+      "key": "ark_evolved",
+      "appid": 0,
+      "folder": "",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "tf2 own AppID",
+      "key": "teamfortress2",
+      "appid": 440,
+      "folder": "tf",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "tf2 other game",
+      "key": "teamfortress2",
+      "appid": 320,
+      "folder": "hl2mp",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "tf2 no AppID, folder tf",
+      "key": "teamfortress2",
+      "appid": 0,
+      "folder": "tf",
+      "proto": 17,
+      "raw": null
+    },
+    {
+      "label": "cs_source takes no GoldSrc protocol",
+      "key": "cs_source",
+      "appid": 240,
+      "folder": "cstrike",
+      "proto": 48,
+      "raw": null
+    },
+    {
+      "label": "halflife_steam protocol 46",
+      "key": "halflife_steam",
+      "appid": 0,
+      "folder": "valve",
+      "proto": 46,
+      "raw": null
+    },
+    {
+      "label": "halflife_won protocol 46",
+      "key": "halflife_won",
+      "appid": 0,
+      "folder": "valve",
+      "proto": 46,
+      "raw": null
+    },
+    {
+      "label": "halflife_steam protocol 48",
+      "key": "halflife_steam",
+      "appid": 10,
+      "folder": "cstrike",
+      "proto": 48,
+      "raw": null
+    },
+    {
+      "label": "counterstrike2 strict: a CS:GO answer",
+      "key": "counterstrike2",
+      "appid": 730,
+      "folder": "csgo",
+      "proto": 13,
+      "raw": [
+        "desc",
+        "Counter-Strike: Global Offensive",
+        "appid",
+        "730",
+        "folder",
+        "csgo"
+      ]
+    },
+    {
+      "label": "counterstrike2 strict: a CS2 answer",
+      "key": "counterstrike2",
+      "appid": 730,
+      "folder": "csgo",
+      "proto": 17,
+      "raw": [
+        "desc",
+        "Counter-Strike 2",
+        "appid",
+        "730",
+        "folder",
+        "csgo",
+        "proto",
+        "17"
+      ]
+    },
+    {
+      "label": "quake3 takes an unknown q3 server",
+      "key": "quake3",
+      "appid": 0,
+      "folder": "",
+      "proto": 0,
+      "raw": [
+        "version",
+        "SomethingNew 1.0"
+      ]
+    },
+    {
+      "label": "urbanterror refuses an unknown q3 server",
+      "key": "urbanterror",
+      "appid": 0,
+      "folder": "",
+      "proto": 0,
+      "raw": [
+        "version",
+        "SomethingNew 1.0"
+      ]
+    },
+    {
+      "label": "quake3 refuses an UrT server",
+      "key": "quake3",
+      "appid": 0,
+      "folder": "",
+      "proto": 0,
+      "raw": [
+        "version",
+        "ioq3 1.35urt linux",
+        "fs_game",
+        "q3ut4"
+      ]
+    },
+    {
+      "label": "doom3 takes dhewm3",
+      "key": "doom3",
+      "appid": 0,
+      "folder": "",
+      "proto": 41,
+      "raw": [
+        "si_version",
+        "dhewm3 1.5.2 linux"
+      ]
+    },
+    {
+      "label": "prey refuses dhewm3",
+      "key": "prey",
+      "appid": 0,
+      "folder": "",
+      "proto": 41,
+      "raw": [
+        "si_version",
+        "dhewm3 1.5.2 linux"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "label": "ark with its AppID",
+      "keep": true
+    },
+    {
+      "label": "ark with a CS server",
+      "keep": false
+    },
+    {
+      "label": "ark without AppID",
+      "keep": false
+    },
+    {
+      "label": "tf2 own AppID",
+      "keep": true
+    },
+    {
+      "label": "tf2 other game",
+      "keep": false
+    },
+    {
+      "label": "tf2 no AppID, folder tf",
+      "keep": true
+    },
+    {
+      "label": "cs_source takes no GoldSrc protocol",
+      "keep": false
+    },
+    {
+      "label": "halflife_steam protocol 46",
+      "keep": false
+    },
+    {
+      "label": "halflife_won protocol 46",
+      "keep": true
+    },
+    {
+      "label": "halflife_steam protocol 48",
+      "keep": true
+    },
+    {
+      "label": "counterstrike2 strict: a CS:GO answer",
+      "keep": false
+    },
+    {
+      "label": "counterstrike2 strict: a CS2 answer",
+      "keep": true
+    },
+    {
+      "label": "quake3 takes an unknown q3 server",
+      "keep": true
+    },
+    {
+      "label": "urbanterror refuses an unknown q3 server",
+      "keep": false
+    },
+    {
+      "label": "quake3 refuses an UrT server",
+      "keep": false
+    },
+    {
+      "label": "doom3 takes dhewm3",
+      "keep": true
+    },
+    {
+      "label": "prey refuses dhewm3",
+      "keep": false
+    }
+  ],
+  "source": "hand",
+  "note": "hand since 2026-12-02: ARK names its game folder (03 rule 10c), so its own answer carries it (every Web API row: ark_survival_evolved)"
+}

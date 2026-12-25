@@ -1,0 +1,22 @@
+{
+  "id": "d3-master",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#d3m",
+  "what": "Doom 3 master: FF FF 'getServers\\0' + int 0 + 2 zero bytes; answer FF FF 'servers\\0' + entries, port LITTLE endian",
+  "input": {
+    "master": "127.0.0.1:43070",
+    "replies": [
+      "answer.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffff6765745365727665727300000000000000"
+    ],
+    "servers": [
+      "198.51.100.60:27666",
+      "198.51.100.61:28004"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,39 @@
+games:
+  tremulous:
+    title: Tremulous
+    download: https://tremulous.net/
+    keywords: tremulous
+    query:
+      family: q3
+      lan-ports: 30720
+    masters:
+      dp:
+        - master.tremulous.net:30710/69
+        - master.tremulous.net:30700/70   # 1.2 beta
+        - master.tremulous.net:30700/71
+    join:
+      args: +connect <ADDRPORT>
+      template: Tremulous
+    identify:
+      priority: 109
+      match:
+        - version: tremulous.*
+
+join-templates:
+  games:
+    Tremulous:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Tremulous\InstallDir | tremulous.exe'
+      name: Tremulous
+      type: Parameter
+      noMod: base
+      file: tremulous.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: Q3
+      player:
+        file: autogen.cfg
+        type: 3Param
+        param: seta name

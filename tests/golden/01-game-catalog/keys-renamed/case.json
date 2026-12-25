@@ -1,0 +1,56 @@
+{
+  "id": "keys-renamed",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#keys",
+  "what": "old game keys (and keys with ':') read as today's keys",
+  "input": [
+    "q3",
+    "hl",
+    "q3:rtcw",
+    "Q3:RTCW",
+    "gs_mohaa",
+    "valve_cs2",
+    "quake3",
+    "newgame",
+    ""
+  ],
+  "expected": [
+    {
+      "k": "q3",
+      "norm": "quake3"
+    },
+    {
+      "k": "hl",
+      "norm": "halflife_steam"
+    },
+    {
+      "k": "q3:rtcw",
+      "norm": "rtcw"
+    },
+    {
+      "k": "Q3:RTCW",
+      "norm": "rtcw"
+    },
+    {
+      "k": "gs_mohaa",
+      "norm": "moh_allied"
+    },
+    {
+      "k": "valve_cs2",
+      "norm": "counterstrike2"
+    },
+    {
+      "k": "quake3",
+      "norm": "quake3"
+    },
+    {
+      "k": "newgame",
+      "norm": "newgame"
+    },
+    {
+      "k": "",
+      "norm": ""
+    }
+  ],
+  "source": "oracle"
+}

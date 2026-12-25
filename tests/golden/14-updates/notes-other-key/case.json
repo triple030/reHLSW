@@ -1,0 +1,17 @@
+{
+  "id": "notes-other-key",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#whats-new",
+  "what": "notes of a list signed by another key are refused",
+  "input": {
+    "list": "{\"payload\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOiIwLjMuMCIsInB1Ymxpc2hlZCI6IjIwMjYtMTEtMjAiLCJmaWxlcyI6eyJ3aW4teDY0Ijp7InVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9leGFtcGxlL3JlaGxzdy9yZWxlYXNlcy9kb3dubG9hZC92MC4zLjAvcmVITFNXLmV4ZSIsInNpemUiOjEyMzQ1Niwic2hhMjU2IjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9fSwibm90ZXMiOlt7InZlcnNpb24iOiIwLjMuMCIsInRleHQiOiJ4In1dfQ==\",\"sig\":\"r4SgviWA1GQShWrkNocJicjSlp29JmIsKvs24fE/YN1TjngoG/6gS0DztQNAX\\u002BW5iKs4un7ZmZg/jtYqxQbd0Q==\"}",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFtc82T31KcKGQ2esytgX+Z2QF5MdVbAdYgCt0/KYxub575O/INsKgMwta/9eTiyyuHYIfUmAdCtKtJ1PXUdzQA==",
+    "from": "0.2.33",
+    "to": "0.3.0"
+  },
+  "expected": {
+    "error": "InvalidDataException",
+    "message": "The update list is not signed by reHLSW."
+  },
+  "source": "oracle"
+}

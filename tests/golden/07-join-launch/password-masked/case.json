@@ -1,0 +1,27 @@
+{
+  "id": "password-masked",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#passwords",
+  "what": "J4: a logged command line shows the password as ****",
+  "input": {
+    "args": [
+      "+password",
+      "pw",
+      "+connect",
+      "1.2.3.4:27015"
+    ],
+    "password": "pw"
+  },
+  "expected": {
+    "masked": [
+      "+password",
+      "****",
+      "+connect",
+      "1.2.3.4:27015"
+    ],
+    "noPassword": [
+      "a"
+    ]
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,31 @@
+games:
+  americasarmy:
+    title: 'America''s Army: Operations'
+    keywords: 'america''s army: operations'
+    query:
+      family: gs1
+      lan-ports: 1717
+    masters:
+      gamespy:
+        armygame: g3sR2b
+    join:
+      args: <ADDRPORT>/Index.unr
+      template: AAO
+
+join-templates:
+  games:
+    AAO:
+      install:
+        - 'HKEY_LOCAL_MACHINE\Software\US Army\America''s Army\Operations\InstallDir | ArmyOps.exe'
+      name: 'America''s Army: Operations'
+      type: URL
+      file: ArmyOps.exe
+      sub: \system
+      password: [?password=<PASSWORD>]
+      connect: [<CONNECTADDRPORT>/Index.unr]
+      name_: [?Name=<PLAYERNAME2>]
+      display: <CONNECTADDRPORT>/index.unr
+      player:
+        file: system\user.ini
+        type: Begin
+        param: Name=

@@ -1,0 +1,262 @@
+{
+  "id": "named-lists",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#named-lists",
+  "what": "L19: named lists: names unique ignoring case, cleaned (no control, / or \\), at most 40 characters; servers unique by host (ignoring case) and port; the last list cannot go",
+  "input": {
+    "steps": "see expected.steps (op and arg in order)"
+  },
+  "expected": {
+    "steps": [
+      {
+        "op": "start",
+        "arg": null,
+        "result": null,
+        "names": [
+          "Favorites"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "create",
+        "arg": "LAN party",
+        "result": true,
+        "names": [
+          "Favorites",
+          "LAN party"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "create",
+        "arg": "lan PARTY",
+        "result": false,
+        "names": [
+          "Favorites",
+          "LAN party"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "create",
+        "arg": " \t ",
+        "result": false,
+        "names": [
+          "Favorites",
+          "LAN party"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "rename",
+        "arg": [
+          "LAN party",
+          "Party/2026\u0001"
+        ],
+        "result": true,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "rename",
+        "arg": [
+          "nothing",
+          "x"
+        ],
+        "result": false,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "create",
+        "arg": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "result": true,
+        "names": [
+          "Favorites",
+          "Party2026",
+          "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "delete",
+        "arg": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "result": true,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "add",
+        "arg": {
+          "list": "Party2026",
+          "servers": [
+            "1.2.3.4:27960",
+            "Example.com:27015",
+            "1.2.3.4:27960"
+          ]
+        },
+        "result": 2,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "add",
+        "arg": {
+          "list": "Party2026",
+          "servers": [
+            "example.COM:27015"
+          ]
+        },
+        "result": 0,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "add",
+        "arg": {
+          "list": "Party2026",
+          "servers": [
+            "1.2.3.4:27961"
+          ]
+        },
+        "result": 1,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "remove",
+        "arg": {
+          "list": "Party2026",
+          "servers": [
+            "EXAMPLE.COM:27015",
+            "9.9.9.9:1"
+          ]
+        },
+        "result": 1,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "entries",
+        "arg": "Party2026",
+        "result": [
+          "1.2.3.4:27960",
+          "1.2.3.4:27961"
+        ]
+      },
+      {
+        "op": "use",
+        "arg": "Party2026",
+        "result": null,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "current is saved",
+        "arg": null,
+        "result": false,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Party2026"
+      },
+      {
+        "op": "save current as",
+        "arg": "Copy",
+        "result": true,
+        "names": [
+          "Copy",
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Party2026"
+      },
+      {
+        "op": "current is saved",
+        "arg": null,
+        "result": true,
+        "names": [
+          "Copy",
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Party2026"
+      },
+      {
+        "op": "replace current with",
+        "arg": "Copy",
+        "result": 2,
+        "names": [
+          "Copy",
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "entries",
+        "arg": "Favorites",
+        "result": [
+          "1.2.3.4:27960",
+          "1.2.3.4:27961"
+        ]
+      },
+      {
+        "op": "delete",
+        "arg": "Copy",
+        "result": true,
+        "names": [
+          "Favorites",
+          "Party2026"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "delete",
+        "arg": "Party2026",
+        "result": true,
+        "names": [
+          "Favorites"
+        ],
+        "current": "Favorites"
+      },
+      {
+        "op": "delete",
+        "arg": "Favorites",
+        "result": false,
+        "names": [
+          "Favorites"
+        ],
+        "current": "Favorites"
+      }
+    ],
+    "maxLists": 50,
+    "maxEntries": 5000
+  },
+  "source": "oracle"
+}

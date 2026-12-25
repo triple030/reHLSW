@@ -1,0 +1,80 @@
+games:
+  rtcw:
+    title: Return to Castle Wolfenstein
+    steam: 9010
+    steam-exe: WolfMP.exe
+    keywords: return to castle wolfenstein
+    query:
+      family: q3
+      lan-ports: 27960
+    masters:
+      dp:
+        - wolfmaster.idsoftware.com:27950/60
+        - wolfmaster.idsoftware.com:27950/57   # 1.0
+        - wolfmaster.idsoftware.com:27950/59
+        - wolfmaster.idsoftware.com:27950/50
+        - master.iortcw.org:27950/60
+    join:
+      args: +connect <ADDRPORT>
+      template: RtCW
+    identify:
+      priority: 104
+      match:
+        - version: Wolf.*
+        - version: iortcw.*
+        - gamename: wolfmp
+        - com_gamename: wolfmp
+    modes:
+      5: Objective
+      6: Stopwatch
+      7: Checkpoint
+      8: Capture and Hold
+
+join-templates:
+  games:
+    RtCW:
+      name: Return to Castle Wolfenstein
+      type: Parameter
+      noMod: main
+      file: WolfMP.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]
+      list: RTCW
+      player:
+        file: wolfconfig_mp.cfg
+        type: 3Param
+        param: seta name
+  lists:
+    RTCW:
+      - name: Desktop resolution
+        values: [+set, r_mode, '-2']
+        desc: Uses the resolution of the desktop (iortcw, neoRTCW)
+      - name: Widescreen HUD
+        values: [+set, cg_fixedAspect, '2']
+        desc: HUD and menu in widescreen style
+      - name: Borderless window
+        values: [+set, r_noborder, '1']
+        desc: Window without frame
+      - name: Resizable window
+        values: [+set, r_allowResize, '1']
+        desc: Window can be resized
+      - name: Skip intro
+        values: [+set, com_introPlayed, '1']
+        desc: No intro movie
+      - name: Volume 0.4
+        values: [+set, s_volume, '0.4']
+        desc: Lower sound volume
+      - name: Native game libraries
+        values: [+set, vm_cgame, '0', +set, vm_game, '0', +set, vm_ui, '0']
+        desc: Uses DLLs instead of qvm files
+      - name: Busy wait for fps
+        values: [+set, com_busyWait, '1']
+        desc: Exact frame rate limit, uses more CPU
+      - name: 125 fps
+        values: [+set, com_maxfps, '125']
+        desc: Frame rate limit
+      - name: Allow downloads
+        values: [+set, cl_allowDownload, '1']
+        desc: Loads missing maps from the server

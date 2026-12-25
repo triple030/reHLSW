@@ -1,0 +1,15 @@
+{
+  "id": "yaml-flow-map",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#yaml",
+  "what": "{ } maps are not supported",
+  "input": {
+    "text": "k: {a: 1}\n"
+  },
+  "expected": {
+    "error": "Inline maps ({ }) are not supported, write each entry on its own line.",
+    "line": 1,
+    "col": 4
+  },
+  "source": "oracle"
+}

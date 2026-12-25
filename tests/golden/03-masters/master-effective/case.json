@@ -1,0 +1,96 @@
+{
+  "id": "master-effective",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#user-masters",
+  "what": "a game without a built-in source (or 'steam') gets one from its own slot entries; a game with a source keeps it",
+  "input": [
+    {
+      "label": "q3 game",
+      "family": "q3",
+      "source": "",
+      "entries": [
+        "m.example.org/27950/68",
+        "n.example.org/27950"
+      ]
+    },
+    {
+      "label": "q2 game",
+      "family": "q2",
+      "source": "",
+      "entries": [
+        "m.example.org"
+      ]
+    },
+    {
+      "label": "qw game",
+      "family": "qw",
+      "source": "steam",
+      "entries": [
+        "m.example.org/27001"
+      ]
+    },
+    {
+      "label": "d3 game",
+      "family": "d3",
+      "source": "",
+      "entries": [
+        "m.example.org"
+      ]
+    },
+    {
+      "label": "goldsrc game",
+      "family": "goldsrc",
+      "source": "",
+      "entries": [
+        "m.example.org"
+      ]
+    },
+    {
+      "label": "gs1 game without game key",
+      "family": "gs1",
+      "source": "",
+      "entries": [
+        "m.example.org"
+      ]
+    },
+    {
+      "label": "game with a source",
+      "family": "q3",
+      "source": "dpmaster",
+      "entries": [
+        "m.example.org/27950/68"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "label": "q3 game",
+      "source": "dp:m.example.org/27950/68"
+    },
+    {
+      "label": "q2 game",
+      "source": "q2m:m.example.org/27900"
+    },
+    {
+      "label": "qw game",
+      "source": "qwm:m.example.org/27001"
+    },
+    {
+      "label": "d3 game",
+      "source": "d3m:m.example.org/27650"
+    },
+    {
+      "label": "goldsrc game",
+      "source": "won2"
+    },
+    {
+      "label": "gs1 game without game key",
+      "source": ""
+    },
+    {
+      "label": "game with a source",
+      "source": "dpmaster"
+    }
+  ],
+  "source": "oracle"
+}

@@ -1,0 +1,113 @@
+{
+  "id": "bounds",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#parsers",
+  "what": "the bounds list (owner area, value)",
+  "input": {},
+  "expected": {
+    "bounds": [
+      [
+        "13",
+        "language files",
+        "200 files, 1 MB each, key under 300, text under 600"
+      ],
+      [
+        "14",
+        "update list",
+        "64 KiB, depth 4/6, file 400 MiB, 5 redirects, notes 30/1500/6000/40"
+      ],
+      [
+        "14",
+        "update state",
+        "4096 bytes, 10 bad versions, 3 tries"
+      ],
+      [
+        "15",
+        "service lists",
+        "24 MiB unpacked, depth 8, 64 lists, 100000 per list, key 200"
+      ],
+      [
+        "15",
+        "announcements",
+        "64 KiB, 20 items, title 80, text 600, link 200"
+      ],
+      [
+        "15",
+        "crash",
+        "file 2 MB, 60000 characters, body 64 KiB"
+      ],
+      [
+        "16",
+        "display text",
+        "4096 in, cut to the field"
+      ],
+      [
+        "16",
+        "secret file",
+        "4096 bytes"
+      ],
+      [
+        "16",
+        "rehlsw:// link",
+        "300 characters, 6 a minute"
+      ],
+      [
+        "16",
+        "log redaction",
+        "40 forms (fix: 1000)"
+      ],
+      [
+        "02",
+        "master targets",
+        "150000 per list, 300 ports per address, no LAN from the internet"
+      ],
+      [
+        "03",
+        "UDP master answers",
+        "20000 entries"
+      ],
+      [
+        "03",
+        "GameSpy list",
+        "4 MB"
+      ],
+      [
+        "03",
+        "Valve HTTPS fallback",
+        "8 MB"
+      ],
+      [
+        "03",
+        "333networks JSON",
+        "4 MB body, 20000 rows"
+      ],
+      [
+        "12",
+        "Source rcon answer",
+        "4 MB in all"
+      ],
+      [
+        "08",
+        "PE icons",
+        "files up to 256 MB"
+      ],
+      [
+        "backend",
+        "requests",
+        "120 a minute per IPv4 or /64, 1200 per /48"
+      ],
+      [
+        "backend",
+        "connections",
+        "4000, 128 per sender, 512 per /48"
+      ],
+      [
+        "backend",
+        "body",
+        "64 KiB, JSON depth 4"
+      ]
+    ]
+  },
+  "source": "hand",
+  "note": "numbers are goals with margins, never tight caps"
+}

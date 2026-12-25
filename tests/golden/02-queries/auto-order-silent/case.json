@@ -1,0 +1,37 @@
+{
+  "id": "auto-order-silent",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#detect",
+  "what": "detection on a port without a hint, nobody answers: one request at a time (280 ms apart, 1.1 s after A2S) on game port, +1, +10, +123 until the 4.2 s end (how many steps fit can differ by one on a slow machine)",
+  "input": {
+    "host": "127.0.0.1",
+    "port": 41501
+  },
+  "expected": {
+    "found": null,
+    "gamePort": [
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff64657461696c7300",
+      "ffffffff6765747374617475730a",
+      "ffffffff7374617475730a",
+      "ffff676574496e666f0050694e47506f4e4700",
+      "fefd0000000000ff000000",
+      "5c62617369635c",
+      "5c696e666f5c",
+      "01xxxxxxxxxxxxxxxx00ffff00fefefefefdfdfdfd123456780000000000000000"
+    ],
+    "plus1": [
+      "7900000000",
+      "7900000001",
+      "5c62617369635c",
+      "5c696e666f5c"
+    ],
+    "plus10": [
+      "5c62617369635c",
+      "5c696e666f5c"
+    ],
+    "plus123": []
+  },
+  "source": "oracle",
+  "note": "the Minecraft Java step opens a TCP connection to the game port (not recorded here); the order is the one of the old app's table"
+}

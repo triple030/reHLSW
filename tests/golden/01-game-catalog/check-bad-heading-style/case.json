@@ -1,0 +1,25 @@
+{
+  "id": "check-bad-heading-style",
+  "area": "01-game-catalog",
+  "spec": "docs/spec/01-game-catalog.md#validation",
+  "what": "heading-style not one of four",
+  "input": {
+    "file": "usergames/test.yml",
+    "text": "games:\n  quake3:\n    heading-style: bold\n"
+  },
+  "expected": {
+    "problems": [
+      {
+        "line": 3,
+        "col": 20,
+        "detail": "\"heading-style:\" must be caps-colon, caps, plain or plain-colon."
+      }
+    ],
+    "entries": [
+      {
+        "key": "quake3"
+      }
+    ]
+  },
+  "source": "oracle"
+}

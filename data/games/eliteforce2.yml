@@ -1,0 +1,28 @@
+games:
+  eliteforce2:
+    title: Elite Force II
+    keywords: elite force ii
+    query:
+      family: q3
+      lan-ports: 29253
+    join:
+      args: +connect <ADDRPORT>
+      template: EF2
+    identify:
+      priority: 114
+      match:
+        - version: Elite\ Force\ II.*
+
+join-templates:
+  games:
+    EF2:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Activision\Elite Force II\InstallPath | EF2.exe'
+      name: Elite Force II
+      type: Parameter
+      noMod: base
+      file: EF2.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]

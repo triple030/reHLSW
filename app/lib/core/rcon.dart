@@ -1,0 +1,1086 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:rehlsw_core/io.dart' show FirewallDiagnosis, UpnpIgdClient, UpnpLeaseManager, checkLocalFirewall;
+import 'package:rehlsw_core/rehlsw_core.dart';
+
+import 'error_log.dart';
+import 'rcon_link.dart';
+import 'rcon_log_helper.dart';
+import 'rows.dart';
+import 'shutdown_hooks.dart';
+
+export 'rcon_link.dart';
+export 'rcon_log_helper.dart';
+
+part 'rcon_admin_ext.dart';
+part 'rcon_live_log_ext.dart';
+
+enum RconState { off, connecting, connected }
+
+/// The rcon band (12-rcon R15 to R34, R42): one server, its password, console, chat, players, maps, bans, live log, stats.
+class RconController extends ChangeNotifier {
+  RconController({
+    required this.catalog,
+    required ProtectedStore store,
+    required this.open,
+    this.matches,
+    this.onVersion,
+    this.onChanged,
+    this.onAdminAlert,
+    this.onRulesRefresh,
+    this.isTrafficPausedCallback,
+    String? dataDir,
+    LibFs? fs,
+    UpnpIgdClient? upnpClient,
+    Future<FirewallDiagnosis> Function({required int port, String protocol})? firewallChecker,
+    this.noLogTimeout = const Duration(seconds: 15),
+  }) : passwords = RconPasswords(store),
+       _dataDir = dataDir ?? (matches == null ? '' : rconParentDir(matches.folder)),
+       _fs = fs ?? matches?.fs,
+       _upnpClient = upnpClient ?? UpnpIgdClient(),
+       _firewallChecker = firewallChecker ?? checkLocalFirewall {
+    logAddress = passwords.logAddress();
+    logBindPort = passwords.logBindPort();
+    logMode = passwords.logMode();
+    upnpEnabled = store.read(_kUpnp) == '1';
+    relogOnMapChange = store.read(_kRelog) == '1';
+    archiveLogs = store.read(_kArchive) == '1';
+    autoStatus = store.read(_kAutoStatus) == '1';
+    final savedSec = int.tryParse(store.read(_kAutoStatusSec) ?? '');
+    if (savedSec != null) {
+      autoStatusSeconds = savedSec.clamp(5, 600);
+    }
+    final savedSplit = double.tryParse(store.read(_kUndockSplit) ?? '');
+    if (savedSplit != null && savedSplit.isFinite) {
+      undockedSplitRatio = savedSplit.clamp(0.20, 0.90);
+    }
+    _archiver = RconDiskArchiver(dataDir: _dataDir, fs: _fs);
+    _historyStore = RconHistoryStore(dataDir: _dataDir, fs: _fs)..load();
+    logRedactors.add(_secretLog.redact);
+    _registry.register(this);
+    _unregisterShutdown = ShutdownHooks.register(_onAppShutdown);
+  }
+
+  static const String _kUpnp = 'rconopt.upnp';
+  static const String _kRelog = 'rconopt.relog';
+  static const String _kArchive = 'rconopt.archive';
+  static const String _kAutoStatus = 'rconopt.autostatus';
+  static const String _kAutoStatusSec = 'rconopt.autostatus_sec';
+  static const String _kUndockSplit = 'rconopt.undock_split';
+
+  static final _ActiveRconRegistry _registry = _ActiveRconRegistry();
+  static bool _trafficPaused = false;
+
+  /// Fires whenever any [RconController] updates (used by `DetailsBody` for CVAR edit and CS2 RCON players fallback).
+  static Listenable get activeChanges => _registry;
+
+  /// Returns the active [RconController] currently pointing at [serverKey], or null.
+  static RconController? controllerFor(String serverKey) => _registry.forServer(serverKey);
+
+  /// Global traffic pause state (set by Minimize without traffic / auto-pause while playing).
+  static bool get isTrafficPaused => _trafficPaused;
+
+  /// Updates the global traffic pause state and immediately pauses or resumes auto-status timers on all controllers.
+  static void setTrafficPaused(bool paused) {
+    if (_trafficPaused == paused) {
+      return;
+    }
+    _trafficPaused = paused;
+    _registry.onTrafficPauseChanged();
+  }
+
+  static const Set<String> _reconnectProtocols = <String>{'HL2', 'BF', 'BF2', 'BF3', 'HLL', 'WEBRCON', 'GBX'};
+  static const int _maxChatMessages = 2000;
+  static const int _maxSessionHistory = 100;
+  static const int _maxServerRulesCache = 64;
+
+  final JoinLog _secretLog = JoinLog();
+  final Catalog catalog;
+  final RconOpen open;
+  final RconPasswords passwords;
+  final String _dataDir;
+  final LibFs? _fs;
+  final UpnpIgdClient _upnpClient;
+  final Future<FirewallDiagnosis> Function({required int port, String protocol}) _firewallChecker;
+
+  /// Optional per-controller traffic pause check (defaults to [RconController.isTrafficPaused]).
+  final bool Function()? isTrafficPausedCallback;
+
+  /// Timeout before running the local firewall/NAT no-log diagnosis (15 s default).
+  final Duration noLogTimeout;
+
+  /// Saved matches (`matches/` of the data folder); null: not saved.
+  final MatchStore? matches;
+
+  /// A version read by rcon (R16): the Preview band, Server info and the Version column.
+  final void Function(ListRow row, String version)? onVersion;
+
+  /// A command that may change the server: the list asks it again (R24).
+  final void Function(ListRow row)? onChanged;
+
+  /// Called when an `@`-prefixed admin alert arrives in the live chat stream.
+  void Function(RconChatMessage msg)? onAdminAlert;
+
+  /// Called after `setCvar` so an attached `DetailsController` refreshes A2S rules immediately.
+  VoidCallback? onRulesRefresh;
+
+  late final RconDiskArchiver _archiver;
+  late final RconHistoryStore _historyStore;
+
+  /// Check runs: password, input line and tab put into the band (counted so an open band takes them too).
+  String draft = '';
+  int startTab = 0;
+  int prefilled = 0;
+
+  int _consoleSearchSeq = 0;
+  int _consoleSearchConsumed = 0;
+  int _consoleSearchDelta = 0;
+
+  /// Fires whenever the host window requests opening or stepping the RCON console search bar.
+  final ValueNotifier<int> consoleSearchTick = ValueNotifier<int>(0);
+
+  /// Monotonic sequence number of the latest console search request.
+  int get consoleSearchSeq => _consoleSearchSeq;
+
+  /// Step delta of the latest console search request (`0` open/focus, `+1` next, `-1` previous).
+  int get consoleSearchDelta => _consoleSearchDelta;
+
+  /// Requests opening/focusing the console search (`delta == 0`) or stepping next (`+1`) / previous (`-1`).
+  void requestConsoleSearch({int delta = 0}) {
+    if (_disposed) {
+      return;
+    }
+    _consoleSearchSeq++;
+    _consoleSearchDelta = delta;
+    consoleSearchTick.value = _consoleSearchSeq;
+  }
+
+  /// Compatibility helper that consumes a pending console search request, returning its `delta`, or null.
+  int? takeConsoleSearchRequest() {
+    if (_consoleSearchConsumed == _consoleSearchSeq) {
+      return null;
+    }
+    _consoleSearchConsumed = _consoleSearchSeq;
+    return _consoleSearchDelta;
+  }
+
+  void prefill({required String password, required String draft, required int tab}) {
+    this.password = password;
+    if (password.isNotEmpty) {
+      _secretLog.hide(password);
+    }
+    this.draft = draft;
+    startTab = tab;
+    prefilled++;
+    _notify();
+  }
+
+  /// The server of the band (the list's selection).
+  ListRow? row;
+  String password = '';
+  String user = '';
+  String rconPort = '$rconDefaultExtraPort';
+  bool get needsUser => _setOf(row)?.$1.username ?? false;
+  bool get needsPort => _setOf(row)?.$1.extraPort ?? false;
+  bool remember = false;
+  bool pinned = false;
+  RconState state = RconState.off;
+  String status = '';
+  bool statusBad = false;
+  String version = '';
+  bool busy = false;
+  final RconConsole console = RconConsole();
+
+  /// Monotonic revisions so console, live log, and chat auto-follow keep working after hitting line caps.
+  int consoleRevision = 0;
+  int logRevision = 0;
+  int chatRevision = 0;
+
+  /// Clean, non-secret session history for Up/Down arrow recall (never stores masked `****` lines).
+  final List<String> _sessionHistory = <String>[];
+  int _histIdx = 0;
+  String _histDraft = '';
+
+  List<RconPlayer> players = const [];
+  List<(String, String)> maps = const [];
+  List<RconBan> bans = const [];
+  String playersHint = 'Press Refresh to load the players.';
+  String mapsHint = _mapsUnasked;
+  String bansHint = _bansUnasked;
+  static const String _mapsUnasked = 'Press Update to load the maps.';
+  static const String _bansUnasked = 'Press Refresh to load the ban list.';
+
+  /// Live log lines (3000 at most) and where the server sends them.
+  final List<String> log = <String>[];
+  String logWhere = '';
+
+  /// Parsed live chat messages (up to 2000).
+  final List<RconChatMessage> chatMessages = <RconChatMessage>[];
+  RconChatMessage? lastAdminAlert;
+  int unreadAdminAlerts = 0;
+
+  /// Live-log configuration (persisted via [ProtectedStore]).
+  String logAddress = '';
+  int logBindPort = 0;
+  RconLogAddressMode logMode = RconLogAddressMode.lan;
+  bool upnpEnabled = false;
+  bool relogOnMapChange = false;
+  bool archiveLogs = false;
+  bool logging = false;
+  bool loggingHttp = false;
+  bool _startingLog = false;
+  int _listeningPort = 0;
+  String _listeningProtocol = 'udp';
+  int _logLinesReceived = 0;
+  String _lastLogMap = '';
+  Timer? _noLogTimer;
+  Timer? _logNotifyTimer;
+  UpnpLeaseManager? _upnpLease;
+
+  /// Persisted split ratio for the undocked Console + Chat window.
+  double undockedSplitRatio = 0.65;
+
+  /// Auto `status` polling configuration (persisted via [ProtectedStore]).
+  bool autoStatus = false;
+  int autoStatusSeconds = 30;
+  Timer? _autoStatusTimer;
+
+  /// Server-reported commands (`cmdlist`/`cvarlist`) and A2S rules by server key.
+  final List<String> _serverCommands = <String>[];
+  final Map<String, Map<String, String>> _serverRules = <String, Map<String, String>>{};
+
+  MatchLog? _matchLog;
+  GameMatch? _last;
+  RconLink? _link;
+  RconLink? _trying;
+  Completer<void>? _idle;
+  int _attempt = 0;
+  int _session = 0;
+  int _logSession = 0;
+  String _key = '';
+  String _connHost = '';
+  int _connPort = 0;
+  String _connPassword = '';
+  RconSet? _connSet;
+  String _connUser = '';
+  String _connKey = '';
+  String _connGameKey = '';
+  bool _typing = false;
+  bool _disposed = false;
+  void Function()? _unregisterShutdown;
+
+  bool get connected => state == RconState.connected;
+  String get protocol => _link?.protocol ?? _setOf(row)?.$1.protocol ?? '';
+  bool get canLog => _link?.canLog ?? false;
+  bool get hasKickChange => _link?.hasKickChange ?? false;
+  bool get isHttpLogTarget => RconLiveLog.shouldUseHttpLog(gameId: _gameIdOf(row), appId: row?.rec.appId ?? 0);
+  bool get _effectiveTrafficPaused => _trafficPaused || (isTrafficPausedCallback?.call() ?? false);
+
+  GameMatch? get match => _matchLog?.current ?? _last;
+  int get matchSeconds => _matchLog?.current != null ? _matchLog!.matchSeconds : (match?.seconds ?? 0);
+  int secondsOf(MatchPlayer p) => _matchLog?.current != null ? _matchLog!.secondsOf(p) : p.seconds;
+  String get statsState => MatchesFormat.state(protocol, connected, logging);
+
+  (RconSet, String)? _setOf(ListRow? r) => r == null ? null : rconSetFor(catalog, catalog.byName(r.rec.game));
+
+  String _gameIdOf(ListRow? r) {
+    if (r == null) {
+      return '';
+    }
+    final def = catalog.byName(r.rec.game);
+    if (def != null && def.key.isNotEmpty) {
+      return def.key;
+    }
+    if (r.rec.folder.isNotEmpty) {
+      return r.rec.folder;
+    }
+    return r.rec.game;
+  }
+
+  void setPinned(bool v) {
+    if (pinned == v) {
+      return;
+    }
+    pinned = v;
+    _notify();
+  }
+
+  void setRemember(bool v) {
+    if (remember == v) {
+      return;
+    }
+    remember = v;
+    final r = row;
+    if (!v && r != null && hasSavedPassword) {
+      passwords.connected(r.rec.host, r.rec.port, '', remember: false);
+    }
+    _notify();
+  }
+
+  void setLogBindPort(int port) {
+    final clamped = port <= 0 ? 0 : port.clamp(1, 65535);
+    if (logBindPort == clamped) {
+      return;
+    }
+    logBindPort = clamped;
+    passwords.setLogBindPort(clamped);
+    _notify();
+  }
+
+  void setLogMode(RconLogAddressMode mode) {
+    if (logMode == mode) {
+      return;
+    }
+    logMode = mode;
+    passwords.setLogMode(mode);
+    _notify();
+  }
+
+  void setUpnpEnabled(bool v) {
+    if (upnpEnabled == v) {
+      return;
+    }
+    upnpEnabled = v;
+    passwords.store.write(_kUpnp, v ? '1' : '0');
+    _notify();
+  }
+
+  void setRelogOnMapChange(bool v) {
+    if (relogOnMapChange == v) {
+      return;
+    }
+    relogOnMapChange = v;
+    passwords.store.write(_kRelog, v ? '1' : '0');
+    _notify();
+  }
+
+  void setArchiveLogs(bool v) {
+    if (archiveLogs == v) {
+      return;
+    }
+    archiveLogs = v;
+    passwords.store.write(_kArchive, v ? '1' : '0');
+    _notify();
+  }
+
+  void setUndockedSplitRatio(double ratio) {
+    final clamped = ratio.clamp(0.20, 0.90);
+    if ((undockedSplitRatio - clamped).abs() < 0.0001) {
+      return;
+    }
+    undockedSplitRatio = clamped;
+    passwords.store.write(_kUndockSplit, clamped.toStringAsFixed(4));
+  }
+
+  /// Refreshes the auto-status timer when traffic pause state changes.
+  void refreshTrafficPause() => _onTrafficPauseChanged();
+
+  void _onTrafficPauseChanged() {
+    if (_disposed) {
+      return;
+    }
+    if (_effectiveTrafficPaused) {
+      _stopAutoStatusTimer();
+    } else if (autoStatus && connected) {
+      _restartAutoStatusTimer();
+    }
+  }
+
+  bool get hasSavedPassword => row != null && passwords.get(row!.rec.host, row!.rec.port) != null;
+
+  void forgetSavedPassword() {
+    final r = row;
+    if (r == null) {
+      return;
+    }
+    passwords.connected(r.rec.host, r.rec.port, '', remember: false);
+    password = '';
+    remember = false;
+    _notify();
+  }
+
+  void follow(ListRow? r) {
+    final k = r?.key ?? '';
+    if (k == _key) {
+      row = r;
+      return;
+    }
+    if (pinned && (_link != null || connected || logging)) {
+      return;
+    }
+    if (_link != null || state != RconState.off) {
+      disconnect();
+    }
+    _key = k;
+    row = r;
+    status = '';
+    statusBad = false;
+    version = '';
+    players = const [];
+    maps = const [];
+    bans = const [];
+    playersHint = 'Press Refresh to load the players.';
+    mapsHint = _mapsUnasked;
+    bansHint = _bansUnasked;
+    _serverCommands.clear();
+    console.lines.clear();
+    consoleRevision++;
+    log.clear();
+    logRevision++;
+    logWhere = '';
+    _matchLog = null;
+    _last = null;
+    chatMessages.clear();
+    chatRevision++;
+    lastAdminAlert = null;
+    unreadAdminAlerts = 0;
+    final pw = r == null ? null : passwords.get(r.rec.host, r.rec.port);
+    password = pw ?? '';
+    if (password.isNotEmpty) {
+      _secretLog.hide(password);
+    }
+    remember = pw != null;
+    user = r == null ? '' : passwords.user(r.rec.host, r.rec.port) ?? '';
+    final kept = r == null ? null : passwords.port(r.rec.host, r.rec.port);
+    final s = _setOf(r);
+    final defPort = r == null || s == null ? rconDefaultExtraPort : rconDefaultPortFor(catalog.byName(r.rec.game)?.key ?? '', s.$1);
+    rconPort = '${kept ?? defPort}';
+    _notify();
+  }
+
+  void _consoleAdd(String text) {
+    console.add(_redactLine(text));
+    consoleRevision++;
+  }
+
+  /// Appends a local informational line to the console (e.g. tab-completion matches) and notifies listeners.
+  void addConsoleNote(String line) {
+    _consoleAdd(line);
+    _notify();
+  }
+
+  void clearConsole() {
+    console.lines.clear();
+    consoleRevision++;
+    _notify();
+  }
+
+  void clearChat() {
+    chatMessages.clear();
+    chatRevision++;
+    unreadAdminAlerts = 0;
+    _notify();
+  }
+
+  void _say(String text, {bool bad = false}) {
+    final safeText = _redactLine(text);
+    status = safeText;
+    statusBad = bad;
+    if (bad) {
+      _consoleAdd(safeText);
+      if (autoStatus && _isAuthFailure(safeText)) {
+        autoStatus = false;
+        passwords.store.write(_kAutoStatus, '0');
+        _stopAutoStatusTimer();
+      }
+    }
+    _notify();
+  }
+
+  static bool _isAuthFailure(String msg) {
+    final l = msg.toLowerCase();
+    return l.contains('password') || l.contains('auth') || l.contains('not enabled');
+  }
+
+  String _redactLine(String line) => redactRconSecrets(line, password: password, connPassword: _connPassword);
+
+  void _traffic(String dir, String text) {
+    if (dir == '> ') {
+      if (!_typing) {
+        _consoleAdd('> ${_redactLine(text)}');
+      }
+    } else {
+      final t = text.endsWith('\n') ? text.substring(0, text.length - 1) : text;
+      for (final line in t.replaceAll('\r', '').split('\n')) {
+        _consoleAdd(_redactLine(line));
+      }
+    }
+    _notify();
+  }
+
+  /// Ensures GoldSrc echo-sentinel, HL2->GoldSrc UDP fallback, and gameKey (e.g. Minecraft MC-87863) are enabled on real [CoreRconLink] instances.
+  RconLink _upgradeLinkIfNeeded(RconLink link, RconSet set, String pw, String usr, {String gameKey = ''}) {
+    if (link is CoreRconLink &&
+        (set.protocol == 'HL' || set.protocol == 'HL2') &&
+        (!link.client.hlEchoSentinel || !link.client.goldsrcFallback || (gameKey.isNotEmpty && link.client.gameKey != gameKey))) {
+      return CoreRconLink(
+        RconClient(
+          link.client.net,
+          link.client.clock,
+          link.client.host,
+          link.client.port,
+          pw,
+          link.client.set,
+          user: usr,
+          hlEchoSentinel: true,
+          goldsrcFallback: true,
+          gameKey: gameKey.isNotEmpty ? gameKey : link.client.gameKey,
+        ),
+        openLog: link.openLog,
+        openLogOnPort: link.openLogOnPort,
+        openHttpLog: link.openHttpLog,
+        advertiseAddress: link.advertiseAddress,
+      );
+    }
+    return link;
+  }
+
+  Future<void> connect() async {
+    final r = row;
+    if (r == null) {
+      _say(rconChoose, bad: true);
+      return;
+    }
+    if (_link != null || busy) {
+      return;
+    }
+    final set = _setOf(r);
+    if (set == null) {
+      _say(noRconData(r.rec.game.isNotEmpty ? r.rec.game : 'this game'), bad: true);
+      return;
+    }
+    if (!set.$1.supported) {
+      _say(notSupportedPanel(set.$1.protocol), bad: true);
+      return;
+    }
+    if (set.$1.username && user.trim().isEmpty) {
+      _say('Enter the rcon user name.', bad: true);
+      return;
+    }
+    if (password.isEmpty) {
+      _say('Enter the rcon password.', bad: true);
+      return;
+    }
+    _secretLog.hide(password);
+    final err = rconPasswordError(password, protocol: set.$1.protocol) ?? (set.$1.extraPort ? rconPortError(rconPort) : null);
+    if (err != null) {
+      _say(err, bad: true);
+      return;
+    }
+    final port = set.$1.extraPort ? rconPortOf(rconPort)! : r.rec.port;
+    final gameKey = catalog.byName(r.rec.game)?.key ?? '';
+    RconLink link;
+    try {
+      link = _upgradeLinkIfNeeded(open(r.rec.host, port, password, set.$1, user: user), set.$1, password, user, gameKey: gameKey);
+    } on RconError catch (e) {
+      _say(e.message, bad: true);
+      return;
+    }
+    link.traffic = _traffic;
+    state = RconState.connecting;
+    busy = true;
+    final mine = ++_attempt;
+    _trying = link;
+    _say('Connecting ...');
+    try {
+      final text = await link.connect();
+      if (_disposed || r.key != _key || mine != _attempt) {
+        link.close();
+        return;
+      }
+      _trying = null;
+      _link = link;
+      _session++;
+      _connHost = r.rec.host;
+      _connPort = port;
+      _connPassword = password;
+      _connSet = set.$1;
+      _connUser = user;
+      _connKey = r.key;
+      _connGameKey = gameKey;
+      state = RconState.connected;
+      maps = const [];
+      bans = const [];
+      mapsHint = _mapsUnasked;
+      bansHint = _bansUnasked;
+      passwords.connected(r.rec.host, r.rec.port, password, remember: remember, rconPort: set.$1.extraPort ? port : null, user: set.$1.username ? user : '');
+      _fillPlayers(parseRconPlayers(text));
+      _say('Connected');
+      _restartAutoStatusTimer();
+      try {
+        if (!set.$1.knowsStatus) {
+          return;
+        }
+        if (set.$1.cmd('listplayers').toLowerCase() != 'status') {
+          await link.exec('status');
+        }
+        final v = await link.version();
+        if (v.isNotEmpty && identical(_link, link)) {
+          version = v;
+          _consoleAdd('Version: $v');
+          onVersion?.call(r, v);
+          _notify();
+        }
+      } on Object {
+        // the version stays unknown
+      }
+    } on RconError catch (e) {
+      link.close();
+      if (mine == _attempt) {
+        _trying = null;
+        state = RconState.off;
+        _say(e.message, bad: true);
+      }
+    } on Object catch (e) {
+      logFailure('Rcon connect', e);
+      link.close();
+      if (mine == _attempt) {
+        _trying = null;
+        state = RconState.off;
+        _say('The connection could not be made.', bad: true);
+      }
+    } finally {
+      if (mine == _attempt) {
+        busy = false;
+        _notify();
+      }
+    }
+  }
+
+  void _clearSession() {
+    _connHost = '';
+    _connPort = 0;
+    _connPassword = '';
+    _connSet = null;
+    _connUser = '';
+    _connKey = '';
+    _connGameKey = '';
+  }
+
+  void _stopAutoStatusTimer() {
+    _autoStatusTimer?.cancel();
+    _autoStatusTimer = null;
+  }
+
+  void _restartAutoStatusTimer() {
+    _stopAutoStatusTimer();
+    if (_disposed || !autoStatus || !connected || _effectiveTrafficPaused) {
+      return;
+    }
+    _autoStatusTimer = Timer.periodic(Duration(seconds: autoStatusSeconds), (_) {
+      if (_disposed || !connected || !autoStatus || busy || _effectiveTrafficPaused) {
+        return;
+      }
+      unawaited(loadPlayers());
+    });
+  }
+
+  void _cancelNoLogTimer() {
+    _noLogTimer?.cancel();
+    _noLogTimer = null;
+  }
+
+  void _closeUpnp() {
+    final lease = _upnpLease;
+    _upnpLease = null;
+    if (lease != null) {
+      unawaited(lease.close());
+    }
+  }
+
+  void disconnect() {
+    final l = _link;
+    _link = null;
+    _session++;
+    _logSession++;
+    _attempt++;
+    _clearSession();
+    _stopAutoStatusTimer();
+    _cancelNoLogTimer();
+    _closeUpnp();
+    _trying?.close();
+    _trying = null;
+    if (logging) {
+      _endMatch();
+    }
+    logging = false;
+    loggingHttp = false;
+    _startingLog = false;
+    logWhere = '';
+    _listeningPort = 0;
+    l?.close();
+    state = RconState.off;
+    busy = false;
+    status = '';
+    statusBad = false;
+    players = const [];
+    maps = const [];
+    bans = const [];
+    _notify();
+  }
+
+  void _fillPlayers(List<RconPlayer> l) {
+    players = l;
+    playersHint = l.isEmpty ? noPlayersText : '';
+  }
+
+  Future<RconLink?> _tryReconnect(RconLink lost) async {
+    final set = _connSet;
+    if (!_reconnectProtocols.contains(lost.protocol) || set == null || _disposed || _key != _connKey) {
+      disconnect();
+      _say(rconLostMessage, bad: true);
+      return null;
+    }
+    final host = _connHost, port = _connPort, pw = _connPassword, usr = _connUser, key = _connKey, gameKey = _connGameKey;
+    lost.close();
+    if (logging) {
+      _logSession++;
+      _endMatch();
+      logging = false;
+      loggingHttp = false;
+      logWhere = '';
+      _cancelNoLogTimer();
+      _closeUpnp();
+    }
+    final RconLink next;
+    try {
+      next = _upgradeLinkIfNeeded(open(host, port, pw, set, user: usr), set, pw, usr, gameKey: gameKey);
+    } on Object {
+      disconnect();
+      _say(rconLostMessage, bad: true);
+      return null;
+    }
+    final mine = ++_attempt;
+    _trying = next;
+    status = 'Reconnecting ...';
+    statusBad = false;
+    _consoleAdd('Connection lost, reconnecting ...');
+    _notify();
+    try {
+      await next.connect();
+      if (_disposed || mine != _attempt || _key != key || !identical(_link, lost)) {
+        next.close();
+        return null;
+      }
+      _trying = null;
+      next.traffic = _traffic;
+      _link = next;
+      state = RconState.connected;
+      status = 'Connected';
+      statusBad = false;
+      _consoleAdd('Reconnected.');
+      _restartAutoStatusTimer();
+      _notify();
+      return next;
+    } on RconError catch (e) {
+      next.close();
+      if (_disposed || mine != _attempt || !identical(_link, lost)) {
+        return null;
+      }
+      _trying = null;
+      disconnect();
+      final authFail = e.message.toLowerCase().contains('password');
+      _say(authFail ? e.message : rconLostMessage, bad: true);
+      return null;
+    } on Object catch (e) {
+      logFailure('Rcon reconnect', e);
+      next.close();
+      if (_disposed || mine != _attempt || !identical(_link, lost)) {
+        return null;
+      }
+      _trying = null;
+      disconnect();
+      _say(rconLostMessage, bad: true);
+      return null;
+    }
+  }
+
+  /// Runs [work] serialized on the active link. Only idempotent read operations should set [retryOnReconnect] to true;
+  /// mutating commands never re-execute automatically after a reconnect.
+  Future<bool> _guard(Future<void> Function(RconLink l) work, {bool retryOnReconnect = false}) async {
+    final s = _session;
+    while (busy && _link != null && _session == s) {
+      await (_idle ??= Completer<void>()).future;
+    }
+    final l = _link;
+    if (l == null || _session != s) {
+      return false;
+    }
+    busy = true;
+    _notify();
+    var active = l;
+    try {
+      try {
+        await work(active);
+        return true;
+      } on RconError catch (e) {
+        if (!identical(_link, active)) {
+          return false;
+        }
+        if (e.message == rconLostMessage) {
+          final reconnected = await _tryReconnect(active);
+          if (reconnected != null) {
+            active = reconnected;
+            if (retryOnReconnect) {
+              await work(active);
+              return true;
+            }
+            _say('Connection lost, reconnected. Command may have already run.', bad: true);
+            return false;
+          }
+          return false;
+        }
+        _say(e.message, bad: true);
+        return false;
+      }
+    } on RconError catch (e) {
+      if (!identical(_link, active)) {
+        return false;
+      }
+      if (e.message == rconLostMessage) {
+        disconnect();
+      }
+      _say(e.message, bad: true);
+      return false;
+    } on Object catch (e) {
+      logFailure('Rcon command', e);
+      if (identical(_link, active)) {
+        _say('The command could not be sent.', bad: true);
+      }
+      return false;
+    } finally {
+      if (identical(_link, active)) {
+        busy = false;
+      }
+      _notify();
+    }
+  }
+
+  void _changed() {
+    final r = row;
+    if (r != null) {
+      onChanged?.call(r);
+    }
+  }
+
+  Future<void> send(String command) async {
+    final t = command.trim();
+    if (t.isEmpty || _link == null) {
+      return;
+    }
+    final redacted = _redactLine(t);
+    _consoleAdd('> $redacted');
+    final isSecret = isSecretCommandLine(t, password: password, connPassword: _connPassword) || redacted != t;
+    if (!isSecret) {
+      if (_sessionHistory.isEmpty || _sessionHistory.last != t) {
+        _sessionHistory.add(t);
+        if (_sessionHistory.length > _maxSessionHistory) {
+          _sessionHistory.removeAt(0);
+        }
+      }
+      _historyStore.record(t);
+    }
+    _histIdx = _sessionHistory.length;
+    _histDraft = '';
+    _notify();
+    await _guard((l) async {
+      _typing = true;
+      try {
+        final a = await l.exec(t);
+        if (a.isEmpty) {
+          _consoleAdd('(no answer)');
+        }
+      } finally {
+        _typing = false;
+      }
+      _changed();
+    });
+  }
+
+  bool get hasSessionHistory => _sessionHistory.isNotEmpty;
+
+  String historyUp({String current = ''}) {
+    if (_sessionHistory.isEmpty) {
+      return current;
+    }
+    if (_histIdx >= _sessionHistory.length) {
+      _histDraft = current;
+    }
+    _histIdx = (_histIdx - 1).clamp(0, _sessionHistory.length - 1);
+    return _sessionHistory[_histIdx];
+  }
+
+  String historyDown({String current = ''}) {
+    if (_sessionHistory.isEmpty) {
+      return current;
+    }
+    if (_histIdx >= _sessionHistory.length) {
+      _histDraft = current;
+      return current;
+    }
+    _histIdx = (_histIdx + 1).clamp(0, _sessionHistory.length);
+    return _histIdx >= _sessionHistory.length ? _histDraft : _sessionHistory[_histIdx];
+  }
+
+  void _playersOf(RconLink l, List<RconPlayer> p) {
+    if (identical(_link, l)) {
+      _fillPlayers(p);
+    }
+  }
+
+  void _mapsOf(RconLink l, List<(String, String)> m) {
+    if (identical(_link, l)) {
+      maps = m;
+      mapsHint = m.isEmpty ? noMapsText : '';
+    }
+  }
+
+  void _bansOf(RconLink l, List<RconBan> b) {
+    if (identical(_link, l)) {
+      bans = b;
+      bansHint = b.isEmpty ? noBansText : '';
+    }
+  }
+
+  Future<void> loadPlayers() => _guard((l) async => _playersOf(l, await l.players()), retryOnReconnect: true);
+  Future<void> loadMaps() => _guard((l) async => _mapsOf(l, await l.mapFiles()), retryOnReconnect: true);
+  Future<void> loadBans() => _guard((l) async => _bansOf(l, await l.bans()), retryOnReconnect: true);
+
+  Future<void> kick(RconPlayer p, {String reason = ''}) => _guard((l) async {
+    await l.kick(p, reason: reason);
+    _consoleAdd('Kicked ${Q3Text.plain(p.name)}.');
+    _changed();
+    _playersOf(l, await l.players());
+  });
+
+  Future<void> say(String text) {
+    final t = text.trim();
+    if (t.isEmpty) {
+      return Future<void>.value();
+    }
+    return _guard((l) async {
+      await l.say(t);
+      _changed();
+    });
+  }
+
+  Future<bool> ban(RconPlayer p, String minutes) async {
+    final min = banMinutes(minutes);
+    if (min == null) {
+      _say(banMinutesHint, bad: true);
+      return false;
+    }
+    return _guard((l) async {
+      await l.ban(p, min);
+      _consoleAdd('Banned ${Q3Text.plain(p.name)} (${min == 0 ? 'permanent' : '$min min'}).');
+      _changed();
+      try {
+        await l.kick(p);
+      } on RconError {
+        // already gone
+      }
+      _playersOf(l, await l.players());
+    });
+  }
+
+  Future<void> unban(RconBan b) => _guard((l) async {
+    await l.unban(b);
+    _consoleAdd('Removed ban ${b.value}.');
+    _bansOf(l, await l.bans());
+  });
+
+  Future<void> changeLevel(String map, {bool kickAll = false}) => _guard((l) async {
+    await l.changeLevel(map, kickAll: kickAll && l.hasKickChange);
+    _consoleAdd('Changing the level to $map.');
+    if (identical(_link, l)) {
+      status = 'Level changed to $map';
+      statusBad = false;
+    }
+    _changed();
+  });
+
+  void _notify() {
+    _cancelLogNotify();
+    if (!busy) {
+      final w = _idle;
+      _idle = null;
+      w?.complete();
+    }
+    if (!_disposed) {
+      notifyListeners();
+      _registry.ping();
+    }
+  }
+
+  Future<void> _onAppShutdown() async {
+    if (_disposed) {
+      return;
+    }
+    _stopAutoStatusTimer();
+    _cancelNoLogTimer();
+    _cancelLogNotify();
+    if (logging) {
+      await stopLog();
+    } else {
+      final lease = _upnpLease;
+      _upnpLease = null;
+      if (lease != null) {
+        try {
+          await lease.close();
+        } on Object {
+          // ignore on shutdown
+        }
+      }
+      final l = _link;
+      if (l != null) {
+        try {
+          await l.stopLog();
+        } on Object {
+          // ignore on shutdown
+        }
+      }
+    }
+    try {
+      await _archiver.flush();
+    } on Object {
+      // ignore on shutdown
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _unregisterShutdown?.call();
+    _unregisterShutdown = null;
+    _registry.unregister(this);
+    _cancelLogNotify();
+    _stopAutoStatusTimer();
+    _cancelNoLogTimer();
+    _closeUpnp();
+    unawaited(_archiver.flush());
+    _session++;
+    _logSession++;
+    _attempt++;
+    _clearSession();
+    logRedactors.remove(_secretLog.redact);
+    _trying?.close();
+    _trying = null;
+    if (logging) {
+      _endMatch();
+    }
+    logging = false;
+    loggingHttp = false;
+    _startingLog = false;
+    _link?.close();
+    _link = null;
+    busy = false;
+    final w = _idle;
+    _idle = null;
+    if (w != null && !w.isCompleted) {
+      w.complete();
+    }
+    consoleSearchTick.dispose();
+    super.dispose();
+  }
+}

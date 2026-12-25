@@ -1,0 +1,53 @@
+# Design compare of the app (tools/app/compare_all.ps1): one shot per line and theme.
+# name	design (png-THEME/...)	w	h	app arguments	fixture keys (tools/app/bands_fixture.py)	seconds	max mean dark	max off % dark	max mean bright	max off % bright
+01	window-01-servers	1200	744	-	-	8	6.6	8.1	6.3	7.5
+list-streaming	window-extra-list-streaming	1200	744	--show=list-streaming	srv.filters=0 nocache=1	6	9.5	9.7	9.1	9.3
+details	window-extra-details-band	1200	744	--show=band-wide	srv.filters=0 srv.info=1	12	13.0	15.4	13.4	15.6
+panel-menu	window-extra-panel-menu	1200	744	--show=panel-menu	srv.filters=0 srv.info=1	8	13.0	15.1	12.6	15.0
+band-row-menu	window-extra-band-row-menu	1200	744	--show=band-row-menu	srv.filters=0 srv.info=1	10	13.3	15.4	12.8	15.2
+band-info-select	window-extra-band-info-select	1200	744	--show=band-info-menu	srv.filters=0 srv.info=1	10	13.0	15.2	12.6	14.9
+band-long-name	window-extra-band-long-name	1200	744	--show=band-long-name	srv.filters=0 srv.game.0=Counter-Strike_2 nocache=1	8	13.9	14.0	13.7	14.8
+stacked	window-extra-bands-stacked	1200	1000	--size=1200x1000	srv.info=1 srv.rcon=1	10	9.9	11.8	10.0	12.3
+icons	window-extra-toolbar-icons-only	1200	744	-	ui.toolbar.icons=icons	6	6.5	8.1	6.5	7.7
+connect-menu	window-extra-connect-menu	1200	744	--show=connect-menu	-	6	6.9	8.5	6.5	7.7
+column-menu	window-extra-column-menu	1200	744	--show=column-menu	srv.filters=0	6	6.2	7.7	5.8	6.8
+games	window-05-games	290	640	--window=games	-	5	7.0	10.5	7.4	11.0
+games-menu	window-extra-games-menu	290	640	--window=games --show=games-menu	-	5	8.8	11.4	9.1	11.5
+games-native	window-05-games	290	640	--show=games-window	-	8	7.0	10.5	7.4	11.0
+size-compact	window-extra-size-compact	1200	744	-	ui.density=compact	8	6.6	8.2	6.3	7.6
+size-default	window-extra-size-default	1200	744	-	ui.density=default	8	15.3	14.1	14.6	14.3
+size-large	window-extra-size-large	1200	744	-	ui.density=large	8	18.7	18.4	18.0	19.0
+band-players-only	window-extra-band-players-only	1200	744	-	srv.filters=0 srv.info=1 gi.cvars=0	12	12.1	14.2	11.7	14.2
+info-window	window-04-game-info	468	578	--show=info-window	-	8	5.1	7.8	5.8	9.0
+server-info-cvars	window-extra-game-info-cvars	912	578	--show=info-window	gi.window.cvars=1	8	4.2	5.9	4.6	6.5
+sidebar-servers	window-extra-sidebar-servers	1200	744	-	-	8	6.6	8.2	6.5	8.0
+sidebar-empty	window-extra-sidebar-empty	1200	744	-	games.pinned= games.recent=	8	5.9	7.6	5.7	7.2
+sidebar-menu	window-extra-sidebar-menu	1200	744	--show=sidebar-menu	-	8	7.9	9.3	7.4	8.6
+games-owner	window-05-games	290	640	--window=games	library=owner	8	10.7	13.3	11.8	15.1
+sidebar-picker	window-extra-sidebar-picker	1200	744	-	-	8	7.1	8.5	6.8	8.0
+sidebar-picker-open	window-extra-sidebar-picker-open	1200	744	--show=sidebar-picker-open	-	8	7.3	9.0	7.1	8.7
+game-options	window-extra-game-options	540	780	--show=game-options --size=1200x1000	library=owner	8	12.8	10.2	16.1	13.3
+game-options-mod	window-extra-game-options-mod	540	854	--show=game-options-mod --size=1200x1000	library=owner	8	14.6	15.1	26.7	18.3
+game-options-base	window-extra-game-options-base	540	872	--show=game-options-base --size=1200x1000	library=owner	8	12.6	12.6	20.5	15.6
+dialog-rename	window-extra-dialog-rename	380	167	--show=dialog-rename	library=owner	8	6.4	7.7	9.3	10.6
+dialog-launcher	window-extra-dialog-launcher	420	177	--show=dialog-launcher	library=owner	8	8.7	9.5	9.3	10.5
+dialog-new-game	window-extra-dialog-new-game	540	408	--show=dialog-new-game	library=owner	8	7.0	6.7	9.0	11.7
+dialog-install	window-extra-dialog-install	440	244	--show=dialog-install	library=owner	8	7.6	7.3	8.6	9.5
+dialog-official	window-extra-dialog-official	440	556	--show=dialog-official	library=owner	8	8.0	8.8	8.3	9.7
+dialog-official-xash	window-extra-dialog-official-xash	440	432	--show=dialog-official-xash	library=owner	8	7.3	8.5	8.1	10.0
+dialog-official-jk2	window-extra-dialog-official-jk2	440	476	--show=dialog-official-jk2	library=owner	8	7.7	8.7	8.3	10.1
+dialog-official-warsow	window-extra-dialog-official-warsow	440	472	--show=dialog-official-warsow	library=owner	8	6.8	7.7	7.2	8.7
+dialog-license	window-extra-dialog-license	440	353	--show=dialog-license	library=owner	8	3.2	3.3	3.3	3.9
+dialog-preparing	window-extra-dialog-preparing	350	119	--show=dialog-preparing	library=owner	8	6.0	6.4	6.0	7.2
+dialog-progress	window-extra-dialog-progress	392	492	--show=dialog-progress	library=owner	8	4.3	4.8	4.5	5.6
+dialog-progress-done	window-extra-dialog-progress-done	392	492	--show=dialog-progress-done	library=owner	8	5.0	5.4	5.0	5.8
+dialog-uninstall	window-extra-dialog-uninstall	392	332	--show=dialog-uninstall	library=owner	8	3.5	3.7	3.2	4.0
+dialog-problem-log	window-extra-dialog-problem-log	560	353	--show=dialog-problem-log	library=owner	8	3.2	3.7	3.3	4.1
+dialog-move-library	window-extra-dialog-move-library	420	149	--show=dialog-move-library	library=owner	8	3.5	3.5	3.4	4.0
+dialog-news	window-extra-dialog-news	376	422	--show=dialog-news	library=owner	8	3.0	3.3	3.0	3.3
+dialog-redist	window-extra-dialog-redist	420	174	--show=dialog-redist	library=owner	8	9.4	9.8	10.2	11.0
+dialog-redist-two	window-extra-dialog-redist-two	420	243	--show=dialog-redist-two	library=owner	8	9.4	9.6	9.7	10.5
+row-menu	window-extra-row-menu	1200	744	--show=row-menu	srv.filters=0 srv.info=1	10	11.5	11.9	11.3	12.1
+sidebar-sections	window-extra-sidebar-sections	1200	744	--show=sidebar-sections	srv.side.hidden=Recent	8	6.9	8.6	6.5	7.6
+list-menu	window-extra-lists-row-menu	1200	744	--show=list-menu	srv.tab=1	8	5.1	6.9	5.1	7.0
+settings-skin-menu	window-extra-skin-theme-open	580	590	--show=settings-skin-menu	-	10	11.5	11.9	12.1	12.8

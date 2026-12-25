@@ -1,0 +1,18 @@
+{
+  "id": "steam-api-daily-budget",
+  "area": "03-masters",
+  "spec": "docs/spec/03-masters.md#steam-api",
+  "what": "past the daily budget no call is made and the fetch gives no list",
+  "input": {
+    "filter": "\\appid\\17"
+  },
+  "expected": {
+    "calls": [],
+    "gapsMs": [],
+    "rows": null,
+    "error": null,
+    "brakeOn": false
+  },
+  "source": "oracle",
+  "note": "gaps rounded down to 500 ms"
+}

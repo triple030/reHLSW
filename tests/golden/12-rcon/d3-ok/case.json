@@ -1,0 +1,19 @@
+{
+  "id": "d3-ok",
+  "area": "12-rcon",
+  "spec": "docs/spec/12-rcon.md#protocols",
+  "what": "id Tech 4: FF FF rcon NUL PASS NUL CMD NUL; answer FF FF print NUL, 4 bytes, text NUL",
+  "input": {
+    "server": "fake id Tech 4 on 127.0.0.1",
+    "password": "secret (dummy)",
+    "answers": "ok"
+  },
+  "expected": {
+    "sent": [
+      "\\xFF\\xFFrcon\\x00secret\\x00status\\x00"
+    ],
+    "error": null,
+    "text": "map: game/mp/d3dm1\n0 Alice 20\n"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,128 @@
+{
+  "id": "real-ut2004-native",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#ut2004",
+  "what": "a real UT2004 native info and rules answer (name replaced)",
+  "input": {
+    "game": "ut2004",
+    "mode": "live",
+    "answers": [
+      {
+        "request": "7900000000",
+        "replies": 1
+      },
+      {
+        "request": "7900000001",
+        "replies": 1
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      "7900000000",
+      "7900000001",
+      "7900000002"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Unreal Tournament 2004",
+        "host": "127.0.0.1",
+        "map": "CTF-HallOfGiants2004",
+        "max": 12,
+        "mode": "xCTFGame",
+        "name": "Server Name Placeholde",
+        "noExtra": false,
+        "password": false,
+        "players": 0,
+        "port": 48040,
+        "proto": 0,
+        "queryPort": 48041,
+        "version": "3339"
+      },
+      "players": [],
+      "rules": [
+        [
+          "gametype",
+          "xCTFGame"
+        ],
+        [
+          "ServerMode",
+          "dedicated"
+        ],
+        [
+          "AdminName",
+          "Text pla"
+        ],
+        [
+          "AdminEmail",
+          "Text placeholder "
+        ],
+        [
+          "ServerVersion",
+          "3339"
+        ],
+        [
+          "GameStats",
+          "False"
+        ],
+        [
+          "MaxSpectators",
+          "2"
+        ],
+        [
+          "MinPlayers",
+          "8"
+        ],
+        [
+          "EndTimeDelay",
+          "4.00"
+        ],
+        [
+          "GoalScore",
+          "5"
+        ],
+        [
+          "TimeLimit",
+          "20"
+        ],
+        [
+          "Translocator",
+          "True"
+        ],
+        [
+          "WeaponStay",
+          "True"
+        ],
+        [
+          "ForceRespawn",
+          "True"
+        ],
+        [
+          "BalanceTeams",
+          "True"
+        ],
+        [
+          "PlayersBalanceTeams",
+          "False"
+        ],
+        [
+          "FriendlyFireScale",
+          "0%"
+        ],
+        [
+          "mutator",
+          "DMMutator"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "hand",
+  "note": "captured 2026-11-27 from a public server through the old app's own query (one detail); server and player names replaced by placeholders of the same byte length"
+}

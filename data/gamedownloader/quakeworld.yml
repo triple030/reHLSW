@@ -1,0 +1,69 @@
+# Client file: the fields are explained in README.txt of this folder.
+# Shipped file (read-only). Add new games as own-<key>.yml in %APPDATA%/reHLSW/gamedownloader.
+game: quakeworld
+notes:
+  - Copy pak0.pak and pak1.pak of your Quake into id1
+game-data:
+  label: Quake
+  games: [quakeworld, netquake]
+  require-all: [id1/pak0.pak]
+  copy: [id1/]
+  subdirs: [rerelease]
+preset-file: ezquake/configs/preset.cfg
+preset-fallback-file: ezquake/configs/config.cfg
+preset-fallback-unless: qw/autoexec.cfg
+preset:
+  cl_onload: console
+  s_khz: 48
+  volume: 0.4
+clients:
+  - name: ezQuake
+    order: 0
+    default: yes
+    exe: ezquake.exe
+    exe-linux: ezQuake-x86_64.AppImage
+    items:
+      - name: ezQuake
+        url: https://github.com/QW-Group/ezquake-source/releases/download/3.6.9/ezQuake-windows-x64.zip
+        sha256: 1814d2c9df12a732a5b2efb8720e67bb94094b422794e5f2550821f17a377f4d
+        url-linux: https://github.com/QW-Group/ezquake-source/releases/download/3.6.9/ezQuake-linux-x86_64.zip
+        sha256-linux: 6d5707bf9be1a8338441265f9bf03154d107488a4fed9eab4c989c29de6573ee
+        required: yes
+  - name: nQuake
+    order: 1
+    exe: ezquake.exe
+    exe-linux: ezQuake-x86_64.AppImage
+    items:
+      - name: ezQuake
+        url: https://github.com/QW-Group/ezquake-source/releases/download/3.6.9/ezQuake-windows-x64.zip
+        sha256: 1814d2c9df12a732a5b2efb8720e67bb94094b422794e5f2550821f17a377f4d
+        url-linux: https://github.com/QW-Group/ezquake-source/releases/download/3.6.9/ezQuake-linux-x86_64.zip
+        sha256-linux: 6d5707bf9be1a8338441265f9bf03154d107488a4fed9eab4c989c29de6573ee
+        required: yes
+      - name: nQuake base package (GitHub)
+        manual: yes
+        page: https://github.com/nQuake/distfiles/releases
+        group: Add-ons
+  - name: unezQuake
+    order: 2
+    exe: unezquake.exe
+    exe-linux: unezQuake-x86_64.AppImage
+    about: ezQuake fork with a new menu and several servers at once
+    info: Version 2.1.2
+    items:
+      - name: unezQuake
+        url: https://github.com/dusty-qw/unezquake/releases/download/2.1.2/unezQuake-windows-x64.zip
+        sha256: 6910cf6b9d8dc21c76e5edb13a06d3c3a24fc7d45615201c4680b6fb3d3a51cc
+        url-linux: https://github.com/dusty-qw/unezquake/releases/download/2.1.2/unezQuake-linux-x86_64.zip
+        sha256-linux: d7b69053ebbe0de632dd75655002ad43f10b2c9bb601aab4f7ee29786756012d
+        page: https://github.com/dusty-qw/unezquake/releases/tag/2.1.2
+        required: yes
+extras:
+  - name: Quake on Steam
+    manual: yes
+    page: https://store.steampowered.com/app/2310/
+    group: Quake data
+  - name: Quake on GOG
+    manual: yes
+    page: https://www.gog.com/en/game/quake_the_offering
+    group: Quake data

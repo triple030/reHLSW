@@ -1,0 +1,79 @@
+id: io.github.triple030.reHLSW
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: rehlsw
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --filesystem=~/.steam:ro
+  - --filesystem=~/.local/share/Steam:ro
+  - --filesystem=~/.var/app/com.valvesoftware.Steam:ro
+
+modules:
+  - name: rehlsw
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/rehlsw /app/bin /app/share/applications /app/share/metainfo
+      - cp -a reHLSW/. /app/lib/rehlsw/
+      - rm -f /app/lib/rehlsw/native_assets.json /app/lib/rehlsw/lib/native_assets.json
+      - rm -rf /app/lib/rehlsw/data/user
+      - chmod 0755 /app/lib/rehlsw/rehlsw
+      - printf 'package=flatpak\n' > /app/lib/rehlsw/.packaged
+      - ln -s /app/lib/rehlsw/rehlsw /app/bin/rehlsw
+      - sed 's/^Icon=rehlsw$/Icon=io.github.triple030.reHLSW/' rehlsw.desktop > /app/share/applications/io.github.triple030.reHLSW.desktop
+      - install -m 0644 io.github.triple030.reHLSW.metainfo.xml /app/share/metainfo/io.github.triple030.reHLSW.metainfo.xml
+      - |
+        for sz in 16 22 24 32 48 64 128 256; do
+          if [ -f "app-icon-${sz}.png" ]; then
+            install -Dm644 "app-icon-${sz}.png" "/app/share/icons/hicolor/${sz}x${sz}/apps/io.github.triple030.reHLSW.png"
+          fi
+        done
+      - |
+        if [ -f "logo.svg" ]; then
+          install -Dm644 "logo.svg" "/app/share/icons/hicolor/scalable/apps/io.github.triple030.reHLSW.svg"
+        fi
+    sources:
+      # Update release tag, archive URLs, and SHA-256 digests from SHA256SUMS.txt on each release.
+      - type: archive
+        only-arches:
+          - x86_64
+        url: https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-linux-x64.tar.gz
+        sha256: REPLACE_WITH_RELEASE_SHA256_LINUX_X64
+        strip-components: 0
+      - type: archive
+        only-arches:
+          - aarch64
+        url: https://github.com/triple030/reHLSW/releases/download/v1.0.0/rehlsw-1.0.0-linux-arm64.tar.gz
+        sha256: REPLACE_WITH_RELEASE_SHA256_LINUX_ARM64
+        strip-components: 0
+      - type: file
+        path: rehlsw.desktop
+      - type: file
+        path: io.github.triple030.reHLSW.metainfo.xml
+      - type: file
+        path: ../../assets/icons/app-icon-16.png
+      - type: file
+        path: ../../assets/icons/app-icon-22.png
+      - type: file
+        path: ../../assets/icons/app-icon-24.png
+      - type: file
+        path: ../../assets/icons/app-icon-32.png
+      - type: file
+        path: ../../assets/icons/app-icon-48.png
+      - type: file
+        path: ../../assets/icons/app-icon-64.png
+      - type: file
+        path: ../../assets/icons/app-icon-128.png
+      - type: file
+        path: ../../assets/icons/app-icon-256.png
+      - type: file
+        path: ../../assets/icons/logo.svg

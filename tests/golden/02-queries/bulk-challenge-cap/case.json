@@ -1,0 +1,20 @@
+{
+  "id": "bulk-challenge-cap",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#probe",
+  "what": "a server that answers every request with a new challenge gets at most 2 challenge replies in a list pass (no 1:1 reflection)",
+  "input": {
+    "server": "answers every A2S with a challenge"
+  },
+  "expected": {
+    "requests": [
+      "ffffffff64657461696c7300",
+      "ffffffff54536f7572636520456e67696e6520517565727900",
+      "ffffffff54536f7572636520456e67696e652051756572790001020304",
+      "ffffffff54536f7572636520456e67696e652051756572790001020304"
+    ],
+    "found": 0,
+    "rest": 0
+  },
+  "source": "oracle"
+}

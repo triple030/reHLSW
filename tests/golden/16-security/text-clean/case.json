@@ -1,0 +1,79 @@
+{
+  "id": "text-clean",
+  "area": "16-security",
+  "spec": "docs/spec/16-security.md#text",
+  "what": "display text from foreign sources: control, format, separator, private, unassigned characters dropped; ZWJ, VS16 and U+0001 kept; cut at max, never inside a pair",
+  "input": {
+    "note": "texts written with \\uXXXX escapes (in and out)"
+  },
+  "expected": {
+    "cases": [
+      {
+        "in": "plain text",
+        "max": 500,
+        "out": "plain text"
+      },
+      {
+        "in": "Ad\\u202Emin",
+        "max": 500,
+        "out": "Admin"
+      },
+      {
+        "in": "zero\\u200Bwidth",
+        "max": 500,
+        "out": "zerowidth"
+      },
+      {
+        "in": "bell\\u0007tab\\u0009nl\\u000A",
+        "max": 500,
+        "out": "belltabnl"
+      },
+      {
+        "in": "line\\u2028sep\\u2029para",
+        "max": 500,
+        "out": "lineseppara"
+      },
+      {
+        "in": "priv\\uE000ate",
+        "max": 500,
+        "out": "private"
+      },
+      {
+        "in": "emoji \\uD83D\\uDC4D\\u200D\\uFE0F ok",
+        "max": 500,
+        "out": "emoji \\uD83D\\uDC4D\\u200D\\uFE0F ok"
+      },
+      {
+        "in": "lone \\uD83D half",
+        "max": 500,
+        "out": "lone  half"
+      },
+      {
+        "in": "lone \\uDC4D low",
+        "max": 500,
+        "out": "lone  low"
+      },
+      {
+        "in": "\\u0001notice",
+        "max": 500,
+        "out": "\\u0001notice"
+      },
+      {
+        "in": "abcdef",
+        "max": 3,
+        "out": "abc"
+      },
+      {
+        "in": "ab\\uD83D\\uDC4D",
+        "max": 3,
+        "out": "ab"
+      },
+      {
+        "in": "",
+        "max": 500,
+        "out": ""
+      }
+    ]
+  },
+  "source": "oracle"
+}

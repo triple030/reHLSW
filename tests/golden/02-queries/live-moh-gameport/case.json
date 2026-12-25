@@ -1,0 +1,83 @@
+{
+  "id": "live-moh-gameport",
+  "area": "02-queries",
+  "spec": "docs/spec/02-queries.md#native",
+  "what": "Medal of Honor: asked on its game port with the 02 getstatus variant first",
+  "input": {
+    "game": "moh_allied",
+    "family": "gs1",
+    "host": "127.0.0.1",
+    "gamePort": 41370,
+    "queryPortArg": 0,
+    "serverPort": 41370,
+    "replies": [
+      "status.bin"
+    ]
+  },
+  "expected": {
+    "requests": [
+      "ffffffff026765747374617475730a"
+    ],
+    "result": {
+      "info": {
+        "appId": 0,
+        "bots": 0,
+        "desc": "",
+        "folder": "",
+        "game": "Medal of Honor: Allied Assault",
+        "host": "127.0.0.1",
+        "map": "dm/mohdm1",
+        "max": 16,
+        "mode": "1",
+        "name": "MoH Live",
+        "noExtra": false,
+        "password": false,
+        "players": 1,
+        "port": 41370,
+        "proto": 0,
+        "queryPort": 41370,
+        "raw": {
+          "g_gametype": "1",
+          "mapname": "dm/mohdm1",
+          "sv_hostname": "MoH Live",
+          "sv_maxclients": "16",
+          "version": "Medal of Honor Allied Assault 1.11"
+        },
+        "version": "Medal of Honor Allied Assault 1.11"
+      },
+      "players": [
+        {
+          "name": "Soldier",
+          "score": 0,
+          "ping": "60"
+        }
+      ],
+      "rules": [
+        [
+          "sv_hostname",
+          "MoH Live"
+        ],
+        [
+          "mapname",
+          "dm/mohdm1"
+        ],
+        [
+          "sv_maxclients",
+          "16"
+        ],
+        [
+          "g_gametype",
+          "1"
+        ],
+        [
+          "version",
+          "Medal of Honor Allied Assault 1.11"
+        ]
+      ],
+      "os": "",
+      "type": "",
+      "protocol": 0
+    }
+  },
+  "source": "oracle"
+}

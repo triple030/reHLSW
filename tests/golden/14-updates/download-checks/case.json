@@ -1,0 +1,42 @@
+{
+  "id": "download-checks",
+  "area": "14-updates",
+  "spec": "docs/spec/14-updates.md#download",
+  "what": "checks while the file is loaded",
+  "input": {
+    "entry": {
+      "size": 1000,
+      "sha256": "SHA-256 of the 1000 good bytes"
+    }
+  },
+  "expected": {
+    "rows": [
+      {
+        "contentLength": 999,
+        "result": "error: The file has another size than the list says.",
+        "file": "<program>.new left (deleted at the next start)"
+      },
+      {
+        "bytes": 1001,
+        "result": "error: The file is bigger than the list says."
+      },
+      {
+        "bytes": 999,
+        "result": "error: The download is incomplete."
+      },
+      {
+        "bytes": 1000,
+        "sha": "other",
+        "result": "error: The checksum does not match. Nothing was changed.",
+        "file": "deleted"
+      },
+      {
+        "bytes": 1000,
+        "sha": "match",
+        "result": "<program>.new ready",
+        "linuxMode": "same as the running program"
+      }
+    ]
+  },
+  "source": "hand"
+}

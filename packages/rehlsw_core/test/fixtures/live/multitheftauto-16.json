@@ -1,0 +1,101 @@
+{
+ "game": "multitheftauto",
+ "host": "192.168.0.100",
+ "port": 22003,
+ "qport": 0,
+ "pw": "",
+ "rconPw": "",
+ "rconCmd": "",
+ "rconUser": "",
+ "rconPort": 0,
+ "probeLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22126,
+   "ev": [
+    [
+     "o",
+     "73"
+    ],
+    [
+     "i",
+     "45594531046d7461063232303033155141204d5441204772c3b6c39f6520c3bc202331074d54413a5341054e6f6e6504312e360231023003313701"
+    ]
+   ]
+  }
+ ],
+ "liveLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22126,
+   "ev": [
+    [
+     "o",
+     "73"
+    ],
+    [
+     "i",
+     "45594531046d7461063232303033155141204d5441204772c3b6c39f6520c3bc202331074d54413a5341054e6f6e6504312e360231023003313701"
+    ]
+   ]
+  }
+ ],
+ "detectLinks": [
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22003,
+   "ev": []
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22004,
+   "ev": []
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22013,
+   "ev": []
+  },
+  {
+   "kind": "udp",
+   "host": "192.168.0.100",
+   "port": 22126,
+   "ev": [
+    [
+     "o",
+     "73"
+    ],
+    [
+     "i",
+     "45594531046d7461063232303033155141204d5441204772c3b6c39f6520c3bc202331074d54413a5341054e6f6e6504312e360231023003313701"
+    ]
+   ]
+  }
+ ],
+ "expect": {
+  "probe": {
+   "game": "Multi Theft Auto",
+   "name": "QA MTA Größe ü #1",
+   "map": "None",
+   "players": 0,
+   "max": 17,
+   "password": true,
+   "mode": "MTA:SA",
+   "version": "1.6"
+  },
+  "live": {
+   "name": "QA MTA Größe ü #1",
+   "max": 17,
+   "password": true
+  },
+  "lines": [
+   "Version: 1.6"
+  ],
+  "detectKey": "multitheftauto"
+ }
+}

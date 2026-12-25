@@ -1,0 +1,15 @@
+games:
+  callofduty_bo:
+    title: 'Call of Duty: Black Ops'
+    keywords: 'call of duty: black ops, black ops, plutonium t5, t5mp'
+    query:
+      family: q3
+      probe: getinfo
+      lan-ports: 28960-28965
+    masters: plutonium:t5mp,t5sp
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        - gamename: T5.*

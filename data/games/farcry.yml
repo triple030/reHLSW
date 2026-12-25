@@ -1,0 +1,27 @@
+games:
+  farcry:
+    title: Far Cry
+    steam: 13520
+    keywords: far cry, farcry
+    query:
+      family: ase
+      lan-ports: 49124
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 300
+      match:
+        - game: farcry
+
+join-templates:
+  games:
+    FarCry:
+      install:
+        - 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{D6DBDC2A-E72C-4284-B6AD-6B3B61B4DABC}\InstallLocation | FarCry.exe'
+      name: Far Cry
+      type: Parameter
+      file: FarCry.exe
+      sub: \bin32
+      password: [cl_password <PASSWORD>]
+      connect: [connect <CONNECTADDRPORT>]
+      name_: [p_name <PLAYERNAME>]

@@ -1,0 +1,37 @@
+games:
+  warfork:
+    title: Warfork
+    download: https://warfork.com/
+    steam: 671610
+    keywords: warfork
+    query:
+      family: q3
+      lan-ports: 44400
+    masters:
+      dp:
+        - master1.forbidden.gg:27950/Warfork 26
+        - master1.forbidden.gg:27950/Warfork 27
+        - master2.forbidden.gg:27777/Warfork 26
+        - master2.forbidden.gg:27777/Warfork 27
+        - master3.forbidden.gg:42863/Warfork 26
+        - master3.forbidden.gg:42863/Warfork 27
+    join:
+      args: +connect <ADDRPORT>
+    identify:
+      priority: 500
+      match:
+        - folder: basewf
+          modeFrom: desc
+        - gamename: Warfork.*
+
+join-templates:
+  games:
+    WF:
+      name: Warfork
+      type: Parameter
+      noMod: basewf
+      file: warfork_x64.exe
+      game: [+set, fs_game, <GAMEDIR>]
+      password: [+set, password, <PASSWORD>]
+      connect: [+connect, <CONNECTADDRPORT>]
+      name_: [+name, <PLAYERNAME>]

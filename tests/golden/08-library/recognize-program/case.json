@@ -1,0 +1,38 @@
+{
+  "id": "recognize-program",
+  "area": "08-library",
+  "spec": "docs/spec/08-library.md#add-a-game",
+  "what": "The program file names the game (join template exe names, folders above it, version texts); a tie between games gives none",
+  "input": {
+    "paths": [
+      "C:\\Games\\Quake III Arena\\quake3.exe",
+      "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life\\hl.exe",
+      "C:\\Sierra\\Half-Life\\hl.exe",
+      "C:\\UT2004\\System\\UT2004.exe",
+      "C:\\UnrealTournament\\System\\UnrealTournament.exe",
+      "C:\\Games\\Call of Duty\\CoDMP.exe",
+      "C:\\Games\\Soldier of Fortune II\\SoF2MP.exe",
+      "C:\\Games\\Wolfenstein - Enemy Territory\\ET.exe",
+      "C:\\Games\\etlegacy\\etl.exe",
+      "C:\\Games\\random\\game.exe",
+      "D:\\Tools\\notepad.exe"
+    ],
+    "note": "the files do not exist: only names and folders count"
+  },
+  "expected": {
+    "games": [
+      "quake3",
+      "halflife_steam",
+      "halflife_won",
+      "ut2004",
+      "ut99",
+      "callofduty",
+      "soldierfortune2",
+      "wolfenstein_et",
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}

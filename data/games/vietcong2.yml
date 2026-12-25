@@ -1,0 +1,13 @@
+games:
+  vietcong2:
+    title: Vietcong 2
+    icon: vietcong.png
+    keywords: vietcong 2
+    query:
+      family: gs3
+      lan-ports: 19967   # the query port most servers use
+    masters:
+      gamespy:
+        vietcong2: zX2pq6
+    join:
+      args: <ADDRPORT>

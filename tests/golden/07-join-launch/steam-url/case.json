@@ -1,0 +1,100 @@
+{
+  "id": "steam-url",
+  "area": "07-join-launch",
+  "spec": "docs/spec/07-join-launch.md#steam",
+  "what": "J5: steam://connect only for games whose definition is a Steam game (never by a title alone); password only when plain",
+  "input": {
+    "joins": [
+      {
+        "game": "halflife_steam",
+        "title": "Half-Life (Steam)",
+        "host": "198.51.100.7",
+        "port": 27015,
+        "password": ""
+      },
+      {
+        "game": "halflife_steam",
+        "title": "Counter-Strike 1.6",
+        "host": "198.51.100.7",
+        "port": 27015,
+        "password": "pass_1"
+      },
+      {
+        "game": "halflife_steam",
+        "title": "Counter-Strike 1.6",
+        "host": "198.51.100.7",
+        "port": 27015,
+        "password": "bad pass"
+      },
+      {
+        "game": "halflife_won",
+        "title": "Counter-Strike 1.6",
+        "host": "198.51.100.7",
+        "port": 27015,
+        "password": ""
+      },
+      {
+        "game": "halflife_xash3d",
+        "title": "Counter-Strike 1.6",
+        "host": "198.51.100.7",
+        "port": 27015,
+        "password": ""
+      },
+      {
+        "game": "counterstrike2",
+        "title": "Counter-Strike 2",
+        "host": "198.51.100.8",
+        "port": 27015,
+        "password": ""
+      },
+      {
+        "game": "quake3",
+        "title": "Quake 3 Arena",
+        "host": "198.51.100.9",
+        "port": 27960,
+        "password": ""
+      },
+      {
+        "game": "arma3",
+        "title": "Arma 3",
+        "host": "198.51.100.10",
+        "port": 2303,
+        "password": ""
+      }
+    ]
+  },
+  "expected": {
+    "url": [
+      "steam://connect/198.51.100.7:27015",
+      "steam://connect/198.51.100.7:27015/pass_1",
+      "steam://connect/198.51.100.7:27015",
+      null,
+      null,
+      "steam://connect/198.51.100.8:27015",
+      null,
+      "steam://connect/198.51.100.10:2303"
+    ],
+    "isSteam": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true
+    ],
+    "steamRuns": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    "unknownGameByTitle": "steam://connect/198.51.100.11:27015"
+  },
+  "source": "oracle"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "address-query-port",
+  "area": "05-server-lists",
+  "spec": "docs/spec/05-server-lists.md#address-input",
+  "what": "L16: host:port:queryport for servers that answer on another port",
+  "input": {
+    "texts": [
+      "1.2.3.4:7777:7778",
+      "1.2.3.4:7777",
+      "h",
+      "1.2.3.4:7777:0",
+      "1.2.3.4:7777:70000",
+      "1.2.3.4:0:7778",
+      null
+    ]
+  },
+  "expected": {
+    "parsed": [
+      {
+        "host": "1.2.3.4",
+        "port": 7777,
+        "qport": 7778
+      },
+      {
+        "host": "1.2.3.4",
+        "port": 7777,
+        "qport": 0
+      },
+      {
+        "host": "h",
+        "port": 27015,
+        "qport": 0
+      },
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "source": "oracle"
+}
