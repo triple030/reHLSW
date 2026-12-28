@@ -47,13 +47,13 @@ clients:
     exe-linux: UZDoom.AppImage
     connect: -join <ADDRPORT>
     about: Maintained GZDoom fork
-    info: Version 5.0.4
+    info: Version 5.0.5
     items:
-      - name: UZDoom 5.0.4
-        url: https://github.com/UZDoom/UZDoom/releases/download/5.0.4/Windows-UZDoom-Release-x86_64.zip
-        sha256: a3d6c625698227e494b628d611033243e3fa9b6a75694197426c3246348f9cdf
-        url-linux: https://github.com/UZDoom/UZDoom/releases/download/5.0.4/Linux-UZDoom-Release-x86_64.AppImage
-        sha256-linux: b96eb14442581212600408bc6e37b9a3fa809515383a6ba1a88e749deda94543
+      - name: UZDoom 5.0.5
+        url: https://github.com/UZDoom/UZDoom/releases/download/5.0.5/Windows-UZDoom-Release-x86_64.zip
+        sha256: 2299211e41ca9a371d61afaa3d0e26e8e45d7f2e593e63bc77c9509ea81a189c
+        url-linux: https://github.com/UZDoom/UZDoom/releases/download/5.0.5/Linux-UZDoom-Release-x86_64.AppImage
+        sha256-linux: ed5e1a1496d838c58a1d1d7e6d32e4af67a1b1970600923c8e473df8354d0754
         copy-linux: yes
         as-linux: UZDoom.AppImage
         page: https://github.com/UZDoom/UZDoom
