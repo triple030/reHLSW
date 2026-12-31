@@ -48,7 +48,7 @@ foreach ($t in $tests) {
     $stem = [IO.Path]::GetFileNameWithoutExtension($t.Name)
     $exe = Join-Path $buildDir "$stem.exe"
     $obj = Join-Path $buildDir "$stem.obj"
-    $libs = if ($stem -eq 'cloak_cap_test') { 'dwmapi.lib user32.lib' } else { '' }
+    $libs = if ($stem -eq 'cloak_cap_test') { 'dwmapi.lib user32.lib' } elseif ($stem -eq 'tray_icon_test') { 'user32.lib shell32.lib' } else { '' }
     $cmdLines.Add("echo [BUILD] $($t.Name)")
     $cmdLines.Add("cl /nologo /EHsc /W4 /WX /std:c++17 /I`"$runnerDir`" /Fo`"$obj`" /Fe`"$exe`" `"$($t.FullName)`" $libs")
     $cmdLines.Add('if errorlevel 1 exit /b 1')

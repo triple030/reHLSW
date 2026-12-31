@@ -9,7 +9,9 @@ import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/servers/country_flag.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
+import 'package:rehlsw/ui/servers/info_window.dart';
 import 'package:rehlsw/ui/servers/lists_parts.dart' show showFakeReport;
+import 'package:rehlsw/ui/servers/mobile_details_sheet.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/widgets/controls.dart' show CapacityBar, StatusDot;
 import 'package:rehlsw/ui/widgets/scroll_lane.dart' show LaneBar;
@@ -1836,6 +1838,228 @@ void main() {
     expect(row.fake, isNull);
     expect(bans.why(rawLive.host, rawLive.port, game: 'counterstrike16'), isNull);
     expect(find.descendant(of: find.byType(DetailsBand), matching: find.text('4 + 16 bots')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('DetailsController, DetailsBand, ServerInfoWindow, and MobileDetailsSheet apply RosterFilter cleanly', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Preview Filter Server',
+      game: cs,
+      players: 10,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.190',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    final srvOther = srv.copyWith(name: 'Clean Server', host: '198.51.100.191');
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(
+      internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv, srvOther]},
+    );
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows[0];
+    final otherRow = m.internetList!.rows[1];
+    m.select(row);
+
+    LiveResult wave(String prefix, int baseSec, {bool includeReal = true}) => LiveResult()
+      ..info = srv.copyWith(players: includeReal ? 10 : 8)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        if (includeReal) PlayerInfo('RealHuman1', 12, '10:00'),
+        if (includeReal) PlayerInfo('RealHuman2', 8, '8:00'),
+        for (var i = 0; i < 8; i++) PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+
+    final tracker = net.trackers.last;
+    // Partial updates must never commit filter state (commit: false).
+    tracker.emitPartial(wave('WaveA', 400));
+    monoMs += 2000;
+    tracker.emitPartial(wave('WaveB', 900));
+    monoMs += 2000;
+    tracker.emitPartial(wave('WaveA', 1400));
+    await tester.pump();
+    final band = find.byType(DetailsBand);
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsOneWidget);
+
+    // Complete ticks prove the rotating ghost roster.
+    monoMs += 2000;
+    tracker.emitAnswer(wave('WaveA', 400), true);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('WaveB', 900), true);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('WaveA', 1400), true);
+    await tester.pump();
+
+    // DetailsBand hides the 8 ghosts, keeps the 2 real humans, shows "2, 8 fake hidden", and suppresses "connecting".
+    expect(find.descendant(of: band, matching: find.text('RealHuman1')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('RealHuman2')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing);
+    // Raw live players remain intact on ListRow.
+    expect(row.playerNames.length, 10);
+
+    // Consecutive info-only partial updates and fallback ticks reusing previous raw players
+    // must NEVER flicker hidden ghosts back.
+    monoMs += 1000;
+    tracker.emitPartial(
+      LiveResult()
+        ..info = srv.copyWith(players: 10)
+        ..protocol = 48
+        ..playersReceived = false,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+
+    // Second consecutive info-only partial (previous `live` was itself a partial with playersReceived=false).
+    monoMs += 1000;
+    tracker.emitPartial(
+      LiveResult()
+        ..info = srv.copyWith(players: 10)
+        ..protocol = 48
+        ..playersReceived = false,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+
+    // Tracker fallback complete tick reusing raw players (playersReceived=false).
+    monoMs += 1000;
+    tracker.emitAnswer(
+      LiveResult()
+        ..info = srv.copyWith(players: 10)
+        ..protocol = 48
+        ..playersReceived = false
+        ..players = wave('WaveA', 1400).players,
+      true,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+
+    // When all players are hidden (0 visible, 8 hidden), DetailsBand shows "Nobody is playing." and does NOT fall back to RCON.
+    final rcon = RconController(
+      catalog: catalog,
+      store: MemStore(),
+      open: (_, _, pw, set, {user = ''}) => FakeRcon(pw, set.protocol)
+        ..statusText = 'hostname: Test\n#      name userid uniqueid frag time ping loss adr\n'
+            '# 1 "RconOnlyGhost" 1 STEAM_0:0:1 0 10:00 20 0 198.51.100.1:27005\n',
+    );
+    addTearDown(rcon.dispose);
+    rcon
+      ..follow(row)
+      ..password = 'secret';
+    await rcon.connect();
+    expect(rcon.players, isNotEmpty);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('WaveB', 1900, includeReal: false), true);
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('0, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('Nobody is playing.')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('RconOnlyGhost')), findsNothing);
+    expect(row.playerNames.length, 8);
+
+    // Switching rows resets the filter cleanly.
+    m.select(otherRow);
+    await tester.pump();
+    monoMs += 2000;
+    net.trackers.last.emitAnswer(
+      LiveResult()
+        ..info = srvOther.copyWith(players: 1)
+        ..protocol = 48
+        ..playersReceived = true
+        ..players = const <PlayerInfo>[PlayerInfo('WaveA_0', 5, '10:00')],
+      true,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('fake hidden')), findsNothing);
+
+    // ServerInfoWindow filters ghosts, displays fake hidden count, and shows "Nobody is playing." when all hidden.
+    await tester.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: 520,
+          height: 520,
+          child: ServerInfoWindow(model: m, ui: ui, row: row, onClose: () {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    final infoTracker = net.trackers.last;
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('WaveA', 400), true);
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('WaveB', 900), true);
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('WaveA', 1400), true);
+    await tester.pump();
+    expect(find.text('RealHuman1'), findsOneWidget);
+    expect(find.text('WaveA_0'), findsNothing);
+    expect(find.text('8 fake hidden'), findsOneWidget);
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('WaveB', 1900, includeReal: false), true);
+    await tester.pump();
+    expect(find.text('Nobody is playing.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    // MobileDetailsSheet filters ghosts, updates Players tab count, and shows "Nobody is playing." when all hidden.
+    final mobileCtl = DetailsController(m, tick: const Duration(hours: 1));
+    addTearDown(mobileCtl.dispose);
+    m.select(row);
+    mobileCtl.follow(true);
+    final mobileTracker = net.trackers.last;
+    await tester.pumpWidget(
+      RehlswHost(
+        child: MobileDetailsSheet(
+          row: row,
+          model: m,
+          controller: mobileCtl,
+          onClose: () {},
+          onConnect: (_) {},
+          onCopyAddress: (_) {},
+          onCopyLink: (_) {},
+          onAddedToList: (_, _) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    monoMs += 2000;
+    mobileTracker.emitAnswer(wave('WaveA', 400), true);
+    monoMs += 2000;
+    mobileTracker.emitAnswer(wave('WaveB', 900), true);
+    monoMs += 2000;
+    mobileTracker.emitAnswer(wave('WaveA', 1400), true);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('mobile-details:tab-players')));
+    await tester.pump();
+    expect(find.text('Players (2)'), findsWidgets);
+    expect(find.text('RealHuman1'), findsOneWidget);
+    expect(find.text('WaveA_0'), findsNothing);
+    expect(find.text('8 fake hidden'), findsOneWidget);
+    expect(find.textContaining('connecting'), findsNothing);
+
+    monoMs += 2000;
+    mobileTracker.emitAnswer(wave('WaveB', 1900, includeReal: false), true);
+    await tester.pump();
+    expect(find.text('Players (0)'), findsWidgets);
+    expect(find.text('Nobody is playing.'), findsOneWidget);
+    expect(find.text('8 fake hidden'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
   });
 }

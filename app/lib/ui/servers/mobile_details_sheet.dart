@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart'
-    show GameDef, LiveResult, PlayerInfo, PlayerKind, Q3Text, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
+    show GameDef, LiveResult, PlayerInfo, PlayerKind, Q3Text, RosterView, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
 
 import '../../core/band_data.dart';
 import '../../core/geo_service.dart';
@@ -143,7 +143,8 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     final r = _resolveRow(model);
     final f = r.rec;
     final d = model.catalog.byName(f.game);
-    final live = ctl.row?.key == r.key ? ctl.live : null;
+    final sameRow = ctl.row?.key == r.key;
+    final live = sameRow ? ctl.live : null;
     final muted = compactMutedInk(c);
     _wakeNote(model);
     final note = model.note;
@@ -182,11 +183,13 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     final isLists = model.tab == ServersTab.lists;
     final isHistory = model.tab == ServersTab.history;
 
-    final players = live?.players ?? const <PlayerInfo>[];
-    final cells = playerCells(family, players, times: ctl.times);
+    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final roster = sameRow ? ctl.roster : const RosterView(<PlayerInfo>[]);
+    final players = roster.visible;
+    final cells = playerCells(family, players, times: ctl.times, gameKey: d?.key ?? f.gameKey);
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
-    final connecting = players.isEmpty
+    final connecting = (rawPlayers.isEmpty || roster.hidden > 0)
         ? ''
         : connectingText(
             f.players,
@@ -201,9 +204,11 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     final withScore = !rosterOnlyPlayers(d);
     final playersTabLabel = cells.isNotEmpty
         ? '${tr('Players')} (${cells.length})'
-        : (r.asked && (r.online || !ctl.queries)
-            ? '${tr('Players')} (${r.total})'
-            : (ctl.tried && ctl.queries ? '${tr('Players')} (0)' : tr('Players')));
+        : (roster.hidden > 0
+            ? '${tr('Players')} (0)'
+            : (r.asked && (r.online || !ctl.queries)
+                ? '${tr('Players')} (${r.total})'
+                : (ctl.tried && ctl.queries ? '${tr('Players')} (0)' : tr('Players'))));
     final cvarsTabLabel = cvars.isNotEmpty
         ? '${tr('Cvars')} (${cvars.length})'
         : (ctl.tried && (ctl.queries || wardogs) ? '${tr('Cvars')} (0)' : tr('Cvars'));
@@ -406,6 +411,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
                 wardogs,
                 withScore: withScore,
                 caretCodes: caretCodes,
+                hiddenFake: roster.hidden,
               ),
               _ => _buildCvarsTab(
                 c,
@@ -510,6 +516,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     bool wardogs, {
     required bool withScore,
     required bool caretCodes,
+    int hiddenFake = 0,
   }) {
     if (cells.isEmpty) {
       if (!queries && !wardogs || hint == needsDesktopQueriesNote) {
@@ -517,17 +524,34 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
       }
       final msg = connecting.isNotEmpty ? connecting : (hint ?? 'Nobody is playing.');
       return _buildEmptyHint(
-        PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
+            if (hiddenFake > 0) ...<Widget>[
+              const SizedBox(height: 6),
+              Label(tr('$hiddenFake fake hidden'), style: t.secondary, color: compactMutedInk(c), raw: true),
+            ],
+          ],
+        ),
       );
     }
     final withPing = pingColumn(family, players);
     final withTeam = teamColumn(cells);
     final withDeaths = deathsColumn(cells);
+    final extraTail = (hiddenFake > 0 ? 1 : 0) + (connecting.isNotEmpty ? 1 : 0);
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      itemCount: cells.length + (connecting.isNotEmpty ? 1 : 0),
+      itemCount: cells.length + extraTail,
       itemBuilder: (context, i) {
         if (i >= cells.length) {
+          final tailIdx = i - cells.length;
+          if (hiddenFake > 0 && tailIdx == 0) {
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Label(tr('$hiddenFake fake hidden'), style: t.secondary, color: compactMutedInk(c), raw: true),
+            );
+          }
           return Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Label(connecting, style: t.secondary, color: compactMutedInk(c)),

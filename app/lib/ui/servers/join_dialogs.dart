@@ -272,6 +272,7 @@ Future<bool?> showTrayNotice(BuildContext context) async {
     context,
     title: 'reHLSW',
     size: const Size(346, 260),
+    modal: false,
     run: (host) async {
       var dontShow = true;
       out = await showJoinDialog<bool?>(

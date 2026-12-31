@@ -85,6 +85,7 @@ class InfoBody2003 extends StatelessWidget {
     required this.playerRows,
     this.playerLastHeader = 'Ping',
     required this.playersHint,
+    this.hiddenFake = 0,
     required this.cvarsOpen,
     required this.cvars,
     required this.cvarsHint,
@@ -113,6 +114,7 @@ class InfoBody2003 extends StatelessWidget {
   final List<(String, String, String)> playerRows;
   final String playerLastHeader;
   final String playersHint;
+  final int hiddenFake;
   final bool cvarsOpen;
   final List<List<String>> cvars;
   final String cvarsHint;
@@ -317,6 +319,10 @@ class InfoBody2003 extends StatelessWidget {
                 }
                 canvas.restore();
                 Px.draw(canvas, 'Players on this server:', s.base, 20, labelTop + 12);
+                if (hiddenFake > 0) {
+                  final xHidden = 20 + Px.measure('Players on this server:') + 8;
+                  Px.draw(canvas, tr('$hiddenFake fake hidden'), s.dim, xHidden, labelTop + 12, size: 11, raw: true);
+                }
               },
             ),
             ),

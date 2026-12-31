@@ -317,6 +317,9 @@ class LiveResult {
   /// True when a player-list reply was actually received during this live query.
   bool playersReceived = false;
 
+  /// True when an A2S_PLAYER packet ended early (PacketError or fewer parsed entries than header count).
+  bool playersTruncated = false;
+
   /// True when a Quake 3 family live query fell back to `getinfo` because `getstatus` did not answer.
   bool infoOnlyFallback = false;
 

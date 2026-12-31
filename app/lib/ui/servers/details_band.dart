@@ -98,6 +98,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       ..info = cur
       ..rules = nextRules.isNotEmpty ? nextRules : List<(String, String)>.of(live?.rules ?? const <(String, String)>[]);
     live = res;
+    _setRoster(r, game, res, commit: false);
     answered = true;
     tried = true;
     _cachePut(r.key, res);
@@ -173,6 +174,88 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   ServerTracker? _tracker;
   PlayerTimes? _cachedTimes;
   final List<int> _livePings = <int>[];
+  final RosterFilter _rosterFilter = RosterFilter();
+  RosterView _roster = const RosterView(<PlayerInfo>[]);
+  LiveResult? _rosterLive;
+  LiveResult? _lastValidRosterSource;
+
+  static bool _sameRosterScope(LiveResult a, LiveResult b) =>
+      (a.info?.map.trim().toLowerCase() ?? '') == (b.info?.map.trim().toLowerCase() ?? '') &&
+      (a.info?.max ?? 0) == (b.info?.max ?? 0);
+
+  static bool _samePlayerList(List<PlayerInfo> a, List<PlayerInfo> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final pa = a[i];
+      final pb = b[i];
+      if (pa.name != pb.name || pa.score != pb.score || pa.ping != pb.ping || pa.kind != pb.kind) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Filtered player roster for the currently selected server.
+  RosterView get roster {
+    final curLive = live;
+    if (curLive == null) {
+      return const RosterView(<PlayerInfo>[]);
+    }
+    if (!identical(curLive, _rosterLive)) {
+      final r = row;
+      if (r == null) {
+        return RosterView(curLive.players);
+      }
+      return _rosterOf(r, game, curLive, commit: false);
+    }
+    return _roster;
+  }
+
+  void _clearRoster() {
+    _roster = const RosterView(<PlayerInfo>[]);
+    _rosterLive = null;
+    _lastValidRosterSource = null;
+  }
+
+  void _setRoster(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+    _rosterLive = res;
+    if (res == null) {
+      _roster = const RosterView(<PlayerInfo>[]);
+      return;
+    }
+    final validSource = res.playersReceived && !res.infoOnlyFallback && !res.playersTruncated;
+    if (validSource) {
+      _roster = _rosterOf(r, d, res, commit: commit);
+      _lastValidRosterSource = res;
+      return;
+    }
+    final src = _lastValidRosterSource;
+    if (src != null &&
+        res.players.isNotEmpty &&
+        _sameRosterScope(src, res) &&
+        _samePlayerList(src.players, res.players)) {
+      // Reused raw roster (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply):
+      // re-project read-only against the last valid source without committing fallback evidence.
+      _roster = _rosterOf(r, d, src, commit: false);
+      return;
+    }
+    _roster = _rosterOf(r, d, res, commit: commit);
+  }
+
+  RosterView _rosterOf(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+    if (res == null) {
+      return const RosterView(<PlayerInfo>[]);
+    }
+    return _rosterFilter.apply(
+      res,
+      family: d?.family ?? '',
+      gameKey: d?.key ?? r.rec.gameKey,
+      nowMs: model.mono().inMilliseconds,
+      tv: r.rec.tv || (res.info?.tv ?? false),
+      commit: commit,
+    );
+  }
 
   static const int liveCacheCapacity = 64;
   static const Duration liveCacheTtl = Duration(seconds: 60);
@@ -255,6 +338,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   String? playersHint(int players) {
     if (!tried) {
       return queryingSlow ? 'Querying...' : null;
+    }
+    final rv = roster;
+    if (rv.hidden > 0 && rv.visible.isEmpty) {
+      return 'Nobody is playing.';
     }
     if (row != null && model.isWardogsRow(row!)) {
       return 'The server does not list its players.';
@@ -469,17 +556,21 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _resolvingCarrier = false;
     _carrierResolved = false;
     _lastDetailSig = '';
+    _rosterFilter.reset();
+    _clearRoster();
     row = next;
     final noEndpoint = next != null && !hasDirectEndpoint(next);
     final wardogs = next != null && model.isWardogsRow(next);
     final cached = next == null ? null : _cacheGet(next.key);
     if (noEndpoint) {
       live = cached?.live ?? _snapshotLiveResult(next.rec, includeRawRules: !wardogs);
+      _setRoster(next, game, live, commit: false);
       _cachedTimes = cached?.times;
       answered = true;
       tried = !wardogs || cached != null;
     } else if (cached != null) {
       live = cached.live;
+      _setRoster(next!, game, live, commit: false);
       _cachedTimes = cached.times;
       _livePings.addAll(cached.livePings);
       answered = true;
@@ -521,6 +612,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       if (detail != null) {
         final res = detail.toLiveResult()..info = cur.rec;
         live = res;
+        _setRoster(cur, game, res, commit: false);
         answered = true;
         _cachePut(cur.key, res);
       }
@@ -732,6 +824,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       live = LiveResult()
         ..info = r.rec
         ..playersReceived = false;
+      _setRoster(r, d, live, commit: false);
       _reused = true;
     }
     answered = true;
@@ -762,6 +855,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _reused = false;
     misses = 0;
     live = partial;
+    _setRoster(r, d, partial, commit: false);
     answered = true;
     final recordPing = !_tickSampled;
     _tickSampled = true;
@@ -813,6 +907,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       _reused = false;
       misses = 0;
       live = res;
+      _setRoster(r, d, res, commit: queries);
       answered = true;
       if (!alreadySampled && res.info!.pingMs > 0) {
         _recordLivePing(res.info!.pingMs);
@@ -859,6 +954,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       misses++;
       if (!wasTried) {
         live = null;
+        _clearRoster();
       }
       _cache.remove(r.key);
       answered = false;
@@ -943,6 +1039,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _trackerSilentInRow = 0;
         _reused = false;
         misses = 0;
+        _setRoster(cur, d, res, commit: queries);
         if (info.pingMs > 0) {
           _recordLivePing(info.pingMs);
         }
@@ -958,6 +1055,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _logDetailUpdate(cur, d, res);
       } else {
         misses++;
+        _setRoster(cur, d, res, commit: false);
         _cache.remove(cur.key);
         if (queries) {
           _recordLivePing(0);
@@ -1006,6 +1104,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _reused = false;
     misses = 0;
     live = res;
+    _setRoster(r, game, res, commit: queries);
     answered = true;
     if (res.info!.pingMs > 0) {
       _recordLivePing(res.info!.pingMs);
@@ -1075,6 +1174,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _clearSlowTimer();
     WidgetsBinding.instance.removeObserver(this);
     _stopTracking();
+    _rosterFilter.reset();
+    _clearRoster();
     super.dispose();
   }
 }
@@ -1765,9 +1866,11 @@ class _BodyState extends State<DetailsBody> {
       }
     }
     final keyW = _keyWidth(t.list).clamp(lx(72), lx(112));
-    final players = live?.players ?? const <PlayerInfo>[];
+    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final roster = controller.roster;
+    final players = roster.visible;
     final activeRcon = _activeRconFor(r);
-    final useRconPlayers = players.isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
+    final useRconPlayers = rawPlayers.isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
     final cells = playerCells(family, players, times: controller.times, gameKey: d?.key ?? f.gameKey);
     final withTime = ownPlayTime(family);
     final withPing = pingColumn(family, players);
@@ -1781,7 +1884,7 @@ class _BodyState extends State<DetailsBody> {
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
     // 06 S8a: an empty list (no answer, players not listed) is no sign of anyone connecting
-    final connecting = players.isEmpty
+    final connecting = (rawPlayers.isEmpty || roster.hidden > 0)
         ? ''
         : connectingText(
             f.players,
@@ -1863,19 +1966,27 @@ class _BodyState extends State<DetailsBody> {
         : (controller.tried && controller.answered && (controller.queries || wardogs) ? '0' : '');
     final withScore = !rosterOnlyPlayers(d);
     final withPingLine = !controller.unpinged(r);
-    final noPlayerProto = !useRconPlayers && players.isEmpty && (family.isEmpty || !hasDirectEndpoint(r));
+    final noPlayerProto = !useRconPlayers && rawPlayers.isEmpty && (family.isEmpty || !hasDirectEndpoint(r));
     final serverOffline = !r.online || (controller.tried && !controller.answered);
     final waitingFirstQuery = !controller.tried && controller.queries && controller.misses == 0 && !r.online && withPingLine;
     final shownHumans = f.bots == 0 && !hasClassifiedNonHumans && listedHumans > r.humans ? listedHumans : r.humans;
+    final filteredHumans = (!hasClassifiedNonHumans && !f.playersExcludeBots && f.bots > 0)
+        ? math.max(0, listedHumans - f.bots)
+        : listedHumans;
     final playersHead = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
         : serverOffline
         ? ''
         : <String>[
             if (r.asked)
-              f.bots > 0
-                  ? tr('${r.humans} + ${counted(f.bots, 'bot')}')
-                  : '$shownHumans',
+              roster.hidden > 0
+                  ? (f.bots > 0
+                      ? tr('$filteredHumans + ${counted(f.bots, 'bot')}')
+                      : '$filteredHumans')
+                  : (f.bots > 0
+                      ? tr('${r.humans} + ${counted(f.bots, 'bot')}')
+                      : '$shownHumans'),
+            if (roster.hidden > 0) tr('${roster.hidden} fake hidden'),
             if (connecting.isNotEmpty) tr(connecting.replaceAll(RegExp(r' (are|is) connecting'), ' connecting')),
           ].join(', ');
     final gameKey = d?.key ?? '';

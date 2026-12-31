@@ -559,7 +559,7 @@ any => mikä tahansa
 
 # Formatted strings
 {n} servers => {n} palvelinta
-{n} fake hidden => {n} valepalvelinta piilotettu
+{n} fake hidden => {n} tekaistua piilotettu
 {n} ignored => {n} ohitettu
 Last updated: {time} => Päivitetty viimeksi: {time}
 Last refresh: {time} => Viimeisin päivitys: {time}

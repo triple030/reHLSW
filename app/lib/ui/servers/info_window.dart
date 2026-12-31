@@ -267,6 +267,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
     List<(String, String)> lines,
     List<PlayerInfo> players,
     List<PlayerCells> cells,
+    int hidden,
   }) _infoData() {
     final r = widget.row;
     final f = r.rec;
@@ -319,7 +320,8 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
             if (ac.isNotEmpty) ('Anticheat Tool', ac),
           ];
     final family = d?.family ?? '';
-    final players = live?.players ?? const <PlayerInfo>[];
+    final roster = _details.roster;
+    final players = roster.visible;
     final cells = playerCells(family, players, times: _details.times, gameKey: d?.key ?? f.gameKey);
     return (
       wardogs: wardogs,
@@ -331,6 +333,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       lines: lines,
       players: players,
       cells: cells,
+      hidden: roster.hidden,
     );
   }
 
@@ -361,6 +364,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       ],
       playerLastHeader: data.withTime ? 'Time' : 'Ping',
       playersHint: data.players.isEmpty ? _details.playersHint(f.players) ?? '' : '',
+      hiddenFake: data.hidden,
       cvarsOpen: _cvarsOpen,
       cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[]),
       cvarsHint: _details.cvarsHint() ?? '',
@@ -560,11 +564,27 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
               ),
               Container(
                 height: labelH,
-                padding: EdgeInsets.only(left: m.px(20)),
+                padding: EdgeInsets.only(left: m.px(20), right: m.px(20)),
                 alignment: Alignment.topLeft,
                 child: SizedBox(
                   height: m.px(17),
-                  child: Label('Players on this server:', style: t.body, color: c.textSecondary),
+                  child: Row(
+                    children: <Widget>[
+                      Label('Players on this server:', style: t.body, color: c.textSecondary),
+                      if (data.hidden > 0) ...<Widget>[
+                        SizedBox(width: m.px(6)),
+                        Flexible(
+                          child: Label(
+                            tr('${data.hidden} fake hidden'),
+                            style: t.secondary,
+                            color: c.textMuted,
+                            ellipsis: true,
+                            raw: true,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               Expanded(

@@ -559,7 +559,7 @@ any => 任意
 
 # Formatted strings
 {n} servers => {n} 個伺服器
-{n} fake hidden => 已隱藏 {n} 個虛假伺服器
+{n} fake hidden => 已隱藏 {n} 個虛假項
 {n} ignored => 已忽略 {n} 個
 Last updated: {time} => 上次更新：{time}
 Last refresh: {time} => 上次重新整理：{time}

@@ -1628,7 +1628,9 @@ class GoldsrcFamily extends QueryFamily {
 
   static void _players(Uint8List b, LiveResult res, {String? game, String? target, bool unityBare = false}) {
     final n = b[5];
+    final startCount = res.players.length;
     final rd = ByteReader(b, 6);
+    var truncated = false;
     try {
       for (var i = 0; i < n && rd.pos < b.length && i < 256; i++) {
         rd.pos++;
@@ -1636,13 +1638,21 @@ class GoldsrcFamily extends QueryFamily {
           rd.cstr(field: 'player', game: game, target: target),
           unityBare: unityBare,
         );
-        if (rd.pos + 8 > b.length) break;
+        if (rd.pos + 8 > b.length) {
+          truncated = true;
+          break;
+        }
         final score = rd.i32le();
         final t = rd.f32le();
         res.players.add(PlayerInfo(name, score, _playTime(t)));
       }
     } on PacketError {
       // the list ends at a cut
+      truncated = true;
+    }
+    final parsed = res.players.length - startCount;
+    if (truncated || (parsed < n && parsed < 128)) {
+      res.playersTruncated = true;
     }
   }
 
