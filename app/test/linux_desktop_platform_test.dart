@@ -75,7 +75,7 @@ void main() {
         },
       );
       expect(calledExe, 'df');
-      expect(calledArgs, <String>['-Pk', tmp.path]);
+      expect(calledArgs, <String>['-Pk', '--', tmp.path]);
       expect(bytes, 1500 * 1024);
 
       expect(

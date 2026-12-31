@@ -60,6 +60,78 @@ String posixTool(
 /// A path as one program argument: a relative name that starts with `-` would be read as an option by xdg-open or zenity.
 String cliPath(String path) => path.startsWith('-') ? './$path' : path;
 
+/// Pure lexical safety check for local desktop paths passed to file managers or OS openers.
+/// Rejects empty/oversized paths, ASCII control chars (including NUL/CR/LF), double quotes,
+/// raw `..` parent-traversal segments, and Windows UNC/device namespaces (`\\...`, `//...`).
+bool isSafeLocalDesktopPath(String path, {required bool windows}) {
+  if (path.isEmpty || path.length > 4096) {
+    return false;
+  }
+  for (final u in path.codeUnits) {
+    if (u < 0x20 || u == 0x7F || u == 0x22) {
+      return false;
+    }
+  }
+  if (windows && path.length >= 2 && (path[0] == r'\' || path[0] == '/') && (path[1] == r'\' || path[1] == '/')) {
+    return false;
+  }
+  final segs = windows ? path.split(RegExp(r'[\\/]')) : path.split('/');
+  for (final seg in segs) {
+    if (seg == '..') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Validates and canonicalizes an existing local file or directory path before launching a file manager.
+/// Runs lexical checks before touching the filesystem and re-validates the resolved target.
+String? resolveExistingDesktopPath(
+  String path, {
+  required bool allowFile,
+  required bool allowDirectory,
+  bool? windows,
+  FileSystemEntityType Function(String path)? entityTypeOf,
+  String Function(String path)? resolveSymlinks,
+}) {
+  final isWin = windows ?? Platform.isWindows;
+  if (!isSafeLocalDesktopPath(path, windows: isWin)) {
+    return null;
+  }
+  try {
+    final bool isFile;
+    final bool isDir;
+    if (entityTypeOf != null) {
+      final t = entityTypeOf(path);
+      isFile = allowFile && t == FileSystemEntityType.file;
+      isDir = !isFile && allowDirectory && t == FileSystemEntityType.directory;
+    } else {
+      isFile = allowFile && File(path).existsSync();
+      isDir = !isFile && allowDirectory && Directory(path).existsSync();
+    }
+    if (!isFile && !isDir) {
+      return null;
+    }
+    final resolved = resolveSymlinks != null
+        ? resolveSymlinks(path)
+        : (isFile ? File(path).resolveSymbolicLinksSync() : Directory(path).resolveSymbolicLinksSync());
+    if (!isSafeLocalDesktopPath(resolved, windows: isWin)) {
+      return null;
+    }
+    return resolved;
+  } on Object {
+    return null;
+  }
+}
+
+/// Builds safe `open` arguments for revealing a canonical path in macOS Finder (`open -R -- <path>`).
+List<String>? macosRevealFileArgs(String canonicalPath) {
+  if (!isSafeLocalDesktopPath(canonicalPath, windows: false)) {
+    return null;
+  }
+  return <String>['-R', '--', cliPath(canonicalPath)];
+}
+
 class WinDesktopPlatform extends DesktopPlatform {
   const WinDesktopPlatform();
 
@@ -131,13 +203,13 @@ class WinDesktopPlatform extends DesktopPlatform {
     }
   }
 
-  static void _winShellOpenHttps(String url) {
+  static void _winShellOpen(String targetPathOrUrl) {
     final shell = DynamicLibrary.open('shell32.dll');
     final open = shell.lookupFunction<
         IntPtr Function(IntPtr, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Int32),
         int Function(int, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, int)>('ShellExecuteW');
     final verb = 'open'.toNativeUtf16();
-    final target = url.toNativeUtf16();
+    final target = targetPathOrUrl.toNativeUtf16();
     try {
       open(0, verb, target, nullptr, nullptr, 1); // SW_SHOWNORMAL
     } finally {
@@ -145,6 +217,76 @@ class WinDesktopPlatform extends DesktopPlatform {
         ..free(verb)
         ..free(target);
     }
+  }
+
+  /// Native Win32 Shell reveal via `SHOpenFolderAndSelectItems` (avoids `explorer.exe` CLI parsing
+  /// so filenames with spaces or commas are selected safely).
+  static bool _winShellRevealFile(String canonicalPath) {
+    final ole = DynamicLibrary.open('ole32.dll');
+    final init = ole.lookupFunction<Int32 Function(Pointer<Void>, Uint32), int Function(Pointer<Void>, int)>('CoInitializeEx');
+    final uninit = ole.lookupFunction<Void Function(), void Function()>('CoUninitialize');
+    const rpcEChangedMode = -2147417850; // 0x80010106
+    final comHr = init(nullptr, 0x2 | 0x4); // COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE
+    if (comHr < 0 && comHr != rpcEChangedMode) {
+      return false;
+    }
+    try {
+      final shell = DynamicLibrary.open('shell32.dll');
+      final create = shell.lookupFunction<Pointer<Uint8> Function(Pointer<Utf16>), Pointer<Uint8> Function(Pointer<Utf16>)>(
+        'ILCreateFromPathW',
+      );
+      final select = shell.lookupFunction<
+          Int32 Function(Pointer<Uint8>, Uint32, Pointer<Pointer<Uint8>>, Uint32),
+          int Function(Pointer<Uint8>, int, Pointer<Pointer<Uint8>>, int)>('SHOpenFolderAndSelectItems');
+      final freeId = shell.lookupFunction<Void Function(Pointer<Uint8>), void Function(Pointer<Uint8>)>('ILFree');
+      final target = canonicalPath.toNativeUtf16();
+      Pointer<Uint8> pidl = nullptr;
+      try {
+        pidl = create(target);
+        if (pidl == nullptr) {
+          return false;
+        }
+        return select(pidl, 0, nullptr, 0) >= 0;
+      } finally {
+        if (pidl != nullptr) {
+          freeId(pidl);
+        }
+        calloc.free(target);
+      }
+    } finally {
+      if (comHr == 0 || comHr == 1) {
+        uninit();
+      }
+    }
+  }
+
+  static String? _trustedExplorerPath() {
+    final exe = systemTool('explorer.exe');
+    return RegExp(r'^[A-Za-z]:\\').hasMatch(exe) && File(exe).existsSync() ? exe : null;
+  }
+
+  /// Validates and builds safe `explorer.exe` arguments for opening a canonical folder.
+  /// Rejects commas, quotes, control chars, traversal, UNC/device paths, and leading `-` or `/`.
+  static List<String>? explorerOpenFolderArgs(String canonicalDir) {
+    if (!isSafeLocalDesktopPath(canonicalDir, windows: true) ||
+        canonicalDir.startsWith('-') ||
+        canonicalDir.startsWith('/') ||
+        canonicalDir.contains(',')) {
+      return null;
+    }
+    return <String>[canonicalDir];
+  }
+
+  /// Validates and builds safe `explorer.exe /select,` arguments for revealing a canonical path.
+  /// Keeps `/select,` separate so Dart quotes only the path on spaces, and rejects commas/quotes/control chars.
+  static List<String>? explorerRevealFileArgs(String canonicalPath) {
+    if (!isSafeLocalDesktopPath(canonicalPath, windows: true) ||
+        canonicalPath.startsWith('-') ||
+        canonicalPath.startsWith('/') ||
+        canonicalPath.contains(',')) {
+      return null;
+    }
+    return <String>['/select,', canonicalPath];
   }
 
   /// A file dialog: with an owner ([pickOwner]) in a helper isolate, so only the owner waits for it (13 S52i); without
@@ -193,22 +335,45 @@ class WinDesktopPlatform extends DesktopPlatform {
 
   @override
   void openFolder(String path) {
-    if (path.isNotEmpty && Directory(path).existsSync()) {
-      unawaited(Process.start(systemTool('explorer.exe'), <String>[cliPath(path)]).then<void>((_) {}, onError: (_) {}));
+    final canonical = resolveExistingDesktopPath(path, allowFile: false, allowDirectory: true, windows: true);
+    if (canonical == null) {
+      return;
     }
+    final args = explorerOpenFolderArgs(canonical);
+    final exe = _trustedExplorerPath();
+    if (args != null && exe != null) {
+      unawaited(Process.start(exe, args, runInShell: false).then<void>((_) {}, onError: (_) {}));
+      return;
+    }
+    unawaited(Isolate.run(() => _runWinComDialog(() => _winShellOpen(canonical))).then<void>((_) {}, onError: (_) {}));
   }
 
   @override
   void revealFile(String filePath) {
-    if (filePath.isNotEmpty && File(filePath).existsSync()) {
-      unawaited(Process.start(systemTool('explorer.exe'), <String>['/select,', filePath]).then<void>((_) {}, onError: (_) {}));
+    final canonical = resolveExistingDesktopPath(filePath, allowFile: true, allowDirectory: true, windows: true);
+    if (canonical == null) {
+      return;
     }
+    unawaited(
+      Isolate.run(() => _winShellRevealFile(canonical)).then<void>((ok) {
+        if (ok) {
+          return;
+        }
+        final args = explorerRevealFileArgs(canonical);
+        final exe = _trustedExplorerPath();
+        if (args != null && exe != null) {
+          unawaited(Process.start(exe, args, runInShell: false).then<void>((_) {}, onError: (_) {}));
+        } else {
+          openFolder(Directory(canonical).existsSync() ? canonical : File(canonical).parent.path);
+        }
+      }, onError: (_) {}),
+    );
   }
 
   @override
   void openHttpsUrl(String url) {
     if (isSafeHttpsUrl(url)) {
-      unawaited(Isolate.run(() => _runWinComDialog(() => _winShellOpenHttps(url))).then<void>((_) {}, onError: (_) {}));
+      unawaited(Isolate.run(() => _runWinComDialog(() => _winShellOpen(url))).then<void>((_) {}, onError: (_) {}));
     }
   }
 
@@ -975,7 +1140,7 @@ class LinuxDesktopPlatform extends DesktopPlatform {
             args,
             runInShell: false,
           );
-      final r = runner('df', <String>['-Pk', cliPath(dir)]);
+      final r = runner('df', <String>['-Pk', '--', cliPath(dir)]);
       if (r.exitCode != 0) {
         return null;
       }
@@ -1055,27 +1220,178 @@ class LinuxDesktopPlatform extends DesktopPlatform {
   @override
   List<int>? itemIdList(String path) => null;
 
-  @override
-  void openFolder(String path) {
-    if (path.isNotEmpty && Directory(path).existsSync()) {
-      final childEnv = linuxChildProcessEnv();
-      unawaited(
-        Process.start(
-          posixTool('xdg-open', candidates: const <String>['/usr/bin/xdg-open', '/bin/xdg-open']),
-          <String>[cliPath(path)],
+  /// Builds `dbus-send` arguments for `org.freedesktop.FileManager1.ShowItems`.
+  /// Percent-encodes commas because `dbus-send` splits `array:string:` elements on literal `,`.
+  static List<String>? dbusRevealFileArgs(String canonicalPath) {
+    if (!isSafeLocalDesktopPath(canonicalPath, windows: false) || !canonicalPath.startsWith('/')) {
+      return null;
+    }
+    final uri = Uri.file(canonicalPath, windows: false).toString().replaceAll(',', '%2C');
+    return <String>[
+      '--session',
+      '--dest=org.freedesktop.FileManager1',
+      '--type=method_call',
+      '--print-reply',
+      '--reply-timeout=2000',
+      '/org/freedesktop/FileManager1',
+      'org.freedesktop.FileManager1.ShowItems',
+      'array:string:$uri',
+      'string:',
+    ];
+  }
+
+  /// Builds safe `xdg-open` arguments for a local path (`xdg-open` does not accept `--`, so leading `-` gets `./`).
+  static List<String>? xdgOpenPathArgs(String canonicalPath) {
+    if (!isSafeLocalDesktopPath(canonicalPath, windows: false)) {
+      return null;
+    }
+    return <String>[cliPath(canonicalPath)];
+  }
+
+  /// Reveals [filePath] on Linux via `org.freedesktop.FileManager1.ShowItems` (`dbus-send`),
+  /// falling back to `xdg-open` on the canonical directory if D-Bus is unavailable or returns an error.
+  static Future<bool> revealFileWith(
+    String filePath, {
+    Map<String, String>? environment,
+    bool? isLinux,
+    FileSystemEntityType Function(String path)? entityTypeOf,
+    String Function(String path)? resolveSymlinks,
+    bool Function(String path)? fileExists,
+    Future<ProcessResult> Function(
+      String executable,
+      List<String> arguments, {
+      Map<String, String>? environment,
+      bool includeParentEnvironment,
+    })? runProcess,
+    Future<void> Function(
+      String executable,
+      List<String> arguments, {
+      Map<String, String>? environment,
+      bool includeParentEnvironment,
+    })? startProcess,
+  }) async {
+    final canonical = resolveExistingDesktopPath(
+      filePath,
+      allowFile: true,
+      allowDirectory: true,
+      windows: false,
+      entityTypeOf: entityTypeOf,
+      resolveSymlinks: resolveSymlinks,
+    );
+    if (canonical == null) {
+      return false;
+    }
+    final childEnv = linuxChildProcessEnv(parentEnv: environment, isLinux: isLinux);
+    final checkExists = fileExists ?? (String p) => File(p).existsSync();
+    String? dbusSend;
+    for (final cand in const <String>['/usr/bin/dbus-send', '/bin/dbus-send']) {
+      if (checkExists(cand)) {
+        dbusSend = cand;
+        break;
+      }
+    }
+    final dbusArgs = dbusSend != null ? dbusRevealFileArgs(canonical) : null;
+    if (dbusSend != null && dbusArgs != null) {
+      try {
+        final runner = runProcess ??
+            (
+              String exe,
+              List<String> args, {
+              Map<String, String>? environment,
+              bool includeParentEnvironment = true,
+            }) => Process.run(
+              exe,
+              args,
+              environment: environment,
+              includeParentEnvironment: includeParentEnvironment,
+              runInShell: false,
+            );
+        final res = await runner(
+          dbusSend,
+          dbusArgs,
           environment: childEnv.environment,
           includeParentEnvironment: childEnv.includeParentEnvironment,
-          mode: ProcessStartMode.detached,
-        ).then<void>((_) {}, onError: (_) {}),
+        ).timeout(const Duration(seconds: 3));
+        if (res.exitCode == 0) {
+          return true;
+        }
+      } on Object {
+        // fall through to xdg-open on the containing folder
+      }
+    }
+    final bool isDir = entityTypeOf != null ? entityTypeOf(canonical) == FileSystemEntityType.directory : Directory(canonical).existsSync();
+    final rawDir = isDir ? canonical : File(canonical).parent.path;
+    final targetDir = resolveExistingDesktopPath(
+      rawDir,
+      allowFile: false,
+      allowDirectory: true,
+      windows: false,
+      entityTypeOf: entityTypeOf,
+      resolveSymlinks: resolveSymlinks,
+    );
+    if (targetDir == null) {
+      return false;
+    }
+    final openArgs = xdgOpenPathArgs(targetDir);
+    if (openArgs == null) {
+      return false;
+    }
+    final xdgOpen = posixTool('xdg-open', candidates: const <String>['/usr/bin/xdg-open', '/bin/xdg-open'], exists: checkExists);
+    try {
+      final starter = startProcess ??
+          (
+            String exe,
+            List<String> args, {
+            Map<String, String>? environment,
+            bool includeParentEnvironment = true,
+          }) async {
+            await Process.start(
+              exe,
+              args,
+              environment: environment,
+              includeParentEnvironment: includeParentEnvironment,
+              runInShell: false,
+              mode: ProcessStartMode.detached,
+            );
+          };
+      await starter(
+        xdgOpen,
+        openArgs,
+        environment: childEnv.environment,
+        includeParentEnvironment: childEnv.includeParentEnvironment,
       );
+      return true;
+    } on Object {
+      return false;
     }
   }
 
   @override
-  void revealFile(String filePath) {
-    if (filePath.isNotEmpty && File(filePath).existsSync()) {
-      openFolder(File(filePath).parent.path);
+  void openFolder(String path) {
+    final canonical = resolveExistingDesktopPath(path, allowFile: false, allowDirectory: true, windows: false);
+    if (canonical == null) {
+      return;
     }
+    final args = xdgOpenPathArgs(canonical);
+    if (args == null) {
+      return;
+    }
+    final childEnv = linuxChildProcessEnv();
+    unawaited(
+      Process.start(
+        posixTool('xdg-open', candidates: const <String>['/usr/bin/xdg-open', '/bin/xdg-open']),
+        args,
+        environment: childEnv.environment,
+        includeParentEnvironment: childEnv.includeParentEnvironment,
+        runInShell: false,
+        mode: ProcessStartMode.detached,
+      ).then<void>((_) {}, onError: (_) {}),
+    );
+  }
+
+  @override
+  void revealFile(String filePath) {
+    unawaited(revealFileWith(filePath).then<void>((_) {}, onError: (_) {}));
   }
 
   @override
@@ -1088,6 +1404,7 @@ class LinuxDesktopPlatform extends DesktopPlatform {
           <String>[url],
           environment: childEnv.environment,
           includeParentEnvironment: childEnv.includeParentEnvironment,
+          runInShell: false,
           mode: ProcessStartMode.detached,
         ).then<void>((_) {}, onError: (_) {}),
       );

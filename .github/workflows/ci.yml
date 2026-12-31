@@ -331,8 +331,12 @@ jobs:
             Where-Object { $_ -notmatch '^test/web_.*_test\.dart$' } |
             Sort-Object
           $shard = ${{ matrix.shard }}
-          $files = for ($i = 0; $i -lt $all.Count; $i++) {
+          $files = @(for ($i = 0; $i -lt $all.Count; $i++) {
             if (($i % 3) -eq $shard) { $all[$i] }
+          })
+          if ($all.Count -eq 0 -or $files.Count -eq 0) {
+            Write-Error "Empty test shard $shard (total=$($all.Count))"
+            exit 1
           }
           Write-Host "Running $($files.Count) of $($all.Count) test files (shard $shard)"
           flutter test -j 2 -r failures-only --exclude-tags ux-crawl,slow,live,rcon-live @files
@@ -373,24 +377,62 @@ jobs:
 
       - name: Test Linux app subset
         run: |
-          (cd app && flutter test -j 2 -r failures-only \
-            test/linux_*_test.dart \
-            test/install_linux_cancel_test.dart \
-            test/join_test.dart \
-            test/sevenzip_and_manual_install_test.dart \
-            test/desktop_test.dart \
-            test/smoke_test.dart \
-            test/wiring_test.dart \
-            test/app_security_test.dart \
-            test/clean_exit_test.dart \
-            test/services_test.dart \
-            test/lang_test.dart \
-            test/texts_plain_test.dart \
-            test/texts_consistency_test.dart \
-            test/credits_test.dart \
-            test/queries_adapter_test.dart \
-            test/rcon_link_test.dart \
-            test/system_fonts_test.dart)
+          set -euo pipefail
+          cd app
+          shopt -s nullglob
+          linux_files=(
+            test/linux_*_test.dart
+            test/install_linux_cancel_test.dart
+            test/join_test.dart
+            test/sevenzip_and_manual_install_test.dart
+            test/desktop_test.dart
+            test/smoke_test.dart
+            test/wiring_test.dart
+            test/app_security_test.dart
+            test/app_perf_security_test.dart
+            test/process_url_hardening_test.dart
+            test/clean_exit_test.dart
+            test/services_test.dart
+            test/lang_test.dart
+            test/texts_plain_test.dart
+            test/texts_consistency_test.dart
+            test/credits_test.dart
+            test/queries_adapter_test.dart
+            test/rcon_link_test.dart
+            test/rcon_modern_controller_test.dart
+            test/rcon_stale_busy_test.dart
+            test/rcon_wrap_test.dart
+            test/system_fonts_test.dart
+            test/ban_store_test.dart
+            test/cache_slices_exit_test.dart
+            test/crash_scrub_test.dart
+            test/qa_crash_report_test.dart
+            test/qa_broken_files_test.dart
+            test/error_log_test.dart
+            test/debug_log_test.dart
+            test/link_args_test.dart
+            test/launcher_gate_test.dart
+            test/launch_check_inside_test.dart
+            test/archive_streams_test.dart
+            test/entry_rows_test.dart
+            test/model_entries_tabs_test.dart
+            test/model_cache_bound_test.dart
+            test/model_farm_store_test.dart
+            test/model_steam_key_rescan_test.dart
+            test/filter_mode_blanks_test.dart
+            test/filter_mode_kept_test.dart
+            test/filter_realdata_test.dart
+            test/hide_dead_default_test.dart
+            test/favorites_import_test.dart
+            test/list_row_version_test.dart
+            test/list_version_test.dart
+          )
+          if [ "${#linux_files[@]}" -eq 0 ]; then
+            echo "Error: no Linux app test files selected" >&2
+            exit 1
+          fi
+          echo "Running ${#linux_files[@]} Linux app test files"
+          flutter test -j 2 -r failures-only "${linux_files[@]}"
 
   linux-build:
     needs: [guard]
@@ -609,7 +651,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/trial
-          mapfile -t all < <(cd app && find test -type f -name '*_test.dart' | LC_ALL=C sort)
+          manifest="$RUNNER_TEMP/trial-tests.txt"
+          (cd app && find test -type f -name '*_test.dart' | LC_ALL=C sort) > "$manifest"
+          mapfile -t all < "$manifest"
           shard="${{ matrix.shard }}"
           files=()
           for ((i = 0; i < ${#all[@]}; i++)); do
@@ -617,6 +661,10 @@ jobs:
               files+=("${all[$i]}")
             fi
           done
+          if [ "${#all[@]}" -eq 0 ] || [ "${#files[@]}" -eq 0 ]; then
+            echo "Error: empty Ubuntu trial shard $shard (total=${#all[@]})" >&2
+            exit 1
+          fi
           echo "Running ${#files[@]} of ${#all[@]} app test files on Ubuntu (shard $shard)"
           report="$(pwd)/dist/trial/shard-${shard}.json"
           set +e

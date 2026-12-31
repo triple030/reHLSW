@@ -337,6 +337,151 @@ void main() {
 
       expect(LinuxDesktopPlatform.readProcComm(tmp), <String>{'quake3', 'ioq3'});
     });
+
+    test('revealFile and openFolder validate paths and build safe Windows, Linux, and macOS arguments', () async {
+      // Lexical path validation rejects empty, control chars, NUL, quotes, traversal, and Windows UNC/device paths.
+      for (final bad in const <String>[
+        '',
+        '/tmp/file\x00.txt',
+        '/tmp/file\nname.txt',
+        '/tmp/file\rname.txt',
+        '/tmp/file\x7Fname.txt',
+        '/tmp/has"quote.txt',
+        '/tmp/../etc/passwd',
+        '../escape.txt',
+      ]) {
+        expect(isSafeLocalDesktopPath(bad, windows: false), isFalse, reason: 'posix: $bad');
+        expect(isSafeLocalDesktopPath(bad, windows: true), isFalse, reason: 'win: $bad');
+      }
+      for (final badWin in const <String>[
+        r'\\server\share\file.exe',
+        '//server/share/file.exe',
+        r'\/server/share/file.exe',
+        r'/\server\share\file.exe',
+        r'\\?\C:\Games\hl.exe',
+        r'/\?\C:\Games\hl.exe',
+        r'\\.\pipe\rehlsw',
+        r'\/.\pipe\rehlsw',
+        r'C:\Games\..\Windows\cmd.exe',
+      ]) {
+        expect(isSafeLocalDesktopPath(badWin, windows: true), isFalse, reason: badWin);
+      }
+      expect(isSafeLocalDesktopPath('/home/alice/foo..bar.txt', windows: false), isTrue);
+      expect(isSafeLocalDesktopPath(r'C:\Games\My Mod\hl.exe', windows: true), isTrue);
+
+      // Windows explorer.exe argument builders keep /select, separate and reject commas, flags, quotes, and NUL.
+      expect(
+        WinDesktopPlatform.explorerRevealFileArgs(r'C:\Games\Half Life\hl.exe'),
+        <String>['/select,', r'C:\Games\Half Life\hl.exe'],
+      );
+      expect(WinDesktopPlatform.explorerOpenFolderArgs(r'C:\Games\Half Life'), <String>[r'C:\Games\Half Life']);
+      for (final badExplorer in const <String>[
+        r'C:\Games\a,b.exe',
+        '-flag.exe',
+        '/select,evil',
+        r'C:\Games\"evil".exe',
+        'C:\\Games\\a\x00b.exe',
+        'C:\\Games\\a\nb.exe',
+      ]) {
+        expect(WinDesktopPlatform.explorerRevealFileArgs(badExplorer), isNull, reason: 'reveal: $badExplorer');
+        expect(WinDesktopPlatform.explorerOpenFolderArgs(badExplorer), isNull, reason: 'open: $badExplorer');
+      }
+
+      // Linux dbus-send escapes commas as %2C so array:string: cannot split on filenames with commas,
+      // and handles leading-dash filenames cleanly as file:// URIs.
+      final dbusComma = LinuxDesktopPlatform.dbusRevealFileArgs('/home/alice/maps/a,b -flag.bsp');
+      expect(dbusComma, isNotNull);
+      expect(dbusComma, contains('--print-reply'));
+      expect(dbusComma, contains('array:string:file:///home/alice/maps/a%2Cb%20-flag.bsp'));
+      expect(LinuxDesktopPlatform.dbusRevealFileArgs('-relative.txt'), isNull);
+      expect(LinuxDesktopPlatform.dbusRevealFileArgs('/home/alice/bad"quote.txt'), isNull);
+      expect(LinuxDesktopPlatform.dbusRevealFileArgs('/home/alice/bad\nline.txt'), isNull);
+
+      // xdg-open rejects `--` so relative `-flag` paths get `./` while control chars and quotes are rejected.
+      expect(LinuxDesktopPlatform.xdgOpenPathArgs('-flag-dir'), <String>['./-flag-dir']);
+      expect(LinuxDesktopPlatform.xdgOpenPathArgs('/home/alice/-flag-dir'), <String>['/home/alice/-flag-dir']);
+      expect(LinuxDesktopPlatform.xdgOpenPathArgs('/home/alice/bad\x00dir'), isNull);
+
+      // macOS open -R uses `--` plus cliPath so `-flag` filenames cannot be parsed as flags.
+      expect(macosRevealFileArgs('-flag.txt'), <String>['-R', '--', './-flag.txt']);
+      expect(macosRevealFileArgs('/Users/alice/a,b.txt'), <String>['-R', '--', '/Users/alice/a,b.txt']);
+      expect(macosRevealFileArgs('/Users/alice/bad"quote.txt'), isNull);
+      expect(macosRevealFileArgs('/Users/alice/bad\nfile.txt'), isNull);
+
+      // resolveExistingDesktopPath canonicalizes real files/directories and rejects missing or unsafe paths.
+      final tmp = Directory.systemTemp.createTempSync('rehlsw_reveal_');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final realFile = File('${tmp.path}${Platform.pathSeparator}-dash,file.txt')..writeAsStringSync('ok');
+      final resolved = resolveExistingDesktopPath(realFile.path, allowFile: true, allowDirectory: true);
+      expect(resolved, isNotNull);
+      expect(File(resolved!).existsSync(), isTrue);
+      expect(
+        resolveExistingDesktopPath('${tmp.path}${Platform.pathSeparator}missing.txt', allowFile: true, allowDirectory: true),
+        isNull,
+      );
+      expect(
+        resolveExistingDesktopPath('${tmp.path}${Platform.pathSeparator}..${Platform.pathSeparator}x', allowFile: true, allowDirectory: true),
+        isNull,
+      );
+
+      // Linux revealFileWith prefers dbus-send and falls back to xdg-open on parent folder when dbus-send fails.
+      final calls = <(String, List<String>)>[];
+      final okDbus = await LinuxDesktopPlatform.revealFileWith(
+        '/home/alice/a,b.txt',
+        entityTypeOf: (p) => p == '/home/alice/a,b.txt' ? FileSystemEntityType.file : FileSystemEntityType.directory,
+        resolveSymlinks: (p) => p,
+        fileExists: (p) => p == '/usr/bin/dbus-send' || p == '/usr/bin/xdg-open',
+        runProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+          return ProcessResult(1, 0, '', '');
+        },
+        startProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+        },
+      );
+      expect(okDbus, isTrue);
+      expect(calls, hasLength(1));
+      expect(calls.single.$1, '/usr/bin/dbus-send');
+      expect(calls.single.$2, contains('array:string:file:///home/alice/a%2Cb.txt'));
+
+      calls.clear();
+      final okFallback = await LinuxDesktopPlatform.revealFileWith(
+        '/home/alice/-flag.txt',
+        entityTypeOf: (p) => p == '/home/alice/-flag.txt' ? FileSystemEntityType.file : FileSystemEntityType.directory,
+        resolveSymlinks: (p) => p,
+        fileExists: (p) => p == '/usr/bin/dbus-send' || p == '/usr/bin/xdg-open',
+        runProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+          return ProcessResult(1, 1, '', 'no file manager');
+        },
+        startProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+        },
+      );
+      expect(okFallback, isTrue);
+      expect(calls, hasLength(2));
+      expect(calls[0].$1, '/usr/bin/dbus-send');
+      expect(calls[1].$1, '/usr/bin/xdg-open');
+      expect(calls[1].$2, <String>['/home/alice']);
+
+      // Unsafe path never invokes any process.
+      calls.clear();
+      final refused = await LinuxDesktopPlatform.revealFileWith(
+        '/home/alice/bad"quote.txt',
+        entityTypeOf: (_) => FileSystemEntityType.file,
+        resolveSymlinks: (p) => p,
+        fileExists: (_) => true,
+        runProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+          return ProcessResult(1, 0, '', '');
+        },
+        startProcess: (exe, args, {environment, includeParentEnvironment = true}) async {
+          calls.add((exe, args));
+        },
+      );
+      expect(refused, isFalse);
+      expect(calls, isEmpty);
+    });
   });
 
   group('RconController mid-connect dispose', () {
