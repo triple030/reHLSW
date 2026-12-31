@@ -20,7 +20,7 @@ Author: [triple](https://github.com/triple030)
 Valve / Steam Web API (api.steampowered.com) - GoldSrc and Source server lists
 [333networks](https://333networks.com) - Unreal, UT99, UT2004, Rune, and GameSpy server lists
 [GoneSpy](https://gonespy.com) - Classic GameSpy and UT2004 master server
-[QTracker](https://qtracker.com) - GameSpy master server
+QTracker - GameSpy master server
 [GS4u.net](https://gs4u.net) - GameSpy and Steam master server
 [OldUnreal](https://github.com/OldUnreal) - Unreal and Unreal Tournament master server
 [The Errorist network](https://errorist.eu) - GameSpy and UT2004 master server
@@ -28,9 +28,9 @@ master.hypercoop.tk - Classic Unreal and GameSpy master server
 [bflist.io](https://bflist.io) - Battlefield 1942, Vietnam, 2, and 2142 server lists
 [playbf2.ru](https://playbf2.ru) - Battlefield 2 server list
 [SWAT4Stats](https://swat4stats.com) - SWAT 4 server list
-[cs16.net](https://cs16.net) - Counter-Strike 1.6 master server
-won2.steamlessproject.nl & baseq.fr - WON2 Half-Life and mod master servers
-[order-of-phalanx.net](https://order-of-phalanx.net) - WON2 master server
+cs16.net - Counter-Strike 1.6 master server
+won2.steamlessproject.nl & [baseq.fr](https://baseq.fr) - WON2 Half-Life and mod master servers
+order-of-phalanx.net - WON2 master server
 [FWGS server list](https://github.com/FWGS/server-list) - Xash3D FWGS server list
 [W3D Hub](https://w3dhub.com) - C&C Renegade and W3D Hub server list
 [TribesNext](https://www.tribesnext.com) - Tribes 2 server list
@@ -47,7 +47,7 @@ won2.steamlessproject.nl & baseq.fr - WON2 Half-Life and mod master servers
 [Plutonium](https://plutonium.pw) - Call of Duty WaW, BO1, BO2, and MW3 server lists
 [IW4x](https://iw4x.io) - Call of Duty MW2 server list
 [AlterWare](https://alterware.dev) - Call of Duty client and master infrastructure
-[open.mp](https://www.open.mp) - SA-MP and open.mp server list
+[open.mp](https://open.mp) - SA-MP and open.mp server list
 [MTA:SA](https://multitheftauto.com) - Multi Theft Auto server list
 [DDNet](https://ddnet.org) - DDNet and Teeworlds server list
 [Odamex](https://odamex.net) & [Zandronum](https://zandronum.com) - Classic Doom multiplayer masters
@@ -61,10 +61,10 @@ won2.steamlessproject.nl & baseq.fr - WON2 Half-Life and mod master servers
 [Wardog Servers](https://wardogservers.com) by @xcausxn - WARDOGS live server API ([Discord](https://discord.gg/ER5bkkm7ba))
 [WARDOGS Server List](https://wardogserverlist.com) by @inch - WARDOGS Steam lobby links ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 [AssaultCube](https://assault.cubers.net) & [Red Eclipse](https://www.redeclipse.net) - Cube engine master servers (plus sauerbraten.org)
-frag-net.com & noccer.de - Unreal Tournament 2004 master servers
-ofpisnotdead.com, hosthpc.com, avp2msp.com, retro-core.de - Classic game community masters
-excessiveplus.net, fodquake.net, etmaster.net, 1fxmod.org, stvef.org, tjps.eu, daggolin.de, quakehub.net, forbidden.gg - id Tech community masters
-[Alien Arena](https://alienarena.org), [Smokin' Guns](https://www.smokin-guns.org), [Tremulous](https://tremulous.net), [Unvanquished](https://unvanquished.net), [Urban Terror](https://www.urbanterror.info), worldofpadman.com - Arena shooter masters
+[frag-net.com](https://frag-net.com) & noccer.de - Unreal Tournament 2004 master servers
+[ofpisnotdead.com](https://ofpisnotdead.com), hosthpc.com, avp2msp.com, retro-core.de - Classic game community masters
+[excessiveplus.net](https://excessiveplus.net), fodquake.net, [etmaster.net](https://etmaster.net), [1fxmod.org](https://1fxmod.org), [stvef.org](https://stvef.org), tjps.eu, daggolin.de, [quakehub.net](https://quakehub.net), forbidden.gg - id Tech community masters
+[Alien Arena](https://alienarena.org), Smokin' Guns, [Tremulous](https://tremulous.net), [Unvanquished](https://unvanquished.net), [Urban Terror](https://www.urbanterror.info), worldofpadman.com - Arena shooter masters
 
 # DATA & LICENSES
 [DB-IP](https://db-ip.com) - Offline IP geolocation (DB-IP Country Lite, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified binary conversion bundled offline with no external requests)
@@ -85,13 +85,13 @@ dpmaster and the community master servers
 Juri Hahn for the gs4u master server & [GS4u.net](https://gs4u.net)
 M. Duivenvoorde for master.hypercoop.tk
 Smirftsch for [OldUnreal](https://github.com/OldUnreal) & their master server
-[order-of-phalanx.net](https://order-of-phalanx.net) for their WON2 master server
-ben from NDLP for his WON2 master server & cstrike.ndlp.info
+order-of-phalanx.net for their WON2 master server
+ben from NDLP for his WON2 master server & [cstrike.ndlp.info](https://cstrike.ndlp.info)
 [a1batross](https://github.com/a1batross) ([FWGS](https://github.com/FWGS)) for Xash3D FWGS and their server list
 The whole WON2 community for keeping it going
-Cnegurozka for betastrike.net
+Cnegurozka for [betastrike.net](https://betastrike.net)
 CS Beta 6.1 Discord
-Ch0wW from BaseQ.fr for his HLDS docker images, WON2 master server & gameservers
+Ch0wW from [BaseQ.fr](https://baseq.fr) for his HLDS docker images, WON2 master server & gameservers
 Eisbaer for his support & eisbaer.essentrix.net
 BAILOPAN for AMXX & CSDM
 [ReHLDS team](https://github.com/rehlds/ReHLDS) for their incredible work
@@ -129,86 +129,8 @@ class CreditsLine {
 
 final RegExp _link = RegExp(r'\[([^\]]+)\]\((https://[^\s)]+)\)');
 
-/// Matches candidate bare hostnames in plain text; further filtered by boundaries and [_knownDomainTlds].
-final RegExp _bareDomainRx = RegExp(
-  r'[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)+',
-);
-
-/// Known public TLDs linked automatically in credits text (excludes file extensions such as exe, dll, pk3, txt, cfg).
-const Set<String> _knownDomainTlds = <String>{
-  'com', 'net', 'org', 'info', 'io', 'gg', 'dev', 'app', 'co', 'me', 'tv', 'cc', 'pw', 'nu', 'mp', 'xyz', 'pro', 'live',
-  'eu', 'fr', 'de', 'nl', 'tk', 'ru', 'pl', 'uk', 'us', 'ca', 'au', 'ch', 'at', 'be', 'dk', 'fi', 'no', 'se', 'is', 'ie',
-  'cz', 'sk', 'hu', 'ro', 'bg', 'hr', 'rs', 'si', 'es', 'it', 'pt', 'gr', 'tr', 'ua', 'lt', 'lv', 'ee', 'jp', 'kr', 'tw',
-  'br', 'mx', 'ar', 'cl', 'nz', 'za', 'sg', 'hk', 'in', 'edu', 'gov',
-};
-
-bool _isBoundaryBeforeDomain(String s, int start) {
-  if (start == 0) {
-    return true;
-  }
-  final prev = s.codeUnitAt(start - 1);
-  // Reject emails (user@domain), URLs with explicit schemes (http://domain), paths (a/domain), or attached words.
-  if (prev == 0x40 /* @ */ || prev == 0x2F /* / */ || prev == 0x5C /* \ */ || prev == 0x3A /* : */ || prev == 0x2E /* . */ || prev == 0x2D /* - */ || prev == 0x5F /* _ */) {
-    return false;
-  }
-  final isAlnum = (prev >= 0x30 && prev <= 0x39) || (prev >= 0x41 && prev <= 0x5A) || (prev >= 0x61 && prev <= 0x7A);
-  return !isAlnum;
-}
-
-bool _isBoundaryAfterDomain(String s, int end) {
-  if (end >= s.length) {
-    return true;
-  }
-  final next = s.codeUnitAt(end);
-  if (next == 0x40 /* @ */ || next == 0x2F /* / */ || next == 0x5C /* \ */ || next == 0x2D /* - */ || next == 0x5F /* _ */) {
-    return false;
-  }
-  if (next == 0x2E /* . */ && end + 1 < s.length) {
-    final afterDot = s.codeUnitAt(end + 1);
-    final isAlnum = (afterDot >= 0x30 && afterDot <= 0x39) || (afterDot >= 0x41 && afterDot <= 0x5A) || (afterDot >= 0x61 && afterDot <= 0x7A);
-    if (isAlnum) {
-      return false;
-    }
-  }
-  final isAlnum = (next >= 0x30 && next <= 0x39) || (next >= 0x41 && next <= 0x5A) || (next >= 0x61 && next <= 0x7A);
-  return !isAlnum;
-}
-
-void _appendPlainWithDomains(String seg, List<CreditsPiece> out) {
-  if (seg.isEmpty) {
-    return;
-  }
-  var at = 0;
-  for (final m in _bareDomainRx.allMatches(seg)) {
-    final cand = m.group(0)!;
-    if (!_isBoundaryBeforeDomain(seg, m.start) || !_isBoundaryAfterDomain(seg, m.end)) {
-      continue;
-    }
-    final lastDot = cand.lastIndexOf('.');
-    if (lastDot <= 0 || lastDot >= cand.length - 1) {
-      continue;
-    }
-    final tld = cand.substring(lastDot + 1).toLowerCase();
-    if (!_knownDomainTlds.contains(tld)) {
-      continue;
-    }
-    final url = 'https://${cand.toLowerCase()}';
-    if (Uri.tryParse(url)?.host.isEmpty ?? true) {
-      continue;
-    }
-    if (m.start > at) {
-      out.add((text: seg.substring(at, m.start), url: ''));
-    }
-    out.add((text: cand, url: url));
-    at = m.end;
-  }
-  if (at < seg.length) {
-    out.add((text: seg.substring(at), url: ''));
-  }
-}
-
 /// The lines of [text] (at most 400): leading blank lines dropped, `{version}` replaced, links only https.
-/// Both explicit `[label](https://...)` links and bare domains become clickable `https://` pieces.
+/// Only explicit `[label](https://...)` markdown links become clickable `https://` pieces.
 List<CreditsLine> creditsLines(String version, {String text = creditsText}) {
   final out = <CreditsLine>[];
   var lead = true;
@@ -228,13 +150,13 @@ List<CreditsLine> creditsLines(String version, {String text = creditsText}) {
     var at = 0;
     for (final m in _link.allMatches(s)) {
       if (m.start > at) {
-        _appendPlainWithDomains(s.substring(at, m.start), pieces);
+        pieces.add((text: s.substring(at, m.start), url: ''));
       }
       pieces.add((text: m[1]!, url: m[2]!));
       at = m.end;
     }
     if (at < s.length) {
-      _appendPlainWithDomains(s.substring(at), pieces);
+      pieces.add((text: s.substring(at), url: ''));
     }
     out.add(CreditsLine(head ? 1 : 0, pieces));
   }

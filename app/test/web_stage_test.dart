@@ -21,7 +21,7 @@ import 'package:rehlsw/ui/servers/servers_window.dart';
 import 'package:rehlsw/ui/widgets/controls.dart';
 import 'package:rehlsw/ui/widgets/desktop_app.dart';
 import 'package:rehlsw/ui/widgets/menus.dart';
-import 'package:rehlsw/ui/widgets/paint.dart' show GameIcon, SkinIcon;
+import 'package:rehlsw/ui/widgets/paint.dart' show GameIcon, LogoMarkPainter, RehlswAppBadge, SkinIcon;
 import 'package:rehlsw/web/web_stage.dart';
 
 import 'model_test.dart' show q3, q3Net;
@@ -693,7 +693,9 @@ void main() {
       for (final skin in const <String>['reHLSW', 'Retro Dark', 'Retro Bright', '2003']) {
         await pumpStage(t, skin: skin);
         expect(t.takeException(), isNull, reason: skin);
-        expect(find.descendant(of: desktop, matching: find.byType(Image)), findsOneWidget, reason: skin);
+        expect(find.descendant(of: desktop, matching: find.byType(RehlswAppBadge)), findsOneWidget, reason: skin);
+        final badgePaint = t.widget<CustomPaint>(painted(desktop, 32));
+        expect(badgePaint.painter, isA<LogoMarkPainter>(), reason: skin);
         var above = 0.0;
         for (final s in all) {
           final reason = '$skin ${s.label}';
@@ -706,7 +708,7 @@ void main() {
           }
           above = at.bottom;
           expect(at.right, lessThan(window(t).left), reason: reason);
-          final icon = t.getRect(s.at == desktop ? find.descendant(of: s.at, matching: find.byType(Image)) : painted(s.at, 32));
+          final icon = t.getRect(painted(s.at, 32));
           expect(icon.size, const Size(32, 32), reason: reason);
           expect((icon.left, icon.top), (icon.left.roundToDouble(), icon.top.roundToDouble()), reason: '$reason: on whole pixels');
           final arrow = t.getRect(painted(s.at, 11));
@@ -927,6 +929,9 @@ void main() {
       expect(op.opacity, opacity, reason: skin);
       final label = t.widget<Text>(find.descendant(of: watermark, matching: find.text('reHLSW')));
       expect(label.style!.color, Color(ink), reason: skin);
+      final markPaint = t.widget<CustomPaint>(find.descendant(of: watermark, matching: find.byType(CustomPaint)));
+      final markPainter = markPaint.painter! as LogoMarkPainter;
+      expect((markPainter.head, markPainter.nine, markPainter.plate), (const Color(0xFFFFB020), Color(ink), null), reason: skin);
 
       // behind stage-window in the stage Stack
       final stack = t.widget<Stack>(find.descendant(of: find.byType(WebStage), matching: find.byType(Stack)).first);

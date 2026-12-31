@@ -9,6 +9,7 @@ import 'package:rehlsw/core/version.dart';
 import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/home/about_windows.dart';
+import 'package:rehlsw/ui/widgets/paint.dart' show LogoMarkPainter, RehlswAppBadge;
 import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
 
 import 'games_dialogs_test.dart' show host;
@@ -70,52 +71,63 @@ void main() {
       expect(creditsLines('1', text: '[a](http://x.org)').single.pieces.single.url, '');
     });
 
-    test('every bare domain in creditsText is auto-linked to https without false-matching versions, files, or emails', () {
+    test('only explicit markdown https links are clickable and dead or bare hostnames stay plain text', () {
       final l = creditsLines('1.1.0');
       final linkedUrls = <String>{
         for (final line in l)
           for (final p in line.pieces)
             if (p.url.isNotEmpty) p.url,
       };
-      const expectedBareDomains = <String>[
-        'https://api.steampowered.com',
-        'https://master.hypercoop.tk',
-        'https://won2.steamlessproject.nl',
+      const expectedAliveLinks = <String>[
         'https://baseq.fr',
-        'https://sauerbraten.org',
         'https://frag-net.com',
-        'https://noccer.de',
         'https://ofpisnotdead.com',
-        'https://hosthpc.com',
-        'https://avp2msp.com',
-        'https://retro-core.de',
         'https://excessiveplus.net',
-        'https://fodquake.net',
         'https://etmaster.net',
         'https://1fxmod.org',
         'https://stvef.org',
-        'https://tjps.eu',
-        'https://daggolin.de',
         'https://quakehub.net',
-        'https://forbidden.gg',
-        'https://worldofpadman.com',
         'https://cstrike.ndlp.info',
         'https://betastrike.net',
+        'https://open.mp',
+      ];
+      for (final u in expectedAliveLinks) {
+        expect(linkedUrls, contains(u), reason: 'missing verified explicit link $u');
+      }
+      const forbiddenLinks = <String>[
+        'https://api.steampowered.com',
+        'https://master.hypercoop.tk',
+        'https://won2.steamlessproject.nl',
+        'https://sauerbraten.org',
+        'https://noccer.de',
+        'https://hosthpc.com',
+        'https://avp2msp.com',
+        'https://retro-core.de',
+        'https://fodquake.net',
+        'https://daggolin.de',
+        'https://tjps.eu',
+        'https://forbidden.gg',
+        'https://worldofpadman.com',
         'https://eisbaer.essentrix.net',
         'https://hl.la10cy.net',
+        'https://qtracker.com',
+        'https://www.smokin-guns.org',
+        'https://order-of-phalanx.net',
+        'https://cs16.net',
+        'https://www.open.mp',
       ];
-      for (final u in expectedBareDomains) {
-        expect(linkedUrls, contains(u), reason: 'missing auto-linked domain $u');
+      for (final u in forbiddenLinks) {
+        expect(linkedUrls, isNot(contains(u)), reason: 'dead or bare host should not be linked: $u');
       }
       // BaseQ.fr keeps original display casing while linking lowercase https://baseq.fr.
       final baseqLine = l.firstWhere((x) => x.text.contains('Ch0wW from BaseQ.fr'));
       expect(baseqLine.pieces, contains((text: 'BaseQ.fr', url: 'https://baseq.fr')));
+      // Plain-text hostnames remain present in copy without link pieces.
       final eisbaerLine = l.firstWhere((x) => x.text.contains('eisbaer.essentrix.net'));
-      expect(eisbaerLine.pieces, contains((text: 'eisbaer.essentrix.net', url: 'https://eisbaer.essentrix.net')));
-
-      // Emails, version numbers, filenames, abbreviations, and non-https URLs must never auto-link.
-      const nonDomains = 'HL 1.1.1.0, hl.exe, pak0.pk3, 7z.dll, rehlsw@proton.me, Bitstream Inc., http://legacy.org, v2.1.0';
-      final parsed = creditsLines('1.1.0', text: nonDomains).single;
+      expect(eisbaerLine.pieces.where((p) => p.url.isNotEmpty), isEmpty);
+      // Bare hostnames, emails, versions, files, and http URLs never auto-link.
+      const bareInput = 'example.com, api.steampowered.com, hl.exe, rehlsw@proton.me, http://legacy.org, v2.1.0';
+      final parsed = creditsLines('1.1.0', text: bareInput).single;
       expect(parsed.pieces.where((p) => p.url.isNotEmpty), isEmpty);
     });
 
@@ -172,6 +184,16 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Credits'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('credits:logo')), findsOneWidget);
+      final markFinder = find.byKey(const ValueKey<String>('credits:mark'));
+      expect(markFinder, findsOneWidget);
+      expect(t.widget<RehlswAppBadge>(markFinder).size, greaterThan(0));
+      final markPaint = t.widget<CustomPaint>(find.descendant(of: markFinder, matching: find.byType(CustomPaint)));
+      final painter = markPaint.painter! as LogoMarkPainter;
+      expect(painter.plate, const Color(0xFF1E1E22));
+      expect(painter.head, const Color(0xFFFFB020));
+      expect(painter.nine, const Color(0xFFFFFFFF));
+      expect(t.getSize(markFinder).width, greaterThan(0));
+      expect(t.getSize(markFinder).height, greaterThan(0));
       expect(find.byKey(const ValueKey<String>('credits:build-date')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('credits:build-info')), findsOneWidget);
       expect(find.text('Build date: 2026-12-30 UTC'), findsOneWidget);
@@ -231,6 +253,65 @@ void main() {
         expect(logoRect.bottom, lessThanOrEqualTo(textRect.top));
         expect(textRect.bottom, lessThanOrEqualTo(closeRect.top));
         expect(closeRect.bottom, lessThanOrEqualTo(dlgRect.bottom));
+        if (cfg.$1 == '2003 Original') {
+          final dateText = t.widget<Text>(
+            find.descendant(of: find.byKey(const ValueKey<String>('credits:build-date')), matching: find.byType(Text)),
+          );
+          final infoText = t.widget<Text>(
+            find.descendant(of: find.byKey(const ValueKey<String>('credits:build-info')), matching: find.byType(Text)),
+          );
+          expect(dateText.style!.fontFamily, startsWith('Px Tahoma '));
+          expect(infoText.style!.fontFamily, startsWith('Px Tahoma '));
+        }
+      });
+    }
+
+    for (final dpr in const <double>[1.0, 1.25, 1.5, 2.0]) {
+      testWidgets('vector badge and header fit cleanly at ${dpr}x DPR without overflow', (t) async {
+        t.view.physicalSize = Size(900 * dpr, 800 * dpr);
+        t.view.devicePixelRatio = dpr;
+        addTearDown(t.view.reset);
+        BuildContext? ctx;
+        await t.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: RehlswTheme(
+              colors: RehlswColors.dark,
+              metrics: metricsFor(preset: plat.SizePreset.normal, textPx: 0),
+              child: Overlay(
+                initialEntries: <OverlayEntry>[
+                  OverlayEntry(
+                    builder: (_) => Builder(
+                      builder: (c) {
+                        ctx = c;
+                        return const SizedBox.expand();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        unawaited(showCredits(ctx!, version: '1.1.0'));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        final dlgRect = t.getRect(find.byKey(const ValueKey<String>('dialog:credits')));
+        final markRect = t.getRect(find.byKey(const ValueKey<String>('credits:mark')));
+        final logoRect = t.getRect(find.byKey(const ValueKey<String>('credits:logo')));
+        expect(markRect.size, const Size.square(40));
+        expect(
+          find.byKey(const ValueKey<String>('credits:mark')),
+          paints
+            ..rrect(
+              rrect: RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 40, 40), const Radius.circular(40 * 0.14)),
+              color: const Color(0xFF1E1E22),
+            )
+            ..path(color: const Color(0xFFFFB020))
+            ..path(color: const Color(0xFFFFFFFF)),
+        );
+        expect(logoRect.left, greaterThanOrEqualTo(dlgRect.left));
+        expect(logoRect.right, lessThanOrEqualTo(dlgRect.right));
       });
     }
   });

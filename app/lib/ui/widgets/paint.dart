@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -73,34 +74,86 @@ class LogoMark extends StatelessWidget {
   final Color nine;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size.square(16), painter: _LogoPainter(head, nine));
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(16),
+    painter: LogoMarkPainter(head: head, nine: nine),
+  );
 }
 
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.head, this.nine);
+/// The reHLSW app badge: flat vector mark centred on a dark rounded plate.
+class RehlswAppBadge extends StatelessWidget {
+  const RehlswAppBadge({super.key, this.size = 40});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: const LogoMarkPainter(
+      head: Color(0xFFFFB020),
+      nine: Color(0xFFFFFFFF),
+      plate: Color(0xFF1E1E22),
+    ),
+  );
+}
+
+/// Draws the two-part reHLSW logo mark, optionally centred inside a rounded plate.
+class LogoMarkPainter extends CustomPainter {
+  const LogoMarkPainter({required this.head, required this.nine, this.plate});
 
   final Color head;
   final Color nine;
+  final Color? plate;
+
+  static final List<Path> _paths = logoPaths();
+  static final Rect _bounds = _paths[0].getBounds().expandToInclude(_paths[1].getBounds());
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paths = logoPaths();
-    canvas.drawPath(
-      paths[0],
-      Paint()
-        ..color = head
-        ..isAntiAlias = true,
-    );
-    canvas.drawPath(
-      paths[1],
-      Paint()
-        ..color = nine
-        ..isAntiAlias = true,
-    );
+    if (size.isEmpty) {
+      return;
+    }
+    final plateColor = plate;
+    if (plateColor != null) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.shortestSide * 0.14)),
+        Paint()
+          ..color = plateColor
+          ..isAntiAlias = true,
+      );
+    }
+    final headPaint = Paint()
+      ..color = head
+      ..isAntiAlias = true;
+    final ninePaint = Paint()
+      ..color = nine
+      ..isAntiAlias = true;
+    if (plateColor == null && size == const Size.square(16)) {
+      canvas
+        ..drawPath(_paths[0], headPaint)
+        ..drawPath(_paths[1], ninePaint);
+      return;
+    }
+    final inset = plateColor != null ? size.shortestSide * 0.06 : 0.0;
+    final target = Rect.fromLTWH(inset, inset, size.width - inset * 2, size.height - inset * 2);
+    if (target.isEmpty) {
+      return;
+    }
+    final scale = math.min(target.width / _bounds.width, target.height / _bounds.height);
+    final dx = target.left + (target.width - _bounds.width * scale) / 2;
+    final dy = target.top + (target.height - _bounds.height * scale) / 2;
+    canvas
+      ..save()
+      ..translate(dx, dy)
+      ..scale(scale)
+      ..translate(-_bounds.left, -_bounds.top)
+      ..drawPath(_paths[0], headPaint)
+      ..drawPath(_paths[1], ninePaint)
+      ..restore();
   }
 
   @override
-  bool shouldRepaint(_LogoPainter old) => old.head != head || old.nine != nine;
+  bool shouldRepaint(LogoMarkPainter old) => old.head != head || old.nine != nine || old.plate != plate;
 }
 
 /// Windows 11 caption glyph, 10 x 10.

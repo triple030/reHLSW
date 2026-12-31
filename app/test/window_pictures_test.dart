@@ -16,12 +16,10 @@ const Map<String, String> allowed = <String, String>{
   'ui/classic/pixel_parts.dart': 'the 16 px logo mark: read once per program run',
   'ui/games/add_game_window.dart': "the user's own icon, shown once it is chosen",
   'ui/games/game_options.dart': "the user's own icon of the game (decoded once, kept by the engine's image cache)",
-  'ui/home/about_windows.dart': 'the credits logo asset (kept by the image cache after its first use)',
   'ui/servers/join_dialogs.dart': 'the logo mark asset (kept by the image cache after its first use)',
   'ui/widgets/paint_io.dart': 'the game icons: decoded at the start (GameIconCache.warm), own icons through the image cache',
   'ui/widgets/paint_web.dart': 'the game icons of the web version: one atlas decoded at the start (GameIconCache.warm), drawn from as it is',
   'ui/win/win_parts.dart': 'the tool bar pictures of the Windows themes: read once per program run, at the start',
-  'web/web_stage.dart': 'Web Lite only: desktop shortcut logo asset on the web stage, never used in desktop window openings',
 };
 
 final RegExp makesPicture = RegExp(

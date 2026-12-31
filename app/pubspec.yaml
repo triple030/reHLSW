@@ -28,7 +28,6 @@ dev_dependencies:
 flutter:
   assets:
     - pixel/logo-mark-16.png
-    - pixel/credits-logo.png
   fonts:
     - family: Px Tahoma 13
       fonts:

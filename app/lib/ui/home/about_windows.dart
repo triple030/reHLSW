@@ -9,6 +9,7 @@ import '../../theme/theme.dart';
 import '../classic/old_parts.dart' show oldLook;
 import '../games/dialog_frame.dart';
 import '../widgets/controls.dart' show ButtonKind, SkinButton;
+import '../widgets/paint.dart' show RehlswAppBadge;
 import '../widgets/scroll_lane.dart';
 
 /// Opens an https address (links of Credits); tests replace it.
@@ -107,13 +108,8 @@ class _CreditsHeader extends StatelessWidget {
               key: const ValueKey<String>('credits:logo'),
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Image.asset(
-                  'pixel/credits-logo.png',
-                  width: iconSize,
-                  height: iconSize,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  excludeFromSemantics: true,
+                ExcludeSemantics(
+                  child: RehlswAppBadge(key: const ValueKey<String>('credits:mark'), size: iconSize),
                 ),
                 SizedBox(width: m.px(12)),
                 Flexible(
@@ -128,7 +124,7 @@ class _CreditsHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Segoe UI',
-                          fontFamilyFallback: const <String>['Tahoma', 'DejaVu Sans', 'Arial', 'sans-serif'],
+                          fontFamilyFallback: const <String>['Roboto', 'Tahoma', 'DejaVu Sans', 'Arial', 'sans-serif'],
                           fontSize: titleSize,
                           fontWeight: FontWeight.w700,
                           height: (titleSize + 2) / titleSize,
@@ -144,7 +140,7 @@ class _CreditsHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Segoe UI',
-                          fontFamilyFallback: const <String>['Tahoma', 'DejaVu Sans', 'Arial', 'sans-serif'],
+                          fontFamilyFallback: const <String>['Roboto', 'Tahoma', 'DejaVu Sans', 'Arial', 'sans-serif'],
                           fontSize: verSize,
                           fontWeight: FontWeight.w400,
                           height: (verSize + 3) / verSize,
@@ -159,9 +155,10 @@ class _CreditsHeader extends StatelessWidget {
           ),
         ),
         SizedBox(height: m.px(6)),
-        Text(
+        PText(
           buildInfo.buildDateLine,
           key: const ValueKey<String>('credits:build-date'),
+          raw: true,
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
@@ -169,9 +166,10 @@ class _CreditsHeader extends StatelessWidget {
           style: metaStyle,
         ),
         SizedBox(height: m.px(1)),
-        Text(
+        PText(
           buildInfo.buildInfoLine,
           key: const ValueKey<String>('credits:build-info'),
+          raw: true,
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
