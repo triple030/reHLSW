@@ -325,9 +325,145 @@ enum TarCompression { none, gz, bz2, xz }
 /// Ownership marker written inside reHLSW-managed staging directories so pre-existing neighbor folders are never deleted blindly.
 const String stageOwnerMarker = '.rehlsw-stage';
 
-/// True when [dir] does not exist, is empty, or carries reHLSW's staging ownership marker.
-bool isOwnedStageDir(LibFs fs, String dir) =>
-    !fs.dirExists(dir) || fs.exists(pjoin(dir, stageOwnerMarker)) || (fs.files(dir).isEmpty && fs.dirs(dir).isEmpty);
+/// Ownership marker written inside reHLSW-managed rollback directories so pre-existing neighbor folders are never deleted blindly.
+const String undoOwnerMarker = '.rehlsw-undo';
+
+/// Marker written inside an `.undo/cN` directory when rollback left unrestored originals.
+const String undoKeepMarker = '.rehlsw-keep';
+
+final RegExp _legacyUndoRunRx = RegExp(r'^c\d+$');
+
+/// True when [name] is a single direct child filename with no path separators or dot segments.
+bool isSafeChildName(String name) =>
+    name.isNotEmpty && name != '.' && name != '..' && !name.contains('/') && !name.contains(r'\');
+
+bool _isOwnedWorkDir(LibFs fs, String dir, String marker) {
+  final rawFs = unwrapLibFs(fs);
+  if (rawFs is LinkInspectFs && rawFs.isLink(dir)) return false;
+  if (fs.exists(dir)) return false;
+  if (!fs.dirExists(dir)) return true;
+  if (rawFs is LinkInspectFs && rawFs.hasLinks(dir)) return false;
+  return fs.exists(pjoin(dir, marker)) || (fs.files(dir).isEmpty && fs.dirs(dir).isEmpty);
+}
+
+/// True when [dir] is an existing, link-free directory carrying reHLSW's staging ownership marker.
+bool isMarkedStageDir(LibFs fs, String dir) {
+  final rawFs = unwrapLibFs(fs);
+  if (rawFs is LinkInspectFs && rawFs.isLink(dir)) return false;
+  if (fs.exists(dir) || !fs.dirExists(dir)) return false;
+  if (rawFs is LinkInspectFs && rawFs.hasLinks(dir)) return false;
+  return fs.exists(pjoin(dir, stageOwnerMarker));
+}
+
+/// True when [dir] does not exist, is an empty real directory without links, or carries reHLSW's staging ownership marker.
+bool isOwnedStageDir(LibFs fs, String dir) => _isOwnedWorkDir(fs, dir, stageOwnerMarker);
+
+/// True when [dir] does not exist, is an empty real directory without links, carries reHLSW's rollback
+/// ownership marker, or matches a legacy unmarked link-free `.undo/cN` layout.
+bool isOwnedUndoDir(LibFs fs, String dir) {
+  if (_isOwnedWorkDir(fs, dir, undoOwnerMarker)) return true;
+  final rawFs = unwrapLibFs(fs);
+  if (rawFs is LinkInspectFs && rawFs.isLink(dir)) return false;
+  if (fs.exists(dir) || !fs.dirExists(dir)) return false;
+  if (rawFs is LinkInspectFs && rawFs.hasLinks(dir)) return false;
+  if (fs.files(dir).isNotEmpty) return false;
+  final subdirs = fs.dirs(dir);
+  if (subdirs.isEmpty) return false;
+  for (final d in subdirs) {
+    if (!_legacyUndoRunRx.hasMatch(d)) return false;
+    if (rawFs is LinkInspectFs && rawFs.hasLinks(pjoin(dir, d))) return false;
+  }
+  return true;
+}
+
+/// Best-effort deletion of a reHLSW-owned staging directory. Removes child folders and files first
+/// and deletes the ownership marker and root only when no leftovers remain. Returns true if removed or absent.
+bool tryDeleteOwnedStageDir(LibFs fs, String stage) {
+  if (!fs.dirExists(stage)) return true;
+  if (!isOwnedStageDir(fs, stage)) return false;
+  var keptAny = false;
+  for (final d in fs.dirs(stage)) {
+    if (!isSafeChildName(d)) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      fs.deleteTree(pjoin(stage, d));
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  for (final f in fs.files(stage)) {
+    if (f == stageOwnerMarker) continue;
+    if (!isSafeChildName(f)) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      fs.delete(pjoin(stage, f));
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  if (keptAny) return false;
+  final remainingDirs = fs.dirs(stage);
+  final remainingFiles = fs.files(stage);
+  final onlyMarker =
+      remainingDirs.isEmpty && (remainingFiles.isEmpty || (remainingFiles.length == 1 && remainingFiles.first == stageOwnerMarker));
+  if (!onlyMarker) return false;
+  try {
+    fs.deleteTree(stage);
+    return !fs.dirExists(stage);
+  } on Object {
+    return false;
+  }
+}
+
+/// Best-effort deletion of a reHLSW-owned rollback directory. Removes child folders and files first,
+/// preserves any `cN` run marked with [undoKeepMarker], and deletes the ownership marker and root only when empty.
+void tryDeleteOwnedUndoDir(LibFs fs, String undo) {
+  if (!fs.dirExists(undo) || !isOwnedUndoDir(fs, undo)) return;
+  var keptAny = false;
+  for (final d in fs.dirs(undo)) {
+    if (!isSafeChildName(d)) {
+      keptAny = true;
+      continue;
+    }
+    final child = pjoin(undo, d);
+    if (fs.exists(pjoin(child, undoKeepMarker))) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      fs.deleteTree(child);
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  for (final f in fs.files(undo)) {
+    if (f == undoOwnerMarker) continue;
+    if (!isSafeChildName(f)) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      fs.delete(pjoin(undo, f));
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  if (keptAny) return;
+  final remainingDirs = fs.dirs(undo);
+  final remainingFiles = fs.files(undo);
+  final onlyMarker =
+      remainingDirs.isEmpty && (remainingFiles.isEmpty || (remainingFiles.length == 1 && remainingFiles.first == undoOwnerMarker));
+  if (!onlyMarker) return;
+  try {
+    fs.deleteTree(undo);
+  } on Object {
+    // Best effort: a still-locked leftover stays for a later attempt.
+  }
+}
 
 /// Where a zip entry of an item lands (G33), or null when not taken. Absolute paths are refused before strip or flatten.
 String? placeEntry(ClientItem it, String entry, {bool allowPrograms = false, bool allowLibraries = false}) {
@@ -440,7 +576,8 @@ int? zipEntryStart(ByteSource src, ZipEntry e) {
 typedef BoundedInflate = Uint8List? Function(Uint8List packed, int max);
 
 /// The bytes of one entry (stored or deflate), exactly its size; null when broken.
-Uint8List? zipRead(Uint8List data, ZipEntry e, BoundedInflate inflate) => zipReadOf(BytesSource(data), e, inflate);
+Uint8List? zipRead(Uint8List data, ZipEntry e, BoundedInflate inflate, {int maxInMemory = maxInMemoryZipBytes}) =>
+    zipReadOf(BytesSource(data), e, inflate, maxInMemory: maxInMemory);
 
 Uint8List? zipReadOf(ByteSource src, ZipEntry e, BoundedInflate inflate, {int maxInMemory = maxInMemoryZipBytes}) {
   final cap = maxInMemory < maxZipEntryBytes ? maxInMemory : maxZipEntryBytes;
@@ -512,10 +649,12 @@ Future<int?> diskSizeOf(Downloader d, ClientItem it, ReleaseAsset a, {bool allow
 /// all are moved in; a failure removes the staging folder and touches nothing else.
 class StagedFiles {
   StagedFiles(this.fs, this.target, {String? stageDir}) : stage = stageDir ?? '$target.part' {
-    if (fs.dirExists(stage) && !isOwnedStageDir(fs, stage)) {
+    if (!isOwnedStageDir(fs, stage)) {
       throw DownloadRefused('Refusing to remove pre-existing folder $stage that was not created by reHLSW.', kind: DownloadFailureKind.localDisk);
     }
-    fs.deleteTree(stage);
+    if (fs.dirExists(stage) && !tryDeleteOwnedStageDir(fs, stage)) {
+      throw DownloadRefused('Could not clean staging folder $stage.', kind: DownloadFailureKind.localDisk);
+    }
   }
 
   /// Resumes staging into an existing staging directory (used by worker isolates).
@@ -1093,18 +1232,21 @@ class StagedFiles {
   String? _undoRun;
   String? _undoRunReal;
 
-  /// A folder that cannot be removed now (a file in it is loaded by a running game) is left for a later commit.
-  void _tryDeleteTree(String path) {
-    try {
-      fs.deleteTree(path);
-    } on Object {
-      // best effort: the work is done, nothing depends on it
+  void _ensureUndoMarker() {
+    final marker = pjoin(undoDir, undoOwnerMarker);
+    if (!fs.exists(marker)) {
+      final mw = fs.openWrite(marker);
+      mw.close();
     }
   }
 
   void _startUndo() {
-    _tryDeleteTree(undoDir);
+    if (!isOwnedUndoDir(fs, undoDir)) {
+      throw DownloadRefused('Refusing to remove pre-existing folder $undoDir that was not created by reHLSW.', kind: DownloadFailureKind.localDisk);
+    }
+    tryDeleteOwnedUndoDir(fs, undoDir);
     _verifyWorkDir(undoDir);
+    _ensureUndoMarker();
     _journal.clear();
     var n = 0;
     while (fs.dirExists(pjoin(undoDir, 'c$n'))) {
@@ -1131,9 +1273,9 @@ class StagedFiles {
       } on Object catch (e) {
         throw _commitFailed(e);
       }
+      tryDeleteOwnedUndoDir(fs, undoDir);
     }
-    _tryDeleteTree(undoDir);
-    _tryDeleteTree(stage);
+    tryDeleteOwnedStageDir(fs, stage);
   }
 
   /// Async counterpart of [commit] for worker isolates: [cancelled] is honoured only before the first file moves,
@@ -1154,9 +1296,9 @@ class StagedFiles {
       } on Object catch (e) {
         throw _commitFailed(e);
       }
+      tryDeleteOwnedUndoDir(fs, undoDir);
     }
-    _tryDeleteTree(undoDir);
-    _tryDeleteTree(stage);
+    tryDeleteOwnedStageDir(fs, stage);
   }
 
   /// On a file system that ignores case, entries differing only in case were staged into one file (the last written
@@ -1216,13 +1358,22 @@ class StagedFiles {
     _journal.clear();
     final why = cause is DownloadRefused ? cause.message : plainFailure(cause);
     if (failed == 0) {
-      _tryDeleteTree(undoDir);
+      tryDeleteOwnedUndoDir(fs, undoDir);
       return DownloadRefused('The files could not be put in place ($why). The old files are back.', kind: DownloadFailureKind.localDisk);
+    }
+    final runDir = _undoRun;
+    if (runDir != null && fs.dirExists(runDir)) {
+      try {
+        final mw = fs.openWrite(pjoin(runDir, undoKeepMarker));
+        mw.close();
+      } on Object {
+        // best-effort recovery marker
+      }
     }
     return DownloadRefused('The files could not be put in place ($why). $failed old files could not be put back: they are in $_undoRun.', kind: DownloadFailureKind.localDisk);
   }
 
-  void abort() => fs.deleteTree(stage);
+  void abort() => tryDeleteOwnedStageDir(fs, stage);
 
   /// Adds the taken entries of a tar, tar.gz, tar.bz2, or tar.xz on disk (G33c): read forward in parts, never whole in memory;
   /// regular files only (links and devices are skipped, never made), the same places, path checks and caps as a zip.

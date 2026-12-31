@@ -409,7 +409,8 @@ List<RconBan> parseRconBans(String text, String kind) {
     ];
   }
   final out = <RconBan>[];
-  for (final ln in t.split('\n').take(20000)) {
+  for (final raw in t.split('\n').take(20000)) {
+    final ln = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
     if (ln.length > 1024) continue;
     if (kind == 'ID') {
       final m = _idBan.firstMatch(ln);

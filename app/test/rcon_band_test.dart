@@ -537,6 +537,12 @@ void main() {
     await tester.pump();
     expect(opened, ['198.51.100.50:4712 admin']);
     expect(inBand(find.text('Connected')), findsOneWidget);
+    // Verify the header lays out cleanly across Windows (1320), Linux (1400), and narrow breakpoint widths without overflow.
+    for (final width in const <double>[1320, 1400, 1180, 1050, 960]) {
+      tester.view.physicalSize = Size(width, 744);
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'unexpected overflow at width $width');
+    }
     await tester.pumpWidget(const SizedBox());
   });
 

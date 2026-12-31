@@ -69,12 +69,17 @@ class IoLibFs implements LibFs, OffThreadParallelMergeFs, LinkInspectFs {
     }
   }
 
+  static String _nativeBasename(String path) {
+    final i = Platform.isWindows ? path.lastIndexOf(RegExp(r'[\\/]')) : path.lastIndexOf('/');
+    return i < 0 ? path : path.substring(i + 1);
+  }
+
   List<String> _list(String dir, FileSystemEntityType t) {
     try {
       if (!dirExists(dir)) return const [];
       return [
         for (final e in Directory(dir).listSync(followLinks: false))
-          if (FileSystemEntity.typeSync(e.path, followLinks: false) == t) pname(e.path)
+          if (FileSystemEntity.typeSync(e.path, followLinks: false) == t) _nativeBasename(e.path)
       ]..sort();
     } on FileSystemException {
       return const [];
@@ -87,11 +92,21 @@ class IoLibFs implements LibFs, OffThreadParallelMergeFs, LinkInspectFs {
   List<String> dirs(String dir) => _list(dir, FileSystemEntityType.directory);
 
   @override
+  bool isLink(String path) {
+    try {
+      return FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.link;
+    } on FileSystemException {
+      return true;
+    }
+  }
+
+  @override
   bool hasLinks(String dir) {
     try {
       if (FileSystemEntity.typeSync(dir, followLinks: false) != FileSystemEntityType.directory) return true;
       for (final e in Directory(dir).listSync(followLinks: false)) {
-        if (FileSystemEntity.typeSync(e.path, followLinks: false) == FileSystemEntityType.link) return true;
+        final t = FileSystemEntity.typeSync(e.path, followLinks: false);
+        if (t != FileSystemEntityType.file && t != FileSystemEntityType.directory) return true;
       }
       return false;
     } on FileSystemException {
@@ -602,6 +617,58 @@ Future<void> deleteTreeAsync(LibFs fs, String path) async {
     await Directory(path).delete(recursive: true);
   } else if (t == FileSystemEntityType.link) {
     await Link(path).delete();
+  }
+}
+
+/// Best-effort async deletion of a reHLSW-owned staging directory. Removes children first
+/// and deletes the ownership marker and root only when no leftovers remain.
+Future<bool> tryDeleteOwnedStageDirAsync(LibFs fs, String stage) async {
+  if (unwrapLibFs(fs) is! IoLibFs) {
+    return tryDeleteOwnedStageDir(fs, stage);
+  }
+  if (!fs.dirExists(stage)) return true;
+  if (!isOwnedStageDir(fs, stage)) return false;
+  var keptAny = false;
+  for (final d in fs.dirs(stage)) {
+    if (!isSafeChildName(d)) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      await deleteTreeAsync(fs, pjoin(stage, d));
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  for (final f in fs.files(stage)) {
+    if (f == stageOwnerMarker) continue;
+    if (!isSafeChildName(f)) {
+      keptAny = true;
+      continue;
+    }
+    try {
+      final p = pjoin(stage, f);
+      final t = FileSystemEntity.typeSync(p, followLinks: false);
+      if (t == FileSystemEntityType.file) {
+        await File(p).delete();
+      } else if (t == FileSystemEntityType.link) {
+        await Link(p).delete();
+      }
+    } on Object {
+      // Locked leftover stays for a later attempt.
+    }
+  }
+  if (keptAny) return false;
+  final remainingDirs = fs.dirs(stage);
+  final remainingFiles = fs.files(stage);
+  final onlyMarker =
+      remainingDirs.isEmpty && (remainingFiles.isEmpty || (remainingFiles.length == 1 && remainingFiles.first == stageOwnerMarker));
+  if (!onlyMarker) return false;
+  try {
+    await deleteTreeAsync(fs, stage);
+    return !fs.dirExists(stage);
+  } on Object {
+    return false;
   }
 }
 

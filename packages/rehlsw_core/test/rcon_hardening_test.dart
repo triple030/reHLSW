@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
-import 'package:rehlsw_core/io.dart' show IoNetwork, SystemClock, openLogSocket;
+import 'package:rehlsw_core/io.dart' show DatagramSender, IoNetwork, SystemClock, openLogSocket;
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:rehlsw_core/testing.dart';
 import 'package:test/test.dart';
@@ -948,6 +948,7 @@ void main() {
       final sock = await openLogSocket('127.0.0.1');
       expect(sock, isNotNull);
       final sender = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final tx = DatagramSender(sender);
       addTearDown(() {
         sock!.close();
         sender.close();
@@ -960,7 +961,7 @@ void main() {
 
       // Late packet after idle timeouts still wakes receive() immediately.
       final payload = utf8.encode('L 12/30/2026 - 20:00:00: test line\n');
-      sender.send(payload, InternetAddress.loopbackIPv4, sock!.port);
+      expect(await tx.send(payload, InternetAddress.loopbackIPv4, sock!.port), isTrue);
       final got = await sock.receive(1500);
       expect(got, isNotNull);
       expect(utf8.decode(got!.$1), 'L 12/30/2026 - 20:00:00: test line\n');
@@ -969,8 +970,8 @@ void main() {
       final f1 = sock.receive(1500);
       final f2 = sock.receive(1500);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      sender.send(utf8.encode('pkt-a'), InternetAddress.loopbackIPv4, sock.port);
-      sender.send(utf8.encode('pkt-b'), InternetAddress.loopbackIPv4, sock.port);
+      expect(await tx.send(utf8.encode('pkt-a'), InternetAddress.loopbackIPv4, sock.port), isTrue);
+      expect(await tx.send(utf8.encode('pkt-b'), InternetAddress.loopbackIPv4, sock.port), isTrue);
       final both = await Future.wait([f1, f2]);
       expect(both[0], isNotNull);
       expect(both[1], isNotNull);
@@ -979,6 +980,124 @@ void main() {
 
       sock.close();
       expect(await sock.receive(50), isNull);
+    });
+
+    test('GoldSrc RCON echo sentinel does not mask an incomplete split packet', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final set = rconSetFor(cat, cat.byKey('halflife_steam'))!.$1;
+      final splitPart0 = Uint8List.fromList([
+        0xFE, 0xFF, 0xFF, 0xFF,
+        0x01, 0x00, 0x00, 0x00,
+        0x02, // part 0 of 2
+        0xFF, 0xFF, 0xFF, 0xFF, 0x6C,
+        ...utf8.encode('hostname: half-split\n'),
+      ]);
+      net.udpServer('198.51.100.66', 27015)
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('challenge rcon')], [
+          [0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('challenge rcon 987654\n')],
+        ])
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('rcon 987654 "pw" status')], [
+          splitPart0,
+        ])
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('rcon 987654 "pw" echo ')], [
+          [0xFF, 0xFF, 0xFF, 0xFF, 0x6C, ...ascii.encode('rehlsw-end-0000000000000000 \n'), 0x00],
+        ]);
+      final c = RconClient(
+        net,
+        clock,
+        '198.51.100.66',
+        27015,
+        'pw',
+        set,
+        hlEchoSentinel: true,
+        random: _ZeroRandom(),
+      );
+      await expectLater(
+        clock.run(() => c.exec('status')),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', 'Incomplete answer from the server.')),
+      );
+      c.close();
+    });
+
+    test('GoldSrc RCON ignores duplicate UDP split fragments after split completion', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final set = rconSetFor(cat, cat.byKey('halflife_steam'))!.$1;
+      final splitPart0 = Uint8List.fromList([
+        0xFE, 0xFF, 0xFF, 0xFF,
+        0x07, 0x00, 0x00, 0x00,
+        0x02, // part 0 of 2
+        0xFF, 0xFF, 0xFF, 0xFF, 0x6C,
+        ...utf8.encode('hostname: split-ok\n'),
+      ]);
+      final splitPart1 = Uint8List.fromList([
+        0xFE, 0xFF, 0xFF, 0xFF,
+        0x07, 0x00, 0x00, 0x00,
+        0x12, // part 1 of 2
+        ...utf8.encode('map: de_dust2\n'),
+        0x00,
+      ]);
+      net.udpServer('198.51.100.68', 27015)
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('challenge rcon')], [
+          [0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('challenge rcon 123456\n')],
+        ])
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('rcon 123456 "pw" status')], [
+          splitPart0,
+          splitPart1,
+          splitPart1, // duplicate retransmitted fragment after completion
+        ])
+        ..onPrefix([0xFF, 0xFF, 0xFF, 0xFF, ...ascii.encode('rcon 123456 "pw" echo ')], [
+          [0xFF, 0xFF, 0xFF, 0xFF, 0x6C, ...ascii.encode('rehlsw-end-0000000000000000 \n'), 0x00],
+        ]);
+      final c = RconClient(
+        net,
+        clock,
+        '198.51.100.68',
+        27015,
+        'pw',
+        set,
+        hlEchoSentinel: true,
+        random: _ZeroRandom(),
+      );
+      final out = await clock.run(() => c.exec('status'));
+      expect(out, 'hostname: split-ok\nmap: de_dust2\n');
+      c.close();
+    });
+
+    test('RconClient.exec aborts multi-command batch across close and reconnect without transmitting cmd1 or cmd2', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final set = rconSetFor(cat, cat.byKey('quake3'))!.$1;
+      final logged = <String>[];
+      late RconClient c;
+      final srv = net.udpServer('198.51.100.67', 27960)
+        ..onPrefix(
+          [0xFF, 0xFF, 0xFF, 0xFF, ...latin1.encode('rcon pw ')],
+          [
+            [0xFF, 0xFF, 0xFF, 0xFF, ...latin1.encode('print\nok\n')],
+          ],
+        );
+      c = RconClient(net, clock, '198.51.100.67', 27960, 'pw', set);
+      c.traffic = (dir, text) {
+        if (dir == '> ') {
+          logged.add(text);
+          if (text == 'cmd1') {
+            c.close();
+            // Re-open with a fresh generation before cmd1 is transmitted or cmd2 runs.
+            c.connect().ignore();
+          }
+        }
+      };
+      await expectLater(
+        clock.run(() => c.exec(r'cmd1\ncmd2')),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', rconLostMessage)),
+      );
+      final sent = [for (final p in srv.got) latin1.decode(p)];
+      expect(sent.any((p) => p.contains('cmd1')), isFalse, reason: 'cmd1 must not hit the wire after traffic callback closed/reconnected');
+      expect(sent.any((p) => p.contains('cmd2')), isFalse, reason: 'cmd2 must not hit the wire');
+      expect(logged, isNot(contains('cmd2')));
+      c.close();
     });
 
     test('GoldSrc space-padded listip IP bans normalize to IPv4 and reject invalid octets and bad Q3 wildcards', () {
@@ -995,6 +1114,13 @@ void main() {
       const q3Bans = '"g_banIPs" is:"192.168.1.* 10.0.0.5 foo*bar 999.1.2.* ^1198.51.100.12"';
       final parsedQ3 = parseRconBans(q3Bans, 'IP');
       expect(parsedQ3.map((b) => b.value).toList(), ['192.168.1.*', '10.0.0.5', '198.51.100.12']);
+
+      const crlfListIp = '198.51.100.77\r\n198. 51.100. 78 : 5.000 min\r\n';
+      final parsedCrlf = parseRconBans(crlfListIp, 'IP');
+      expect(parsedCrlf.map((b) => '${b.value}:${b.info}').toList(), [
+        '198.51.100.77:',
+        '198.51.100.78:5.000 min',
+      ]);
     });
 
     test('Q3 and MoHAA UDP RCON strip trailing NUL bytes per packet and ignore non-OOB datagrams', () async {
@@ -1197,4 +1323,13 @@ void main() {
       gbxOk.close();
     });
   });
+}
+
+class _ZeroRandom implements Random {
+  @override
+  bool nextBool() => false;
+  @override
+  double nextDouble() => 0;
+  @override
+  int nextInt(int max) => 0;
 }

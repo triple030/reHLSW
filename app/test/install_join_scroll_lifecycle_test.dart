@@ -141,6 +141,9 @@ void main() {
       addTearDown(() => tmp.deleteSync(recursive: true));
       final linuxBin = pjoin(tmp.path, 'ioquake3');
       File(linuxBin).writeAsBytesSync(const <int>[0x7F, 0x45, 0x4C, 0x46]);
+      if (!Platform.isWindows) {
+        Process.runSync('chmod', <String>['+x', linuxBin]);
+      }
 
       final m = model(net: FakeNet());
       addTearDown(m.dispose);

@@ -364,8 +364,8 @@ class RedistInstaller {
     if (dir == null) return 'The zip file is damaged.';
     for (final z in dir) {
       if (z.name != e.zipFile) continue;
-      if (z.size != e.zipSize) return 'The zip file is damaged.';
-      final out = zipRead(data, z, inflate);
+      if (z.isUnixSymlink || e.zipSize <= 0 || e.zipSize > maxRedistBytes || z.size != e.zipSize) return 'The zip file is damaged.';
+      final out = zipRead(data, z, inflate, maxInMemory: maxRedistBytes);
       if (out == null) return 'The zip file is damaged.';
       if (sha256Hex(out) != e.zipSha256) return 'The checksum of the installer does not match. Nothing was started.';
       fs.writeAtomic(dest, out);

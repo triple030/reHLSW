@@ -207,6 +207,54 @@ Libs:
       expect(parsedOldDll.supported, isFalse);
       expect(parsedOldDll.foundVersion, '25.01');
 
+      // Libs: section fails closed on malformed lines or empty Libs: section.
+      const malformedLibs = '''
+7-Zip 26.07 (x64) : Copyright (c) 1999-2026 Igor Pavlov
+
+Libs:
+ 0 : broken-version : /usr/lib/7z.so
+
+Formats:
+ 7z
+''';
+      expect(parseSevenZipVersionOutput(malformedLibs).supported, isFalse);
+
+      const emptyLibs = '''
+7-Zip 26.07 (x64) : Copyright (c) 1999-2026 Igor Pavlov
+
+Libs:
+
+Formats:
+ 7z
+''';
+      expect(parseSevenZipVersionOutput(emptyLibs).supported, isFalse);
+
+      // Valid Libs: followed immediately by Formats: or standalone 7zz without Libs: is accepted.
+      const libsThenFormats = '''
+7-Zip 26.07 (x64) : Copyright (c) 1999-2026 Igor Pavlov
+
+Libs:
+ 0 : 26.07 : /usr/lib/7zip/7z.so
+Formats:
+ 7z
+''';
+      expect(parseSevenZipVersionOutput(libsThenFormats).supported, isTrue);
+
+      const standaloneLinux7zz = '''
+7-Zip (z) 26.07 (x64) : Igor Pavlov : Public domain : 2026-12-29
+
+Formats:
+ 7z
+''';
+      expect(parseSevenZipVersionOutput(standaloneLinux7zz).supported, isTrue);
+
+      const legacyP7zip = '''
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+''';
+      final parsedP7zip = parseSevenZipVersionOutput(legacyP7zip);
+      expect(parsedP7zip.supported, isFalse);
+      expect(parsedP7zip.foundVersion, '16.02');
+
       // extractSevenZip rejects non-7z magic BEFORE spawning any external binary.
       final memFs = MemLibFs()..put('/dl/fake.7z', utf8.encode('PK\x03\x04not-a-7z'));
       const fakeTool = SevenZipTool(SevenZipToolKind.sevenZip, '/nonexistent/7z');
@@ -415,6 +463,168 @@ drwxr-xr-x  0 0      0           0 Dec 28 02:11 valve/
       extraStaged.commit();
       expect(File(pjoin(extraTarget, 'Real.pk3')).existsSync(), isTrue);
       expect(File(pjoin(extraTarget, 'Fake.pk3')).existsSync(), isFalse);
+    });
+
+    test('Linux findSevenZipTool probes 7z version, rejects legacy p7zip 16.02, and falls back to bsdtar', () {
+      addTearDown(() {
+        debugSevenZipProbe = null;
+        resetSevenZipToolCache();
+      });
+      resetSevenZipToolCache();
+      final probed = <String>[];
+      debugSevenZipProbe = (
+        isWindows: false,
+        sevenZipCandidates: () => const <String>['/usr/bin/7z'],
+        bsdtarCandidates: () => const <String>['/usr/bin/bsdtar'],
+        run: (exe, args) {
+          probed.add('$exe ${args.join(' ')}');
+          if (exe == '/usr/bin/7z') {
+            return (
+              exitCode: 0,
+              stdout: '7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov\n',
+              stderr: '',
+            );
+          }
+          if (exe == '/usr/bin/bsdtar') {
+            return (
+              exitCode: 0,
+              stdout: 'bsdtar 3.7.4 - libarchive 3.7.4 zlib/1.3\n',
+              stderr: '',
+            );
+          }
+          return null;
+        },
+      );
+      final tool = findSevenZipTool();
+      expect(tool, isNotNull);
+      expect(tool!.kind, SevenZipToolKind.bsdtar);
+      expect(tool.executable, '/usr/bin/bsdtar');
+      expect(probed, <String>['/usr/bin/7z i', '/usr/bin/bsdtar --version']);
+
+      // When a newer 7zz exists beside legacy 7z, it skips 16.02 and selects 7zz.
+      resetSevenZipToolCache();
+      debugSevenZipProbe = (
+        isWindows: false,
+        sevenZipCandidates: () => const <String>['/usr/bin/7z', '/usr/local/bin/7zz'],
+        bsdtarCandidates: () => const <String>[],
+        run: (exe, args) {
+          if (exe == '/usr/bin/7z') {
+            return (exitCode: 0, stdout: '7-Zip [64] 16.02 : Igor Pavlov\n', stderr: '');
+          }
+          return (exitCode: 0, stdout: '7-Zip (z) 26.07 (x64) : Igor Pavlov\n', stderr: '');
+        },
+      );
+      final modern = findSevenZipTool();
+      expect(modern, isNotNull);
+      expect(modern!.kind, SevenZipToolKind.sevenZip);
+      expect(modern.executable, '/usr/local/bin/7zz');
+    });
+
+    test('findSevenZipTool does not cache failed discovery permanently and caches successful discovery', () {
+      addTearDown(() {
+        debugSevenZipProbe = null;
+        resetSevenZipToolCache();
+      });
+      resetSevenZipToolCache();
+      var installed = false;
+      var probeCalls = 0;
+      debugSevenZipProbe = (
+        isWindows: true,
+        sevenZipCandidates: () => const <String>[r'C:\Program Files\7-Zip\7z.exe'],
+        bsdtarCandidates: () => const <String>[],
+        run: (exe, args) {
+          probeCalls++;
+          if (!installed) {
+            return (exitCode: 0, stdout: '7-Zip 24.09 (x64)\nLibs:\n 0 : 24.09 : 7z.dll\n', stderr: '');
+          }
+          return (exitCode: 0, stdout: '7-Zip 26.07 (x64)\nLibs:\n 0 : 26.07 : 7z.dll\n', stderr: '');
+        },
+      );
+
+      expect(findSevenZipTool(), isNull);
+      expect(outdatedSevenZipVersion(), '24.09');
+      expect(probeCalls, 1);
+
+      // Upgrading 7-Zip without restarting must succeed on the next probe without calling resetSevenZipToolCache.
+      installed = true;
+      final upgraded = findSevenZipTool();
+      expect(upgraded, isNotNull);
+      expect(upgraded!.kind, SevenZipToolKind.sevenZip);
+      expect(outdatedSevenZipVersion(), isNull);
+      expect(probeCalls, 2);
+
+      // Successful discovery is cached and does not re-probe.
+      expect(findSevenZipTool(), same(upgraded));
+      expect(probeCalls, 2);
+    });
+
+    test('InstallPlan lazily probes 7-Zip only for .7z manifests and skips probing for ZIP-only games', () {
+      addTearDown(() => debugFindSevenZipTool = null);
+      var probeCalls = 0;
+      debugFindSevenZipTool = () {
+        probeCalls++;
+        return null;
+      };
+
+      final zipManifest = ClientManifest()
+        ..game = 'quake3'
+        ..games = const ['quake3']
+        ..name = 'ZipClient'
+        ..exe = 'q3.exe'
+        ..items.addAll(<ClientItem>[
+          ClientItem(name: 'ZipClient', url: 'https://example.test/q3.zip', spec: 'own:https://example.test/q3.zip', required: true),
+          ClientItem(name: 'MapPack', url: 'https://example.test/maps.zip', spec: 'own:https://example.test/maps.zip', isDefault: true),
+        ]);
+      final zipPlan = InstallPlan(catalog.byKey('quake3')!, <ClientManifest>[zipManifest]);
+      expect(zipPlan.rows(), isNotEmpty);
+      expect(zipPlan.chosen, hasLength(2));
+      expect(probeCalls, 0, reason: 'ZIP-only InstallPlan must not trigger synchronous 7-Zip discovery');
+
+      final szManifest = ClientManifest()
+        ..game = 'quake3'
+        ..games = const ['quake3']
+        ..name = 'SevenZipClient'
+        ..exe = 'q3.exe'
+        ..items.add(ClientItem(name: 'SevenZipClient', url: 'https://example.test/q3.7z', spec: 'own:https://example.test/q3.7z', required: true));
+      final szPlan = InstallPlan(catalog.byKey('quake3')!, <ClientManifest>[szManifest]);
+      expect(szPlan.rows(), isNotEmpty);
+      expect(szPlan.chosen, isEmpty);
+      expect(probeCalls, 1, reason: '7-Zip probe runs once and is memoized per plan');
+    });
+
+    test('runInstall sweeps only marked .rehlsw-stage-* siblings and preserves unowned or unmarked empty ones', () async {
+      final fs = _LockedStageMemFs(lockedPaths: const {'/games/TestQ3.rehlsw-stage-locked/busy.dll'})
+        ..put('/games/TestQ3.rehlsw-stage-old/$stageOwnerMarker', const <int>[])
+        ..put('/games/TestQ3.rehlsw-stage-old/leftover.txt', utf8.encode('stale'))
+        ..put('/games/TestQ3.rehlsw-stage-locked/$stageOwnerMarker', const <int>[])
+        ..put('/games/TestQ3.rehlsw-stage-locked/busy.dll', utf8.encode('busy'))
+        ..put('/games/TestQ3.rehlsw-stage-locked/other.txt', utf8.encode('gone'))
+        ..put('/games/TestQ3.rehlsw-stage-user/keep.txt', utf8.encode('mine'))
+        ..mkdirs('/games/TestQ3.rehlsw-stage-empty');
+      final m = ClientManifest()
+        ..game = 'quake3'
+        ..games = const ['quake3']
+        ..name = 'TestQ3'
+        ..exe = 'q3.exe'
+        ..items.add(ClientItem(name: 'TestQ3', url: 'https://example.test/q3.zip', spec: 'own:https://example.test/q3.zip', required: true));
+      final plan = InstallPlan(catalog.byKey('quake3')!, <ClientManifest>[m]);
+      final lib = Library(fs, '/user');
+      final env = InstallEnv(
+        fs: fs,
+        library: lib,
+        downloader: Downloader(FakeDl()),
+        resolve: (_) async => throw const DownloadRefused('stop early'),
+        downloadDir: '/user/downloads',
+        inflate: lanInflate,
+        newId: () => '00000000-0000-4000-8000-000000000011',
+      );
+      final job = JobState();
+      await runInstall(plan, '/games/TestQ3', env, job);
+      expect(fs.dirExists('/games/TestQ3.rehlsw-stage-old'), isFalse, reason: 'marked stale stage sibling must be swept');
+      expect(fs.exists('/games/TestQ3.rehlsw-stage-user/keep.txt'), isTrue, reason: 'unowned sibling must be preserved');
+      expect(fs.dirExists('/games/TestQ3.rehlsw-stage-empty'), isTrue, reason: 'unmarked empty sibling must be preserved');
+      expect(fs.exists('/games/TestQ3.rehlsw-stage-locked/other.txt'), isFalse, reason: 'unlocked child removed first');
+      expect(fs.exists('/games/TestQ3.rehlsw-stage-locked/$stageOwnerMarker'), isTrue, reason: 'marker stays while locked child remains');
     });
   });
 
@@ -625,4 +835,27 @@ drwxr-xr-x  0 0      0           0 Dec 28 02:11 valve/
       expect(utf8.decode(fs.read('/games/ManualQ3/baseq3/pak0.pk3', max: 64)!), 'PAK0-DATA');
     });
   });
+}
+
+class _LockedStageMemFs extends MemLibFs {
+  _LockedStageMemFs({Iterable<String> lockedPaths = const <String>[]}) : lockedPaths = Set<String>.of(lockedPaths);
+  final Set<String> lockedPaths;
+
+  @override
+  void delete(String path) {
+    if (lockedPaths.contains(path)) {
+      throw FileSystemException('Locked', path);
+    }
+    super.delete(path);
+  }
+
+  @override
+  void deleteTree(String path) {
+    for (final lp in lockedPaths) {
+      if (lp == path || lp.startsWith('$path/')) {
+        throw FileSystemException('Locked', lp);
+      }
+    }
+    super.deleteTree(path);
+  }
 }

@@ -54,6 +54,7 @@ abstract interface class WrappingLibFs implements LibFs {
 /// Optional capability for a [LibFs] that can detect symbolic links or reparse points inside a directory.
 abstract interface class LinkInspectFs implements LibFs {
   bool hasLinks(String dir);
+  bool isLink(String path);
 }
 
 /// Unwraps nested [WrappingLibFs] wrappers to return the underlying [LibFs].

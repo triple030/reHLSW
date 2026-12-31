@@ -99,11 +99,13 @@ class RemoteBanMeta {
     required this.url,
     required this.etag,
     required this.checkedAtUtc,
+    this.sha256 = '',
   });
 
   final String url;
   final String etag;
   final DateTime checkedAtUtc;
+  final String sha256;
 }
 
 /// Local cache for the shared remote fake-server banlist (`banlist-remote.tsv`), kept separate from `banlist.tsv`.
@@ -156,25 +158,30 @@ class RemoteBanStore {
       if (url is! String || etag is! String || checkedRaw is! String) return null;
       final checkedAt = DateTime.tryParse(checkedRaw)?.toUtc();
       if (checkedAt == null) return null;
-      return RemoteBanMeta(url: url.trim(), etag: etag.trim(), checkedAtUtc: checkedAt);
+      final shaRaw = doc['sha256'];
+      final sha256 = shaRaw is String ? shaRaw.trim().toLowerCase() : '';
+      return RemoteBanMeta(url: url.trim(), etag: etag.trim(), checkedAtUtc: checkedAt, sha256: sha256);
     } on Object {
       return null;
     }
   }
 
-  void saveMeta(RemoteBanMeta meta) {
+  bool saveMeta(RemoteBanMeta meta) {
     final payload = jsonEncode(<String, Object?>{
       'url': meta.url,
       'etag': meta.etag,
       'checkedAt': meta.checkedAtUtc.toUtc().toIso8601String(),
+      if (meta.sha256.isNotEmpty) 'sha256': meta.sha256.toLowerCase(),
     });
     final bytes = utf8.encode(payload);
-    if (bytes.length > maxMetaBytes) return;
+    if (bytes.length > maxMetaBytes) return false;
     try {
       fs.mkdirs(userDir);
       fs.writeAtomic(metaPath, bytes);
+      return true;
     } on Object {
       // Read-only or locked data folder: keep in memory only.
+      return false;
     }
   }
 }

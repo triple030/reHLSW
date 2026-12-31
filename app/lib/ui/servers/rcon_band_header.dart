@@ -20,8 +20,8 @@ double rconHeaderNeedRowWidth(
 }) =>
     m.px(
       440 +
-          (controller.needsUser ? 160 : 0) +
-          (controller.needsPort ? 100 : 0) +
+          (controller.needsUser ? 180 : 0) +
+          (controller.needsPort ? 110 : 0) +
           (hasStatus ? 140 : 0) +
           (hasTrailing ? 140 : 0),
     );
@@ -267,16 +267,24 @@ class RconBandHeader extends StatelessWidget {
               SizedBox(width: m.px(16)),
               StatusDot(dot),
               SizedBox(width: m.px(5)),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: m.px(260)),
-                child: Label(st, key: ValueKey<String>('$p:status'), style: t.body, color: c.textSecondary, ellipsis: true),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: m.px(260)),
+                  child: Label(st, key: ValueKey<String>('$p:status'), style: t.body, color: c.textSecondary, ellipsis: true),
+                ),
               ),
             ],
             SizedBox(width: gapMd),
             connectButton,
           ],
         );
-        final headerRow = TwoLines(gap: m.px(24), lineHeight: m.px(22), firstMin: m.px(120), first: serverPart, second: loginRow);
+        final headerRow = TwoLines(
+          gap: m.px(24),
+          lineHeight: m.px(22),
+          firstMin: m.px(pinCheck != null ? 150 : 120),
+          first: serverPart,
+          second: loginRow,
+        );
         if (trailingAction == null) {
           return headerRow;
         }

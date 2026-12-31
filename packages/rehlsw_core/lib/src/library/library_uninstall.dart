@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import '../common/plain_failure.dart';
+import 'library_download.dart' show isOwnedUndoDir, tryDeleteOwnedUndoDir;
 import 'library_entry.dart';
 import 'library_fs.dart';
 
@@ -193,20 +194,16 @@ class Uninstaller {
     return undo;
   }
 
-  /// Best-effort removal of a leftover sibling `<target>.undo` directory (never follows symlinks or escapes the parent).
+  /// Best-effort removal of a reHLSW-owned leftover sibling `<target>.undo` directory (never follows symlinks or escapes the parent).
   void _cleanupSiblingUndo(String gamePath) {
     final undo = _siblingUndoDir(gamePath);
-    if (undo == null || !fs.dirExists(undo)) return;
+    if (undo == null || !fs.dirExists(undo) || !isOwnedUndoDir(fs, undo)) return;
     final parent = pdir(undo);
     final parentReal = pnorm(fs.realPath(parent));
     final undoReal = pnorm(fs.realPath(undo));
     final parentPrefix = parentReal.endsWith('/') ? parentReal : '$parentReal/';
     if (parentReal.isEmpty || undoReal == parentReal || !undoReal.startsWith(parentPrefix)) return;
-    try {
-      fs.deleteTree(undo);
-    } on Object {
-      // Best effort: a still-locked leftover stays for a later attempt without failing the finished uninstall.
-    }
+    tryDeleteOwnedUndoDir(fs, undo);
   }
 
   /// The entry and the entries inside the removed folder (a mod such as Team Arena) leave the list.

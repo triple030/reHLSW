@@ -170,10 +170,11 @@ class _EofAfterLoginLink implements TcpLink {
 
 void main() {
   group('Uninstall sibling .undo cleanup', () {
-    test('removes leftover sibling .undo directory and preserves unrelated siblings', () async {
+    test('removes owned leftover sibling .undo directory and preserves unrelated siblings', () async {
       final fs = MemLibFs()
         ..put('/games/Quake/$gameMarker', utf8.encode('quake3'))
         ..put('/games/Quake/pak0.pk3', [1, 2, 3])
+        ..put('/games/Quake.undo/$undoOwnerMarker', const <int>[])
         ..put('/games/Quake.undo/c0/old.dll', [9])
         ..put('/games/Quake.undo2/keep.txt', [5])
         ..put('/games/Other.undo/c0/keep.dll', [6]);
@@ -185,9 +186,21 @@ void main() {
       expect(fs.exists('/games/Other.undo/c0/keep.dll'), isTrue);
     });
 
+    test('never deletes pre-existing unowned sibling .undo directory lacking ownership marker', () async {
+      final fs = MemLibFs()
+        ..put('/games/Quake/$gameMarker', utf8.encode('quake3'))
+        ..put('/games/Quake/pak0.pk3', [1, 2, 3])
+        ..put('/games/Quake.undo/user_notes.txt', utf8.encode('keep'));
+      final lib = Library(fs, '/user')..entries.add(LibraryEntry(id: 'q')..path = '/games/Quake');
+      expect(await Uninstaller(lib).uninstall('q'), isNull);
+      expect(fs.dirExists('/games/Quake'), isFalse);
+      expect(fs.exists('/games/Quake.undo/user_notes.txt'), isTrue);
+    });
+
     test('never deletes sibling .undo if realPath escapes the parent folder', () async {
       final fs = _EscapedRealPathFs()
         ..put('/games/Quake/$gameMarker', utf8.encode('quake3'))
+        ..put('/games/Quake.undo/$undoOwnerMarker', const <int>[])
         ..put('/games/Quake.undo/c0/trap.dll', [1]);
       fs.realOverrides['/games/Quake.undo'] = '/elsewhere/victim';
       final lib = Library(fs, '/user')..entries.add(LibraryEntry(id: 'q')..path = '/games/Quake');
@@ -199,8 +212,10 @@ void main() {
     test('still succeeds when leftover .undo directory is locked, and skips .undo for manual entries', () async {
       final fs = _LockedTreeFs()
         ..put('/games/Quake/$gameMarker', utf8.encode('quake3'))
+        ..put('/games/Quake.undo/$undoOwnerMarker', const <int>[])
         ..put('/games/Quake.undo/c0/locked.dll', [1])
         ..put('/games/Manual/game.exe', [2])
+        ..put('/games/Manual.undo/$undoOwnerMarker', const <int>[])
         ..put('/games/Manual.undo/c0/keep.dll', [3]);
       fs.lockedPaths.add('/games/Quake.undo');
       final lib = Library(fs, '/user')

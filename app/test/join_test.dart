@@ -32,6 +32,9 @@ Future<void> connect(WidgetTester t, String name) async {
   await t.pump();
 }
 
+String startedExe(LaunchSpec spec) =>
+    !Platform.isWindows && spec.file == 'wine' && spec.args.isNotEmpty ? spec.args.first : spec.file;
+
 void main() {
   testWidgets('locked server: the password dialog, Save password keeps it, the game starts with it, History records (J16, J17)', (t) async {
     final locked = rec('Clan Base CTF', '198.51.100.5', 27960, password: true);
@@ -48,7 +51,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey<String>('join-button:Connect')));
     await t.pump();
     await t.pump();
-    expect(launcher.started.single.file, entry.exe);
+    expect(startedExe(launcher.started.single), entry.exe);
     expect(launcher.started.single.args, containsAllInOrder(['+set', 'password', 'fr4gn1ght']));
     expect(launcher.started.single.args.join(' '), contains('198.51.100.5:27960'));
     expect(store.data[joinPasswordKey('198.51.100.5', 27960)], 'fr4gn1ght');
@@ -126,7 +129,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey<String>('join-button:Start')));
     await t.pump();
     await t.pump();
-    expect(launcher.started.single.file, entry2.exe);
+    expect(startedExe(launcher.started.single), entry2.exe);
     expect(m.settings.get('join.pick.$q3'), 'ioq3');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
@@ -187,5 +190,34 @@ void main() {
     expect(launcher.started, hasLength(1));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 3));
+  });
+
+  test('exeOk enforces POSIX execute bit on Linux and accepts .exe and executable binaries', () {
+    final tmp = Directory.systemTemp.createTempSync('rehlsw_exeok_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final txt = File('${tmp.path}${Platform.pathSeparator}notes.txt')..writeAsStringSync('hello');
+    final exe = File('${tmp.path}${Platform.pathSeparator}hl.exe')..writeAsStringSync('MZ');
+    final bin = File('${tmp.path}${Platform.pathSeparator}ioquake3')..writeAsBytesSync(const <int>[0x7F, 0x45, 0x4C, 0x46]);
+    final plain = File('${tmp.path}${Platform.pathSeparator}launcher')..writeAsStringSync('plain');
+
+    expect(exeOk(txt.path, windows: true), isFalse);
+    expect(exeOk(exe.path, windows: true), isTrue);
+    expect(exeOk(bin.path, windows: true), isFalse);
+
+    expect(exeOk(exe.path, windows: false), isTrue);
+    expect(exeOk(txt.path, windows: false), isFalse);
+    expect(exeOk(plain.path, windows: false, isExecutable: (_) => false), isFalse);
+    expect(exeOk(plain.path, windows: false, isExecutable: (_) => true), isTrue);
+
+    if (Platform.isWindows) {
+      expect(exeOk(bin.path, windows: false), isTrue);
+    } else {
+      Process.runSync('chmod', <String>['0644', bin.path, plain.path]);
+      expect(exeOk(bin.path, windows: false), isFalse, reason: 'mode 0644 ELF without +x must be rejected on POSIX');
+      expect(exeOk(plain.path, windows: false), isFalse);
+      Process.runSync('chmod', <String>['+x', bin.path, plain.path]);
+      expect(exeOk(bin.path, windows: false), isTrue);
+      expect(exeOk(plain.path, windows: false), isTrue);
+    }
   });
 }

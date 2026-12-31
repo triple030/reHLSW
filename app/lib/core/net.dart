@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:rehlsw_core/io.dart' show IoLanSearchNet, IoNetwork;
 import 'package:rehlsw_core/rehlsw_core.dart';
@@ -30,19 +31,21 @@ class CoreNet implements ServerNet {
        _lan = lan ?? (env.raw is IoNetwork ? IoLanSearchNet(env.raw as IoNetwork) : null),
        _known = known ?? LanKnown() {
     final meta = remoteBanStore?.loadMeta();
-    if (meta != null) {
-      _lastRemoteBanUrl = meta.url;
-      _lastRemoteBanCheckedUtc = meta.checkedAtUtc;
-      _lastRemoteBanEtag = meta.etag;
-    }
     if (bans != null && (remoteBanlistEnabled?.call() ?? true)) {
       final cached = remoteBanStore?.load();
       if (cached != null && cached.isNotEmpty) {
+        final cachedSha = sha256Hex(utf8.encode(cached));
+        final metaValid = meta != null && meta.sha256.isNotEmpty && meta.sha256 == cachedSha;
+        if (metaValid) {
+          _lastRemoteBanUrl = meta.url;
+          _lastRemoteBanCheckedUtc = meta.checkedAtUtc;
+          _lastRemoteBanEtag = meta.etag;
+        }
         bans!.loadRemoteText(cached);
         _lastRemoteBanText = cached;
         _remoteBanLoaded = true;
-        _remoteBanPersisted = true;
-        if (meta != null && meta.url.isNotEmpty && meta.etag.isNotEmpty) {
+        _remoteBanPersisted = metaValid;
+        if (metaValid && meta.url.isNotEmpty && meta.etag.isNotEmpty) {
           _persistedRemoteBanUrl = meta.url;
           _persistedRemoteBanEtag = meta.etag;
           staticFeed.seedBanListCache(meta.url, etag: meta.etag, text: cached);
@@ -253,11 +256,21 @@ class CoreNet implements ServerNet {
     if (!_remoteBanLoaded || b.remoteCount == 0) {
       final cached = remoteBanStore?.load();
       if (cached != null && cached.isNotEmpty) {
+        final meta = remoteBanStore?.loadMeta();
+        final cachedSha = sha256Hex(utf8.encode(cached));
+        final metaValid = meta != null && meta.sha256.isNotEmpty && meta.sha256 == cachedSha;
         b.loadRemoteText(cached);
         _lastRemoteBanText = cached;
         _remoteBanLoaded = true;
-        _remoteBanPersisted = true;
-        if (_persistedRemoteBanUrl.isNotEmpty && _persistedRemoteBanEtag.isNotEmpty) {
+        _remoteBanPersisted = metaValid;
+        if (metaValid && meta.url.isNotEmpty && meta.etag.isNotEmpty) {
+          _persistedRemoteBanUrl = meta.url;
+          _persistedRemoteBanEtag = meta.etag;
+          _lastRemoteBanUrl = meta.url;
+          _lastRemoteBanCheckedUtc = meta.checkedAtUtc;
+          _lastRemoteBanEtag = meta.etag;
+          staticFeed.seedBanListCache(meta.url, etag: meta.etag, text: cached);
+        } else if (_persistedRemoteBanUrl.isNotEmpty && _persistedRemoteBanEtag.isNotEmpty && metaValid) {
           staticFeed.seedBanListCache(_persistedRemoteBanUrl, etag: _persistedRemoteBanEtag, text: cached);
         }
       }
@@ -316,10 +329,20 @@ class CoreNet implements ServerNet {
         _lastRemoteBanEtag = etag;
         final store = remoteBanStore;
         if (store != null && (_remoteBanPersisted || store.save(text))) {
-          _remoteBanPersisted = true;
-          _persistedRemoteBanUrl = feed;
-          _persistedRemoteBanEtag = etag;
-          store.saveMeta(RemoteBanMeta(url: feed, etag: etag, checkedAtUtc: checkedUtc));
+          final metaOk = store.saveMeta(RemoteBanMeta(
+            url: feed,
+            etag: etag,
+            checkedAtUtc: checkedUtc,
+            sha256: sha256Hex(utf8.encode(text)),
+          ));
+          _remoteBanPersisted = metaOk;
+          if (metaOk) {
+            _persistedRemoteBanUrl = feed;
+            _persistedRemoteBanEtag = etag;
+          } else {
+            _persistedRemoteBanUrl = '';
+            _persistedRemoteBanEtag = '';
+          }
         }
         return false;
       }
@@ -342,10 +365,20 @@ class CoreNet implements ServerNet {
       _remoteBanLoaded = true;
       final store = remoteBanStore;
       if (store != null && store.save(text)) {
-        _remoteBanPersisted = true;
-        _persistedRemoteBanUrl = feed;
-        _persistedRemoteBanEtag = etag;
-        store.saveMeta(RemoteBanMeta(url: feed, etag: etag, checkedAtUtc: checkedUtc));
+        final metaOk = store.saveMeta(RemoteBanMeta(
+          url: feed,
+          etag: etag,
+          checkedAtUtc: checkedUtc,
+          sha256: sha256Hex(utf8.encode(text)),
+        ));
+        _remoteBanPersisted = metaOk;
+        if (metaOk) {
+          _persistedRemoteBanUrl = feed;
+          _persistedRemoteBanEtag = etag;
+        } else {
+          _persistedRemoteBanUrl = '';
+          _persistedRemoteBanEtag = '';
+        }
       } else {
         _remoteBanPersisted = false;
       }

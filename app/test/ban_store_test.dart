@@ -312,6 +312,120 @@ void main() {
     expect(remoteStore.load(), isNull);
     expect(remoteStore.loadMeta(), isNull);
   });
+
+  test('RemoteBanStore.saveMeta returns false on failure and CoreNet ignores stale ETag on SHA mismatch after restart', () async {
+    const feedBase = 'https://lists.example.org/v1';
+    const tsv1 = '$banListV3Version\n'
+        'counterstrike16\t8.8.4.121\t27015\t$mirrorBan\t2026-12-20T00:00:00Z\t2026-12-22T00:00:00Z\n';
+    const tsv2 = '$banListV3Version\n'
+        'counterstrike16\t8.8.4.122\t27015\t$mirrorBan\t2026-12-20T00:00:00Z\t2026-12-23T00:00:00Z\n';
+    final gz1 = Uint8List.fromList(GZipCodec(level: 6).encode(utf8.encode(tsv1)));
+    final gz2 = Uint8List.fromList(GZipCodec(level: 6).encode(utf8.encode(tsv2)));
+    final cat = Catalog.build(DirCatalogFiles('${Directory.current.path}/../data'));
+    final wall = DateTime.utc(2026, 12, 23, 12, 0, 0);
+
+    final fs = _ToggleMetaFailFs();
+    final remoteStore = RemoteBanStore(fs, '/user');
+
+    // Run 1: saves v1 TSV and v1 meta cleanly.
+    final clock1 = FakeClock();
+    final net1 = FakeNetwork(clock1);
+    var version = 1;
+    net1.webAll = (url, _) {
+      if (url != '$feedBase/banlist.tsv.gz') return HttpAnswer(404, Uint8List(0));
+      return version == 1
+          ? HttpAnswer(200, gz1, headers: const {'etag': '"v1-etag"', 'content-encoding': 'gzip'})
+          : HttpAnswer(200, gz2, headers: const {'etag': '"v2-etag"', 'content-encoding': 'gzip'});
+    };
+    final bans1 = BanList(FsTextStore(fs, '/user'), now: () => wall);
+    final core1 = CoreNet(
+      QueryEnv(catalog: cat, net: net1, clock: clock1),
+      bans: bans1,
+      remoteBanStore: remoteStore,
+      feedUrl: () => feedBase,
+      wallNow: () => wall,
+    );
+    expect(await core1.refreshRemoteBanlist(force: true), isTrue);
+    expect(remoteStore.loadMeta()?.etag, '"v1-etag"');
+    expect(remoteStore.loadMeta()?.sha256, sha256Hex(utf8.encode(tsv1)));
+
+    // Run 1 updates to v2, TSV write succeeds, but meta write fails (leaving v1 meta on disk).
+    version = 2;
+    fs.failMeta = true;
+    expect(
+      remoteStore.saveMeta(RemoteBanMeta(url: feedBase, etag: '"x"', checkedAtUtc: wall)),
+      isFalse,
+    );
+    expect(await core1.refreshRemoteBanlist(force: true), isTrue);
+    expect(remoteStore.load(), tsv2);
+    expect(remoteStore.loadMeta()?.etag, '"v1-etag"');
+
+    // Run 2 (restart immediately): SHA mismatch invalidates stale v1 meta so CoreNet does not skip refresh or send stale v1 ETag.
+    fs.failMeta = false;
+    final clock2 = FakeClock();
+    final net2 = FakeNetwork(clock2);
+    final headers2 = <Map<String, String>>[];
+    net2.webAll = (url, headers) {
+      if (url != '$feedBase/banlist.tsv.gz') return HttpAnswer(404, Uint8List(0));
+      headers2.add(Map.of(headers));
+      return HttpAnswer(200, gz2, headers: const {'etag': '"v2-etag"', 'content-encoding': 'gzip'});
+    };
+    final bans2 = BanList(FsTextStore(fs, '/user'), now: () => wall);
+    final core2 = CoreNet(
+      QueryEnv(catalog: cat, net: net2, clock: clock2),
+      bans: bans2,
+      remoteBanStore: remoteStore,
+      feedUrl: () => feedBase,
+      wallNow: () => wall,
+    );
+    expect(bans2.isBanned('8.8.4.122', 27015, game: 'counterstrike16'), isTrue);
+    await core2.refreshRemoteBanlist();
+    expect(headers2, hasLength(1), reason: 'must not suppress fetch using mismatched stale metadata');
+    expect(headers2.single['if-none-match'], isNull, reason: 'must not pair stale v1 ETag with v2 content');
+    expect(remoteStore.loadMeta()?.etag, '"v2-etag"');
+    expect(remoteStore.loadMeta()?.sha256, sha256Hex(utf8.encode(tsv2)));
+  });
+
+  test('CoreNet loads cached TSV offline but ignores legacy meta.json without sha256 for ETag and freshness', () async {
+    const feedBase = 'https://lists.example.org/v1';
+    const tsv = '$banListV3Version\n'
+        'counterstrike16\t8.8.4.131\t27015\t$mirrorBan\t2026-12-20T00:00:00Z\t2026-12-23T00:00:00Z\n';
+    final gz = Uint8List.fromList(GZipCodec(level: 6).encode(utf8.encode(tsv)));
+    final cat = Catalog.build(DirCatalogFiles('${Directory.current.path}/../data'));
+    final wall = DateTime.utc(2026, 12, 23, 12, 0, 0);
+
+    final fs = plat.MemFs();
+    final remoteStore = RemoteBanStore(fs, '/user');
+    expect(remoteStore.save(tsv), isTrue);
+    expect(
+      remoteStore.saveMeta(RemoteBanMeta(url: feedBase, etag: '"legacy-etag"', checkedAtUtc: wall)),
+      isTrue,
+    );
+
+    final clock = FakeClock();
+    final net = FakeNetwork(clock);
+    final headers = <Map<String, String>>[];
+    net.webAll = (url, hdrs) {
+      if (url != '$feedBase/banlist.tsv.gz') return HttpAnswer(404, Uint8List(0));
+      headers.add(Map.of(hdrs));
+      return HttpAnswer(200, gz, headers: const {'etag': '"fresh-etag"', 'content-encoding': 'gzip'});
+    };
+    final bans = BanList(FsTextStore(fs, '/user'), now: () => wall);
+    final core = CoreNet(
+      QueryEnv(catalog: cat, net: net, clock: clock),
+      bans: bans,
+      remoteBanStore: remoteStore,
+      feedUrl: () => feedBase,
+      wallNow: () => wall,
+    );
+
+    expect(bans.isBanned('8.8.4.131', 27015, game: 'counterstrike16'), isTrue, reason: 'cached TSV still loads offline');
+    await core.refreshRemoteBanlist();
+    expect(headers, hasLength(1), reason: 'empty sha256 meta must not suppress refresh');
+    expect(headers.single['if-none-match'], isNull, reason: 'empty sha256 meta must not seed ETag');
+    expect(remoteStore.loadMeta()?.etag, '"fresh-etag"');
+    expect(remoteStore.loadMeta()?.sha256, sha256Hex(utf8.encode(tsv)));
+  });
 }
 
 class _FailTsvFs extends plat.MemFs {
@@ -319,6 +433,18 @@ class _FailTsvFs extends plat.MemFs {
   void writeAtomic(String path, List<int> bytes, {int? mode}) {
     if (path.endsWith(RemoteBanStore.fileName)) {
       throw const FileSystemException('disk full');
+    }
+    super.writeAtomic(path, bytes, mode: mode);
+  }
+}
+
+class _ToggleMetaFailFs extends plat.MemFs {
+  bool failMeta = false;
+
+  @override
+  void writeAtomic(String path, List<int> bytes, {int? mode}) {
+    if (failMeta && path.endsWith(RemoteBanStore.metaFileName)) {
+      throw const FileSystemException('meta locked');
     }
     super.writeAtomic(path, bytes, mode: mode);
   }

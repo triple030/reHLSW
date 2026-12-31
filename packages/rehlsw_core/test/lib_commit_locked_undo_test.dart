@@ -51,8 +51,9 @@ void main() {
     test('08 X53: the leftover of a locked file never blocks or answers the next commit ($kind)', () async {
       final fs = _Loaded()..put('/t/game.dat', _b(1));
       await run(StagedFiles(fs, '/t')..addFile('game.dat', [11]));
-      final leftovers = fs.fileData.keys.where((k) => k.startsWith('/t.undo/')).toList();
+      final leftovers = fs.fileData.keys.where((k) => k.startsWith('/t.undo/') && k != '/t.undo/$undoOwnerMarker').toList();
       expect(leftovers, hasLength(1), reason: 'the locked original waits in the undo folder');
+      expect(fs.exists('/t.undo/$undoOwnerMarker'), isTrue, reason: 'undo ownership marker stays while locked leftovers remain');
       // the next update replaces the file again: its aside copy must not meet the stale one
       await run(StagedFiles(fs, '/t')..addFile('game.dat', [21]));
       expect(fs.read('/t/game.dat', max: 9), [21]);
@@ -75,6 +76,19 @@ void main() {
       expect(err, isA<DownloadRefused>());
       expect(fs.read('/t/game.dat', max: 9), [21]);
       expect(fs.read('/t/other.bin', max: 9), [3]);
+    });
+
+    test('08 X53: legacy unmarked .undo/c0 locked leftover does not block update after upgrade ($kind)', () async {
+      final fs = _Loaded()
+        ..put('/t/game.dat', _b(2))
+        ..put('/t.undo/c0/game.dat', _b(1));
+      expect(fs.exists('/t.undo/$undoOwnerMarker'), isFalse);
+      expect(isOwnedUndoDir(fs, '/t.undo'), isTrue);
+
+      await run(StagedFiles(fs, '/t')..addFile('game.dat', [22]));
+      expect(fs.read('/t/game.dat', max: 9), [22]);
+      expect(fs.exists('/t.undo/$undoOwnerMarker'), isTrue);
+      expect(fs.exists('/t.undo/c0/game.dat'), isTrue);
     });
 
     test('08 X53: a failure with a folder that cannot be removed still gives the plain reason ($kind)', () async {

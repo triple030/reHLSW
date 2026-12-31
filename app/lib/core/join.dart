@@ -42,14 +42,45 @@ abstract class PidLauncher implements ProcessLauncher {
   int? get lastPid;
 }
 
-/// A chosen program file (Choose executable...): it exists, an .exe on Windows, at most 1024 characters.
-bool exeOk(String? path, {bool windows = true}) =>
-    path != null &&
-    path.isNotEmpty &&
-    path.length <= 1024 &&
-    !path.contains('\u0000') &&
-    (!windows || path.toLowerCase().endsWith('.exe')) &&
-    File(path).existsSync();
+/// A chosen program file (Choose executable...): it exists, is an .exe on Windows (or an .exe, executable file,
+/// or binary/script with program magic on Linux), and is at most 1024 characters.
+bool exeOk(String? path, {bool windows = true, bool Function(String path)? isExecutable}) {
+  if (path == null || path.isEmpty || path.length > 1024 || path.contains('\u0000')) {
+    return false;
+  }
+  final f = File(path);
+  if (!f.existsSync()) {
+    return false;
+  }
+  if (path.toLowerCase().endsWith('.exe')) {
+    return true;
+  }
+  if (windows) {
+    return false;
+  }
+  if (isExecutable != null) {
+    return isExecutable(path);
+  }
+  try {
+    final stat = FileStat.statSync(path);
+    if (stat.type != FileSystemEntityType.file) {
+      return false;
+    }
+    if (!Platform.isWindows) {
+      return (stat.mode & 0x49) != 0;
+    }
+    RandomAccessFile? raf;
+    try {
+      raf = f.openSync();
+      final head = raf.readSync(4);
+      return looksLikeProgram(head);
+    } finally {
+      raf?.closeSync();
+    }
+  } on Object {
+    return false;
+  }
+}
 
 /// Lower case file names beside a program (at most 2000; the IWAD of a Doom join, 07 J13c).
 Set<String> folderFiles(String exe) {

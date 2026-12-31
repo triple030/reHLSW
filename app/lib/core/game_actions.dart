@@ -69,17 +69,35 @@ Future<String> openGameFolder(LibraryEntry e, GameActionSys sys) async {
   return '';
 }
 
+String _clampUtf16(String s, int maxLen) {
+  if (s.length <= maxLen) {
+    return s;
+  }
+  var cut = maxLen;
+  final last = s.codeUnitAt(cut - 1);
+  if (last >= 0xD800 && last <= 0xDBFF) {
+    cut--;
+  }
+  return s.substring(0, cut);
+}
+
 /// A file name from a game title: no characters Windows does not take, no leading or trailing dots and blanks, at most 80.
 String shortcutName(String title) {
   var s = title.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), ' ').replaceAll(RegExp(r' +'), ' ').trim();
   s = s.replaceAll(RegExp(r'^[. ]+|[. ]+$'), '');
   if (s.length > 80) {
-    s = s.substring(0, 80).trim();
+    s = _clampUtf16(s, 80).trimRight();
+    s = s.replaceAll(RegExp(r'[. ]+$'), '');
   }
   if (s.isEmpty) {
     return 'Game';
   }
-  return isDeviceName(s) ? '$s game' : s;
+  if (isDeviceName(s)) {
+    final prefixed = 'Game $s';
+    s = _clampUtf16(prefixed, 80).trimRight();
+    s = s.replaceAll(RegExp(r'[. ]+$'), '');
+  }
+  return s;
 }
 
 /// The first free "NAME.lnk", "NAME (2).lnk" ... in [dir]: an existing file is never overwritten.

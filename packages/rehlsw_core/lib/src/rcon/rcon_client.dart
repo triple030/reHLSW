@@ -278,11 +278,12 @@ class RconClient {
   Future<String> exec(String command) async {
     if (_closed) throw const RconError(rconLostMessage);
     if (!supported) throw RconError(notBuilt(protocol));
+    final gen = _gen;
     final out = StringBuffer();
     for (final one in command.split(r'\n')) {
       final cmd = String.fromCharCodes(one.codeUnits.where((c) => c >= 32 || c == 9)).trim();
       if (cmd.isEmpty) continue;
-      final gen = _gen;
+      if (_closed || gen != _gen) throw const RconError(rconLostMessage);
       final prev = _gate;
       final done = Completer<void>();
       _gate = done.future;
@@ -296,6 +297,7 @@ class RconClient {
         }
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         traffic?.call('> ', cmd);
+        if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         final text = switch (protocol) {
           'HL' => await _hl(cmd),
           'HL2' => await _source(cmd),
@@ -312,6 +314,7 @@ class RconClient {
           'MoHAA' => await _q3(cmd, moh: true),
           _ => await _d3(cmd),
         };
+        if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         _last = clock.nowMs();
         if (text.isNotEmpty) {
           traffic?.call('< ', text);
@@ -320,7 +323,7 @@ class RconClient {
           if (out.length > rconMaxAnswer) break;
         }
       } finally {
-        _last ??= clock.nowMs();
+        if (gen == _gen) _last ??= clock.nowMs();
         done.complete();
       }
     }

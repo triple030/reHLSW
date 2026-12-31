@@ -730,6 +730,176 @@ void main() {
       expect(fs.exists('/games/Owned/$stageOwnerMarker'), isFalse, reason: 'stage marker must never commit into target');
       expect(fs.dirExists('/games/Owned.part'), isFalse);
     });
+
+    test('StagedFiles protects pre-existing unowned .undo folder in commit and commitAsync', () async {
+      final fs = MemLibFs()
+        ..put('/games/U/old.txt', utf8.encode('old'))
+        ..put('/games/U.undo/keep.txt', utf8.encode('precious'));
+      expect(isOwnedUndoDir(fs, '/games/U.undo'), isFalse);
+
+      // Empty commit must not touch unowned .undo.
+      final emptySt = StagedFiles(fs, '/games/U');
+      emptySt.commit();
+      expect(fs.exists('/games/U.undo/keep.txt'), isTrue);
+
+      // Non-empty sync commit refuses to remove unowned .undo.
+      final st = StagedFiles(fs, '/games/U')..addFile('old.txt', utf8.encode('new'));
+      expect(
+        st.commit,
+        throwsA(isA<DownloadRefused>().having((e) => e.message, 'm', contains('not created by reHLSW'))),
+      );
+      expect(fs.exists('/games/U.undo/keep.txt'), isTrue);
+      expect(utf8.decode(fs.read('/games/U/old.txt', max: 32)!), 'old');
+
+      // Non-empty async commit also refuses to remove unowned .undo.
+      final stAsync = StagedFiles(fs, '/games/U')..addFile('old.txt', utf8.encode('new2'));
+      await expectLater(
+        stAsync.commitAsync(),
+        throwsA(isA<DownloadRefused>().having((e) => e.message, 'm', contains('not created by reHLSW'))),
+      );
+      expect(fs.exists('/games/U.undo/keep.txt'), isTrue);
+
+      // Owned .undo (with .rehlsw-undo marker) is cleaned normally on commit.
+      fs.put('/games/U.undo/$undoOwnerMarker', const <int>[]);
+      expect(isOwnedUndoDir(fs, '/games/U.undo'), isTrue);
+      final stOk = StagedFiles(fs, '/games/U')..addFile('old.txt', utf8.encode('ok'));
+      stOk.commit();
+      expect(utf8.decode(fs.read('/games/U/old.txt', max: 32)!), 'ok');
+      expect(fs.dirExists('/games/U.undo'), isFalse);
+    });
+
+    test('isOwnedStageDir and isOwnedUndoDir treat symlinks, links inside dir, and files as unowned', () {
+      final fs = _LinkAwareMemFs()
+        ..mkdirs('/games/EmptyLink.part')
+        ..linkedDirs.add('/games/EmptyLink.part')
+        ..links.add('/games/SymlinkPath.part')
+        ..put('/games/FilePath.part', utf8.encode('data'));
+
+      expect(isOwnedStageDir(fs, '/games/EmptyLink.part'), isFalse);
+      expect(isOwnedStageDir(fs, '/games/SymlinkPath.part'), isFalse);
+      expect(isOwnedStageDir(fs, '/games/FilePath.part'), isFalse);
+      expect(isOwnedUndoDir(fs, '/games/EmptyLink.part'), isFalse);
+      expect(isOwnedUndoDir(fs, '/games/SymlinkPath.part'), isFalse);
+      expect(isOwnedUndoDir(fs, '/games/FilePath.part'), isFalse);
+
+      expect(
+        () => StagedFiles(fs, '/games/SymlinkPath'),
+        throwsA(isA<DownloadRefused>().having((e) => e.message, 'm', contains('not created by reHLSW'))),
+      );
+    });
+
+    test('isSafeChildName and undo/stage deletion reject traversal and separator child names', () {
+      expect(isSafeChildName('c0'), isTrue);
+      expect(isSafeChildName(''), isFalse);
+      expect(isSafeChildName('.'), isFalse);
+      expect(isSafeChildName('..'), isFalse);
+      expect(isSafeChildName('../victim'), isFalse);
+      expect(isSafeChildName(r'..\victim'), isFalse);
+      expect(isSafeChildName('a/b'), isFalse);
+      expect(isSafeChildName(r'a\b'), isFalse);
+
+      final inner = MemLibFs()
+        ..put('/games/victim/precious.txt', utf8.encode('keep'))
+        ..put('/games/G.undo/$undoOwnerMarker', const <int>[])
+        ..put('/games/G.part/$stageOwnerMarker', const <int>[]);
+      final fs = _HostileListingFs(
+        inner,
+        extraDirs: {
+          '/games/G.undo': const ['../victim', r'..\victim', '..'],
+          '/games/G.part': const ['../victim', r'..\victim', '.'],
+        },
+        extraFiles: {
+          '/games/G.undo': const ['../victim/precious.txt'],
+          '/games/G.part': const ['../victim/precious.txt'],
+        },
+      );
+
+      tryDeleteOwnedUndoDir(fs, '/games/G.undo');
+      expect(tryDeleteOwnedStageDir(fs, '/games/G.part'), isFalse);
+      expect(inner.exists('/games/victim/precious.txt'), isTrue, reason: 'must never escape to sibling directory');
+      expect(inner.exists('/games/G.undo/$undoOwnerMarker'), isTrue);
+      expect(inner.exists('/games/G.part/$stageOwnerMarker'), isTrue);
+
+      if (!Platform.isWindows) {
+        final tmp = Directory.systemTemp.createTempSync('rehlsw_posix_bs_');
+        addTearDown(() => tmp.deleteSync(recursive: true));
+        final bsFile = File('${tmp.path}/..\\victim')..writeAsStringSync('x');
+        expect(bsFile.existsSync(), isTrue);
+        expect(const IoLibFs().files(tmp.path), const [r'..\victim']);
+      }
+    });
+
+    test('isOwnedUndoDir recognizes legacy unmarked link-free .undo/cN directories only', () {
+      final fs = _LinkAwareMemFs()
+        ..put('/games/Legacy.undo/c0/game.dat', utf8.encode('old'))
+        ..put('/games/WithTopFile.undo/c0/game.dat', utf8.encode('old'))
+        ..put('/games/WithTopFile.undo/notes.txt', utf8.encode('user'))
+        ..put('/games/OtherSubdir.undo/saves/s1.sav', utf8.encode('save'))
+        ..put('/games/LinkedLegacy.undo/c0/game.dat', utf8.encode('old'))
+        ..linkedDirs.add('/games/LinkedLegacy.undo/c0');
+
+      expect(isOwnedUndoDir(fs, '/games/Legacy.undo'), isTrue);
+      expect(isOwnedUndoDir(fs, '/games/WithTopFile.undo'), isFalse);
+      expect(isOwnedUndoDir(fs, '/games/OtherSubdir.undo'), isFalse);
+      expect(isOwnedUndoDir(fs, '/games/LinkedLegacy.undo'), isFalse);
+    });
+
+    test('failed rollback marks .undo/cN with undoKeepMarker and retry plus uninstall preserve it', () async {
+      final base = MemLibFs()
+        ..put('/games/RollbackGame/$gameMarker', utf8.encode('quake3'))
+        ..put('/games/RollbackGame/a.dat', utf8.encode('orig-a'))
+        ..put('/games/RollbackGame/b.dat', utf8.encode('orig-b'));
+      final failing = _FailRollbackFs(base);
+      final st = StagedFiles(failing, '/games/RollbackGame')
+        ..addFile('a.dat', utf8.encode('new-a'))
+        ..addFile('b.dat', utf8.encode('new-b'));
+      expect(
+        st.commit,
+        throwsA(isA<DownloadRefused>().having((e) => e.message, 'm', contains('could not be put back'))),
+      );
+      expect(base.exists('/games/RollbackGame.undo/$undoOwnerMarker'), isTrue);
+      expect(base.exists('/games/RollbackGame.undo/c0/$undoKeepMarker'), isTrue);
+      expect(utf8.decode(base.read('/games/RollbackGame.undo/c0/a.dat', max: 32)!), 'orig-a');
+
+      // Retry commit succeeds, cleans its own c1, and preserves kept c0 + undo marker.
+      final retry = StagedFiles(base, '/games/RollbackGame')
+        ..addFile('a.dat', utf8.encode('fixed-a'))
+        ..addFile('b.dat', utf8.encode('fixed-b'));
+      retry.commit();
+      expect(utf8.decode(base.read('/games/RollbackGame/a.dat', max: 32)!), 'fixed-a');
+      expect(base.dirExists('/games/RollbackGame.undo/c1'), isFalse);
+      expect(base.exists('/games/RollbackGame.undo/c0/$undoKeepMarker'), isTrue);
+      expect(utf8.decode(base.read('/games/RollbackGame.undo/c0/a.dat', max: 32)!), 'orig-a');
+      expect(base.exists('/games/RollbackGame.undo/$undoOwnerMarker'), isTrue);
+
+      // Uninstall removes the game folder but still preserves the kept rollback originals in .undo/c0.
+      final lib = Library(base, '/user')
+        ..add(LibraryEntry(id: '00000000-0000-4000-8000-000000000077')
+          ..title = 'RollbackGame'
+          ..path = '/games/RollbackGame');
+      expect(await Uninstaller(lib).uninstall('00000000-0000-4000-8000-000000000077'), isNull);
+      expect(base.dirExists('/games/RollbackGame'), isFalse);
+      expect(base.exists('/games/RollbackGame.undo/c0/a.dat'), isTrue);
+      expect(base.exists('/games/RollbackGame.undo/c0/$undoKeepMarker'), isTrue);
+      expect(base.exists('/games/RollbackGame.undo/$undoOwnerMarker'), isTrue);
+    });
+
+    test('tryDeleteOwnedStageDir deletes children first and keeps stageOwnerMarker if a file is locked', () {
+      final fs = _LockedFileFs(lockedPaths: const {'/games/S.part/locked.dll'})
+        ..put('/games/S.part/$stageOwnerMarker', const <int>[])
+        ..put('/games/S.part/ok.txt', utf8.encode('bye'))
+        ..put('/games/S.part/locked.dll', utf8.encode('busy'));
+
+      expect(tryDeleteOwnedStageDir(fs, '/games/S.part'), isFalse);
+      expect(fs.exists('/games/S.part/ok.txt'), isFalse);
+      expect(fs.exists('/games/S.part/locked.dll'), isTrue);
+      expect(fs.exists('/games/S.part/$stageOwnerMarker'), isTrue);
+      expect(isMarkedStageDir(fs, '/games/S.part'), isTrue);
+
+      fs.lockedPaths.clear();
+      expect(tryDeleteOwnedStageDir(fs, '/games/S.part'), isTrue);
+      expect(fs.dirExists('/games/S.part'), isFalse);
+    });
   });
 
   group('RedistInstaller unpacked directory hardening', () {
@@ -843,6 +1013,43 @@ void main() {
         expect(fs.dirExists(r'C:\r\directx9-files'), isFalse);
       }
     });
+
+    test('extracts and verifies a redistributable ZIP member larger than 16 MB', () async {
+      final bigExe = Uint8List(17 * 1024 * 1024);
+      bigExe[0] = 0x4D;
+      bigExe[1] = 0x5A;
+      final zipBytes = makeZip([('bigsetup.exe', bigExe, false)]);
+      final entry = RedistEntry(
+        key: 'oalbig',
+        name: 'Big Runtime',
+        url: 'https://www.openal.org/downloads/oalbig.zip',
+        sha256: sha256Hex(zipBytes),
+        size: zipBytes.length,
+        signer: 'OpenAL',
+        check: const ['OpenAL32.dll'],
+        zipFile: 'bigsetup.exe',
+        zipSha256: sha256Hex(bigExe),
+        zipSize: bigExe.length,
+      );
+      final fs = MemLibFs();
+      final trust = MemTrust(fs, signers: {
+        r'C:\r\oalbig-bigsetup.exe': 'OpenAL',
+      });
+      var ran = false;
+      final inst = RedistInstaller(
+        fs: fs,
+        downloader: Downloader(_StaticTransport({entry.url: zipBytes})),
+        trust: trust,
+        start: (exe, args, ms) async {
+          ran = exe == r'C:\r\oalbig-bigsetup.exe';
+          return null;
+        },
+        dir: r'C:\r',
+        inflate: lanInflate,
+      );
+      expect(await inst.run(entry), isNull);
+      expect(ran, isTrue);
+    });
   });
 
   group('names.json corruption and lock preservation', () {
@@ -903,4 +1110,118 @@ class _HeldNamesFs implements LibFs {
   void move(String from, String to) => inner.move(from, to);
   @override
   void markDownloaded(String path, {String? hostUrl}) => inner.markDownloaded(path, hostUrl: hostUrl);
+}
+
+class _LinkAwareMemFs extends MemLibFs implements LinkInspectFs {
+  final Set<String> links = {};
+  final Set<String> linkedDirs = {};
+
+  @override
+  bool isLink(String path) => links.contains(path.replaceAll(r'\', '/'));
+
+  @override
+  bool hasLinks(String dir) => linkedDirs.contains(dir.replaceAll(r'\', '/'));
+}
+
+class _HostileListingFs extends MemLibFs implements WrappingLibFs {
+  _HostileListingFs(this.wrappedFs, {this.extraDirs = const {}, this.extraFiles = const {}});
+  @override
+  final MemLibFs wrappedFs;
+  final Map<String, List<String>> extraDirs;
+  final Map<String, List<String>> extraFiles;
+
+  @override
+  bool exists(String path) => wrappedFs.exists(path);
+  @override
+  bool dirExists(String path) => wrappedFs.dirExists(path);
+  @override
+  int? size(String path) => wrappedFs.size(path);
+  @override
+  Uint8List? read(String path, {required int max}) => wrappedFs.read(path, max: max);
+  @override
+  Uint8List? head(String path, int max) => wrappedFs.head(path, max);
+  @override
+  List<String> files(String dir) => [...wrappedFs.files(dir), ...?extraFiles[dir]];
+  @override
+  List<String> dirs(String dir) => [...wrappedFs.dirs(dir), ...?extraDirs[dir]];
+  @override
+  void writeAtomic(String path, List<int> bytes) => wrappedFs.writeAtomic(path, bytes);
+  @override
+  void mkdirs(String path) => wrappedFs.mkdirs(path);
+  @override
+  void deleteTree(String path) => wrappedFs.deleteTree(path);
+  @override
+  void delete(String path) => wrappedFs.delete(path);
+  @override
+  LibFsWriter openWrite(String path) => wrappedFs.openWrite(path);
+  @override
+  LibFsReader? openRead(String path) => wrappedFs.openRead(path);
+  @override
+  String realPath(String path) => wrappedFs.realPath(path);
+  @override
+  void move(String from, String to) => wrappedFs.move(from, to);
+}
+
+class _FailRollbackFs implements LibFs {
+  _FailRollbackFs(this.inner);
+  final MemLibFs inner;
+  @override
+  bool exists(String path) => inner.exists(path);
+  @override
+  bool dirExists(String path) => inner.dirExists(path);
+  @override
+  int? size(String path) => inner.size(path);
+  @override
+  Uint8List? read(String path, {required int max}) => inner.read(path, max: max);
+  @override
+  Uint8List? head(String path, int max) => inner.head(path, max);
+  @override
+  List<String> files(String dir) => inner.files(dir);
+  @override
+  List<String> dirs(String dir) => inner.dirs(dir);
+  @override
+  void writeAtomic(String path, List<int> bytes) => inner.writeAtomic(path, bytes);
+  @override
+  void mkdirs(String path) => inner.mkdirs(path);
+  @override
+  void deleteTree(String path) => inner.deleteTree(path);
+  @override
+  void delete(String path) {
+    if (path == '/games/RollbackGame/a.dat') throw FileSystemException('Locked during rollback', path);
+    inner.delete(path);
+  }
+  @override
+  LibFsWriter openWrite(String path) => inner.openWrite(path);
+  @override
+  LibFsReader? openRead(String path) => inner.openRead(path);
+  @override
+  String realPath(String path) => inner.realPath(path);
+  @override
+  void markDownloaded(String path, {String? hostUrl}) => inner.markDownloaded(path, hostUrl: hostUrl);
+  @override
+  void move(String from, String to) {
+    if (from == '/games/RollbackGame.part/b.dat') throw FileSystemException('Move failed', from);
+    inner.move(from, to);
+  }
+}
+
+class _LockedFileFs extends MemLibFs {
+  _LockedFileFs({Iterable<String> lockedPaths = const []}) : lockedPaths = Set<String>.of(lockedPaths);
+  final Set<String> lockedPaths;
+
+  @override
+  void delete(String path) {
+    if (lockedPaths.contains(path)) throw FileSystemException('Locked', path);
+    super.delete(path);
+  }
+
+  @override
+  void deleteTree(String path) {
+    for (final lp in lockedPaths) {
+      if (lp == path || lp.startsWith('$path/')) {
+        throw FileSystemException('Locked', lp);
+      }
+    }
+    super.deleteTree(path);
+  }
 }

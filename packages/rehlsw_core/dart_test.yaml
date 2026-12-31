@@ -1,0 +1,4 @@
+# Tags of the core tests.
+tags:
+  # Live RCON tests against a local game server
+  rcon-live:

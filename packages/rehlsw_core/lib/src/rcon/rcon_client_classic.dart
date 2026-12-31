@@ -219,7 +219,7 @@ extension _RconClassic on RconClient {
         if (foundMarker) {
           t = _stripHlEchoMarker(t, marker, matchStart: markerStart, matchEnd: markerEnd);
         }
-        if (decodedPackets == 0 && split.hasPending) {
+        if (split.hasPending) {
           throw const RconError('Incomplete answer from the server.');
         }
         if ((chal == null && t.isEmpty) || (decodedPackets == 0 && (useEcho || _hlExpectsReply(cmd)))) {
@@ -558,7 +558,9 @@ extension _RconClassic on RconClient {
 
 /// Bounded GoldSrc UDP split-packet reassembler (`0xFE 0xFF 0xFF 0xFF` + int32 id + 4-bit index/total).
 class _HlSplitReassembler {
+  static const int _maxDoneIds = 64;
   final Map<int, _HlSplitBucket> _pending = {};
+  final Set<int> _doneIds = <int>{};
   int _bufferedBytes = 0;
 
   bool get hasPending => _pending.isNotEmpty;
@@ -573,6 +575,7 @@ class _HlSplitReassembler {
     }
     if (packet.length <= 9) return null;
     final id = ByteData.sublistView(packet, 4, 8).getInt32(0, Endian.little);
+    if (_doneIds.contains(id)) return null;
     final meta = packet[8];
     final index = (meta >> 4) & 0x0F;
     final total = meta & 0x0F;
@@ -596,6 +599,10 @@ class _HlSplitReassembler {
     if (bucket.parts.length < bucket.total) return null;
     _pending.remove(id);
     _bufferedBytes -= bucket.bytes;
+    if (_doneIds.length >= _maxDoneIds) {
+      _doneIds.remove(_doneIds.first);
+    }
+    _doneIds.add(id);
     final out = BytesBuilder(copy: false);
     for (var i = 0; i < bucket.total; i++) {
       final part = bucket.parts[i];

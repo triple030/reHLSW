@@ -129,12 +129,6 @@ jobs:
         run: |
           python3 -I tools/qa/lang_check.py .
 
-      - name: Check web compile
-        run: |
-          BUILD_DATE="$(date -u +%Y-%m-%d)"
-          BUILD_COMMIT="$(git rev-parse --short=7 HEAD)"
-          (cd app && flutter build web --no-pub --no-wasm-dry-run -O0 --dart-define="REHLSW_BUILD_DATE=$BUILD_DATE" --dart-define="REHLSW_BUILD_COMMIT=$BUILD_COMMIT" --dart-define=REHLSW_BUILD_ARCH=web --target lib/main_web.dart)
-
   windows-build:
     needs: [guard]
     if: needs.guard.outputs.run_builds == 'true'
@@ -327,6 +321,7 @@ jobs:
           $root = (Get-Location).Path
           $all = Get-ChildItem -Path test -Recurse -Filter '*_test.dart' |
             ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } |
+            Where-Object { $_ -notmatch '^test/web_.*_test\.dart$' } |
             Sort-Object
           $shard = ${{ matrix.shard }}
           $files = for ($i = 0; $i -lt $all.Count; $i++) {
@@ -374,6 +369,8 @@ jobs:
           (cd app && flutter test -j 2 -r failures-only \
             test/linux_*_test.dart \
             test/install_linux_cancel_test.dart \
+            test/join_test.dart \
+            test/sevenzip_and_manual_install_test.dart \
             test/desktop_test.dart \
             test/smoke_test.dart \
             test/wiring_test.dart \
@@ -386,12 +383,7 @@ jobs:
             test/credits_test.dart \
             test/queries_adapter_test.dart \
             test/rcon_link_test.dart \
-            test/system_fonts_test.dart \
-            test/web_responsive_test.dart \
-            test/web_stage_test.dart \
-            test/web_net_test.dart \
-            test/web_desktop_notice_test.dart \
-            test/web_preview_test.dart)
+            test/system_fonts_test.dart)
 
   linux-build:
     needs: [guard]
@@ -544,15 +536,14 @@ jobs:
 
       - name: Web unit and widget tests
         run: |
-          (cd app && flutter test -r failures-only \
-            test/web_imports_test.dart \
-            test/web_shell_test.dart \
-            test/web_responsive_test.dart \
-            test/web_stage_test.dart \
-            test/web_net_test.dart \
-            test/web_file_names_test.dart \
-            test/web_preview_test.dart \
-            test/web_desktop_notice_test.dart)
+          set -euo pipefail
+          mapfile -t web_vm_tests < <(cd app && find test -maxdepth 1 -type f -name 'web_*_test.dart' ! -name 'web_browser_test.dart' | LC_ALL=C sort)
+          if [ "${#web_vm_tests[@]}" -eq 0 ]; then
+            echo "Error: no VM web tests found" >&2
+            exit 1
+          fi
+          echo "Running ${#web_vm_tests[@]} VM web test files"
+          (cd app && flutter test -r failures-only "${web_vm_tests[@]}")
 
       - name: Build web release
         run: |
@@ -582,7 +573,7 @@ jobs:
 
   linux-app-trial:
     needs: [guard]
-    if: needs.guard.outputs.run_builds == 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.guard.outputs.run_builds == 'true'
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 25

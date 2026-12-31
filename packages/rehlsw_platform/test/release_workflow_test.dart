@@ -283,8 +283,19 @@ void main() {
 
     final trialSection = ci.substring(ci.indexOf('  linux-app-trial:'), ci.indexOf('  ci-required:'));
     expect(trialSection, contains('needs: [guard]'));
-    expect(trialSection, contains("if: needs.guard.outputs.run_builds == 'true'"));
+    expect(trialSection, contains("if: github.event_name == 'workflow_dispatch' && needs.guard.outputs.run_builds == 'true'"));
     expect(trialSection, contains('continue-on-error: true'));
+
+    final staticSection = ci.substring(ci.indexOf('  static:'), ci.indexOf('  windows-build:'));
+    expect(staticSection, isNot(contains('flutter build web')));
+
+    final winAppSection = ci.substring(ci.indexOf('  windows-app:'), ci.indexOf('  linux-tests:'));
+    expect(winAppSection, contains("'^test/web_.*_test\\.dart\$'"));
+
+    final linuxTestsSection = ci.substring(ci.indexOf('  linux-tests:'), ci.indexOf('  linux-build:'));
+    expect(linuxTestsSection, isNot(contains('test/web_')));
+    expect(linuxTestsSection, contains('test/join_test.dart'));
+    expect(linuxTestsSection, contains('test/sevenzip_and_manual_install_test.dart'));
 
     final reqSection = ci.substring(ci.indexOf('  ci-required:'));
     expect(reqSection, contains('name: ci / required'));

@@ -14,6 +14,7 @@ import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/main.dart';
 import 'package:rehlsw/ui/widgets/controls.dart' show Interactive;
 import 'package:rehlsw_core/rehlsw_core.dart';
+import 'package:rehlsw_platform/pure.dart' show isDeviceName;
 
 import 'library_test.dart' show library;
 import 'model_test.dart' show q3, q3Net;
@@ -118,8 +119,20 @@ void main() {
     test('shortcut names: no characters Windows refuses, never an existing file (" (2)")', () {
       expect(shortcutName('Quake 3: "Arena" / CTF?'), 'Quake 3 Arena CTF');
       expect(shortcutName('...'), 'Game');
-      expect(shortcutName('CON'), 'CON game');
-      expect(shortcutName('nul'), 'nul game');
+      expect(shortcutName('CON'), 'Game CON');
+      expect(shortcutName('nul'), 'Game nul');
+      expect(shortcutName('CON.txt'), 'Game CON.txt');
+      expect(shortcutName('COM1.2'), 'Game COM1.2');
+      expect(isDeviceName(shortcutName('CON.txt')), isFalse);
+      expect(isDeviceName(shortcutName('COM1.2')), isFalse);
+      // UTF-16 surrogate pair at boundary (U+10400 = 0xD801 0xDC00) must never split into a lone high surrogate.
+      final splitAt79 = shortcutName('${'a' * 79}\u{10400}');
+      expect(splitAt79, 'a' * 79);
+      expect(utf8.decode(utf8.encode(splitAt79)), splitAt79);
+      final fitsAt80 = shortcutName('${'a' * 78}\u{10400}z');
+      expect(fitsAt80, '${'a' * 78}\u{10400}');
+      expect(fitsAt80.length, 80);
+      expect(utf8.decode(utf8.encode(fitsAt80)), fitsAt80);
       final have = <String>{'/mock/desk/Quake.lnk', '/mock/desk/Quake (2).lnk'};
       expect(freeShortcutPath('/mock/desk', 'Quake', have.contains), '/mock/desk/Quake (3).lnk');
     });
