@@ -1,8 +1,23 @@
 part of 'rcon.dart';
 
+/// Scoped [Listenable] that subscribes to preview-relevant RCON changes for one server key.
+class _ServerPreviewListenable extends Listenable {
+  const _ServerPreviewListenable(this._registry, this._serverKey);
+
+  final _ActiveRconRegistry _registry;
+  final String _serverKey;
+
+  @override
+  void addListener(VoidCallback listener) => _registry.addPreviewListener(_serverKey, listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _registry.removePreviewListener(_serverKey, listener);
+}
+
 /// Global registry so `DetailsBand` can read live RCON players and run `setCvar`, and traffic pause reaches all controllers.
 class _ActiveRconRegistry extends ChangeNotifier {
   final List<RconController> _all = <RconController>[];
+  final Map<String, Set<VoidCallback>> _previewListeners = <String, Set<VoidCallback>>{};
 
   void register(RconController c) {
     if (!_all.contains(c)) {
@@ -15,6 +30,46 @@ class _ActiveRconRegistry extends ChangeNotifier {
   }
 
   void ping() => notifyListeners();
+
+  Listenable previewChangesFor(String serverKey) => _ServerPreviewListenable(this, serverKey);
+
+  void addPreviewListener(String serverKey, VoidCallback listener) {
+    if (serverKey.isEmpty) {
+      return;
+    }
+    (_previewListeners[serverKey] ??= <VoidCallback>{}).add(listener);
+  }
+
+  void removePreviewListener(String serverKey, VoidCallback listener) {
+    final set = _previewListeners[serverKey];
+    if (set == null) {
+      return;
+    }
+    set.remove(listener);
+    if (set.isEmpty) {
+      _previewListeners.remove(serverKey);
+    }
+  }
+
+  void pingPreview(String oldKey, String newKey) {
+    void fire(String key) {
+      if (key.isEmpty) {
+        return;
+      }
+      final set = _previewListeners[key];
+      if (set == null || set.isEmpty) {
+        return;
+      }
+      for (final fn in List<VoidCallback>.of(set)) {
+        fn();
+      }
+    }
+
+    fire(oldKey);
+    if (newKey != oldKey) {
+      fire(newKey);
+    }
+  }
 
   void onTrafficPauseChanged() {
     for (final c in List<RconController>.of(_all)) {

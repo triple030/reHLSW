@@ -31,9 +31,12 @@ import '../widgets/paint.dart';
 import '../widgets/scroll_lane.dart';
 import 'bands.dart';
 import 'country_flag.dart';
+import 'details_ping_graph.dart';
 import 'lists_parts.dart' show showSkinDialog;
 import 'map_preview_panel.dart';
 import 'server_list.dart';
+
+export 'details_ping_graph.dart';
 
 /// True when [r] has a direct host:port endpoint (false for invite-only or hub URI rows like WARDOGS or SS14).
 bool hasDirectEndpoint(ListRow r) => r.rec.host.isNotEmpty && r.rec.port > 0;
@@ -1125,7 +1128,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (model.isWardogsRow(r)) {
       await model.fetchWardogsDetail(r, forceRefresh: true);
-      _notify();
+      if (identical(r, row) || r.key == row?.key) {
+        _notify();
+      }
       return;
     }
     if (!hasDirectEndpoint(r)) {
@@ -1157,7 +1162,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     model.rowTouched(r);
-    _notify();
+    if (identical(r, row) || r.key == row?.key) {
+      _notify();
+    }
   }
 
   void _notify() {
@@ -1238,7 +1245,7 @@ class PreviewTab extends StatelessWidget {
 
 /// Preview band (06 S0, S0b): splitter and header (toggle, Live mark), info column (name link, ping graph,
 /// ping line, Game, Players, Map, Limits, Version, AddOns, Anticheat), Players and Cvars panels with column grips.
-class DetailsBand extends StatelessWidget {
+class DetailsBand extends StatefulWidget {
   const DetailsBand({
     super.key,
     required this.controller,
@@ -1269,93 +1276,161 @@ class DetailsBand extends StatelessWidget {
   final List<String> Function(String gameKey)? gameDirs;
 
   @override
+  State<DetailsBand> createState() => _DetailsBandState();
+}
+
+class _DetailsBandState extends State<DetailsBand> {
+  RconController? _subRcon;
+  String _subKey = '';
+  Listenable? _rconSub;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onControllerChanged);
+    widget.ui.addListener(_onBandChange);
+    _syncRconSubscription();
+  }
+
+  @override
+  void didUpdateWidget(DetailsBand oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
+    if (oldWidget.ui != widget.ui) {
+      oldWidget.ui.removeListener(_onBandChange);
+      widget.ui.addListener(_onBandChange);
+    }
+    _syncRconSubscription();
+  }
+
+  void _syncRconSubscription() {
+    final explicit = widget.rcon;
+    final key = explicit == null ? (widget.controller.row?.key ?? '') : '';
+    if (identical(_subRcon, explicit) && _subKey == key && (_rconSub != null || (explicit == null && key.isEmpty))) {
+      return;
+    }
+    _rconSub?.removeListener(_onBandChange);
+    _subRcon = explicit;
+    _subKey = key;
+    if (explicit != null) {
+      _rconSub = explicit.previewChanges;
+    } else if (key.isNotEmpty) {
+      _rconSub = RconController.previewChangesFor(key);
+    } else {
+      _rconSub = null;
+    }
+    _rconSub?.addListener(_onBandChange);
+  }
+
+  void _onControllerChanged() {
+    _syncRconSubscription();
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onBandChange() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    widget.ui.removeListener(_onBandChange);
+    _rconSub?.removeListener(_onBandChange);
+    _rconSub = null;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = RehlswTheme.of(context);
     final m = RehlswTheme.metricsOf(context);
     final t = RehlswTheme.textOf(context);
+    final controller = widget.controller;
+    final r = controller.row;
+    final live = r != null && controller.canLiveQuery(r);
+    final header = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        BandToggle('Preview', key: const ValueKey<String>('details:toggle'), onTap: widget.onCollapse),
+        if (r != null) ...<Widget>[
+          SizedBox(width: m.px(6)),
+          // rows out of a feed are minutes old
+          if (live) ...<Widget>[
+            StatusDot(
+              controller.answered ? c.pingGood : (controller.tried ? c.pingBad : c.offline),
+              key: const ValueKey<String>('details:live'),
+            ),
+            SizedBox(width: m.px(4)),
+            if (controller.tried && !controller.answered)
+              Flexible(child: Label('No answer', style: t.secondary, color: c.textMuted, ellipsis: true))
+            else if (!controller.tried && !controller.answered)
+              Flexible(
+                child: Label(
+                  'Querying...',
+                  key: controller.queryingSlow ? const ValueKey<String>('details:querying') : null,
+                  style: t.secondary,
+                  color: c.textMuted,
+                  ellipsis: true,
+                ),
+              )
+            else
+              Flexible(child: Label('Live', style: t.secondary, color: c.textMuted, ellipsis: true)),
+          ] else
+            Flexible(
+              child: Label(
+                'Snapshot',
+                key: const ValueKey<String>('details:snapshot'),
+                style: t.secondary,
+                color: c.textMuted,
+                ellipsis: true,
+              ),
+            ),
+        ],
+      ],
+    );
     return Container(
       key: const ValueKey<String>('details-band'),
-      height: height,
+      height: widget.height,
       // one step lighter than the list (sidebar grey), so the band does not sink into the list
       color: c.sidebar,
-      child: ListenableBuilder(
-        listenable: Listenable.merge(<Listenable>[controller, ui, if (rcon != null) rcon! else RconController.activeChanges]),
-        builder: (context, _) {
-          final r = controller.row;
-          final live = r != null && controller.canLiveQuery(r);
-          final header = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              BandToggle('Preview', key: const ValueKey<String>('details:toggle'), onTap: onCollapse),
-              if (r != null) ...<Widget>[
-                SizedBox(width: m.px(6)),
-                // rows out of a feed are minutes old
-                if (live) ...<Widget>[
-                  StatusDot(
-                    controller.answered ? c.pingGood : (controller.tried ? c.pingBad : c.offline),
-                    key: const ValueKey<String>('details:live'),
-                  ),
-                  SizedBox(width: m.px(4)),
-                  if (controller.tried && !controller.answered)
-                    Flexible(child: Label('No answer', style: t.secondary, color: c.textMuted, ellipsis: true))
-                  else if (!controller.tried && !controller.answered)
-                    Flexible(
-                      child: Label(
-                        'Querying...',
-                        key: controller.queryingSlow ? const ValueKey<String>('details:querying') : null,
-                        style: t.secondary,
-                        color: c.textMuted,
-                        ellipsis: true,
-                      ),
-                    )
-                  else
-                    Flexible(child: Label('Live', style: t.secondary, color: c.textMuted, ellipsis: true)),
-                ] else
-                  Flexible(
-                    child: Label(
-                      'Snapshot',
-                      key: const ValueKey<String>('details:snapshot'),
-                      style: t.secondary,
-                      color: c.textMuted,
-                      ellipsis: true,
-                    ),
-                  ),
-              ],
-            ],
-          );
-          return Stack(
-            children: <Widget>[
-              if (r == null) ...<Widget>[
-                Positioned(left: m.px(4), top: m.px(6), child: header),
-                Positioned(
-                  left: m.px(12),
-                  top: m.px(36),
-                  child: Label('Choose a server in the list.', style: t.body, color: c.textMuted),
-                ),
-              ] else
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  child: DetailsBody(
-                    controller: controller,
-                    ui: ui,
-                    onJoin: onJoin,
-                    rcon: rcon,
-                    gameDirs: gameDirs,
-                    header: header,
-                  ),
-                ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: BandSplitter(onDrag: onResize, onEnd: onResizeEnd),
+      child: Stack(
+        children: <Widget>[
+          if (r == null) ...<Widget>[
+            Positioned(left: m.px(4), top: m.px(6), child: header),
+            Positioned(
+              left: m.px(12),
+              top: m.px(36),
+              child: Label('Choose a server in the list.', style: t.body, color: c.textMuted),
+            ),
+          ] else
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: 0,
+              child: DetailsBody(
+                controller: controller,
+                ui: widget.ui,
+                onJoin: widget.onJoin,
+                rcon: widget.rcon,
+                gameDirs: widget.gameDirs,
+                header: header,
               ),
-            ],
-          );
-        },
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: BandSplitter(onDrag: widget.onResize, onEnd: widget.onResizeEnd),
+          ),
+        ],
       ),
     );
   }
@@ -3602,90 +3677,6 @@ class BandTableState extends State<BandTable> {
         );
       },
     );
-  }
-}
-
-/// Band ping graph (06 S10): full width, 40 high, one bar per answer at 3 px pitch, newest right, scale at
-/// least 100 ms in 50 ms steps, green / amber / red at 60 / 120, a lost answer a 1 px mark; tooltip min, avg, max (S11).
-class BandGraph extends StatelessWidget {
-  const BandGraph({super.key, required this.pings, required this.width, required this.height});
-
-  final List<int> pings;
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = RehlswTheme.of(context);
-    final slots = bandGraphSlots(width);
-    final last = pings.length > slots ? pings.sublist(pings.length - slots) : pings;
-    return HoverTip(
-      message: () => latencyTooltip(last),
-      child: Container(
-        key: const ValueKey<String>('latency-graph'),
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: c.input,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: c.inputBorder),
-        ),
-        child: CustomPaint(painter: BandGraphPainter(last, slots, c.pingGood, c.pingMedium, c.pingBad, c.raised)),
-      ),
-    );
-  }
-}
-
-class BandGraphPainter extends CustomPainter {
-  BandGraphPainter(this.pings, this.slots, this.good, this.medium, this.bad, this.mark);
-
-  final List<int> pings;
-  final int slots;
-  final Color good, medium, bad, mark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const top = 3.0;
-    final foot = size.height - 3;
-    final marks = Paint()..color = mark;
-    final goodPaint = Paint()..color = good;
-    final medPaint = Paint()..color = medium;
-    final badPaint = Paint()..color = bad;
-    final scaleTop = bandGraphScale(pings);
-    for (var k = 0; k < slots; k++) {
-      final bx = size.width - 3 - (slots - k) * 3 + 1;
-      final si = k - (slots - pings.length);
-      if (si < 0) {
-        canvas.drawRect(Rect.fromLTWH(bx, foot - 1, 2, 1), marks);
-        continue;
-      }
-      if (pings[si] <= 0) {
-        // Recorded timeout / packet loss: full-height visible red loss bar.
-        canvas.drawRect(Rect.fromLTWH(bx, top, 2, math.max(1.0, foot - top)), badPaint);
-        continue;
-      }
-      final ms = pings[si];
-      final bh = bandGraphBar(ms, foot - top, top: scaleTop);
-      final paint = switch (latencyColour(ms)) {
-        'green' => goodPaint,
-        'amber' => medPaint,
-        _ => badPaint,
-      };
-      canvas.drawRect(Rect.fromLTWH(bx, foot - bh, 2, bh), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(BandGraphPainter old) {
-    if (old.slots != slots || old.good != good || old.medium != medium || old.bad != bad || old.mark != mark || old.pings.length != pings.length) {
-      return true;
-    }
-    for (var i = 0; i < pings.length; i++) {
-      if (old.pings[i] != pings[i]) {
-        return true;
-      }
-    }
-    return false;
   }
 }
 

@@ -1911,8 +1911,6 @@ class _RowsState extends State<_Rows> {
   }
 
   void _syncLayoutEpoch(
-    double viewWidth,
-    double scrollX,
     String colsKey,
     RehlswColors colors,
     RehlswMetrics metrics,
@@ -1922,8 +1920,6 @@ class _RowsState extends State<_Rows> {
     Map<String, double> widths,
   ) {
     final sig = <Object?>[
-      viewWidth,
-      scrollX,
       colsKey,
       colors,
       metrics,
@@ -1947,8 +1943,6 @@ class _RowsState extends State<_Rows> {
     ListRow e,
     bool selected,
     Map<String, double> widths,
-    double viewWidth,
-    bool overflowsX,
     RehlswColors colors,
     RehlswMetrics metrics,
     RehlswTextStyles text,
@@ -1993,32 +1987,25 @@ class _RowsState extends State<_Rows> {
       return old.$2;
     }
     // Single viewport RepaintBoundary on _Rows avoids 35 per-row offscreen layers and 70 layer splits.
-    final w = KeyedSubtree(
-      key: ValueKey<String>('row:${e.key}'),
-      child: _ServerRow(
-        entry: e,
-        model: model,
-        cols: widget.cols,
-        widths: widths,
-        viewWidth: viewWidth,
-        scrollX: ctl.scrollX,
-        overflowsX: overflowsX,
-        colors: colors,
-        metrics: metrics,
-        text: text,
-        listScale: listScale,
-        caretCodes: _caretCodesFor(model, e.rec.game),
-        selected: selected,
-        starred: starred,
-        icon: icon,
-        lastConnected: lastConnected,
-        countryCode: countryCode,
-        countryName: countryName,
-        antiCheat: antiCheat,
-        addons: addons,
-        limits: limits,
-        hoverRow: _hoverRow,
-      ),
+    final w = _ServerRow(
+      entry: e,
+      model: model,
+      cols: widget.cols,
+      widths: widths,
+      colors: colors,
+      metrics: metrics,
+      text: text,
+      listScale: listScale,
+      caretCodes: _caretCodesFor(model, e.rec.game),
+      selected: selected,
+      starred: starred,
+      icon: icon,
+      lastConnected: lastConnected,
+      countryCode: countryCode,
+      countryName: countryName,
+      antiCheat: antiCheat,
+      addons: addons,
+      limits: limits,
     );
     _next[e] = (sig, w);
     return w;
@@ -2052,8 +2039,6 @@ class _RowsState extends State<_Rows> {
       e,
       selected,
       widths,
-      viewWidth,
-      overflowsX,
       colors,
       metrics,
       text,
@@ -2063,32 +2048,54 @@ class _RowsState extends State<_Rows> {
       showAddons: showAddons,
       showLimits: showLimits,
     );
-    if (!hasNum || numX - ctl.scrollX + numW <= 0) {
-      return KeyedSubtree(key: slotKey, child: row);
-    }
-    return Stack(
+    final Widget cells = overflowsX
+        ? OverflowBox(
+            alignment: Alignment.topLeft,
+            maxWidth: double.infinity,
+            child: Transform.translate(
+              offset: Offset(-ctl.scrollX, 0),
+              child: row,
+            ),
+          )
+        : row;
+    return KeyedSubtree(
       key: slotKey,
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        row,
-        Positioned(
-          left: numX - ctl.scrollX,
-          top: 0,
-          width: numW,
-          height: rowH,
-          child: _RowNumber(
-            entry: e,
-            number: i + 1,
-            selected: selected,
-            colors: colors,
-            metrics: metrics,
-            text: text,
-            listScale: listScale,
-            width: numW,
-            height: rowH,
-          ),
+      child: SizedBox(
+        key: ValueKey<String>('row:${e.key}'),
+        width: viewWidth,
+        height: rowH,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Positioned.fill(
+              child: _RowBand(
+                entry: e,
+                hoverRow: _hoverRow,
+                selected: selected,
+              ),
+            ),
+            Positioned.fill(child: cells),
+            if (hasNum && numX - ctl.scrollX + numW > 0)
+              Positioned(
+                left: numX - ctl.scrollX,
+                top: 0,
+                width: numW,
+                height: rowH,
+                child: _RowNumber(
+                  entry: e,
+                  number: i + 1,
+                  selected: selected,
+                  colors: colors,
+                  metrics: metrics,
+                  text: text,
+                  listScale: listScale,
+                  width: numW,
+                  height: rowH,
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -2250,7 +2257,7 @@ class _RowsState extends State<_Rows> {
         final lane = ctl.laneOn ? scrollLaneOf(context) : 0.0;
         final rowViewWidth = ctl.frozenView ?? math.max(0.0, box.maxWidth - lane);
         final overflowsX = ctl.scrollX > 0 || totalWidth > rowViewWidth;
-        _syncLayoutEpoch(rowViewWidth, ctl.scrollX, colsKey, colors, metrics, text, listScale, ctl.model.tab, widths);
+        _syncLayoutEpoch(colsKey, colors, metrics, text, listScale, ctl.model.tab, widths);
         int? at(Offset p, int rowCount) {
           // beside the foot (the Preview tab) no row is drawn: nothing to hit there
           if (widget.footHeight > 0 && p.dy >= box.maxHeight - widget.footHeight) {
@@ -2603,9 +2610,6 @@ class _ServerRow extends StatelessWidget {
     required this.model,
     required this.cols,
     required this.widths,
-    required this.viewWidth,
-    this.scrollX = 0,
-    this.overflowsX = false,
     required this.colors,
     required this.metrics,
     required this.text,
@@ -2620,18 +2624,12 @@ class _ServerRow extends StatelessWidget {
     required this.antiCheat,
     required this.addons,
     required this.limits,
-    required this.hoverRow,
   });
 
   final ListRow entry;
   final ServersModel model;
   final List<ColumnSpec> cols;
   final Map<String, double> widths;
-  final double viewWidth;
-
-  /// Horizontal offset of the cells (05 L25).
-  final double scrollX;
-  final bool overflowsX;
   final RehlswColors colors;
   final RehlswMetrics metrics;
   final RehlswTextStyles text;
@@ -2646,7 +2644,6 @@ class _ServerRow extends StatelessWidget {
   final String antiCheat;
   final String addons;
   final String limits;
-  final ValueListenable<ListRow?> hoverRow;
 
   /// Gaps of the Servers cell: before the game icon and between icon and name.
   static (double, double) _nameGapsOf(RehlswColors c, RehlswMetrics m, double ls) {
@@ -2944,56 +2941,9 @@ class _ServerRow extends StatelessWidget {
       }
     }
 
-    final List<Widget> cellWidgets;
-    if (overflowsX && viewWidth > 0) {
-      cellWidgets = <Widget>[];
-      var x = 0.0;
-      var skipped = 0.0;
-      final visLeft = scrollX;
-      final visRight = scrollX + viewWidth;
-      for (final col in cols) {
-        final w = widths[col.id]!;
-        final colEnd = x + w;
-        if (colEnd <= visLeft || x >= visRight) {
-          skipped += w;
-        } else {
-          if (skipped > 0) {
-            cellWidgets.add(SizedBox(width: skipped, height: h));
-            skipped = 0;
-          }
-          cellWidgets.add(buildCell(col));
-        }
-        x = colEnd;
-      }
-      if (skipped > 0) {
-        cellWidgets.add(SizedBox(width: skipped, height: h));
-      }
-    } else {
-      cellWidgets = <Widget>[for (final col in cols) buildCell(col)];
-    }
-    Widget cells = Row(children: cellWidgets);
-    if (overflowsX) {
-      if (scrollX != 0) {
-        cells = Transform.translate(offset: Offset(-scrollX, 0), child: cells);
-      }
-      cells = OverflowBox(alignment: Alignment.topLeft, maxWidth: double.infinity, child: cells);
-    }
-    return SizedBox(
-      width: viewWidth,
-      height: h,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          Positioned.fill(
-            child: _RowBand(
-              entry: e,
-              hoverRow: hoverRow,
-              selected: selected,
-            ),
-          ),
-          Positioned.fill(child: cells),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[for (final col in cols) buildCell(col)],
     );
   }
 }
@@ -3140,26 +3090,29 @@ class _RowNumber extends StatelessWidget {
 
 class _ClassicSortArrow extends CustomPainter {
   const _ClassicSortArrow({required this.ascending, required this.color});
+  static final Paint _paint = Paint();
+  static final Path _path = Path();
   final bool ascending;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Path();
+    _path.reset();
     if (ascending) {
-      p
+      _path
         ..moveTo(size.width / 2, 0)
         ..lineTo(size.width, size.height)
         ..lineTo(0, size.height)
         ..close();
     } else {
-      p
+      _path
         ..moveTo(0, 0)
         ..lineTo(size.width, 0)
         ..lineTo(size.width / 2, size.height)
         ..close();
     }
-    canvas.drawPath(p, Paint()..color = color);
+    _paint.color = color;
+    canvas.drawPath(_path, _paint);
   }
 
   @override

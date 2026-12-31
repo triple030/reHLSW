@@ -198,11 +198,18 @@ mixin _ServersModelFilter on _ServersModelBase {
     }
     final sw = DebugLog.enabled ? (Stopwatch()..start()) : null;
     final reason = _viewRebuildReason;
+    _lastFilterMs = 0;
+    _lastSortMs = 0;
     final out = _buildView();
     if (DebugLog.enabled && sw != null) {
       final ms = sw.elapsedMilliseconds;
-      if (ms >= 8) {
-        DebugLog.log('ui', 'rebuild game=$debugGameKey reason=$reason rows=${out.length}/${_source.length} ms=$ms');
+      if (ms >= 8 || _lastFilterMs > 0 || _lastSortMs > 0) {
+        final fPart = _lastFilterMs > 0 ? ' filterMs=$_lastFilterMs' : '';
+        final sPart = _lastSortMs > 0 ? ' sortMs=$_lastSortMs' : '';
+        DebugLog.log(
+          'ui',
+          'rebuild game=$debugGameKey reason=$reason rows=${out.length}/${_source.length} ms=$ms$fPart$sPart',
+        );
       }
     }
     return out;
@@ -210,6 +217,7 @@ mixin _ServersModelFilter on _ServersModelBase {
 
   List<ListRow> _buildView() {
     if (_sortOnly) {
+      final sortSw = DebugLog.enabled ? (Stopwatch()..start()) : null;
       final flip = _flipOnly;
       _sortOnly = false;
       _flipOnly = false;
@@ -232,6 +240,9 @@ mixin _ServersModelFilter on _ServersModelBase {
       } else {
         _view = _sortList(_view);
       }
+      if (sortSw != null) {
+        _lastSortMs = sortSw.elapsedMilliseconds;
+      }
       _orderDirty = false;
       _touchedRows.clear();
       _viewDirty = false;
@@ -242,6 +253,7 @@ mixin _ServersModelFilter on _ServersModelBase {
     final valveClustersChanged = f.l4d2OfficialOnly && clusterVer != _lastValveClusterVersion;
     _lastValveClusterVersion = clusterVer;
     if (_narrowOnly && !valveClustersChanged) {
+      final filterSw = DebugLog.enabled ? (Stopwatch()..start()) : null;
       _narrowOnly = false;
       final old = _view;
       final next = <ListRow>[];
@@ -258,6 +270,9 @@ mixin _ServersModelFilter on _ServersModelBase {
           if (r.rec.queue > 0) queued++;
           _stampRowStats(r, epoch);
         }
+      }
+      if (filterSw != null) {
+        _lastFilterMs = filterSw.elapsedMilliseconds;
       }
       _view = next;
       _visibleLiveCount = live;
@@ -331,6 +346,7 @@ mixin _ServersModelFilter on _ServersModelBase {
     var live = 0;
     var players = 0;
     var queued = 0;
+    final phaseSw = DebugLog.enabled ? (Stopwatch()..start()) : null;
     for (var i = 0; i < source.length; i++) {
       final r = source[i];
       final pendingWithMeta = r.pending && (r.rec.name.isNotEmpty || r.rec.map.isNotEmpty);
@@ -357,8 +373,15 @@ mixin _ServersModelFilter on _ServersModelBase {
         _stampRowStats(r, epoch);
       }
     }
+    if (phaseSw != null) {
+      _lastFilterMs = phaseSw.elapsedMilliseconds;
+      phaseSw.reset();
+    }
     ServersModel.viewWork += source.length + rows.length;
     final sorted = _sortList(rows, alreadyInSourceOrder: true);
+    if (phaseSw != null) {
+      _lastSortMs = phaseSw.elapsedMilliseconds;
+    }
     _view = sorted;
     _visibleLiveCount = live;
     _visiblePlayerCount = players;
@@ -933,6 +956,8 @@ mixin _ServersModelFilter on _ServersModelBase {
       _geoCountries = null;
     }
     _viewRebuildReason = 'filter';
+    _lastFilterMs = 0;
+    _lastSortMs = 0;
     final sw = DebugLog.enabled ? (Stopwatch()..start()) : null;
     _changed(rows: false, narrow: narrows);
     if ((_multi[tab]?.length ?? 0) > 1) {
@@ -963,9 +988,11 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (!hideFake) 'hideFake=0',
       ];
       final detail = parts.isEmpty ? '' : ' ${parts.join(' ')}';
+      final fPart = _lastFilterMs > 0 ? ' filterMs=$_lastFilterMs' : '';
+      final sPart = _lastSortMs > 0 ? ' sortMs=$_lastSortMs' : '';
       DebugLog.log(
         'ui',
-        'filter game=$debugGameKey active=${filter.active} viewRows=$vRows totalRows=${_source.length} ms=${sw.elapsedMilliseconds}$detail',
+        'filter game=$debugGameKey active=${filter.active} viewRows=$vRows totalRows=${_source.length} ms=${sw.elapsedMilliseconds}$fPart$sPart$detail',
       );
     }
   }

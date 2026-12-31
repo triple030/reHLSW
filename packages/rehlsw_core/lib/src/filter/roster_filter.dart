@@ -54,6 +54,7 @@ class RosterFilter {
   int? _lastCommitMs;
 
   // Algorithm A (GoldSrc / A2S) state.
+  String? _aPendingMap;
   Map<String, int> _aPrevTimed = <String, int>{};
   final Map<String, int> _aRecentVanished = <String, int>{};
   final List<int> _aSwapTimes = <int>[];
@@ -83,6 +84,7 @@ class RosterFilter {
     _lastCommitted = null;
     _lastCommitMs = null;
 
+    _aPendingMap = null;
     _aPrevTimed = <String, int>{};
     _aRecentVanished.clear();
     _aSwapTimes.clear();
@@ -165,7 +167,8 @@ class RosterFilter {
       if (!validPacket || _family != 'goldsrc' || !_initialized) {
         return RosterView(res.players);
       }
-      if (_normMap(res) != _map || maxSlots != _maxSlots) {
+      final curMap = _normMap(res);
+      if (maxSlots != _maxSlots || (curMap != _map && curMap != _aPendingMap)) {
         return RosterView(res.players);
       }
       return _projectGoldSrc(res.players, nowMs);
@@ -187,7 +190,7 @@ class RosterFilter {
     }
 
     final curMap = _normMap(res);
-    if (_initialized && (curMap != _map || maxSlots != _maxSlots)) {
+    if (_initialized && maxSlots != _maxSlots) {
       reset();
     }
 
@@ -218,11 +221,46 @@ class RosterFilter {
       _family = 'goldsrc';
       _initialized = true;
       _map = curMap;
+      _aPendingMap = null;
       _maxSlots = maxSlots;
       _aPrevTimed = curTimed;
       _lastCommitMs = nowMs;
       _lastCommitted = res;
       return _projectGoldSrc(res.players, nowMs);
+    }
+
+    // Play-time restart check: >= 4 surviving timed players and >= 75% drop to < 10s or regress > 5s.
+    var surviving = 0;
+    var restarted = 0;
+    for (final entry in curTimed.entries) {
+      final prevSec = _aPrevTimed[entry.key];
+      if (prevSec == null) continue;
+      surviving++;
+      if (entry.value < 10 || entry.value < prevSec - 5) {
+        restarted++;
+      }
+    }
+    final isPlayTimeRestart = surviving >= 4 && restarted * 4 >= surviving * 3;
+
+    // Map change, play-time restart, or single-tick map flicker:
+    // Reset immediately on play-time restart (even across >15s polling gaps) or 2 consecutive commits
+    // on the new map; ignore a single transient map mismatch so swap/ghost state survives 1-tick flickers.
+    if (isPlayTimeRestart || (curMap != _map && _aPendingMap == curMap)) {
+      reset();
+      _family = 'goldsrc';
+      _initialized = true;
+      _map = curMap;
+      _aPendingMap = null;
+      _maxSlots = maxSlots;
+      _aPrevTimed = curTimed;
+      _lastCommitMs = nowMs;
+      _lastCommitted = res;
+      return RosterView(res.players);
+    }
+    if (curMap != _map) {
+      _aPendingMap = curMap;
+    } else {
+      _aPendingMap = null;
     }
 
     // Expire old proof and prune rolling 60s windows.
@@ -234,29 +272,6 @@ class RosterFilter {
       _lastCommitMs = nowMs;
       _lastCommitted = res;
       return _projectGoldSrc(res.players, nowMs);
-    }
-
-    // Same-map restart guard: >= 4 surviving players and >= 75% drop to < 10s or regress > 5s.
-    var surviving = 0;
-    var restarted = 0;
-    for (final entry in curTimed.entries) {
-      final prevSec = _aPrevTimed[entry.key];
-      if (prevSec == null) continue;
-      surviving++;
-      if (entry.value < 10 || entry.value < prevSec - 5) {
-        restarted++;
-      }
-    }
-    if (surviving >= 4 && restarted * 4 >= surviving * 3) {
-      reset();
-      _family = 'goldsrc';
-      _initialized = true;
-      _map = curMap;
-      _maxSlots = maxSlots;
-      _aPrevTimed = curTimed;
-      _lastCommitMs = nowMs;
-      _lastCommitted = res;
-      return RosterView(res.players);
     }
 
     final dtSec = dtMs / 1000.0;

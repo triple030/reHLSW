@@ -132,6 +132,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
   );
   final preLockDebug = <(String, String)>[];
   DebugLogFile? debugLog;
+  DebugPerfMonitor? perfMonitor;
   if (debugLogPath != null) {
     DebugLog.sink = (tag, msg) {
       if (preLockDebug.length < 64) {
@@ -319,6 +320,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
     model.stopAllRefreshes();
     await ShutdownHooks.runAll();
     env.store.saveNow();
+    perfMonitor?.stop();
     if (DebugLog.enabled) {
       DebugLog.log('app', 'exit uptimeMs=${appClock.elapsedMilliseconds}');
     }
@@ -396,6 +398,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
       for (final (tag, msg) in preLockDebug) {
         file.write(tag, msg);
       }
+      perfMonitor = DebugPerfMonitor(rowBuilds: () => ServerListController.rowBuilds)..start();
       model.note = 'Debug log active: ${file.path}';
     } else {
       DebugLog.sink = null;
@@ -440,6 +443,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
     flushFiles: model.flushCache,
     saveNow: env.store.saveNow,
     releaseLock: () {
+      perfMonitor?.stop();
       if (DebugLog.enabled) {
         DebugLog.log('app', 'exit uptimeMs=${appClock.elapsedMilliseconds}');
       }

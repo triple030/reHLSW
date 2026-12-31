@@ -184,7 +184,7 @@ foreach ($pkg in $packages) {
 }
 
 $appArgs = @('test', '-j', '2', '-r', 'failures-only')
-if ($Quick -and -not $Crawl) { $appArgs += @('--exclude-tags', 'ux-crawl') }
+if ($Quick -and -not $Crawl) { $appArgs += @('--exclude-tags', 'ux-crawl,bench') }
 Invoke-Suite 'app' (Join-Path $root 'app') 'flutter' $appArgs
 
 $winRunnerLog = Join-Path $out 'win-runner-tests.log'

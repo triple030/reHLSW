@@ -99,8 +99,11 @@ class RconController extends ChangeNotifier {
   static final _ActiveRconRegistry _registry = _ActiveRconRegistry();
   static bool _trafficPaused = false;
 
-  /// Fires whenever any [RconController] updates (used by `DetailsBody` for CVAR edit and CS2 RCON players fallback).
+  /// Fires whenever any [RconController] updates (used by legacy listeners).
   static Listenable get activeChanges => _registry;
+
+  /// Fires only when an [RconController] targeting [serverKey] changes connection or player-fallback state.
+  static Listenable previewChangesFor(String serverKey) => _registry.previewChangesFor(serverKey);
 
   /// Returns the active [RconController] currently pointing at [serverKey], or null.
   static RconController? controllerFor(String serverKey) => _registry.forServer(serverKey);
@@ -178,6 +181,10 @@ class RconController extends ChangeNotifier {
 
   /// Fires whenever the host window requests opening or stepping the RCON console search bar.
   final ValueNotifier<int> consoleSearchTick = ValueNotifier<int>(0);
+
+  /// Fires only when connection state, target server key, or RCON player list changes (used by `DetailsBand`).
+  final ValueNotifier<int> previewChanges = ValueNotifier<int>(0);
+  (String, bool, int) _lastPreviewSig = const ('', false, 0);
 
   /// Monotonic sequence number of the latest console search request.
   int get consoleSearchSeq => _consoleSearchSeq;
@@ -657,6 +664,9 @@ class RconController extends ChangeNotifier {
     status = '';
     statusBad = false;
     version = '';
+    if (players.isNotEmpty) {
+      _playersRev++;
+    }
     players = const [];
     maps = const [];
     bans = const [];
@@ -1028,6 +1038,9 @@ class RconController extends ChangeNotifier {
     busy = false;
     status = '';
     statusBad = false;
+    if (players.isNotEmpty) {
+      _playersRev++;
+    }
     players = const [];
     maps = const [];
     bans = const [];
@@ -1393,6 +1406,13 @@ class RconController extends ChangeNotifier {
     if (!_disposed) {
       notifyListeners();
       _registry.ping();
+      final sig = (_key, connected, _playersRev);
+      if (sig != _lastPreviewSig) {
+        final prevKey = _lastPreviewSig.$1;
+        _lastPreviewSig = sig;
+        previewChanges.value++;
+        _registry.pingPreview(prevKey, _key);
+      }
     }
   }
 
@@ -1434,9 +1454,15 @@ class RconController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    final prevKey = _lastPreviewSig.$1;
+    final hadPreview = _lastPreviewSig.$2 || prevKey.isNotEmpty;
+    _lastPreviewSig = const ('', false, 0);
     _unregisterShutdown?.call();
     _unregisterShutdown = null;
     _registry.unregister(this);
+    if (hadPreview) {
+      _registry.pingPreview(prevKey, '');
+    }
     _archiver.removeWarningListener(_onArchiverWarning);
     _cancelLogNotify();
     _stopAutoStatusTimer();
@@ -1466,6 +1492,7 @@ class RconController extends ChangeNotifier {
       w.complete();
     }
     consoleSearchTick.dispose();
+    previewChanges.dispose();
     super.dispose();
   }
 }

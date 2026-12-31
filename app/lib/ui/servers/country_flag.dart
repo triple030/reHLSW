@@ -150,6 +150,12 @@ class RegionBadge extends StatelessWidget {
 class _RegionBadgePainter extends CustomPainter {
   const _RegionBadgePainter({required this.style});
 
+  static final Paint _fillPaint = Paint();
+  static final Paint _rightFillPaint = Paint()..isAntiAlias = false;
+  static final Paint _borderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0;
+
   final RegionBadgeStyle style;
 
   @override
@@ -158,28 +164,23 @@ class _RegionBadgePainter extends CustomPainter {
     final clipRRect = RRect.fromRectAndRadius(outer, const Radius.circular(2.0));
     canvas.save();
     canvas.clipRRect(clipRRect);
-    canvas.drawRect(outer, Paint()..color = style.fill);
+    _fillPaint.color = style.fill;
+    canvas.drawRect(outer, _fillPaint);
     final rightFill = style.rightFill;
     if (rightFill != null) {
       // over the whole fill and on a whole pixel: no seam at an odd width (15 x 10)
       final midX = (size.width / 2).roundToDouble();
+      _rightFillPaint.color = rightFill;
       canvas.drawRect(
         Rect.fromLTRB(midX, 0, size.width, size.height),
-        Paint()
-          ..color = rightFill
-          ..isAntiAlias = false,
+        _rightFillPaint,
       );
     }
     canvas.restore();
     final borderRect = outer.deflate(0.5);
     final borderRRect = RRect.fromRectAndRadius(borderRect, const Radius.circular(1.5));
-    canvas.drawRRect(
-      borderRRect,
-      Paint()
-        ..color = style.border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
+    _borderPaint.color = style.border;
+    canvas.drawRRect(borderRRect, _borderPaint);
   }
 
   @override
@@ -280,6 +281,11 @@ class _FlagTilePainter extends CustomPainter {
     required this.borderColor,
   });
 
+  static final Paint _imagePaint = Paint()..filterQuality = FilterQuality.medium;
+  static final Paint _borderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.5;
+
   final ui.Image atlas;
   final Rect src;
   final Color borderColor;
@@ -287,17 +293,9 @@ class _FlagTilePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final dst = Offset.zero & size;
-    canvas.drawImageRect(
-      atlas,
-      src,
-      dst,
-      Paint()..filterQuality = FilterQuality.medium,
-    );
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5;
-    canvas.drawRect(dst.deflate(0.25), borderPaint);
+    canvas.drawImageRect(atlas, src, dst, _imagePaint);
+    _borderPaint.color = borderColor;
+    canvas.drawRect(dst.deflate(0.25), _borderPaint);
   }
 
   @override

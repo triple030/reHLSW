@@ -1054,7 +1054,198 @@ void main() {
       m.dispose();
       await t.pump(const Duration(seconds: 1));
     });
+
+    testWidgets('horizontal scroll reuses cached ServerList rows without rebuilding them', (t) async {
+      const q3 = 'Quake 3 Arena';
+      final rows = <ServerRecord>[
+        for (var i = 0; i < 80; i++)
+          rec('HScroll Srv $i', '198.51.100.${(i % 200) + 1}', 27960 + i, game: q3, ping: 20 + (i % 50), players: i % 16),
+      ];
+      final m = model(net: FakeNet(internet: <String, List<ServerRecord>>{q3: rows}));
+      addTearDown(m.dispose);
+      final ui = UiSettings(m.settings);
+      m.chooseGame(q3);
+      await t.pump(const Duration(milliseconds: 30));
+
+      final ctl = ServerListController(m, ui);
+      addTearDown(ctl.dispose);
+      await t.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RehlswTheme(
+            colors: RehlswColors.dark,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 620,
+                height: 480,
+                child: ServerList(controller: ctl),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(ctl.maxX, greaterThan(60));
+      final firstRowKey = ValueKey<String>('row:${m.view.first.key}');
+      expect(t.getRect(find.byKey(firstRowKey)).width, lessThanOrEqualTo(620));
+
+      ServerListController.rowBuilds = 0;
+      for (final x in const <double>[12, 36, 72, 120, 48, 0]) {
+        ctl.scrollXTo(x, ctl.maxX);
+        await t.pump();
+      }
+      expect(ServerListController.rowBuilds, 0);
+      expect(t.getRect(find.byKey(firstRowKey)).width, lessThanOrEqualTo(620));
+    });
+
+    testWidgets('DetailsBand ignores RCON console noise and unrelated servers, rebuilding only on selected server connection or players change', (t) async {
+      const cs2 = 'Counter-Strike 2';
+      final srvA = rec('CS2 Alpha', '198.51.100.81', 27015, game: cs2, players: 4, max: 16, ping: 18);
+      final srvB = rec('CS2 Beta', '198.51.100.82', 27015, game: cs2, players: 6, max: 16, ping: 24);
+      final m = model(net: FakeNet(internet: <String, List<ServerRecord>>{cs2: <ServerRecord>[srvA, srvB]}));
+      addTearDown(m.dispose);
+      final ui = UiSettings(m.settings)..setInfo(true);
+      m.chooseGame(cs2);
+      await t.pump(const Duration(milliseconds: 30));
+      final rowA = m.view[0];
+      final rowB = m.view[1];
+      m.select(rowA);
+
+      final details = DetailsController(m, queries: false)..follow(true);
+      addTearDown(details.dispose);
+
+      RconController makeRcon() => RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (host, port, pw, set, {user = ''}) => _TestPlayersRconLink(),
+      );
+      final rconA = makeRcon();
+      final rconB = makeRcon();
+      addTearDown(() {
+        rconA.dispose();
+        rconB.dispose();
+      });
+
+      await t.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RehlswTheme(
+            colors: RehlswColors.dark,
+            child: Overlay(
+              initialEntries: <OverlayEntry>[
+                OverlayEntry(
+                  builder: (_) => Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: 1100,
+                      height: 260,
+                      child: DetailsBand(
+                        controller: details,
+                        ui: ui,
+                        height: 260,
+                        onResize: (_) {},
+                        onCollapse: () {},
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+
+      var bodyRebuilds = 0;
+      final prevHook = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (Element e, bool _) {
+        if (e.widget.runtimeType.toString() == 'DetailsBody') {
+          bodyRebuilds++;
+        }
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = prevHook);
+
+      // Connecting RCON to another server (rowB) and refreshing rowB must not rebuild DetailsBody for rowA.
+      rconB
+        ..follow(rowB)
+        ..password = 'pw';
+      await rconB.connect();
+      await rconB.send('status');
+      await details.refreshRow(rowB, full: false);
+      await t.pump();
+      expect(bodyRebuilds, 0);
+
+      // Connecting RCON to selected server (rowA) triggers a rebuild so CVAR edit / fallback activates.
+      rconA
+        ..follow(rowA)
+        ..password = 'pw';
+      await rconA.connect();
+      await t.pump();
+      expect(bodyRebuilds, greaterThan(0));
+
+      // Streaming 20 console commands on rowA must cause zero DetailsBody rebuilds.
+      bodyRebuilds = 0;
+      for (var i = 0; i < 20; i++) {
+        await rconA.send('echo line_$i');
+        await t.pump();
+      }
+      expect(bodyRebuilds, 0);
+
+      // Loading RCON players on rowA triggers a rebuild so CS2 RCON players fallback updates.
+      await rconA.loadPlayers();
+      await t.pump();
+      expect(bodyRebuilds, greaterThan(0));
+
+      // Disconnecting RCON on rowA triggers a rebuild to clear RCON fallback.
+      bodyRebuilds = 0;
+      rconA.disconnect();
+      await t.pump();
+      expect(bodyRebuilds, greaterThan(0));
+    });
   });
+}
+
+class _TestPlayersRconLink implements RconLink {
+  @override
+  String get protocol => 'HL2';
+  @override
+  bool get hasKickChange => false;
+  @override
+  bool get canLog => false;
+  @override
+  void Function(String dir, String text)? traffic;
+
+  @override
+  Future<String> connect() async => 'hostname: Test\nversion : 1.0\n';
+  @override
+  Future<String> exec(String command) async => 'ok: $command';
+  @override
+  Future<String> version() async => '1.0';
+  @override
+  Future<List<RconPlayer>> players() async => const <RconPlayer>[
+    RconPlayer('1', 'RconPlayer1', 'STEAM_1:0:1', '20', '198.51.100.1:27005'),
+  ];
+  @override
+  Future<List<(String, String)>> mapFiles() async => const <(String, String)>[];
+  @override
+  Future<List<RconBan>> bans() async => const <RconBan>[];
+  @override
+  Future<String> kick(RconPlayer p, {String reason = ''}) async => '';
+  @override
+  Future<String> say(String text) async => '';
+  @override
+  Future<String> ban(RconPlayer p, int minutes) async => '';
+  @override
+  Future<String> unban(RconBan b) async => '';
+  @override
+  Future<String> changeLevel(String map, {bool kickAll = false}) async => '';
+  @override
+  Future<String> startLog(void Function(String line) onLine, MatchLog matches) async => '';
+  @override
+  Future<void> stopLog() async {}
+  @override
+  void close() {}
 }
 
 class _StreamHoldNet extends FakeNet {

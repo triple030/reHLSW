@@ -4,6 +4,8 @@ tags:
   ux-crawl:
   # Heavy benchmarks, long-run stress tests, and full 27-language UI sweep
   slow:
+  # Headless rendering and filter/sort micro-benchmarks (run via: flutter test --tags bench)
+  bench:
   # Live network/download tests requiring external environment variables
   live:
   # Live RCON tests against a local game server

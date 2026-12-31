@@ -4302,6 +4302,8 @@ abstract class _ServersModelBase extends ChangeNotifier {
   bool _flipOnly = false;
   bool _orderDirty = false;
   String _viewRebuildReason = 'init';
+  int _lastFilterMs = 0;
+  int _lastSortMs = 0;
 
   int _bumpViewEpoch() => _viewEpoch = _nextViewEpoch++;
 

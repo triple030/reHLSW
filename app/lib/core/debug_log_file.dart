@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart';
 import 'package:rehlsw_core/rehlsw_core.dart' show DebugLog;
 
 import 'log_redact.dart';
@@ -334,5 +337,141 @@ class DebugLogFile {
     _buf.clear();
     _closed = true;
     _closeRaf();
+  }
+}
+
+/// Opt-in periodic UI frame-timing, RSS, and row-build telemetry for [DebugLog].
+/// Registers a [SchedulerBinding] timings callback only when [DebugLog.enabled] is true;
+/// incurs zero overhead and zero allocations when debug logging is off.
+class DebugPerfMonitor {
+  DebugPerfMonitor({
+    this.interval = const Duration(seconds: 10),
+    int? Function()? rssMb,
+    this.rowBuilds,
+    void Function(ui.TimingsCallback)? addTimingsCallback,
+    void Function(ui.TimingsCallback)? removeTimingsCallback,
+  }) : _rssMb = rssMb ?? _defaultRssMb,
+       _addTimingsCallback = addTimingsCallback ?? SchedulerBinding.instance.addTimingsCallback,
+       _removeTimingsCallback = removeTimingsCallback ?? SchedulerBinding.instance.removeTimingsCallback;
+
+  /// Hard upper bound on stored frame samples per reporting window (prevents unbounded growth).
+  static const int maxSamplesPerWindow = 2400;
+  static const int _jank16Us = 16667;
+
+  final Duration interval;
+  final int? Function() _rssMb;
+  final int Function()? rowBuilds;
+  final void Function(ui.TimingsCallback) _addTimingsCallback;
+  final void Function(ui.TimingsCallback) _removeTimingsCallback;
+
+  final List<int> _buildUs = <int>[];
+  final List<int> _rasterUs = <int>[];
+  int _frames = 0;
+  int _jank16 = 0;
+  int _lastRowBuilds = 0;
+  bool _active = false;
+  Timer? _timer;
+  late final ui.TimingsCallback _timingsCb = _onTimings;
+
+  bool get active => _active;
+
+  static int? _defaultRssMb() {
+    try {
+      final bytes = ProcessInfo.currentRss;
+      return bytes > 0 ? bytes ~/ (1024 * 1024) : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  static double _percentileMs(List<int> sortedUs, double p) {
+    if (sortedUs.isEmpty) {
+      return 0.0;
+    }
+    final idx = ((sortedUs.length - 1) * p).round().clamp(0, sortedUs.length - 1);
+    return sortedUs[idx] / 1000.0;
+  }
+
+  /// Starts collecting frame timings if [DebugLog.enabled] is true; no-op otherwise.
+  bool start() {
+    if (_active || !DebugLog.enabled) {
+      return false;
+    }
+    _active = true;
+    _frames = 0;
+    _jank16 = 0;
+    _buildUs.clear();
+    _rasterUs.clear();
+    _lastRowBuilds = rowBuilds?.call() ?? 0;
+    _addTimingsCallback(_timingsCb);
+    _timer = Timer.periodic(interval, (_) => flush());
+    return true;
+  }
+
+  void _onTimings(List<ui.FrameTiming> timings) {
+    if (!_active || !DebugLog.enabled) {
+      return;
+    }
+    for (final t in timings) {
+      _frames++;
+      final bUs = t.buildDuration.inMicroseconds;
+      final rUs = t.rasterDuration.inMicroseconds;
+      if (t.totalSpan.inMicroseconds > _jank16Us || bUs > _jank16Us || rUs > _jank16Us) {
+        _jank16++;
+      }
+      if (_buildUs.length < maxSamplesPerWindow) {
+        _buildUs.add(bUs < 0 ? 0 : bUs);
+        _rasterUs.add(rUs < 0 ? 0 : rUs);
+      }
+    }
+  }
+
+  /// Emits one compact `[perf]` line if at least one frame was rendered in the window, then resets counters.
+  void flush() {
+    if (!_active) {
+      return;
+    }
+    final curBuilds = rowBuilds?.call() ?? 0;
+    final rowBuildsDelta = math.max(0, curBuilds - _lastRowBuilds);
+    _lastRowBuilds = curBuilds;
+    final frames = _frames;
+    final jank16 = _jank16;
+    _frames = 0;
+    _jank16 = 0;
+    if (frames <= 0 || !DebugLog.enabled) {
+      _buildUs.clear();
+      _rasterUs.clear();
+      return;
+    }
+    _buildUs.sort();
+    _rasterUs.sort();
+    final buildP50 = _percentileMs(_buildUs, 0.50).toStringAsFixed(1);
+    final buildP95 = _percentileMs(_buildUs, 0.95).toStringAsFixed(1);
+    final rasterP50 = _percentileMs(_rasterUs, 0.50).toStringAsFixed(1);
+    final rasterP95 = _percentileMs(_rasterUs, 0.95).toStringAsFixed(1);
+    _buildUs.clear();
+    _rasterUs.clear();
+    final rssMb = _rssMb();
+    final rssPart = rssMb != null && rssMb > 0 ? ' rssMb=$rssMb' : '';
+    DebugLog.log(
+      'perf',
+      'frames=$frames buildP50Ms=$buildP50 buildP95Ms=$buildP95 '
+      'rasterP50Ms=$rasterP50 rasterP95Ms=$rasterP95 jank16=$jank16$rssPart rowBuilds=$rowBuildsDelta',
+    );
+  }
+
+  /// Detaches the timings callback, cancels the timer, and clears buffered samples.
+  void stop() {
+    if (!_active) {
+      return;
+    }
+    _active = false;
+    _timer?.cancel();
+    _timer = null;
+    _removeTimingsCallback(_timingsCb);
+    _frames = 0;
+    _jank16 = 0;
+    _buildUs.clear();
+    _rasterUs.clear();
   }
 }

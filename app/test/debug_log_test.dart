@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/debug_log_file.dart';
@@ -275,5 +276,114 @@ void main() {
     // Steady-state cached ok ticks are suppressed (far fewer than 30 per-tick lines).
     final tickLines = lines.where((l) => l.startsWith('game=counterstrike16 ')).length;
     expect(tickLines, lessThan(6));
+  });
+
+  test('DebugPerfMonitor is strictly opt-in, skips idle windows, emits compact perf line, and detaches on stop', () {
+    ui.TimingsCallback? registered;
+    var addCalls = 0;
+    var removeCalls = 0;
+    var rowBuildCounter = 10;
+    int? fakeRssMb = 148;
+
+    final mon = DebugPerfMonitor(
+      interval: const Duration(hours: 1),
+      rssMb: () => fakeRssMb,
+      rowBuilds: () => rowBuildCounter,
+      addTimingsCallback: (cb) {
+        addCalls++;
+        registered = cb;
+      },
+      removeTimingsCallback: (cb) {
+        if (identical(registered, cb)) {
+          removeCalls++;
+          registered = null;
+        }
+      },
+    );
+
+    // Off when DebugLog is disabled: zero registrations, zero allocations.
+    expect(DebugLog.enabled, isFalse);
+    expect(mon.start(), isFalse);
+    expect(mon.active, isFalse);
+    expect(addCalls, 0);
+    expect(registered, isNull);
+
+    final logged = <(String, String)>[];
+    DebugLog.sink = (tag, msg) => logged.add((tag, msg));
+
+    expect(mon.start(), isTrue);
+    expect(mon.active, isTrue);
+    expect(addCalls, 1);
+    expect(registered, isNotNull);
+
+    // Idle window (0 rendered frames) must not emit any [perf] line.
+    mon.flush();
+    expect(logged, isEmpty);
+
+    // Feed 3 synthetic frame timings (one janky > 16.67 ms) and advance rowBuilds delta.
+    rowBuildCounter = 45;
+    registered!(<ui.FrameTiming>[
+      ui.FrameTiming(
+        vsyncStart: 0,
+        buildStart: 0,
+        buildFinish: 2000,
+        rasterStart: 2000,
+        rasterFinish: 4000,
+        rasterFinishWallTime: 4000,
+      ),
+      ui.FrameTiming(
+        vsyncStart: 16000,
+        buildStart: 16000,
+        buildFinish: 20000,
+        rasterStart: 20000,
+        rasterFinish: 23000,
+        rasterFinishWallTime: 23000,
+      ),
+      ui.FrameTiming(
+        vsyncStart: 32000,
+        buildStart: 32000,
+        buildFinish: 44000,
+        rasterStart: 44000,
+        rasterFinish: 54000,
+        rasterFinishWallTime: 54000,
+      ),
+    ]);
+    mon.flush();
+
+    expect(logged, hasLength(1));
+    expect(logged.single.$1, 'perf');
+    final line = logged.single.$2;
+    expect(line, contains('frames=3 '));
+    expect(line, contains('buildP50Ms=4.0 '));
+    expect(line, contains('buildP95Ms=12.0 '));
+    expect(line, contains('rasterP50Ms=3.0 '));
+    expect(line, contains('rasterP95Ms=10.0 '));
+    expect(line, contains('jank16=1 '));
+    expect(line, contains('rssMb=148 '));
+    expect(line, contains('rowBuilds=35'));
+
+    // Next flush with null RSS (web-style) omits rssMb cleanly.
+    logged.clear();
+    fakeRssMb = null;
+    rowBuildCounter = 45;
+    registered!(<ui.FrameTiming>[
+      ui.FrameTiming(
+        vsyncStart: 0,
+        buildStart: 0,
+        buildFinish: 1000,
+        rasterStart: 1000,
+        rasterFinish: 2000,
+        rasterFinishWallTime: 2000,
+      ),
+    ]);
+    mon.flush();
+    expect(logged, hasLength(1));
+    expect(logged.single.$2, isNot(contains('rssMb=')));
+    expect(logged.single.$2, contains('rowBuilds=0'));
+
+    mon.stop();
+    expect(mon.active, isFalse);
+    expect(removeCalls, 1);
+    expect(registered, isNull);
   });
 }

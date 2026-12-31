@@ -425,7 +425,7 @@ void main() {
         8,
       );
 
-      // Map change resets proven filter.
+      // 1-tick map flicker preserves proven filter; 2 consecutive commits on the new map reset it.
       filter.reset();
       filter.apply(_a2sTick(wave('A', 400)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
       filter.apply(_a2sTick(wave('B', 800)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
@@ -433,10 +433,97 @@ void main() {
         filter.apply(_a2sTick(wave('A', 1200)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true).hidden,
         8,
       );
+      final flickerTick = _a2sTick(wave('A', 1205), map: 'de_inferno');
+      final flickerView = filter.apply(flickerTick, family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      expect(flickerView.filtering, isTrue);
+      expect(flickerView.hidden, 8);
+      // Read-only projection on the pending flicker map keeps proven hiding intact.
       expect(
-        filter.apply(_a2sTick(wave('A', 1205), map: 'de_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true).hidden,
-        0,
+        filter.apply(flickerTick, family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7500, tv: false, commit: false).hidden,
+        8,
       );
+      // Second consecutive commit on the new map confirms genuine map change -> resets cleanly.
+      final confirmedMapChange = filter.apply(
+        _a2sTick(wave('A', 1207), map: 'de_inferno'),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 9000,
+        tv: false,
+        commit: true,
+      );
+      expect(confirmedMapChange.filtering, isFalse);
+      expect(confirmedMapChange.hidden, 0);
+
+      // 1-tick map flicker bouncing back to original map keeps swap/proof accumulation intact.
+      filter.reset();
+      filter.apply(_a2sTick(wave('A', 400), map: 'aim_map'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      // Flicker tick on swap 1 -> pending map recorded, swap 1 still tracked.
+      filter.apply(_a2sTick(wave('B', 800), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      // Bounce back to original map on swap 2 -> clears pending map and proves server.
+      final bounced = filter.apply(
+        _a2sTick(wave('A', 1200), map: 'aim_map'),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(bounced.filtering, isTrue);
+      expect(bounced.hidden, 8);
+
+      // 1-tick map change with simultaneous play-time reset (>= 4 surviving, >= 75% < 10s or regress > 5s) resets immediately.
+      filter.reset();
+      final mapRestartRoster = (String w, int base, int realSec) => <PlayerInfo>[
+            for (var r = 0; r < 4; r++) PlayerInfo('Real_$r', r, _fmtTime(realSec + r)),
+            for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(base + i * 31)),
+          ];
+      filter.apply(_a2sTick(mapRestartRoster('A', 400, 300), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_a2sTick(mapRestartRoster('B', 800, 302), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(
+        filter.apply(_a2sTick(mapRestartRoster('A', 1200, 304), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true).hidden,
+        8,
+      );
+      final immediateReset = filter.apply(
+        _a2sTick(
+          <PlayerInfo>[
+            for (var r = 0; r < 4; r++) PlayerInfo('Real_$r', 0, _fmtTime(2 + r)),
+            for (var i = 0; i < 8; i++) PlayerInfo('A_$i', 0, _fmtTime(3)),
+          ],
+          map: 'de_nuke',
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 7000,
+        tv: false,
+        commit: true,
+      );
+      expect(immediateReset.filtering, isFalse);
+      expect(immediateReset.hidden, 0);
+
+      // Same-map play-time restart after >15s polling gap also resets proven state immediately.
+      filter.reset();
+      filter.apply(_a2sTick(mapRestartRoster('A', 400, 300), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_a2sTick(mapRestartRoster('B', 800, 302), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(
+        filter.apply(_a2sTick(mapRestartRoster('A', 1200, 304), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true).hidden,
+        8,
+      );
+      final gapRestart = filter.apply(
+        _a2sTick(
+          <PlayerInfo>[
+            for (var r = 0; r < 4; r++) PlayerInfo('Real_$r', 0, _fmtTime(2 + r)),
+            for (var i = 0; i < 8; i++) PlayerInfo('A_$i', 0, _fmtTime(3)),
+          ],
+          map: 'de_dust2',
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 25000,
+        tv: false,
+        commit: true,
+      );
+      expect(gapRestart.filtering, isFalse);
+      expect(gapRestart.hidden, 0);
 
       // Same-map restart (>= 4 surviving, >= 75% drop to < 10s) resets proven filter.
       filter.reset();

@@ -180,8 +180,11 @@ class RconController extends ChangeNotifier {
   });
 
   static final ChangeNotifier activeChanges = ChangeNotifier();
+  static Listenable previewChangesFor(String serverKey) => activeChanges;
   static void setTrafficPaused(bool paused) {}
   static RconController? controllerFor(String serverKey) => null;
+
+  Listenable get previewChanges => activeChanges;
 
   ListRow? get row => null;
   String get password => '';
