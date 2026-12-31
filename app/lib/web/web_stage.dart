@@ -396,6 +396,12 @@ class WebStageState extends State<WebStage> {
               ),
               // behind the window: the window glides over it, and a maximized one covers its place
               if (float) Positioned(left: _ShortcutColumn.at.dx, top: _ShortcutColumn.at.dy, child: _ShortcutColumn(window: r, dark: dark)),
+              if (float)
+                Positioned(
+                  right: _StageWatermark.right,
+                  top: _StageWatermark.top,
+                  child: _StageWatermark(key: const ValueKey<String>('stage-watermark'), dark: dark),
+                ),
               Positioned.fromRect(
                 key: const ValueKey<String>('stage-window'),
                 rect: r,
@@ -496,6 +502,128 @@ class StageGroundPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StageGroundPainter old) => old.dark != dark || old.dpr != dpr;
+}
+
+/// Subtle reHLSW mark and wordmark in the top-right corner of the desktop ground.
+class _StageWatermark extends StatelessWidget {
+  const _StageWatermark({super.key, required this.dark});
+
+  final bool dark;
+
+  static const double right = 22;
+  static const double top = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = dark ? const Color(0xFFFFFFFF) : const Color(0xFF1F2328);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: Opacity(
+            opacity: dark ? 0.24 : 0.28,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                CustomPaint(size: const Size(32, 28), painter: _RehlswMarkPainter(ink: ink)),
+                const SizedBox(width: 9),
+                Text(
+                  'reHLSW',
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    fontFamily: RehlswTextStyles.family,
+                    fontFamilyFallback: RehlswTextStyles.fallback,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    height: 1,
+                    color: ink,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The two-part reHLSW logo mark drawn from the SVG paths of `readme-logo-*.svg`.
+class _RehlswMarkPainter extends CustomPainter {
+  const _RehlswMarkPainter({required this.ink});
+
+  final Color ink;
+
+  static const double _minX = 33.438;
+  static const double _minY = 58.647;
+  static const double _rawW = 523.855 - _minX;
+  static const double _rawH = 498.646 - _minY;
+
+  static final Path _left = Path()
+    ..fillType = PathFillType.evenOdd
+    ..moveTo(74.023, 58.647)
+    ..cubicTo(51.496, 58.647, 33.438, 76.706, 33.438, 99.232)
+    ..lineTo(33.438, 360.442)
+    ..cubicTo(33.438, 382.969, 51.496, 401.028, 74.023, 401.028)
+    ..lineTo(155.193, 401.028)
+    ..lineTo(192.202, 327.724)
+    ..lineTo(114.965, 274.981)
+    ..cubicTo(94.457, 261.106, 90.958, 234.282, 126.587, 233.502)
+    ..lineTo(239.760, 233.502)
+    ..lineTo(327.903, 58.647)
+    ..lineTo(74.023, 58.647)
+    ..close()
+    ..moveTo(99.947, 88.862)
+    ..cubicTo(117.493, 88.862, 131.593, 103.141, 131.593, 120.687)
+    ..cubicTo(131.593, 138.233, 117.493, 152.511, 99.947, 152.511)
+    ..cubicTo(82.401, 152.511, 68.123, 138.233, 68.123, 120.687)
+    ..cubicTo(68.123, 103.141, 82.401, 88.862, 99.947, 88.862)
+    ..close();
+
+  static final Path _right = Path()
+    ..fillType = PathFillType.evenOdd
+    ..moveTo(311.812, 155.372)
+    ..lineTo(202.572, 376.533)
+    ..lineTo(330.406, 376.533)
+    ..lineTo(349.179, 337.379)
+    ..lineTo(413.364, 337.379)
+    ..lineTo(382.255, 418.370)
+    ..lineTo(182.011, 418.370)
+    ..lineTo(142.320, 498.646)
+    ..lineTo(487.740, 498.646)
+    ..cubicTo(507.830, 498.646, 523.855, 482.442, 523.855, 462.352)
+    ..lineTo(523.855, 191.666)
+    ..cubicTo(523.855, 171.576, 507.830, 155.372, 487.740, 155.372)
+    ..lineTo(311.812, 155.372)
+    ..close()
+    ..moveTo(350.788, 200.248)
+    ..lineTo(448.764, 200.248)
+    ..lineTo(425.522, 247.090)
+    ..lineTo(327.367, 247.090)
+    ..lineTo(350.788, 200.248)
+    ..close();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final scale = math.min(size.width / _rawW, size.height / _rawH);
+    final dx = (size.width - _rawW * scale) / 2;
+    final dy = (size.height - _rawH * scale) / 2;
+    canvas
+      ..save()
+      ..translate(dx, dy)
+      ..scale(scale)
+      ..translate(-_minX, -_minY)
+      ..drawPath(_left, Paint()..color = const Color(0xFFFFB020))
+      ..drawPath(_right, Paint()..color = ink)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_RehlswMarkPainter old) => old.ink != ink;
 }
 
 /// The shortcuts on the ground of the stage, one below the other: the desktop app, the project's page and its Discord.

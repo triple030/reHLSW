@@ -910,6 +910,69 @@ void main() {
     });
   });
 
+  testWidgets('stage watermark sits top-right behind the window, ignores taps, and hides when maximized or narrow', (t) async {
+    for (final (skin, opacity, ink) in const <(String, double, int)>[
+      ('reHLSW', 0.24, 0xFFFFFFFF),
+      ('Retro Bright', 0.28, 0xFF1F2328),
+    ]) {
+      await pumpStage(t, skin: skin, page: const Size(1920, 1080));
+      final watermark = key('stage-watermark');
+      expect(watermark, findsOneWidget, reason: skin);
+      final rect = t.getRect(watermark);
+      expect(rect.top, 20, reason: skin);
+      expect(rect.right, closeTo(1920 - 22, 0.5), reason: skin);
+      expect(rect.height, closeTo(28, 0.5), reason: skin);
+
+      final op = t.widget<Opacity>(find.descendant(of: watermark, matching: find.byType(Opacity)));
+      expect(op.opacity, opacity, reason: skin);
+      final label = t.widget<Text>(find.descendant(of: watermark, matching: find.text('reHLSW')));
+      expect(label.style!.color, Color(ink), reason: skin);
+
+      // behind stage-window in the stage Stack
+      final stack = t.widget<Stack>(find.descendant(of: find.byType(WebStage), matching: find.byType(Stack)).first);
+      final watermarkIndex = stack.children.indexWhere(
+        (w) => w is Positioned && w.child.key == const ValueKey<String>('stage-watermark'),
+      );
+      final windowIndex = stack.children.indexWhere((w) => w.key == const ValueKey<String>('stage-window'));
+      expect(watermarkIndex, greaterThanOrEqualTo(0), reason: skin);
+      expect(watermarkIndex, lessThan(windowIndex), reason: skin);
+
+      // does not intercept taps on stage-ground
+      final center = rect.center;
+      final hit = HitTestResult();
+      t.binding.hitTestInView(hit, center, t.view.viewId);
+      final groundRender = t.renderObject(key('stage-ground'));
+      final watermarkRender = t.renderObject(watermark);
+      expect(hit.path.any((e) => identical(e.target, groundRender)), isTrue, reason: skin);
+      expect(hit.path.any((e) => identical(e.target, watermarkRender)), isFalse, reason: skin);
+
+      // tapping over the watermark still closes an open popup cleanly
+      await t.tap(skin == 'reHLSW' ? key('game-picker') : key('win-source'));
+      await t.pumpAndSettle();
+      expect(OpenPopups.count, greaterThan(0), reason: skin);
+      await t.tapAt(center);
+      await t.pumpAndSettle();
+      expect(OpenPopups.count, 0, reason: skin);
+
+      // hidden when maximized, restored when unmaximized
+      await t.tap(key('caption:stage'));
+      await t.pump();
+      expect(watermark, findsNothing, reason: '$skin maximized');
+      await t.tap(key('caption:stage'));
+      await t.pump();
+      expect(watermark, findsOneWidget, reason: '$skin restored');
+
+      expect(t.takeException(), isNull, reason: skin);
+      await end(t);
+    }
+
+    // absent on narrow viewports
+    await pumpStage(t, page: const Size(760, 620));
+    expect(key('stage-watermark'), findsNothing);
+    expect(t.takeException(), isNull);
+    await end(t);
+  });
+
   testWidgets('a page made small in the middle of a drag ends it: made wide again nothing is held and a new drag works', (t) async {
     for (final edge in const <bool>[true, false]) {
       final reason = edge ? 'an edge' : 'the title bar';
