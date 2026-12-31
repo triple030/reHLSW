@@ -130,9 +130,9 @@ class CheckDesktop extends DesktopPlatform {
   @override
   String get folderOpener => real.folderOpener;
   @override
-  Future<void> registerDeepLink(String exePath) async {}
+  Future<bool> registerDeepLink(String exePath) async => false;
   @override
-  Future<void> unregisterDeepLink(String exePath) async {}
+  Future<bool> unregisterDeepLink(String exePath) async => false;
   @override
   Future<String?> pickExe(String title) async => null;
   @override

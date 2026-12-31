@@ -580,10 +580,11 @@ class GbxSession {
 
 /// Complete GBXRemote 2 query snapshot: server record, players, and detail rules.
 class TrackmaniaQueryResult {
-  const TrackmaniaQueryResult(this.record, this.players, this.rules);
+  const TrackmaniaQueryResult(this.record, this.players, this.rules, {this.playersReceived = true});
   final ServerRecord record;
   final List<PlayerInfo> players;
   final List<(String, String)> rules;
+  final bool playersReceived;
 }
 
 /// Queries a TrackMania dedicated server over GBXRemote 2 TCP XML-RPC.
@@ -685,7 +686,8 @@ Future<TrackmaniaQueryResult?> trackmaniaQuery(
 
     final players = <PlayerInfo>[];
     final plRes = await gbx.call('GetPlayerList', const [255, 0], timeoutMs);
-    if (plRes != null && !plRes.isFault && plRes.value is List) {
+    final playersReceived = plRes != null && !plRes.isFault && plRes.value is List;
+    if (playersReceived) {
       for (final entry in (plRes.value as List).take(255)) {
         if (entry is! Map) continue;
         final pm = entry.cast<String, Object?>();
@@ -738,7 +740,7 @@ Future<TrackmaniaQueryResult?> trackmaniaQuery(
       raw: raw,
     ).cleaned();
 
-    return TrackmaniaQueryResult(rec, players, rules);
+    return TrackmaniaQueryResult(rec, players, rules, playersReceived: playersReceived);
   } finally {
     link.close();
   }
@@ -777,6 +779,7 @@ class TrackmaniaFamily extends QueryFamily {
     if (res == null) return;
     c.res.info = res.record.copyWith(host: c.host);
     c.res.players = res.players;
+    c.res.playersReceived = res.playersReceived;
     c.res.rules.addAll(res.rules);
   }
 }

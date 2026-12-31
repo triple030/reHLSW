@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/desktop.dart';
+import 'package:rehlsw/core/feed_auth.dart';
 import 'package:rehlsw/core/lang.dart';
 import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/core/settings_controller.dart';
@@ -35,7 +36,7 @@ import 'qa_fonts.dart' show loadRealFonts;
 import 'support.dart';
 
 void main() {
-  test('SettingsController applies Interface settings; no usage statistics (15 B70)', () {
+  test('SettingsController applies Interface settings; no usage statistics (15 B70)', () async {
     final s = plat.Settings();
     final ui = UiSettings(s);
     final fs = plat.MemFs();
@@ -69,11 +70,11 @@ void main() {
     ctl
       ..setLanguage('German')
       ..setCloseOnLaunch(true)
-      ..setAutoUpdates(false)
-      ..setRegisterLinks(false);
+      ..setAutoUpdates(false);
+    await ctl.setRegisterLinks(true);
     expect(s.getBool('app.closeOnLaunch', false), isTrue);
     expect(s.onUnless0('update.auto'), isFalse);
-    expect(s.onUnless0('links.register'), isFalse);
+    expect(s.getBool('links.register', false), isTrue);
     expect(savedNow, 3);
 
     ctl.apply();
@@ -82,7 +83,7 @@ void main() {
     expect(s.language, 'German');
     expect(s.getBool('app.closeOnLaunch', false), isTrue);
     expect(s.onUnless0('update.auto'), isFalse);
-    expect(s.onUnless0('links.register'), isFalse);
+    expect(s.getBool('links.register', false), isTrue);
     expect(s.ini.keys.where((k) => k.startsWith('telemetry.')), isEmpty);
     expect(ctl.note, 'Settings saved.');
   });
@@ -93,13 +94,18 @@ void main() {
       final ui = UiSettings(s)..setSkin(skin);
       var saved = 0;
       final linkCalls = <bool>[];
+      var explicitSeen = false;
       final ctl = SettingsController(
         ui: ui,
         catalog: catalog,
         fs: plat.MemFs(),
         userDir: '/user',
         saveNow: () => saved++,
-        onRegisterLinks: linkCalls.add,
+        onRegisterLinks: (v) {
+          explicitSeen = isExplicitDeepLink;
+          linkCalls.add(v);
+          return true;
+        },
       );
       addTearDown(ctl.dispose);
       final size = skin == '2003' ? SettingsWindow.size2003 : SettingsWindow.defaultSize;
@@ -114,7 +120,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect((ctl.autoUpdates, ctl.registerLinks), (true, true), reason: skin);
+      expect((ctl.autoUpdates, ctl.registerLinks), (true, false), reason: skin);
 
       await t.tap(find.byKey(const ValueKey<String>('settings:update-auto')));
       await t.pumpAndSettle();
@@ -122,9 +128,55 @@ void main() {
 
       await t.tap(find.byKey(const ValueKey<String>('settings:links-register')));
       await t.pumpAndSettle();
-      expect(s.onUnless0('links.register'), isFalse, reason: skin);
-      expect(linkCalls, <bool>[false], reason: skin);
+      expect(explicitSeen, isTrue, reason: skin);
+      expect(s.getBool('links.register', false), isTrue, reason: skin);
+      expect(linkCalls, <bool>[true], reason: skin);
       expect(saved, 2, reason: skin);
+    });
+
+    testWidgets('Settings links.register reflects OS state and reverts when registration fails ($skin)', (t) async {
+      final s = plat.Settings();
+      final ui = UiSettings(s)..setSkin(skin);
+      var osRegistered = false;
+      var allowRegister = false;
+      final ctl = SettingsController(
+        ui: ui,
+        catalog: catalog,
+        fs: plat.MemFs(),
+        userDir: '/user',
+        isLinksRegistered: () => osRegistered,
+        onRegisterLinks: (v) async {
+          if (!allowRegister) return false;
+          osRegistered = v;
+          return true;
+        },
+      );
+      addTearDown(ctl.dispose);
+      final size = skin == '2003' ? SettingsWindow.size2003 : SettingsWindow.defaultSize;
+      await t.pumpWidget(
+        RehlswHost(
+          colors: ui.colors,
+          child: SizedBox(
+            width: size.width,
+            height: size.height,
+            child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(ctl.registerLinks, isFalse, reason: skin);
+
+      await t.tap(find.byKey(const ValueKey<String>('settings:links-register')));
+      await t.pumpAndSettle();
+      expect(ctl.registerLinks, isFalse, reason: skin);
+      expect(s.getBool('links.register', false), isFalse, reason: skin);
+      expect(ctl.noteError, isTrue, reason: skin);
+
+      allowRegister = true;
+      await t.tap(find.byKey(const ValueKey<String>('settings:links-register')));
+      await t.pumpAndSettle();
+      expect(ctl.registerLinks, isTrue, reason: skin);
+      expect(s.getBool('links.register', false), isTrue, reason: skin);
     });
 
     testWidgets('Settings disables update.auto and links.register toggles when package-managed ($skin)', (t) async {
@@ -138,7 +190,10 @@ void main() {
         fs: plat.MemFs(),
         userDir: '/user',
         saveNow: () => saved++,
-        onRegisterLinks: linkCalls.add,
+        onRegisterLinks: (v) {
+          linkCalls.add(v);
+          return true;
+        },
         packageManaged: true,
         linksManagedExternally: true,
       );
@@ -577,6 +632,11 @@ void main() {
       fs: plat.MemFs(),
       userDir: '/user',
       saveNow: () => saved++,
+      feedAuth: buildAppFeedAuth(
+        kid: 'k1',
+        hmacBase64: base64Encode(List<int>.generate(32, (i) => i + 1)),
+        version: '1.1.0',
+      ),
     );
     addTearDown(ctl.dispose);
 

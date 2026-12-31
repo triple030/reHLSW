@@ -87,5 +87,6 @@ class RedEclipseFamily extends QueryFamily {
     for (final n in x.$2) {
       c.res.players.add(PlayerInfo(n, 0, ''));
     }
+    c.res.playersReceived = true;
   }
 }

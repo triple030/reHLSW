@@ -466,8 +466,8 @@ static void set_window_min_size(GtkWindow* window, gint min_w, gint min_h,
       GdkRectangle area{};
       gdk_monitor_get_workarea(mon, &area);
       if (area.width > 0 && area.height > 0) {
-        min_w = std::min(min_w, std::max(320, area.width - 80));
-        min_h = std::min(min_h, std::max(240, area.height - 80));
+        min_w = std::min(area.width, std::min(min_w, std::max(320, area.width - 80)));
+        min_h = std::min(area.height, std::min(min_h, std::max(240, area.height - 80)));
       }
     }
   }
@@ -3430,8 +3430,8 @@ static void my_application_activate(GApplication* application) {
       GdkRectangle area{};
       gdk_monitor_get_workarea(mon, &area);
       if (area.width > 0 && area.height > 0) {
-        def_w = std::min(def_w, std::max(960, area.width - 100));
-        def_h = std::min(def_h, std::max(560, area.height - 80));
+        def_w = std::min(area.width, std::min(def_w, std::max(320, area.width - 80)));
+        def_h = std::min(area.height, std::min(def_h, std::max(240, area.height - 80)));
       }
     }
   }

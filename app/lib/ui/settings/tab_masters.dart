@@ -184,7 +184,9 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
           if (sel.isSteamAll) ...<Widget>[
             if (hostHasDesktop) ...<Widget>[
               PText(
-                'Built-in feed provides Steam server lists without a key. Optional Steam Web API key (domain: localhost) queries Valve directly.',
+                ctl.hasBuiltInFeed
+                    ? 'Built-in feed provides Steam server lists without a key. Optional Steam Web API key (domain: localhost) queries Valve directly.'
+                    : 'Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: localhost) or a custom feed URL.',
                 style: t.secondary.copyWith(color: c.textMuted),
               ),
               SizedBox(height: m.px(3)),
@@ -234,7 +236,7 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
             Align(
               alignment: Alignment.centerLeft,
               child: CheckLabel(
-                'Use built-in Steam server feed',
+                ctl.hasBuiltInFeed ? 'Use built-in Steam server feed' : 'Use custom Steam server feed',
                 key: const ValueKey<String>('settings:masters-feed-enabled'),
                 checked: ctl.feedEnabled,
                 onChanged: (v) {
@@ -251,15 +253,21 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
               controller: _feedUrl,
               enabled: ctl.feedEnabled,
               maxLength: 512,
-              placeholder: ctl.defaultFeedUrl,
+              placeholder: ctl.hasBuiltInFeed ? ctl.defaultFeedUrl : 'https://...',
             ),
             SizedBox(height: m.px(2)),
             PText(
               ctl.feedDisabled
-                  ? 'Built-in feed disabled. Check above to re-enable.'
+                  ? (ctl.hasBuiltInFeed
+                      ? 'Built-in feed disabled. Check above to re-enable.'
+                      : 'Steam server feed disabled. Check above to re-enable.')
                   : ctl.usingDefaultFeed
                   ? 'Built-in feed active (leave empty for default).'
-                  : 'Custom feed URL active. Clear to restore built-in feed.',
+                  : ctl.feedUrlText.trim().isNotEmpty
+                  ? (ctl.hasBuiltInFeed
+                      ? 'Custom feed URL active. Clear to restore built-in feed.'
+                      : 'Custom feed URL active.')
+                  : 'Built-in feed is unavailable in self-builds. Add a Steam Web API key or custom feed URL.',
               key: const ValueKey<String>('settings:masters-feed-status'),
               style: t.secondary.copyWith(color: c.textMuted),
             ),

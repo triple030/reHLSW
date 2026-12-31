@@ -41,6 +41,7 @@ class SettingsHost extends StatefulWidget {
     this.store,
     this.saveNow,
     this.checkUpdates,
+    this.isLinksRegistered,
     this.onRegisterLinks,
     this.queryEnv,
     this.servers,
@@ -63,7 +64,8 @@ class SettingsHost extends StatefulWidget {
   final ProtectedStore? store;
   final VoidCallback? saveNow;
   final Future<String> Function()? checkUpdates;
-  final void Function(bool enabled)? onRegisterLinks;
+  final bool Function()? isLinksRegistered;
+  final FutureOr<bool> Function(bool enabled)? onRegisterLinks;
   final QueryEnv? queryEnv;
 
   /// The Servers window's model: refreshed when a Steam Web API key is saved.
@@ -118,6 +120,7 @@ class _SettingsHostState extends State<SettingsHost> {
     store: widget.store,
     saveNow: widget.saveNow,
     checkUpdates: widget.checkUpdates,
+    isLinksRegistered: widget.isLinksRegistered,
     onRegisterLinks: widget.onRegisterLinks,
     queryEnv: widget.queryEnv,
     servers: widget.servers,

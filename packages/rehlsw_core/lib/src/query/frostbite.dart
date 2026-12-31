@@ -132,21 +132,23 @@ Future<List<String>?> _frostbiteAsk(TcpLink t, Clock clock, int seq, List<String
   );
 }
 
-/// Parses Frostbite `listPlayers all` response words into [PlayerInfo] rows.
-List<PlayerInfo> parseFrostbitePlayers(List<String> words) {
-  if (words.length < 3 || words[0] != 'OK') return const [];
+List<PlayerInfo>? _parseFrostbitePlayersOrNull(List<String> words) {
+  if (words.length < 3 || words[0] != 'OK') return null;
   final nCols = tryInt(words[1]) ?? 0;
-  if (nCols <= 0 || nCols > 32 || 2 + nCols >= words.length) return const [];
+  if (nCols <= 0 || nCols > 32 || 2 + nCols >= words.length) return null;
   final cols = [for (var i = 0; i < nCols; i++) words[2 + i].toLowerCase()];
-  final nPlayers = tryInt(words[2 + nCols]) ?? 0;
+  final nPlayers = tryInt(words[2 + nCols]);
+  if (nPlayers == null || nPlayers < 0 || nPlayers > 1024 || 3 + nCols + nPlayers * nCols > words.length) {
+    return null;
+  }
   var off = 3 + nCols;
   final nameCol = cols.indexOf('name');
   final scoreCol = cols.indexOf('score');
   final killsCol = cols.indexOf('kills');
   final pingCol = cols.indexOf('ping');
-  if (nameCol < 0) return const [];
+  if (nameCol < 0) return null;
   final out = <PlayerInfo>[];
-  for (var p = 0; p < nPlayers && off + nCols <= words.length; p++) {
+  for (var p = 0; p < nPlayers; p++) {
     final name = TextSafe.clean(words[off + nameCol], 64);
     final score = scoreCol >= 0 ? (tryInt(words[off + scoreCol]) ?? 0) : (killsCol >= 0 ? (tryInt(words[off + killsCol]) ?? 0) : 0);
     final ping = pingCol >= 0 ? '${words[off + pingCol]}ms' : '';
@@ -155,6 +157,9 @@ List<PlayerInfo> parseFrostbitePlayers(List<String> words) {
   }
   return out;
 }
+
+/// Parses Frostbite `listPlayers all` response words into [PlayerInfo] rows.
+List<PlayerInfo> parseFrostbitePlayers(List<String> words) => _parseFrostbitePlayersOrNull(words) ?? const [];
 
 class FrostbiteFamily extends QueryFamily {
   @override
@@ -214,8 +219,12 @@ class FrostbiteFamily extends QueryFamily {
       c.res.info = parsed.$1.cleaned();
       c.res.rules.addAll(parsed.$2);
       final plWords = await _frostbiteAsk(t, c.env.clock, 2, const ['listPlayers', 'all'], buf);
-      if (plWords != null) {
-        c.res.players = parseFrostbitePlayers(plWords);
+      final parsedPlayers = plWords == null ? null : _parseFrostbitePlayersOrNull(plWords);
+      if (parsedPlayers != null) {
+        c.res.players = parsedPlayers;
+        c.res.playersReceived = true;
+      } else if (parsed.$1.players == 0) {
+        c.res.playersReceived = true;
       }
     } finally {
       t.close();

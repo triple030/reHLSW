@@ -172,14 +172,26 @@ class CubeFamily extends QueryFamily {
     res.info = f.copyWith(host: c.host, port: c.port, queryPort: c.qport);
     res.protocol = f.proto;
     f.raw?.forEach((k, v) => res.rules.add((k, v)));
-    if (f.players <= 0) return;
+    if (f.players <= 0) {
+      res.playersReceived = true;
+      return;
+    }
     await c.udp.send(cubeExtRequest);
     final want = f.players < cubeMaxPlayers ? f.players : cubeMaxPlayers;
+    var gotRoster = false;
     for (var i = 0; i < want + 1 && res.players.length < want; i++) {
       final pk = await c.udp.receive(800);
       if (pk == null) break;
       final e = parseCubeExt(pk);
-      if (e != null && e.$2 != null) res.players.add(e.$2!);
+      if (e != null) {
+        if (e.$2 != null) {
+          res.players.add(e.$2!);
+          gotRoster = true;
+        } else if (e.$1 == 0) {
+          gotRoster = true;
+        }
+      }
     }
+    if (gotRoster) res.playersReceived = true;
   }
 }

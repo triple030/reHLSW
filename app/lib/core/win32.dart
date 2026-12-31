@@ -626,6 +626,19 @@ abstract final class Win32 {
     return norm(m.group(1)!) == norm(exe);
   }
 
+  /// Read-only check: true when HKCU\Software\Classes\rehlsw\shell\open\command opens [exe].
+  static bool isSchemeRegistered(String exe) {
+    if (!Platform.isWindows || exe.isEmpty) {
+      return false;
+    }
+    try {
+      final cmd = _readHkcuDefault(r'Software\Classes\rehlsw\shell\open\command');
+      return cmd != null && _commandOpensExe(cmd, exe);
+    } on Object {
+      return false;
+    }
+  }
+
   /// `links.register` = 0 (16 X71a): removes HKCU\Software\Classes\rehlsw via advapi32.dll when its command opens [exe];
   /// never spawns reg.exe. Returns true when removed.
   static Future<bool> unregisterScheme(String exe, {bool userAction = false}) async {

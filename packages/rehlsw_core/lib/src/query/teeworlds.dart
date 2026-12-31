@@ -96,5 +96,6 @@ class TeeworldsFamily extends QueryFamily {
     c.res.info = f.copyWith(host: c.host, port: c.port, queryPort: c.qport);
     f.raw?.forEach((k, v) => c.res.rules.add((k, v)));
     c.res.players.addAll(x.$2);
+    c.res.playersReceived = true;
   }
 }

@@ -531,13 +531,6 @@ Future<void> _start(List<String> args, ErrorLog log) async {
     sendTray();
     Lang.changes.addListener(sendTray);
   }
-  // rehlsw:// opens this program (16 X71), unless links.register is 0; never from check runs.
-  if (!check.on && env.settings.onUnless0('links.register')) {
-    unawaited(DesktopPlatform.current.registerDeepLink(Platform.resolvedExecutable));
-  } else if (!check.on) {
-    // 16 X71a: 0 also takes back a registration of this program
-    unawaited(DesktopPlatform.current.unregisterDeepLink(Platform.resolvedExecutable));
-  }
   // Windows "Show animations" off: no pop in (13 S56b)
   UiSettings.reduceMotion = DesktopPlatform.current.reduceMotion();
   PerfProbe.mark('links');
@@ -619,13 +612,19 @@ Future<void> _start(List<String> args, ErrorLog log) async {
     checkUpdates: () => services.checkNow((info, bad) => model.offerUpdate(info, badBefore: bad, canReplace: services.updater.canReplace)),
     packageManaged: services.updater.isPackageManaged,
     linksManagedExternally: services.updater.isPackageManaged,
+    isLinksRegistered: check.on
+        ? null
+        : () => DesktopPlatform.current.isDeepLinkRegistered(Platform.resolvedExecutable),
     onRegisterLinks: check.on
         ? null
-        : (on) => unawaited(
-            on
-                ? DesktopPlatform.current.registerDeepLink(Platform.resolvedExecutable)
-                : DesktopPlatform.current.unregisterDeepLink(Platform.resolvedExecutable),
-          ),
+        : (on) async {
+            final exe = Platform.resolvedExecutable;
+            if (on) {
+              return DesktopPlatform.current.registerDeepLink(exe);
+            }
+            final removed = await DesktopPlatform.current.unregisterDeepLink(exe);
+            return removed || !DesktopPlatform.current.isDeepLinkRegistered(exe);
+          },
   );
   // 13 S45b: the start plan before the first frame; a start into the tray never shows the main window
   final startPlan = !check.on && arg('window') == null && link == null
@@ -1076,6 +1075,7 @@ class RehlswApp extends StatelessWidget {
     this.saveNow,
     this.saveProblem,
     this.checkUpdates,
+    this.isLinksRegistered,
     this.onRegisterLinks,
     this.packageManaged = false,
     this.linksManagedExternally = false,
@@ -1087,7 +1087,8 @@ class RehlswApp extends StatelessWidget {
   /// Why settings.json did not take the last write ('' = it did; 13 S19m).
   final String Function()? saveProblem;
   final Future<String> Function()? checkUpdates;
-  final void Function(bool enabled)? onRegisterLinks;
+  final bool Function()? isLinksRegistered;
+  final FutureOr<bool> Function(bool enabled)? onRegisterLinks;
   final bool packageManaged;
   final bool linksManagedExternally;
 
@@ -1187,6 +1188,7 @@ class RehlswApp extends StatelessWidget {
                             store: store,
                             saveNow: saveNow,
                             checkUpdates: checkUpdates,
+                            isLinksRegistered: isLinksRegistered,
                             onRegisterLinks: onRegisterLinks,
                             packageManaged: packageManaged,
                             linksManagedExternally: linksManagedExternally,

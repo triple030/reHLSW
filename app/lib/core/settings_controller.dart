@@ -78,6 +78,7 @@ class SettingsController extends ChangeNotifier {
     this.store,
     this.saveNow,
     this.checkUpdates,
+    this.isLinksRegistered,
     this.onRegisterLinks,
     this.desktop,
     this.queryEnv,
@@ -140,7 +141,8 @@ class SettingsController extends ChangeNotifier {
   final ProtectedStore? store;
   final VoidCallback? saveNow;
   final Future<String> Function()? checkUpdates;
-  final void Function(bool enabled)? onRegisterLinks;
+  final bool Function()? isLinksRegistered;
+  final FutureOr<bool> Function(bool enabled)? onRegisterLinks;
   final DesktopPlatform? desktop;
   final QueryEnv? queryEnv;
   final FeedAuth? feedAuth;
@@ -244,7 +246,9 @@ class SettingsController extends ChangeNotifier {
     startWindow = startWindowChoices.contains(sw) ? sw : 'Servers';
     closeOnLaunch = settings.getBool('app.closeOnLaunch', false);
     autoUpdates = settings.onUnless0('update.auto');
-    registerLinks = settings.onUnless0('links.register');
+    registerLinks = linksManagedExternally
+        ? true
+        : (isLinksRegistered?.call() ?? settings.getBool('links.register', false));
   }
 
   void setLanguage(String key) {
@@ -589,11 +593,37 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setRegisterLinks(bool v) {
+  int _linksSeq = 0;
+
+  Future<void> setRegisterLinks(bool v) async {
     if (linksManagedExternally) {
       return;
     }
-    if (registerLinks == v && settings.onUnless0('links.register') == v) {
+    if (registerLinks == v && settings.getBool('links.register', false) == v) {
+      return;
+    }
+    final seq = ++_linksSeq;
+    final hook = onRegisterLinks;
+    var ok = true;
+    if (hook != null) {
+      try {
+        ok = await withExplicitDeepLink(() => hook(v));
+      } on Object {
+        ok = false;
+      }
+    }
+    if (_disposed || seq != _linksSeq) {
+      return;
+    }
+    if (!ok) {
+      final actual = v ? false : (isLinksRegistered?.call() ?? registerLinks);
+      registerLinks = actual;
+      settings.setBool('links.register', actual);
+      saveNow?.call();
+      setNote(
+        v ? 'Could not register rehlsw:// links.' : 'Could not unregister rehlsw:// links.',
+        error: true,
+      );
       return;
     }
     registerLinks = v;
@@ -602,7 +632,6 @@ class SettingsController extends ChangeNotifier {
       DebugLog.log('cfg', 'set key=links.register val=$v');
     }
     saveNow?.call();
-    withExplicitDeepLink(() => onRegisterLinks?.call(v));
     notifyListeners();
   }
 
@@ -700,8 +729,12 @@ class SettingsController extends ChangeNotifier {
   /// Default feed URL for the current platform (same-origin `/api/v1` on Web, hosted edge on Desktop).
   String get defaultFeedUrl => kIsWeb ? webDefaultFeedUrl() : defaultSteamFeedUrl;
 
+  /// True when the built-in feed is active on this build (always true on Web; requires signed feed credentials on Desktop).
+  bool get hasBuiltInFeed =>
+      kIsWeb ? feedUrlOf(defaultFeedUrl).isNotEmpty : hasEffectiveDesktopFeedUrl(defaultFeedUrl, auth: feedAuth);
+
   /// True when the built-in static feed URL is active (no custom override and not disabled).
-  bool get usingDefaultFeed => feedUrlText.trim().isEmpty && feedUrlOf(defaultFeedUrl).isNotEmpty;
+  bool get usingDefaultFeed => feedUrlText.trim().isEmpty && hasBuiltInFeed;
 
   /// True when the user explicitly disabled the built-in static feed (`off` or `none`).
   bool get feedDisabled => isFeedDisabled(feedUrlText);
@@ -1020,6 +1053,9 @@ class SettingsController extends ChangeNotifier {
 
   String get masterProtocolNote {
     if (_selectedMaster.isSteamAll) {
+      if (!hasBuiltInFeed && !feedDisabled && feedUrlText.trim().isEmpty) {
+        return 'Built-in feed is unavailable in self-builds. Add a Steam Web API key or custom feed URL.';
+      }
       return 'Built-in feed active for Steam server lists. An own Steam Web API key is optional for direct live Valve queries.';
     }
     final slot = selectedMasterSlot;
@@ -1298,9 +1334,13 @@ class SettingsController extends ChangeNotifier {
             ? ''
             : (typedFeed.isNotEmpty
                 ? (kIsWeb ? webFeedUrlFrom(typedFeed) : typedFeed)
-                : feedUrlOf(defaultFeedUrl));
+                : (hasBuiltInFeed ? feedUrlOf(defaultFeedUrl) : ''));
         if (k.isEmpty && effectiveFeed.isEmpty) {
-          masterLog.add('No Steam Web API key entered.');
+          masterLog.add(
+            !hasBuiltInFeed && !isFeedDisabled(typedFeed) && typedFeed.isEmpty
+                ? 'Built-in feed is unavailable in self-builds. Add a Steam Web API key or custom feed URL.'
+                : 'No Steam Web API key entered.',
+          );
           return;
         }
         if (k.isNotEmpty) {

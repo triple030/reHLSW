@@ -174,19 +174,27 @@ class WinDesktopPlatform extends DesktopPlatform {
   }
 
   @override
-  Future<void> registerDeepLink(String exePath) async {
+  bool isDeepLinkRegistered(String exePath) {
     if (isWindowsDeepLinkManagedExternally(exePath)) {
-      return;
+      return true;
     }
-    await Win32.registerScheme(exePath, userAction: isExplicitDeepLink);
+    return Win32.isSchemeRegistered(exePath);
   }
 
   @override
-  Future<void> unregisterDeepLink(String exePath) async {
+  Future<bool> registerDeepLink(String exePath) async {
     if (isWindowsDeepLinkManagedExternally(exePath)) {
-      return;
+      return false;
     }
-    await Win32.unregisterScheme(exePath, userAction: isExplicitDeepLink);
+    return Win32.registerScheme(exePath, userAction: isExplicitDeepLink);
+  }
+
+  @override
+  Future<bool> unregisterDeepLink(String exePath) async {
+    if (isWindowsDeepLinkManagedExternally(exePath)) {
+      return false;
+    }
+    return Win32.unregisterScheme(exePath, userAction: isExplicitDeepLink);
   }
 
   static T _runWinComDialog<T>(T Function() fn) {
@@ -546,6 +554,25 @@ class LinuxDesktopPlatform extends DesktopPlatform {
     }
     final typeOf = entityTypeOf ?? _defaultEntityType;
     File? tmpFile;
+    var wroteFile = false;
+    String? prevContent;
+    void rollbackDesktopFile() {
+      if (!wroteFile) {
+        return;
+      }
+      try {
+        if (typeOf(desktopPath) == FileSystemEntityType.file) {
+          if (prevContent != null) {
+            File(desktopPath).writeAsStringSync(prevContent, flush: true);
+          } else {
+            File(desktopPath).deleteSync();
+          }
+        }
+      } on Object {
+        // best effort rollback
+      }
+    }
+
     try {
       final file = File(desktopPath);
       file.parent.createSync(recursive: true);
@@ -553,7 +580,10 @@ class LinuxDesktopPlatform extends DesktopPlatform {
       if (targetType == FileSystemEntityType.link || targetType == FileSystemEntityType.directory) {
         return false;
       }
-      final needsWrite = targetType != FileSystemEntityType.file || file.readAsStringSync() != content;
+      if (targetType == FileSystemEntityType.file) {
+        prevContent = file.readAsStringSync();
+      }
+      final needsWrite = prevContent != content;
       if (needsWrite) {
         final sep = Platform.pathSeparator;
         final tmpPath = '${file.parent.path}$sep.$urlHandlerDesktopFile.tmp.$pid.${++_tmpCounter}';
@@ -570,6 +600,7 @@ class LinuxDesktopPlatform extends DesktopPlatform {
         }
         tmpFile.renameSync(desktopPath);
         tmpFile = null;
+        wroteFile = true;
       }
       final childEnv = linuxChildProcessEnv(parentEnv: environment);
       final runner = runProcess ??
@@ -584,7 +615,11 @@ class LinuxDesktopPlatform extends DesktopPlatform {
         'xdg-mime',
         <String>['default', urlHandlerDesktopFile, 'x-scheme-handler/$cleanScheme'],
       );
-      return res.exitCode == 0;
+      if (res.exitCode != 0) {
+        rollbackDesktopFile();
+        return false;
+      }
+      return true;
     } on Object {
       try {
         if (tmpFile != null && tmpFile.existsSync()) {
@@ -593,6 +628,7 @@ class LinuxDesktopPlatform extends DesktopPlatform {
       } on Object {
         // best effort cleanup
       }
+      rollbackDesktopFile();
       return false;
     }
   }
@@ -630,15 +666,43 @@ class LinuxDesktopPlatform extends DesktopPlatform {
     }
   }
 
-  @override
-  Future<void> registerDeepLink(String exePath, {String scheme = 'rehlsw'}) async {
-    await registerLinuxDeepLink(scheme, exePath, userAction: isExplicitDeepLink);
+  /// Read-only check: true when the XDG URL handler `.desktop` file exists and opens [exePath] (or is managed externally).
+  static bool isLinuxDeepLinkRegistered(
+    String exePath, {
+    Map<String, String>? environment,
+    FileSystemEntityType Function(String path)? entityTypeOf,
+    bool Function(String path)? fileExists,
+  }) {
+    final env = environment ?? Platform.environment;
+    if (isLinuxDeepLinkManagedExternally(exePath, environment: env, fileExists: fileExists)) {
+      return true;
+    }
+    final cleanExe = sanitizeDesktopExePath(exePath);
+    final desktopPath = deepLinkDesktopPath(env);
+    if (cleanExe == null || desktopPath == null) {
+      return false;
+    }
+    final typeOf = entityTypeOf ?? _defaultEntityType;
+    try {
+      if (typeOf(desktopPath) != FileSystemEntityType.file) {
+        return false;
+      }
+      return File(desktopPath).readAsStringSync().contains('Exec="$cleanExe" %u');
+    } on Object {
+      return false;
+    }
   }
 
   @override
-  Future<void> unregisterDeepLink(String exePath) async {
-    await unregisterLinuxDeepLink(exePath, userAction: isExplicitDeepLink);
-  }
+  bool isDeepLinkRegistered(String exePath) => isLinuxDeepLinkRegistered(exePath);
+
+  @override
+  Future<bool> registerDeepLink(String exePath, {String scheme = 'rehlsw'}) =>
+      registerLinuxDeepLink(scheme, exePath, userAction: isExplicitDeepLink);
+
+  @override
+  Future<bool> unregisterDeepLink(String exePath) =>
+      unregisterLinuxDeepLink(exePath, userAction: isExplicitDeepLink);
 
   static bool _defaultIsExecutable(String path) {
     try {

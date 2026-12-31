@@ -86,36 +86,52 @@ List<(String, String)> parseSampRules(Uint8List r) {
   return out;
 }
 
-/// Parses a SA-MP detailed (`'d'`) or basic (`'c'`) player list packet.
-List<PlayerInfo> parseSampPlayers(Uint8List r) {
-  if (r.length < 13) return const [];
+(List<PlayerInfo>, bool)? _parseSampPlayersDetailed(Uint8List r) {
+  if (r.length < 13) return null;
   final detailed = _isSampHeader(r, 0x64);
   final basic = !detailed && _isSampHeader(r, 0x63);
-  if (!detailed && !basic) return const [];
+  if (!detailed && !basic) return null;
   final rd = ByteReader(r)..skip(11);
-  final count = rd.u16le().clamp(0, 1000);
+  final rawCount = rd.u16le();
+  final count = rawCount.clamp(0, 1000);
   final out = <PlayerInfo>[];
+  var complete = rawCount <= 1000;
   for (var i = 0; i < count; i++) {
     if (detailed) {
-      if (rd.left < 10) break;
+      if (rd.left < 10) {
+        complete = false;
+        break;
+      }
       rd.u8(); // player id
       final name = _readStr8(rd, 64);
-      if (name == null || rd.left < 8) break;
+      if (name == null || rd.left < 8) {
+        complete = false;
+        break;
+      }
       final rawScore = rd.u32le();
       final score = rawScore >= 0x80000000 ? rawScore - 0x100000000 : rawScore;
       final ping = rd.u32le();
       out.add(PlayerInfo(name, score, '${ping}ms'));
     } else {
-      if (rd.left < 5) break;
+      if (rd.left < 5) {
+        complete = false;
+        break;
+      }
       final name = _readStr8(rd, 64);
-      if (name == null || rd.left < 4) break;
+      if (name == null || rd.left < 4) {
+        complete = false;
+        break;
+      }
       final rawScore = rd.u32le();
       final score = rawScore >= 0x80000000 ? rawScore - 0x100000000 : rawScore;
       out.add(PlayerInfo(name, score, ''));
     }
   }
-  return out;
+  return (out, complete);
 }
+
+/// Parses a SA-MP detailed (`'d'`) or basic (`'c'`) player list packet.
+List<PlayerInfo> parseSampPlayers(Uint8List r) => _parseSampPlayersDetailed(r)?.$1 ?? const [];
 
 class SampFamily extends QueryFamily {
   @override
@@ -173,11 +189,15 @@ class SampFamily extends QueryFamily {
       }
     }
 
-    if (info.players > 0 && info.players <= 100) {
+    if (info.players == 0) {
+      c.res.playersReceived = true;
+    } else if (info.players > 0 && info.players <= 100) {
       await u.send(sampPacket(ep.host, ep.port, 0x64));
       final plPkt = await u.receive(sampTimeoutMs);
-      if (plPkt != null) {
-        c.res.players = parseSampPlayers(plPkt);
+      final parsedPl = plPkt == null ? null : _parseSampPlayersDetailed(plPkt);
+      if (parsedPl != null && parsedPl.$2) {
+        c.res.players = parsedPl.$1;
+        c.res.playersReceived = true;
       }
     }
     c.res.info = info.cleaned();

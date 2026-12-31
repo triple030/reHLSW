@@ -145,6 +145,7 @@ class IdTech4Family extends QueryFamily {
       final (_, _, ex, kv, pairs, pos) = h;
       res.rules.addAll(pairs);
       res.players.addAll(_parseD3Players(b, pos, sOf(kv, 'si_version'), ex));
+      res.playersReceived = true;
     } on PacketError {
       // rules and players up to the cut
     }

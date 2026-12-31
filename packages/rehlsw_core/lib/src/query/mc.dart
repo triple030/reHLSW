@@ -141,8 +141,8 @@ class _Stream {
   }
 }
 
-/// The status; null = no answer. Player names from the sample list.
-Future<(ServerRecord, List<String>)?> mcJava(QueryEnv env, GameDef d, String ip, int port, String hostName,
+/// The status; null = no answer. Player names from the sample list and whether a complete roster/sample arrived.
+Future<(ServerRecord, List<String>, bool)?> _mcJavaDetailed(QueryEnv env, GameDef d, String ip, int port, String hostName,
     {int timeoutMs = mcTimeoutMs}) async {
   final until = env.clock.nowMs() + timeoutMs;
   final t = await env.net.tcp(ip, port, timeoutMs);
@@ -173,6 +173,7 @@ Future<(ServerRecord, List<String>)?> mcJava(QueryEnv env, GameDef d, String ip,
     if (r is! Map) return null;
     final motd = mcMotd(r['description']);
     var on = 0, mx = 0;
+    var samplePresent = false;
     final names = <String>[];
     final pl = r['players'];
     if (pl is Map) {
@@ -180,6 +181,7 @@ Future<(ServerRecord, List<String>)?> mcJava(QueryEnv env, GameDef d, String ip,
       if (pl['max'] is int) mx = pl['max'] as int;
       final sm = pl['sample'];
       if (sm is List) {
+        samplePresent = true;
         for (final x in sm.take(256)) {
           if (x is Map && x['name'] is String) names.add(mcPlain(x['name'] as String));
         }
@@ -205,10 +207,23 @@ Future<(ServerRecord, List<String>)?> mcJava(QueryEnv env, GameDef d, String ip,
       queryPort: port,
       version: proto.isNotEmpty ? '$ver (P$proto)' : ver,
     );
-    return (f, names);
+    return (f, names, on == 0 || samplePresent);
   } finally {
     t.close();
   }
+}
+
+/// Queries a Minecraft Java server and returns its server record and optional player sample names.
+Future<(ServerRecord, List<String>)?> mcJava(
+  QueryEnv env,
+  GameDef d,
+  String ip,
+  int port,
+  String host, {
+  int timeoutMs = mcTimeoutMs,
+}) async {
+  final r = await _mcJavaDetailed(env, d, ip, port, host, timeoutMs: timeoutMs);
+  return r == null ? null : (r.$1, r.$2);
 }
 
 class MinecraftJavaFamily extends QueryFamily {
@@ -222,14 +237,15 @@ class MinecraftJavaFamily extends QueryFamily {
   ServerRecord? parse(GameDef d, Uint8List r, Endpoint from, int pingMs) => null;
   @override
   Future<ServerRecord?> probe(QueryEnv env, GameDef d, Endpoint ep) async =>
-      (await mcJava(env, d, ep.host, ep.port, ''))?.$1.cleaned();
+      (await _mcJavaDetailed(env, d, ep.host, ep.port, ''))?.$1.cleaned();
   @override
   Future<void> live(LiveContext c) async {
-    final r = await mcJava(c.env, c.d, c.ip, c.port, c.host);
+    final r = await _mcJavaDetailed(c.env, c.d, c.ip, c.port, c.host);
     if (r == null) return;
-    final (mf, names) = r;
+    final (mf, names, playersReceived) = r;
     c.res.info = mf;
     c.res.players = [for (final n in names) PlayerInfo(n, 0, '')];
+    c.res.playersReceived = playersReceived;
     c.res.rules.addAll([
       ('version', mf.version),
       ('motd', mf.name),

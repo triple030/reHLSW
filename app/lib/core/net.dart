@@ -720,7 +720,10 @@ class CoreNet implements ServerNet {
   );
 
   @override
-  void clearMasters() => internet.clearMasters();
+  void clearMasters() {
+    internet.clearMasters();
+    staticFeed.clearCache();
+  }
 
   @override
   Traffic? get traffic => env.traffic;

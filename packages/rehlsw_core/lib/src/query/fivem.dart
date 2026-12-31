@@ -42,9 +42,7 @@ ServerRecord? parseFiveMDynamic(GameDef d, String body, Endpoint from, int pingM
 }
 
 /// Parses FiveM `/players.json` array into [PlayerInfo] rows.
-List<PlayerInfo> parseFiveMPlayers(String body) {
-  final doc = boundedJson(body, maxChars: fivemMaxBytes, maxDepth: 6);
-  if (doc is! List) return const [];
+List<PlayerInfo> _parseFiveMPlayersList(List<Object?> doc) {
   final out = <PlayerInfo>[];
   for (final item in doc.take(1024)) {
     if (item is! Map) continue;
@@ -53,6 +51,11 @@ List<PlayerInfo> parseFiveMPlayers(String body) {
     if (name.isNotEmpty) out.add(PlayerInfo(name, 0, ping > 0 ? '${ping}ms' : ''));
   }
   return out;
+}
+
+List<PlayerInfo> parseFiveMPlayers(String body) {
+  final doc = boundedJson(body, maxChars: fivemMaxBytes, maxDepth: 6);
+  return doc is List ? _parseFiveMPlayersList(doc) : const [];
 }
 
 /// Parses FiveM `/info.json` vars and metadata into (rules, version).
@@ -119,7 +122,13 @@ class FiveMFamily extends QueryFamily {
 
     final plResp = await c.env.net.httpGet(ep.host, ep.port, '/players.json', maxBytes: fivemMaxBytes, timeoutMs: fivemTimeoutMs);
     if (plResp != null && plResp.status >= 200 && plResp.status <= 299) {
-      c.res.players = parseFiveMPlayers(utf8.decode(plResp.body, allowMalformed: true));
+      final plDoc = boundedJson(utf8.decode(plResp.body, allowMalformed: true), maxChars: fivemMaxBytes, maxDepth: 6);
+      if (plDoc is List) {
+        c.res.players = _parseFiveMPlayersList(plDoc);
+        c.res.playersReceived = true;
+      }
+    } else if (info.players == 0) {
+      c.res.playersReceived = true;
     }
     c.res.info = info.cleaned();
   }

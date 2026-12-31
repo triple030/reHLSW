@@ -934,6 +934,125 @@ void main() {
       reason: 'unsigned self-build must not report Steam: no answer noise',
     );
   });
+
+  test('CoreNet.clearMasters clears StaticFeed 3-minute cache so Refresh All fetches fresh feed data', () async {
+    final clock = FakeClock();
+    var hits = 0;
+    const feedBase = 'https://lists.example.org/v1';
+    final nowUtc = DateTime.utc(2026, 12, 31, 15, 0, 0);
+    final payload = jsonEncode(<String, Object?>{
+      'v': 1,
+      'updated': nowUtc.toIso8601String(),
+      'game': 'counterstrike16',
+      'servers': <Object?>[
+        <Object?>['198.51.100.77', 27015, 27015, 'Feed CS 1.6', 'de_dust2', 10, 32, 0, 0, 0, '1.1.2.7'],
+      ],
+    });
+    final netRaw = _AsyncUrlFakeNetwork(clock, (url, headers) async {
+      if (url == '$feedBase/counterstrike16.json.gz') {
+        hits++;
+        return HttpAnswer(200, Uint8List.fromList(gzip.encode(utf8.encode(payload))));
+      }
+      return HttpAnswer(404, Uint8List(0));
+    });
+    final env = QueryEnv(catalog: catalog, net: netRaw, clock: clock);
+    final core = CoreNet(env, feedUrl: () => feedBase, wallNow: () => nowUtc);
+    final cs16 = catalog.byKey('counterstrike16')!;
+
+    await clock.run(() => core.scan(cs16, dropFakes: true));
+    expect(hits, 1);
+
+    // Without clearMasters, a second scan within 3 minutes hits the in-memory StaticFeed cache.
+    await clock.run(() => core.scan(cs16, dropFakes: true));
+    expect(hits, 1);
+
+    // Calling clearMasters (as Refresh All does) clears StaticFeed cache so the next scan refetches.
+    core.clearMasters();
+    await clock.run(() => core.scan(cs16, dropFakes: true));
+    expect(hits, 2);
+  });
+
+  test('ServersModel revalidates known non-Steam feed-game membership on scan past TTL', () async {
+    final cod4 = catalog.byKey('callofduty4')!;
+    var allowGameInIndex = true;
+    final coldNet = _ColdFeedScanNet(
+      onRefreshIndex: () async => true,
+      feedRow: ServerRecord(
+        name: 'CoD4 Server',
+        game: cod4.name,
+        players: 4,
+        max: 32,
+        map: 'mp_crash',
+        pingMs: 20,
+        host: '198.51.100.88',
+        port: 28960,
+      ),
+    )..feedGames = const <String>{'callofduty4'};
+    coldNet.onRefreshOverride = () {
+      coldNet.feedGames = allowGameInIndex ? const <String>{'callofduty4'} : const <String>{};
+      return true;
+    };
+    final m = model(net: coldNet)..hasFeedUrl = () => true;
+    addTearDown(m.dispose);
+
+    // Even though callofduty4 is already in feedGames, scan still calls refreshFeedIndex() so removed games drop out.
+    allowGameInIndex = false;
+    m.chooseGame(cod4.name);
+    await pumpEventQueue();
+    expect(coldNet.refreshIndexCalls, 1);
+    expect(coldNet.sawFeedGameOnScan, isFalse);
+  });
+
+  test('PausableServerTracker stops carrying stale players after maxPlayerCarryTicks', () async {
+    final clock = FakeClock();
+    final net = _CountingUdpNetwork(clock);
+    final env = QueryEnv(net: net, clock: clock, catalog: catalog);
+    final queries = Queries(env);
+    final oa = catalog.byKey('openarena')!;
+    final getstatus = _q3Pkt('getstatus\n');
+    final getinfo = _q3Pkt('getinfo xxx');
+    final statusReply = _q3Pkt(
+      'statusResponse\n'
+      '\\sv_hostname\\OA Arena\\mapname\\oa_dm1\\sv_maxclients\\16\\version\\ioq3 1.36 linux\\protocol\\71\\g_gametype\\0\n'
+      '12 40 "Alice"\n'
+      '4 35 "Bob"\n',
+    );
+    final sameMapInfo = _q3Pkt(
+      'infoResponse\n'
+      '\\hostname\\OA Arena\\mapname\\oa_dm1\\clients\\2\\sv_maxclients\\16\\protocol\\71\\gametype\\0\n',
+    );
+
+    final srv = net.udpServer('198.51.100.62', 27960)..on(getstatus, [statusReply]);
+    final results = <LiveResult>[];
+    final tracker = PausableServerTracker(
+      queries,
+      oa,
+      '198.51.100.62',
+      27960,
+      onAnswer: (res, ok) {
+        if (ok) results.add(res);
+      },
+    );
+
+    await clock.run(() async {
+      await tracker.start();
+      await clock.delay(500);
+      expect(results, hasLength(1));
+      expect(results[0].players, hasLength(2));
+
+      srv
+        ..silence()
+        ..on(getinfo, [sameMapInfo]);
+      // Carry ticks 1 and 2 succeed; tick 3 exceeds maxPlayerCarryTicks and clears stale players.
+      await clock.delay(16000);
+      tracker.stop();
+    });
+
+    expect(results.length, greaterThanOrEqualTo(4));
+    expect(results[1].players, hasLength(2));
+    expect(results[2].players, hasLength(2));
+    expect(results[3].players, isEmpty, reason: 'stale players must expire after maxPlayerCarryTicks');
+  });
 }
 
 class _AsyncUrlFakeNetwork extends FakeNetwork {
@@ -956,12 +1075,16 @@ class _ColdFeedScanNet extends FakeNet {
 
   final Future<bool> Function() onRefreshIndex;
   final ServerRecord feedRow;
+  bool Function()? onRefreshOverride;
   int refreshIndexCalls = 0;
   bool sawFeedGameOnScan = false;
 
   @override
   Future<bool> refreshFeedIndex({bool force = false}) async {
     refreshIndexCalls++;
+    if (onRefreshOverride != null) {
+      return onRefreshOverride!();
+    }
     final changed = await onRefreshIndex();
     if (changed) {
       feedGames = const <String>{'callofduty4'};

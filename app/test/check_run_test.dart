@@ -102,9 +102,16 @@ class CountingHttp implements plat.HttpTransport {
 class CountingDesktop extends StubDesktopPlatform {
   final List<String> calls = <String>[];
   @override
-  Future<void> registerDeepLink(String exePath) async => calls.add('register');
+  Future<bool> registerDeepLink(String exePath) async {
+    calls.add('register');
+    return true;
+  }
+
   @override
-  Future<void> unregisterDeepLink(String exePath) async => calls.add('unregister');
+  Future<bool> unregisterDeepLink(String exePath) async {
+    calls.add('unregister');
+    return true;
+  }
   @override
   Future<String?> pickExe(String title) async {
     calls.add('pickExe');

@@ -122,7 +122,7 @@ String _cs(ByteReader rd) {
   return t;
 }
 
-(ServerRecord, List<PlayerInfo>, List<String>)? parseZanFull(GameDef d, Uint8List raw, Endpoint from, int ping) {
+(ServerRecord, List<PlayerInfo>, List<String>, bool)? _parseZanDetailed(GameDef d, Uint8List raw, Endpoint from, int ping) {
   final x = zanDecode(raw);
   if (x == null || x.length < 12) return null;
   final rd = ByteReader(x);
@@ -200,7 +200,12 @@ String _cs(ByteReader rd) {
     folder: doomConversionOf(iwad),
     raw: rawMap.isEmpty ? null : rawMap,
   );
-  return (rec, players, pwads);
+  return (rec, players, pwads, (fl & 0x100000 != 0) || np == 0);
+}
+
+(ServerRecord, List<PlayerInfo>, List<String>)? parseZanFull(GameDef d, Uint8List raw, Endpoint from, int ping) {
+  final r = _parseZanDetailed(d, raw, from, ping);
+  return r == null ? null : (r.$1, r.$2, r.$3);
 }
 
 ServerRecord? parseZan(GameDef d, Uint8List raw, Endpoint from, int ping) => parseZanFull(d, raw, from, ping)?.$1;
@@ -222,7 +227,7 @@ class ZandronumFamily extends QueryFamily {
       if (c.isCancelled) return;
       await c.udp.send(zanRequest(c.env.clock.nowMs(), withPlayers: withPlayers));
       final fa = [0];
-      (ServerRecord, List<PlayerInfo>, List<String>)? hit;
+      (ServerRecord, List<PlayerInfo>, List<String>, bool)? hit;
       await collect(
         c.udp,
         500,
@@ -231,7 +236,7 @@ class ZandronumFamily extends QueryFamily {
         cancel: c.cancel,
         isLast: (b) {
           try {
-            final parsed = parseZanFull(c.d, b, c.ep, fa[0]);
+            final parsed = _parseZanDetailed(c.d, b, c.ep, fa[0]);
             if (parsed != null) {
               hit = parsed;
               return true;
@@ -247,6 +252,7 @@ class ZandronumFamily extends QueryFamily {
         hit!.$1.raw?.forEach((k, v) => c.res.rules.add((k, v)));
         if (hit!.$3.isNotEmpty) c.res.rules.add(('pwads', hit!.$3.join(', ')));
         c.res.players.addAll(hit!.$2);
+        c.res.playersReceived = hit!.$4;
         return;
       }
     }

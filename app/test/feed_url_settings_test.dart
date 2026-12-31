@@ -50,6 +50,11 @@ void main() {
             fs: fs,
             userDir: '/user',
             saveNow: settingsStore.saveNow,
+            feedAuth: buildAppFeedAuth(
+              kid: 'k1',
+              hmacBase64: base64Encode(List<int>.generate(32, (i) => i + 1)),
+              version: '1.1.0',
+            ),
             initialTab: SettingsTab.masters,
             masterGame: 'steam:all',
             testFeedUrlFn: (u) async {
@@ -261,5 +266,67 @@ void main() {
     signedCtl.applyMasters('', feedUrl: '');
     await pumpEventQueue();
     expect(signedNet.scans, beforeClearSigned + 1, reason: 'clearing custom feed URL on signed build rescans via official feed');
+  });
+
+  testWidgets('unsigned desktop self-build reports built-in feed unavailable in Settings > Master Servers', (t) async {
+    final fs = plat.MemFs();
+    final settingsStore = plat.SettingsStore(fs: fs, dir: '/user', errorLine: fail);
+    final ui = UiSettings(settingsStore.current);
+    final testedFeeds = <String>[];
+    final ctl = SettingsController(
+      ui: ui,
+      catalog: catalog,
+      fs: fs,
+      userDir: '/user',
+      saveNow: settingsStore.saveNow,
+      feedAuth: FeedAuth.unconfigured(appVersion: '1.1.0'),
+      initialTab: SettingsTab.masters,
+      masterGame: 'steam:all',
+      testFeedUrlFn: (u) async {
+        testedFeeds.add(u);
+        return const MasterProbeResult(
+          master: 'lists.example.org',
+          ip: '93.184.216.34',
+          port: 443,
+          ok: true,
+          count: 57,
+          ms: 42,
+          note: 'Feed ready (57 games)',
+          showCount: false,
+        );
+      },
+    );
+    addTearDown(ctl.dispose);
+    const size = SettingsWindow.defaultSize;
+    await t.binding.setSurfaceSize(Size(size.width + 40, size.height + 40));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+
+    await t.pumpWidget(
+      RehlswHost(
+        colors: ui.colors,
+        child: SizedBox(
+          width: size.width,
+          height: size.height,
+          child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(ctl.hasBuiltInFeed, isFalse);
+    expect(ctl.usingDefaultFeed, isFalse);
+    expect(find.text('Use custom Steam server feed'), findsOneWidget);
+    expect(find.text('Built-in feed active (leave empty for default).'), findsNothing);
+    expect(
+      find.text('Built-in feed is unavailable in self-builds. Add a Steam Web API key or custom feed URL.'),
+      findsOneWidget,
+    );
+
+    // Clicking Check connection without key or custom URL must not probe the official default feed.
+    final testBtn = find.byKey(const ValueKey<String>('settings:masters-test'));
+    await t.ensureVisible(testBtn);
+    await t.tap(testBtn);
+    await t.pumpAndSettle();
+    expect(testedFeeds, isEmpty);
   });
 }

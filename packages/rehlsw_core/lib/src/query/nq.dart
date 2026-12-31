@@ -130,17 +130,27 @@ class NetQuakeFamily extends QueryFamily {
       if (rec != null) {
         c.res.info = rec.copyWith(host: c.host, port: c.port);
         final want = rec.players > 32 ? 32 : rec.players;
+        var playersComplete = true;
         for (var i = 0; i < want; i++) {
           await udp.send(nqPlayerReq(i));
           final pr = await udp.receive(400);
-          if (pr == null || !_isCtl(pr, 0x84) || pr.length < 7) break;
+          if (pr == null || !_isCtl(pr, 0x84) || pr.length < 7) {
+            playersComplete = false;
+            break;
+          }
           final nm = _readZ(pr, 6, 64);
-          if (nm == null || nm.$2 + 12 > pr.length) continue;
+          if (nm == null || nm.$2 + 12 > pr.length) {
+            playersComplete = false;
+            continue;
+          }
           final bd = ByteData.sublistView(pr);
           final frags = bd.getInt32(nm.$2 + 4, Endian.little);
           final sec = bd.getInt32(nm.$2 + 8, Endian.little);
           final mins = sec >= 0 ? '${sec ~/ 60}m' : '';
           c.res.players.add(PlayerInfo(nm.$1, frags, mins));
+        }
+        if (playersComplete) {
+          c.res.playersReceived = true;
         }
         var lastRule = '';
         for (var i = 0; i < 32; i++) {

@@ -51,6 +51,8 @@ DEAD_BUILD_FILES = (
     "canvaskit/webparagraph/**/*",
     "flutter.js.map",
 )
+# skwasm renderer files pruned only when flutter_bootstrap.js declares no skwasm build
+SKWASM_BUILD_FILES = ("canvaskit/skwasm*",)
 
 
 def by_name(path: Path) -> tuple[str, str]:
@@ -251,6 +253,32 @@ def clean_stale(out_dir: Path, license_names: list[str]) -> list[str]:
     return [p.relative_to(out_dir).as_posix() for p in stale]
 
 
+def _build_uses_skwasm(build_dir: Path) -> bool:
+    """True when flutter_bootstrap.js declares a skwasm build (fail-closed if unreadable)."""
+    if (build_dir / "main.dart.wasm").exists():
+        return True
+    bootstrap = build_dir / "flutter_bootstrap.js"
+    if not bootstrap.is_file() or bootstrap.is_symlink():
+        return True
+    text = bootstrap.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"_flutter\.buildConfig\s*=\s*", text)
+    if not m:
+        return True
+    try:
+        cfg, _ = json.JSONDecoder().raw_decode(text, m.end())
+    except json.JSONDecodeError:
+        return True
+    if not isinstance(cfg, dict):
+        return True
+    builds = cfg.get("builds")
+    if not isinstance(builds, list) or not builds:
+        return True
+    for entry in builds:
+        if not isinstance(entry, dict) or entry.get("renderer") not in ("canvaskit", "html"):
+            return True
+    return False
+
+
 def prune_build(build_dir: Path) -> tuple[list[tuple[str, int]], int]:
     """Removes the dead files of a Flutter web build. Returns them with their sizes, and the size of what stays."""
     if build_dir.is_symlink():
@@ -258,10 +286,11 @@ def prune_build(build_dir: Path) -> tuple[list[tuple[str, int]], int]:
     missing = [name for name in BUILD_MARKS if not (build_dir / name).exists()]
     if missing:
         raise SystemExit(f"{build_dir} is no Flutter web build: {', '.join(missing)} not found")
+    patterns = DEAD_BUILD_FILES if _build_uses_skwasm(build_dir) else DEAD_BUILD_FILES + SKWASM_BUILD_FILES
     dead = sorted(
         {
             p
-            for pattern in DEAD_BUILD_FILES
+            for pattern in patterns
             for p in build_dir.glob(pattern)
             if p.is_file() and _within_without_symlinks(p, build_dir)
         }

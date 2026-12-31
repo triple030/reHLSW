@@ -76,9 +76,10 @@ Future<void> main() async {
   final (shippedBytes, _, _) = await (
     fetchAsset('shipped_catalog.json'),
     GameIconCache.warm(_iconDir),
-    // the names first: they tell how the site writes the key; skip blocking English cold start
+    // Bound pre-runApp language load so slow/offline translation fetches never stall cold start;
+    // the in-flight request still updates the UI reactively if it completes later.
     needsRemoteLang
-        ? Lang.loadRemoteNames().then((_) => Lang.loadNow(langs, settings.language))
+        ? Lang.loadStartupRemote(langs, requested: settings.language, currentLanguage: () => settings.language)
         : Future<void>.value(),
   ).wait;
   final shipped = _texts(shippedBytes);

@@ -104,13 +104,15 @@ abstract final class Lang {
   static void load(plat.Languages l, String key) => unawaited(loadNow(l, key));
 
   /// [load]; ends when the texts are in use.
-  static Future<void> loadNow(plat.Languages l, String key) {
+  static Future<void> loadNow(plat.Languages l, String key, {bool Function()? stillWanted}) {
     final load = ++_loads;
     final k = fetchesLanguages ? remoteKeyOf(key) : key;
     if (fetchesLanguages && k != 'English' && k.isNotEmpty && l.shipped[k] == null) {
-      return _fetch(l, k, load);
+      return _fetch(l, k, load, stillWanted: stillWanted);
     }
-    use(k, k == 'English' || k.isEmpty ? const {} : l.entries(k));
+    if (stillWanted == null || stillWanted()) {
+      use(k, k == 'English' || k.isEmpty ? const {} : l.entries(k));
+    }
     return Future<void>.value();
   }
 
@@ -129,7 +131,7 @@ abstract final class Lang {
   /// The texts fetched so far, by key: every opening of Settings has language files of its own.
   static final Map<String, String> _fetched = <String, String>{};
 
-  static Future<void> _fetch(plat.Languages l, String key, int load) async {
+  static Future<void> _fetch(plat.Languages l, String key, int load, {bool Function()? stillWanted}) async {
     final text = _fetched[key] ?? await fetchLanguage(key);
     if (text != null) {
       _fetched[key] = text;
@@ -138,10 +140,42 @@ abstract final class Lang {
         l.forget(key);
       }
     }
-    if (load == _loads) {
+    if (load == _loads && (stillWanted == null || stillWanted())) {
       // without the file of the site the user's own entries still count
       use(key, l.entries(key));
     }
+  }
+
+  /// Default cold-start wait cap before rendering in English while a remote language finishes loading.
+  static const Duration startupFetchBudget = Duration(seconds: 3);
+
+  /// Loads remote language names and activates [requested] within [budget], falling back without
+  /// throwing so the UI can render immediately and update reactively if the fetch completes later.
+  static Future<void> loadStartupRemote(
+    plat.Languages l, {
+    required String requested,
+    required String Function() currentLanguage,
+    Duration budget = startupFetchBudget,
+    Future<void> Function()? fetchNames,
+    Future<void> Function(plat.Languages l, String key, {bool Function()? stillWanted})? loadLanguage,
+  }) async {
+    final target = requested.trim();
+    if (target.isEmpty || target.toLowerCase() == 'english') {
+      return;
+    }
+    final startChanges = changes.value;
+    bool wanted() =>
+        changes.value == startChanges &&
+        _key == 'English' &&
+        currentLanguage().trim().toLowerCase() == target.toLowerCase();
+    final run = () async {
+      await (fetchNames ?? loadRemoteNames)();
+      if (wanted()) {
+        await (loadLanguage ?? loadNow)(l, currentLanguage(), stillWanted: wanted);
+      }
+    }()
+        .catchError((Object _) {});
+    await run.timeout(budget, onTimeout: () {});
   }
 
   /// Display names of the languages a browser can fetch, by key; empty on the desktop.

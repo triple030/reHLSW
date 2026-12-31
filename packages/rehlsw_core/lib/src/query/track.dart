@@ -102,11 +102,92 @@ class ServerTracker {
   void Function()? _cancel;
   CancelToken? _tickCancel;
 
+  /// Max consecutive non-roster answers that may carry over the previous player list.
+  static const int maxPlayerCarryTicks = 2;
+
+  /// Max elapsed time (ms) since the last fresh roster before carried-over players expire.
+  static const int maxPlayerCarryMs = 15000;
+
+  int _playerCarryStreak = 0;
+  int _playersFreshAtMs = -1;
+  String _playersFreshMap = '';
+  String _playersFreshMode = '';
+
   /// Ticks asked (checks).
   int ticks = 0;
 
   bool get on => _on;
   Clock get _clock => q.env.clock;
+
+  /// Clears carried-over player roster tracking (on start or stop).
+  void resetPlayerCarry() {
+    _playerCarryStreak = 0;
+    _playersFreshAtMs = -1;
+    _playersFreshMap = '';
+    _playersFreshMode = '';
+  }
+
+  static String _normTrackField(String? s) => Q3Text.plain(s ?? '').trim().toLowerCase();
+
+  /// True when [prev] and [cur] share the same map and mode (treating empty fields as unknown).
+  static bool sameTrackMap(ServerRecord? prev, ServerRecord? cur) {
+    final prevMap = _normTrackField(prev?.map);
+    final curMap = _normTrackField(cur?.map);
+    if (prevMap.isNotEmpty && curMap.isNotEmpty && prevMap != curMap) {
+      return false;
+    }
+    final prevMode = _normTrackField(prev?.mode);
+    final curMode = _normTrackField(cur?.mode);
+    if (prevMode.isNotEmpty && curMode.isNotEmpty && prevMode != curMode) {
+      return false;
+    }
+    return true;
+  }
+
+  /// True when [last]'s player list may be carried over onto [cur] at [nowMs].
+  bool canCarryPlayers(LiveResult cur, int nowMs) {
+    final prev = last;
+    if (prev == null || prev.players.isEmpty) return false;
+    if ((cur.info?.players ?? 0) <= 0) return false;
+    if (_playersFreshAtMs < 0 || nowMs - _playersFreshAtMs > maxPlayerCarryMs) return false;
+    if (_playerCarryStreak >= maxPlayerCarryTicks) return false;
+    final curMap = _normTrackField(cur.info?.map);
+    if (_playersFreshMap.isNotEmpty && curMap.isNotEmpty && _playersFreshMap != curMap) {
+      return false;
+    }
+    final curMode = _normTrackField(cur.info?.mode);
+    if (_playersFreshMode.isNotEmpty && curMode.isNotEmpty && _playersFreshMode != curMode) {
+      return false;
+    }
+    if (!sameTrackMap(prev.info, cur.info)) return false;
+    return true;
+  }
+
+  /// Bounded player carry-over for in-flight partial updates (does not advance streak).
+  void applyPartialPlayerCarry(LiveResult partial, int nowMs) {
+    if (!partial.playersReceived && partial.players.isEmpty && canCarryPlayers(partial, nowMs)) {
+      partial.players = last!.players;
+    }
+  }
+
+  /// Applies bounded player carry-over onto a completed tick [res].
+  /// Returns true when [res] has a fresh roster or carried players within bounds.
+  bool applyPlayerCarry(LiveResult res, int nowMs) {
+    if (res.playersReceived || res.players.isNotEmpty) {
+      _playerCarryStreak = 0;
+      _playersFreshAtMs = nowMs;
+      _playersFreshMap = _normTrackField(res.info?.map);
+      _playersFreshMode = _normTrackField(res.info?.mode);
+      return true;
+    }
+    if (canCarryPlayers(res, nowMs)) {
+      res.players = last!.players;
+      _playerCarryStreak++;
+      return true;
+    }
+    _playerCarryStreak = maxPlayerCarryTicks;
+    return false;
+  }
 
   /// Clears cached companion Q3 getinfo metadata (on start, stop, or map change).
   void resetQ3InfoCache() {
@@ -237,6 +318,7 @@ class ServerTracker {
     }
     _ep = ep;
     resetQ3InfoCache();
+    resetPlayerCarry();
     q.env.gate.track(ep.host, ep.port);
     q.env.wire.track(ep.host, ep.port, true);
     unawaited(_loop(gen));
@@ -247,6 +329,7 @@ class ServerTracker {
     _gen++;
     _rebindUdp = false;
     resetQ3InfoCache();
+    resetPlayerCarry();
     final tc = _tickCancel;
     _tickCancel = null;
     tc?.cancel();
@@ -365,17 +448,17 @@ class ServerTracker {
         if (res.infoOnlyFallback && last != null) {
           final prevInfo = last!.info;
           final curInfo = res.info!;
-          final prevMap = Q3Text.plain(prevInfo?.map ?? '').trim().toLowerCase();
-          final curMap = Q3Text.plain(curInfo.map).trim().toLowerCase();
-          final sameMap = prevMap.isEmpty || curMap.isEmpty || prevMap == curMap;
-          if (sameMap && curInfo.players > 0 && res.players.isEmpty && last!.players.isNotEmpty) {
-            res.players = last!.players;
-          }
+          final sameMap = ServerTracker.sameTrackMap(prevInfo, curInfo);
+          final carriedPlayers = applyPlayerCarry(res, at);
           if (last!.rules.isNotEmpty && (!last!.infoOnlyFallback || last!.rules.length > res.rules.length)) {
             res.rules = last!.rules;
           }
           if (prevInfo != null) {
-            final keepPrevBots = sameMap && curInfo.bots == 0 && !curInfo.botsByServer && prevInfo.bots > 0;
+            final keepPrevBots = sameMap &&
+                (carriedPlayers || last!.players.isEmpty) &&
+                curInfo.bots == 0 &&
+                !curInfo.botsByServer &&
+                prevInfo.bots > 0;
             final maxBots = curInfo.players < 0 ? 0 : curInfo.players;
             final nextBots = keepPrevBots ? prevInfo.bots.clamp(0, maxBots) : curInfo.bots;
             final nextExtraBots = keepPrevBots
@@ -391,13 +474,7 @@ class ServerTracker {
           }
         } else {
           applyQ3StatusInfo(res, resolvedHost: resolvedIp ?? host, rulesRequested: rules, atMs: at);
-          if (!res.playersReceived &&
-              res.players.isEmpty &&
-              (res.info?.players ?? 0) > 0 &&
-              last != null &&
-              last!.players.isNotEmpty) {
-            res.players = last!.players;
-          }
+          applyPlayerCarry(res, at);
         }
         times.see(res.players);
         last = res;

@@ -62,7 +62,7 @@ class Settings {
     return d.values.contains(v) ? v : d.def;
   }
 
-  /// A switch that is on unless the value is "0" (update.auto, links.register).
+  /// A switch that is on unless the value is "0" (update.auto).
   bool onUnless0(String key) => get(key) != '0';
 
   ChatFont get chatFont => ChatFonts.byName(font);

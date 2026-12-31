@@ -142,9 +142,16 @@ class FakeDesk extends DesktopPlatform {
   @override
   String get folderOpener => 'explorer.exe';
   @override
-  Future<void> registerDeepLink(String exePath) async => fx.add('registerDeepLink');
+  Future<bool> registerDeepLink(String exePath) async {
+    fx.add('registerDeepLink');
+    return true;
+  }
+
   @override
-  Future<void> unregisterDeepLink(String exePath) async => fx.add('unregisterDeepLink');
+  Future<bool> unregisterDeepLink(String exePath) async {
+    fx.add('unregisterDeepLink');
+    return true;
+  }
   @override
   Future<String?> pickExe(String title) async {
     fx.add('pickExe $title');

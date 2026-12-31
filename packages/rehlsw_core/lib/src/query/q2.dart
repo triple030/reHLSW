@@ -111,6 +111,7 @@ class Quake2Family extends QueryFamily {
       final m = _playerLine.firstMatch(ln);
       if (m != null) res.players.add(PlayerInfo(_q2Text(m.group(3)!), TextSafe.toInt(m.group(1)), m.group(2)!));
     }
+    res.playersReceived = true;
     final q2i = parseSafe(this, c.d, b, c.ep, fa[0]);
     res.info = q2i?.copyWith(players: res.players.length, queryPort: c.qport);
   }

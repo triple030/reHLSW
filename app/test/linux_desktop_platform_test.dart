@@ -498,7 +498,7 @@ void main() {
         runProcess: (_, _) async => throw const ProcessException('xdg-mime', <String>[]),
       );
       expect(failed, isFalse);
-      expect(File('${tmp.path}/applications/rehlsw-url-handler.desktop').existsSync(), isTrue);
+      expect(File('${tmp.path}/applications/rehlsw-url-handler.desktop').existsSync(), isFalse);
     });
 
     test('registerLinuxDeepLink writes atomically without temp leftovers and refuses symlink targets', () async {
@@ -731,6 +731,56 @@ void main() {
         NativeWindow.instance.fileDialog(mode: 'open', title: 'Unsupported'),
         throwsA(isA<NativeFileDialogUnsupported>()),
       );
+    });
+
+    test('isLinuxDeepLinkRegistered detects actual .desktop state without modifying files', () {
+      final tmp = Directory.systemTemp.createTempSync('rehlsw_xdg_read_');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final env = <String, String>{'XDG_DATA_HOME': tmp.path};
+      final desktopPath = '${tmp.path}/applications/rehlsw-url-handler.desktop';
+
+      expect(LinuxDesktopPlatform.isLinuxDeepLinkRegistered('/opt/rehlsw/rehlsw', environment: env), isFalse);
+
+      File(desktopPath)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(LinuxDesktopPlatform.buildDeepLinkDesktopEntry('rehlsw', '/opt/rehlsw/rehlsw')!);
+      expect(LinuxDesktopPlatform.isLinuxDeepLinkRegistered('/opt/rehlsw/rehlsw', environment: env), isTrue);
+      expect(LinuxDesktopPlatform.isLinuxDeepLinkRegistered('/opt/other/rehlsw', environment: env), isFalse);
+
+      // Flatpak and .packaged installs report externally managed registration.
+      expect(
+        LinuxDesktopPlatform.isLinuxDeepLinkRegistered(
+          '/app/bin/rehlsw',
+          environment: <String, String>{...env, 'FLATPAK_ID': 'io.github.rehlsw'},
+        ),
+        isTrue,
+      );
+      expect(
+        LinuxDesktopPlatform.isLinuxDeepLinkRegistered(
+          '/usr/lib/rehlsw/rehlsw',
+          environment: env,
+          fileExists: (p) => p == '/usr/lib/rehlsw/.packaged',
+        ),
+        isTrue,
+      );
+    });
+
+    test('registerLinuxDeepLink rolls back .desktop file when xdg-mime fails', () async {
+      final tmp = Directory.systemTemp.createTempSync('rehlsw_xdg_rollback_');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final env = <String, String>{'XDG_DATA_HOME': tmp.path};
+      final desktopPath = '${tmp.path}/applications/rehlsw-url-handler.desktop';
+
+      final ok = await LinuxDesktopPlatform.registerLinuxDeepLink(
+        'rehlsw',
+        '/opt/rehlsw/rehlsw',
+        userAction: true,
+        environment: env,
+        runProcess: (_, _) async => ProcessResult(1, 1, '', 'xdg-mime failed'),
+      );
+      expect(ok, isFalse);
+      expect(File(desktopPath).existsSync(), isFalse);
+      expect(LinuxDesktopPlatform.isLinuxDeepLinkRegistered('/opt/rehlsw/rehlsw', environment: env), isFalse);
     });
   });
 }

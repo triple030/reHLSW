@@ -883,5 +883,70 @@ void main() {
         }
       }
     });
+
+    test('caps _bExemptNames and prunes departed exempt names past 60s', () {
+      final filter = RosterFilter();
+      var nowMs = 1000;
+      for (var wave = 0; wave < 40; wave++) {
+        final players = <PlayerInfo>[
+          for (var i = 0; i < 20; i++) PlayerInfo('Exempt_${wave}_$i', 25, '30'),
+        ];
+        filter.apply(
+          _q3Tick(players, map: 'mp_crash'),
+          family: 'q3',
+          gameKey: 'callofduty4',
+          nowMs: nowMs,
+          tv: false,
+          commit: true,
+        );
+        nowMs += 1000;
+      }
+      expect(filter.trackedExemptCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+
+      // After >60s with only one current player, all departed exempt names are pruned.
+      nowMs += 70000;
+      filter.apply(
+        _q3Tick(const [PlayerInfo('Survivor', 25, '30')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: nowMs,
+        tv: false,
+        commit: true,
+      );
+      expect(filter.trackedExemptCount, 1);
+
+      // Returning after >60s with an ordinary score must NOT revive an expired exemption.
+      nowMs += 70000;
+      filter.apply(
+        _q3Tick(const [PlayerInfo('Survivor', 5, '30')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: nowMs,
+        tv: false,
+        commit: true,
+      );
+      expect(filter.trackedExemptCount, 0);
+    });
+
+    test('caps GoldSrc _aGhosts and _aRecentVanished under sustained unique-name swap floods', () {
+      final filter = RosterFilter();
+      var nowMs = 1000;
+      for (var wave = 0; wave < 100; wave++) {
+        final players = <PlayerInfo>[
+          for (var i = 0; i < 12; i++) PlayerInfo('Flood_${wave}_$i', 3, _fmtTime(600 + wave * 2 + i)),
+        ];
+        filter.apply(
+          _a2sTick(players, map: 'de_dust2'),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: nowMs,
+          tv: false,
+          commit: true,
+        );
+        nowMs += 500;
+      }
+      expect(filter.trackedGhostCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+      expect(filter.trackedVanishedCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+    });
   });
 }

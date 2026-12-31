@@ -33,6 +33,12 @@ class _DupSnapshot {
   final List<int> inRangeSorted;
 }
 
+class _GhostEntry {
+  _GhostEntry(this.streak, this.lastSeenMs);
+  int streak;
+  int lastSeenMs;
+}
+
 /// Stateful per-server live roster filter for the Preview band, Info window, and Mobile details.
 ///
 /// Supports two independent algorithms:
@@ -46,6 +52,9 @@ class RosterFilter {
   static const int _bHistoryWindowMs = 60000;
   static const int _bProofExpireMs = 90000;
 
+  /// Hard per-server cap for rolling name maps so hostile servers cannot grow memory unboundedly.
+  static const int maxTrackedNames = 512;
+
   String? _family;
   bool _initialized = false;
   String _map = '';
@@ -58,14 +67,14 @@ class RosterFilter {
   Map<String, int> _aPrevTimed = <String, int>{};
   final Map<String, int> _aRecentVanished = <String, int>{};
   final List<int> _aSwapTimes = <int>[];
-  final Map<String, int> _aGhosts = <String, int>{};
+  final Map<String, _GhostEntry> _aGhosts = <String, _GhostEntry>{};
   bool _aServerProven = false;
   int? _aLastSwapMs;
 
   // Algorithm B (Quake 3) state.
   Map<String, int> _bPrevUnique = <String, int>{};
   Map<String, _DupSnapshot> _bPrevDups = <String, _DupSnapshot>{};
-  final Set<String> _bExemptNames = <String>{};
+  final Map<String, int> _bExemptNames = <String, int>{};
   final Map<String, List<int>> _bUnambigDrops = <String, List<int>>{};
   final Map<String, List<_SecondaryDrop>> _bSecondaryDrops = <String, List<_SecondaryDrop>>{};
   final Map<String, List<int>> _bRises = <String, List<int>>{};
@@ -74,6 +83,23 @@ class RosterFilter {
   final Map<String, int> _bDupStableCount = <String, int>{};
   bool _bServerProven = false;
   int? _bLastProofTickMs;
+
+  /// Number of currently tracked GoldSrc ghost names (bounded by [maxTrackedNames]).
+  int get trackedGhostCount => _aGhosts.length;
+
+  /// Number of currently tracked recently vanished GoldSrc names (bounded by [maxTrackedNames]).
+  int get trackedVanishedCount => _aRecentVanished.length;
+
+  /// Number of currently tracked Q3 exempt human names (bounded by [maxTrackedNames]).
+  int get trackedExemptCount => _bExemptNames.length;
+
+  static void _putCapped<V>(Map<String, V> map, String key, V value) {
+    map.remove(key);
+    map[key] = value;
+    while (map.length > maxTrackedNames) {
+      map.remove(map.keys.first);
+    }
+  }
 
   /// Clears all per-server filter state.
   void reset() {
@@ -335,27 +361,30 @@ class RosterFilter {
     if (isSwap) {
       // Rehabilitation on subsequent swap events for already-labeled ghosts.
       for (final nm in _aGhosts.keys.toList()) {
+        final entry = _aGhosts[nm]!;
         final prevSec = _aPrevTimed[nm];
         final curSec = curTimed[nm];
         if (prevSec != null &&
             curSec != null &&
             curSec >= prevSec - 2.0 &&
             curSec <= prevSec + dtSec + 15.0) {
-          final next = _aGhosts[nm]! + 1;
+          final next = entry.streak + 1;
           if (next >= 2) {
             _aGhosts.remove(nm);
           } else {
-            _aGhosts[nm] = next;
+            _putCapped(_aGhosts, nm, _GhostEntry(next, nowMs));
           }
+        } else if (curSec != null) {
+          _putCapped(_aGhosts, nm, _GhostEntry(0, nowMs));
         } else {
-          _aGhosts[nm] = 0;
+          entry.streak = 0;
         }
       }
 
       // Label arriving players with cur[a] >= dtSec + 15 (not rename-matched); never label on V.
       for (final a in arriving) {
         if (!matchedA.contains(a) && curTimed[a]! >= dtSec + 15.0) {
-          _aGhosts[a] = 0;
+          _putCapped(_aGhosts, a, _GhostEntry(0, nowMs));
         }
       }
 
@@ -367,13 +396,17 @@ class RosterFilter {
     } else if (_aGhosts.isNotEmpty) {
       // Maintain continuous-presence streak across non-swap ticks.
       for (final nm in _aGhosts.keys.toList()) {
+        final entry = _aGhosts[nm]!;
         final prevSec = _aPrevTimed[nm];
         final curSec = curTimed[nm];
         if (prevSec == null ||
             curSec == null ||
             curSec < prevSec - 2.0 ||
             curSec > prevSec + dtSec + 15.0) {
-          _aGhosts[nm] = 0;
+          entry.streak = 0;
+        }
+        if (curSec != null) {
+          _putCapped(_aGhosts, nm, _GhostEntry(entry.streak, nowMs));
         }
       }
     }
@@ -384,7 +417,7 @@ class RosterFilter {
     }
     for (final v in vanished) {
       if (!matchedV.contains(v)) {
-        _aRecentVanished[v] = nowMs;
+        _putCapped(_aRecentVanished, v, nowMs);
       }
     }
 
@@ -396,6 +429,7 @@ class RosterFilter {
 
   void _pruneGoldSrc(int nowMs) {
     _aRecentVanished.removeWhere((_, ts) => nowMs - ts > _aWindowMs);
+    _aGhosts.removeWhere((_, g) => nowMs - g.lastSeenMs > _aWindowMs);
     _aSwapTimes.removeWhere((ts) => nowMs - ts > _aWindowMs);
     if (_aLastSwapMs != null && nowMs - _aLastSwapMs! > _aWindowMs) {
       _aServerProven = false;
@@ -476,6 +510,9 @@ class RosterFilter {
     if (_initialized && (curMap != _map || maxSlots != _maxSlots)) {
       reset();
     }
+    if (_initialized && _lastCommitMs != null) {
+      _pruneQ3(nowMs);
+    }
 
     // Group human players by stripped trimmed Q3 name.
     final groups = <String, List<(int, int)>>{};
@@ -494,10 +531,12 @@ class RosterFilter {
         final score = rows[0].$2;
         curUnique[key] = score;
         if (score < 0 || score > 20) {
-          _bExemptNames.add(key);
+          _putCapped(_bExemptNames, key, nowMs);
           _bUnambigDrops.remove(key);
           _bSecondaryDrops.remove(key);
           _bRises.remove(key);
+        } else if (_bExemptNames.containsKey(key)) {
+          _putCapped(_bExemptNames, key, nowMs);
         }
       } else {
         final inRange = <int>[
@@ -519,8 +558,6 @@ class RosterFilter {
       _lastCommitted = res;
       return _projectQ3(res.players, nowMs);
     }
-
-    _pruneQ3(nowMs);
 
     // Clear per-name evidence for unique names no longer present on the scoreboard
     // (must run even across polling gaps > _bMaxDtMs so departed names never keep stale evidence).
@@ -598,7 +635,7 @@ class RosterFilter {
 
     var tickHadQualifyingDrop = false;
     for (final k in comparable) {
-      if (_bExemptNames.contains(k)) continue;
+      if (_bExemptNames.containsKey(k)) continue;
       final prev = _bPrevUnique[k]!;
       final cur = curUnique[k]!;
       if (prev < 0 || prev > 20 || cur < 0 || cur > 20) continue;
@@ -624,7 +661,7 @@ class RosterFilter {
     final oscillatingNames = <String>{};
 
     _bSecondaryDrops.forEach((k, list) {
-      if (_bExemptNames.contains(k)) return;
+      if (_bExemptNames.containsKey(k)) return;
       var hasPos45 = false;
       var totalCount60 = 0;
       for (final d in list) {
@@ -645,7 +682,7 @@ class RosterFilter {
       }
     });
     _bUnambigDrops.forEach((k, list) {
-      if (_bExemptNames.contains(k)) return;
+      if (_bExemptNames.containsKey(k)) return;
       if (list.any((ts) => nowMs - ts <= _bProofWindowMs)) {
         unambigNames45.add(k);
       }
@@ -723,6 +760,7 @@ class RosterFilter {
     pruneInts(_bRises);
     pruneInts(_bDupUnambigDrops);
     pruneInts(_bDupSumDrops);
+    _bExemptNames.removeWhere((_, ts) => nowMs - ts > _bHistoryWindowMs);
     _bSecondaryDrops.removeWhere((_, list) {
       list.removeWhere((d) => nowMs - d.ts > _bHistoryWindowMs);
       return list.isEmpty;
@@ -752,7 +790,7 @@ class RosterFilter {
     groups.forEach((key, rows) {
       if (rows.length == 1) {
         final (idx, score) = rows[0];
-        if (_bExemptNames.contains(key) || score < 0 || score > 20) return;
+        if (_bExemptNames.containsKey(key) || score < 0 || score > 20) return;
         final hasUnambig = _bUnambigDrops[key]?.any((ts) => nowMs - ts <= _bHistoryWindowMs) ?? false;
         if (hasUnambig) {
           hidden.add(idx);

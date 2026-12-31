@@ -59,10 +59,13 @@ abstract class DesktopPlatform {
   /// Program used to open a folder (`explorer.exe` on Windows, `xdg-open` on Linux).
   String get folderOpener;
 
-  Future<void> registerDeepLink(String exePath);
+  /// Read-only check: true when `rehlsw://` is currently registered to open [exePath] (or managed by the OS package).
+  bool isDeepLinkRegistered(String exePath) => false;
+
+  Future<bool> registerDeepLink(String exePath);
 
   /// `links.register` = 0 (16 X71a): the scheme goes when it opens this program; another program's stays.
-  Future<void> unregisterDeepLink(String exePath) async {}
+  Future<bool> unregisterDeepLink(String exePath) async => false;
   Future<String?> pickExe(String title);
 
   /// 08 G51: a program or a game file (`.rehlsw-game.yml`).
@@ -195,7 +198,7 @@ class StubDesktopPlatform extends DesktopPlatform {
   String get folderOpener => '/usr/bin/xdg-open';
 
   @override
-  Future<void> registerDeepLink(String exePath) async {}
+  Future<bool> registerDeepLink(String exePath) async => false;
 
   @override
   Future<String?> pickExe(String title) async => null;

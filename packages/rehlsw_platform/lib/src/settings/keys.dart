@@ -80,8 +80,8 @@ const List<String> droppedKeys = [
   'chat.', 'friends.', 'irc.', 'notify.', 'toast.', 'theme', 'c.', 'lan.beacon', 'srv.games', 'srv.gamesW',
 ];
 
-/// Keys that hold their own value only: the switch is on unless the value is "0" (update.auto, links.register).
-const List<String> onUnlessZero = ['update.auto', 'links.register'];
+/// Keys that hold their own value only: the switch is on unless the value is "0" (update.auto).
+const List<String> onUnlessZero = ['update.auto'];
 
 final Map<String, KeyDef> _byKey = {for (final k in keyTable) k.key: k};
 

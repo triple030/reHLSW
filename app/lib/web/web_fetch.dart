@@ -181,7 +181,12 @@ Future<WebAnswer?> webFetch(
 final RegExp _safeAssetPathRx = RegExp(r'^[A-Za-z0-9._/\-]+$');
 
 /// A file of the site's `web_assets/` folder; null when it cannot be had.
-Future<Uint8List?> fetchAsset(String name, {int maxBytes = 32 * 1024 * 1024, String cache = 'default'}) async {
+Future<Uint8List?> fetchAsset(
+  String name, {
+  int maxBytes = 32 * 1024 * 1024,
+  String cache = 'default',
+  int timeoutMs = 60000,
+}) async {
   if (name.isEmpty ||
       name.startsWith('/') ||
       name.contains('..') ||
@@ -192,6 +197,6 @@ Future<Uint8List?> fetchAsset(String name, {int maxBytes = 32 * 1024 * 1024, Str
       !_safeAssetPathRx.hasMatch(name)) {
     return null;
   }
-  final a = await webFetch('web_assets/$name', maxBytes: maxBytes, timeoutMs: 60000, cache: cache, sameOrigin: true);
+  final a = await webFetch('web_assets/$name', maxBytes: maxBytes, timeoutMs: timeoutMs, cache: cache, sameOrigin: true);
   return a == null || a.status != 200 || a.body.isEmpty ? null : a.body;
 }

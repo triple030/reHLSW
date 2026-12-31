@@ -479,7 +479,6 @@ mixin _ServersModelScan on _ServersModelBase {
     }
     if (hasFeedUrl() &&
         _eligibleForNonSteamFeed(d) &&
-        !net.hasFeedGame(d.key) &&
         !sourcesOff(d.name).contains('rehlsw master')) {
       final feedRefresh = net.refreshFeedIndex().catchError((Object _) => false);
       await feedRefresh.timeout(const Duration(milliseconds: 1200), onTimeout: () => false);

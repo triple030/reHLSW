@@ -14,9 +14,12 @@ bool readsFileHeads(plat.Fs fs) => false;
 
 final RegExp _keyRx = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
+/// Per-request timeout for web language asset fetches (ms).
+const int _langFetchTimeoutMs = 10000;
+
 /// Display names of the languages that can be fetched, by key (`web_assets/lang_index.json`).
 Future<Map<String, String>> fetchLanguageNames() async {
-  final b = await fetchAsset('lang_index.json');
+  final b = await fetchAsset('lang_index.json', timeoutMs: _langFetchTimeoutMs);
   if (b == null) {
     return const <String, String>{};
   }
@@ -42,6 +45,6 @@ Future<String?> fetchLanguage(String key) async {
   if (!_keyRx.hasMatch(key)) {
     return null;
   }
-  final b = await fetchAsset('lang/$key.txt', maxBytes: plat.Languages.maxFileBytes);
+  final b = await fetchAsset('lang/$key.txt', maxBytes: plat.Languages.maxFileBytes, timeoutMs: _langFetchTimeoutMs);
   return b == null ? null : utf8.decode(b, allowMalformed: true);
 }

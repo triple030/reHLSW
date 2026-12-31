@@ -331,6 +331,7 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
       return;
     }
     _ep = ep;
+    resetPlayerCarry();
     _liveLog = _LiveLogTracker(d.key, ep.host, port, goldsrc: true);
     if (DebugLog.enabled) {
       DebugLog.log('live', 'start ${ep.host}:$port qport=${ep.port} game=${d.key}');
@@ -345,6 +346,7 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
     _running = false;
     _gen++;
     _rebindUdp = false;
+    resetPlayerCarry();
     final tc = _tickCancel;
     _tickCancel = null;
     tc?.cancel();
@@ -462,13 +464,7 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
                   if (partial.rules.isEmpty && last != null && last!.rules.isNotEmpty) {
                     partial.rules = last!.rules;
                   }
-                  if (!partial.playersReceived &&
-                      partial.players.isEmpty &&
-                      last != null &&
-                      last!.players.isNotEmpty &&
-                      (partial.info?.players ?? 0) > 0) {
-                    partial.players = last!.players;
-                  }
+                  applyPartialPlayerCarry(partial, at);
                   if (partial.players.isNotEmpty) {
                     times.see(partial.players);
                   }
@@ -500,13 +496,7 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
         } else if (res.rules.isEmpty && last != null) {
           res.rules = last!.rules;
         }
-        if (!res.playersReceived &&
-            res.players.isEmpty &&
-            last != null &&
-            last!.players.isNotEmpty &&
-            (res.info?.players ?? 0) > 0) {
-          res.players = last!.players;
-        }
+        applyPlayerCarry(res, at);
         times.see(res.players);
         last = res;
       } else {
@@ -601,6 +591,7 @@ class PausableServerTracker extends ServerTracker {
     }
     _ep = ep;
     resetQ3InfoCache();
+    resetPlayerCarry();
     _liveLog = _LiveLogTracker(d.key, ep.host, port, goldsrc: false);
     if (DebugLog.enabled) {
       DebugLog.log('live', 'start ${ep.host}:$port qport=${ep.port} game=${d.key}');
@@ -618,6 +609,7 @@ class PausableServerTracker extends ServerTracker {
     _q3BackedOff = false;
     _q3CleanStreak = 0;
     resetQ3InfoCache();
+    resetPlayerCarry();
     final tc = _tickCancel;
     _tickCancel = null;
     tc?.cancel();
@@ -731,13 +723,7 @@ class PausableServerTracker extends ServerTracker {
                   if (partial.rules.isEmpty && last != null && last!.rules.isNotEmpty) {
                     partial.rules = last!.rules;
                   }
-                  if (!partial.playersReceived &&
-                      partial.players.isEmpty &&
-                      last != null &&
-                      last!.players.isNotEmpty &&
-                      (partial.info?.players ?? 0) > 0) {
-                    partial.players = last!.players;
-                  }
+                  applyPartialPlayerCarry(partial, at);
                   if (partial.players.isNotEmpty) {
                     times.see(partial.players);
                   }
@@ -801,12 +787,8 @@ class PausableServerTracker extends ServerTracker {
           if (prev != null && (prev.playersReceived || prev.players.isNotEmpty)) {
             final prevInfo = prev.info;
             final curInfo = res.info!;
-            final prevMap = Q3Text.plain(prevInfo?.map ?? '').trim().toLowerCase();
-            final curMap = Q3Text.plain(curInfo.map).trim().toLowerCase();
-            final sameMap = prevMap.isEmpty || curMap.isEmpty || prevMap == curMap;
-            if (sameMap && curInfo.players > 0 && res.players.isEmpty && prev.players.isNotEmpty) {
-              res.players = prev.players;
-            }
+            final sameMap = ServerTracker.sameTrackMap(prevInfo, curInfo);
+            final carriedPlayers = applyPlayerCarry(res, at);
             if (prev.rules.isNotEmpty) {
               res.rules = _mergeTrackerRules(prev.rules, incomingRules);
             }
@@ -817,6 +799,7 @@ class PausableServerTracker extends ServerTracker {
               final hasHumanPlayers = (curInfo.raw?.containsKey('g_humanplayers') ?? false) ||
                   incomingRules.any((kv) => kv.$1.toLowerCase() == 'g_humanplayers');
               final keepPrevBots = sameMap &&
+                  (carriedPlayers || prev.players.isEmpty) &&
                   !hasHumanPlayers &&
                   curInfo.bots == 0 &&
                   !curInfo.botsByServer &&
@@ -851,13 +834,7 @@ class PausableServerTracker extends ServerTracker {
               _q3CleanStreak = 0;
             }
           }
-          if (!res.playersReceived &&
-              res.players.isEmpty &&
-              last != null &&
-              last!.players.isNotEmpty &&
-              (res.info?.players ?? 0) > 0) {
-            res.players = last!.players;
-          }
+          applyPlayerCarry(res, at);
         }
         times.see(res.players);
         last = res;
