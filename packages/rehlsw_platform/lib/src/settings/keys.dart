@@ -69,6 +69,7 @@ const List<KeyDef> keyTable = [
   KeyDef('update.auto', KeyKind.text, ''),
   KeyDef('update.lastCheck', KeyKind.text, ''),
   KeyDef('update.published', KeyKind.text, ''),
+  KeyDef('update.last_version', KeyKind.text, ''),
   KeyDef('update.etag', KeyKind.text, ''),
   KeyDef('secret.', KeyKind.text, ''),
 ];

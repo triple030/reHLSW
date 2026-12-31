@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/ban_store.dart';
+import 'package:rehlsw/core/feed_auth.dart';
+import 'package:rehlsw/core/log_redact.dart';
 import 'package:rehlsw/core/net.dart';
 import 'package:rehlsw/core/rows.dart';
 import 'package:rehlsw_core/io.dart' show DirCatalogFiles;
@@ -425,6 +427,91 @@ void main() {
     expect(headers.single['if-none-match'], isNull, reason: 'empty sha256 meta must not seed ETag');
     expect(remoteStore.loadMeta()?.etag, '"fresh-etag"');
     expect(remoteStore.loadMeta()?.sha256, sha256Hex(utf8.encode(tsv)));
+  });
+
+  test('unsigned self-build preserves cached banlist-remote.tsv with 0 HTTP calls to official feed, while off clears and custom URL works', () async {
+    const tsv = '$banListV3Version\n'
+        'counterstrike16\t8.8.4.141\t27015\t$mirrorBan\t2026-12-20T00:00:00Z\t2026-12-23T00:00:00Z\n';
+    const customTsv = '$banListV3Version\n'
+        'counterstrike16\t8.8.4.142\t27015\t$mirrorBan\t2026-12-20T00:00:00Z\t2026-12-23T00:00:00Z\n';
+    final customGz = Uint8List.fromList(GZipCodec(level: 6).encode(utf8.encode(customTsv)));
+    final cat = Catalog.build(DirCatalogFiles('${Directory.current.path}/../data'));
+    final wall = DateTime.utc(2026, 12, 23, 12, 0, 0);
+
+    final fs = plat.MemFs();
+    final remoteStore = RemoteBanStore(fs, '/user');
+    expect(remoteStore.save(tsv), isTrue);
+
+    final clock = FakeClock();
+    final requested = <String>[];
+    final net = FakeNetwork(clock)
+      ..webAll = (url, _) {
+        requested.add(url);
+        if (url == 'https://custom.example.org/v1/banlist.tsv.gz') {
+          return HttpAnswer(200, customGz, headers: const {'etag': '"custom1"', 'content-encoding': 'gzip'});
+        }
+        return HttpAnswer(500, Uint8List(0));
+      };
+
+    var configuredFeed = defaultSteamFeedUrl;
+    final bans = BanList(FsTextStore(fs, '/user'), now: () => wall);
+    final core = CoreNet(
+      QueryEnv(catalog: cat, net: net, clock: clock),
+      bans: bans,
+      remoteBanStore: remoteStore,
+      feedUrl: () => configuredFeed,
+      feedAuth: FeedAuth.unconfigured(appVersion: '1.1.0'),
+      wallNow: () => wall,
+    );
+
+    expect(bans.isBanned('8.8.4.141', 27015, game: 'counterstrike16'), isTrue);
+
+    // Unsigned self-build targeting official host makes 0 HTTP requests and keeps cached remote bans intact.
+    expect(await core.refreshRemoteBanlist(force: true), isFalse);
+    expect(await core.refreshFeedIndex(force: true), isFalse);
+    expect(requested, isEmpty);
+    expect(bans.remoteCount, 1);
+    expect(bans.isBanned('8.8.4.141', 27015, game: 'counterstrike16'), isTrue);
+    expect(remoteStore.load(), tsv);
+
+    // Custom third-party https:// feed URL still works on unsigned self-builds.
+    configuredFeed = 'https://custom.example.org/v1';
+    expect(await core.refreshRemoteBanlist(force: true), isTrue);
+    expect(requested, ['https://custom.example.org/v1/banlist.tsv.gz']);
+    expect(bans.isBanned('8.8.4.142', 27015, game: 'counterstrike16'), isTrue);
+
+    // Explicit off still clears remote bans as before.
+    configuredFeed = 'off';
+    expect(await core.refreshRemoteBanlist(force: true), isTrue);
+    expect(bans.remoteCount, 0);
+  });
+
+  test('buildAppFeedAuth decodes base64 safely and registers raw secret in logRedactors', () {
+    final secret = base64Encode(List<int>.generate(32, (i) => 200 - i));
+    final auth = buildAppFeedAuth(kid: 'k9', hmacBase64: secret, version: '1.1.0');
+    expect(auth.isConfigured, isTrue);
+    expect(redactAll('leak=$secret end'), 'leak=**** end');
+
+    final bad = buildAppFeedAuth(kid: 'k9', hmacBase64: 'not-valid', version: '1.1.0');
+    expect(bad.isConfigured, isFalse);
+    expect(redactAll('bad=not-valid'), 'bad=****');
+  });
+
+  test('hasEffectiveDesktopFeedUrl disables official feed on unsigned self-builds while keeping custom feeds and signed builds active', () {
+    final unsigned = FeedAuth.unconfigured(appVersion: '1.1.0');
+    final signed = buildAppFeedAuth(
+      kid: 'k1',
+      hmacBase64: base64Encode(List<int>.generate(32, (i) => i + 1)),
+      version: '1.1.0',
+    );
+
+    expect(hasEffectiveDesktopFeedUrl('', auth: unsigned), isFalse);
+    expect(hasEffectiveDesktopFeedUrl(defaultSteamFeedUrl, auth: unsigned), isFalse);
+    expect(hasEffectiveDesktopFeedUrl('https://lists.example.org/v1', auth: unsigned), isTrue);
+
+    expect(hasEffectiveDesktopFeedUrl('', auth: signed), isFalse);
+    expect(hasEffectiveDesktopFeedUrl(defaultSteamFeedUrl, auth: signed), isTrue);
+    expect(hasEffectiveDesktopFeedUrl('https://lists.example.org/v1', auth: signed), isTrue);
   });
 }
 

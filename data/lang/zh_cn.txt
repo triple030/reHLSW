@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => 已通过 RCON 发送（实时日志已关闭，玩家回复不会显示在此处）。
 Live log disk archive queue full. Some lines were skipped. => 实时日志磁盘归档队列已满，部分行已跳过。
 Could not write live log to disk. => 无法将实时日志写入磁盘。
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => RCON 密码由游戏协议明文发送。请在受信任的网络或 VPN 中使用。

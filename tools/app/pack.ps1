@@ -16,7 +16,8 @@ param(
     [switch]$Build,
     [switch]$Installer,
     [string]$Release = '',
-    [string]$SignTool = ''
+    [string]$SignTool = '',
+    [string]$FeedDefinesFile = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -92,6 +93,27 @@ function Invoke-SignFile([string]$cmdTemplate, [string]$filePath) {
     if ($signCode -ne 0) { throw "code signing failed for $filePath (exit $signCode)" }
 }
 
+# Validates feed signing defines without ever logging secret values.
+function Assert-FeedDefines([string]$kid, [string]$hmac) {
+    if ($kid -cnotmatch '^[a-z0-9_-]{1,16}$') {
+        throw 'REHLSW_FEED_KID must match ^[a-z0-9_-]{1,16}$'
+    }
+    if (($hmac.Length % 4) -ne 0 -or $hmac -cnotmatch '^[A-Za-z0-9+/]+={0,2}$') {
+        throw 'REHLSW_FEED_HMAC must be valid standard base64'
+    }
+    try {
+        $raw = [Convert]::FromBase64String($hmac)
+    } catch {
+        throw 'REHLSW_FEED_HMAC must be valid standard base64'
+    }
+    if ([Convert]::ToBase64String($raw) -cne $hmac) {
+        throw 'REHLSW_FEED_HMAC must be canonical standard base64'
+    }
+    if ($raw.Length -lt 32 -or $raw.Length -gt 64) {
+        throw 'REHLSW_FEED_HMAC must decode to 32..64 bytes'
+    }
+}
+
 # When the build in $dir was made, $null without one. A change of Dart code alone writes data\app.so and leaves
 # rehlsw.exe as it was: the newer of both counts.
 function Get-BuildTime([string]$dir) {
@@ -147,6 +169,7 @@ function Update-Live([string]$stage, [string]$live) {
 }
 
 $temp = $null
+$feedTemp = $null
 $code = 1
 try {
     if (-not $SignTool -and $env:REHLSW_SIGN_CMD) {
@@ -181,6 +204,49 @@ try {
             $gitOut = & git -C $root rev-parse --short=7 HEAD 2>$null
             if ($LASTEXITCODE -eq 0 -and $gitOut) { $buildCommit = "$gitOut".Trim() }
         }
+        $activeFeedDefines = ''
+        $feedKid = ''
+        $feedHmac = ''
+        if ($FeedDefinesFile) {
+            if (-not (Test-Path -LiteralPath $FeedDefinesFile -PathType Leaf)) {
+                throw "feed defines file not found: $FeedDefinesFile"
+            }
+            $resolvedFeedFile = (Resolve-Path -LiteralPath $FeedDefinesFile).Path
+            $feedObj = Get-Content -Raw -LiteralPath $resolvedFeedFile | ConvertFrom-Json
+            if ($null -eq $feedObj -or $feedObj -is [System.Array] -or $feedObj -is [string] -or $feedObj -is [ValueType]) {
+                throw 'feed defines file must contain a JSON object'
+            }
+            $kidProp = @($feedObj.PSObject.Properties | Where-Object { $_.Name -ceq 'REHLSW_FEED_KID' })
+            $hmacProp = @($feedObj.PSObject.Properties | Where-Object { $_.Name -ceq 'REHLSW_FEED_HMAC' })
+            if ($kidProp.Count -ne 1 -or $hmacProp.Count -ne 1) {
+                throw 'feed defines file must contain exact-case string properties REHLSW_FEED_KID and REHLSW_FEED_HMAC'
+            }
+            if ($kidProp[0].Value -isnot [string] -or $hmacProp[0].Value -isnot [string]) {
+                throw 'REHLSW_FEED_KID and REHLSW_FEED_HMAC must be strings'
+            }
+            $feedKid = $kidProp[0].Value.Trim()
+            $feedHmac = $hmacProp[0].Value.Trim()
+        } else {
+            $hasFeedKid = -not [string]::IsNullOrWhiteSpace($env:REHLSW_FEED_KID)
+            $hasFeedHmac = -not [string]::IsNullOrWhiteSpace($env:REHLSW_FEED_HMAC)
+            if ($hasFeedKid -xor $hasFeedHmac) {
+                throw 'both REHLSW_FEED_KID and REHLSW_FEED_HMAC must be set together'
+            }
+            if ($hasFeedKid -and $hasFeedHmac) {
+                $feedKid = $env:REHLSW_FEED_KID.Trim()
+                $feedHmac = $env:REHLSW_FEED_HMAC.Trim()
+            }
+        }
+        if ($FeedDefinesFile -or $feedKid -or $feedHmac) {
+            Assert-FeedDefines $feedKid $feedHmac
+            $feedTemp = Join-Path $env:TEMP "rehlsw-feed-$PID.json"
+            $feedPayload = @{
+                REHLSW_FEED_KID  = $feedKid
+                REHLSW_FEED_HMAC = $feedHmac
+            } | ConvertTo-Json -Compress
+            [IO.File]::WriteAllText($feedTemp, $feedPayload, [Text.UTF8Encoding]::new($false))
+            $activeFeedDefines = $feedTemp
+        }
         Push-Location (Join-Path $root 'app')
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
@@ -192,6 +258,9 @@ try {
                 '--dart-define=REHLSW_BUILD_ARCH=x64',
                 "--split-debug-info=$symDir"
             )
+            if ($activeFeedDefines) {
+                $buildArgs += "--dart-define-from-file=$activeFeedDefines"
+            }
             if ($buildCommit) {
                 $buildArgs += "--dart-define=REHLSW_BUILD_COMMIT=$buildCommit"
             }
@@ -304,6 +373,7 @@ try {
 } catch {
     Write-Host "PACK FAIL: $($_.Exception.Message)"
 } finally {
+    if ($feedTemp -and (Test-Path -LiteralPath $feedTemp)) { Remove-Item -Force -LiteralPath $feedTemp }
     if ($temp -and (Test-Path -LiteralPath $temp)) { Remove-Item -Recurse -Force -LiteralPath $temp }
 }
 exit $code

@@ -477,6 +477,25 @@ mixin _ServersModelScan on _ServersModelBase {
         unawaited(banRefresh);
       }
     }
+    if (hasFeedUrl() &&
+        _eligibleForNonSteamFeed(d) &&
+        !net.hasFeedGame(d.key) &&
+        !sourcesOff(d.name).contains('rehlsw master')) {
+      final feedRefresh = net.refreshFeedIndex().catchError((Object _) => false);
+      await feedRefresh.timeout(const Duration(milliseconds: 1200), onTimeout: () => false);
+      if (cancelled()) {
+        if (!_disposed && g.scanGen == gen) {
+          g
+            ..scanning = false
+            ..status = ''
+            ..listed = 0
+            ..probeTarget = 0
+            ..sharedCarrierScan = false;
+          _changed();
+        }
+        return;
+      }
+    }
     final probeHost = _activeGeoProbeFilter(d);
     final probeTargetKeys = <String>{};
     var seenMegaFeed = false;

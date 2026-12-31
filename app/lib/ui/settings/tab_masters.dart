@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
-import 'package:rehlsw_core/rehlsw_core.dart' show defaultSteamFeedUrl;
 
 import '../../core/host_bridge.dart' show GameOptionsBody, GamesFlows;
 import '../../core/host_caps.dart';
@@ -252,7 +251,7 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
               controller: _feedUrl,
               enabled: ctl.feedEnabled,
               maxLength: 512,
-              placeholder: defaultSteamFeedUrl,
+              placeholder: ctl.defaultFeedUrl,
             ),
             SizedBox(height: m.px(2)),
             PText(

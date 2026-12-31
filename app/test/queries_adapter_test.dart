@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show gzip;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -792,6 +794,199 @@ void main() {
     row.answer(livePing.copyWith(pingMs: 32), mono: const Duration(minutes: 9));
     expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
   });
+
+  test('CoreNet.refreshFeedIndex coalesces concurrent calls and ServersModel awaits it before non-Steam scan', () async {
+    final clock = FakeClock();
+    const feedBase = 'https://lists.example.org/v1';
+    final indexGate = Completer<void>();
+    var indexHits = 0;
+    final nowUtc = DateTime.utc(2026, 12, 31, 15, 0, 0);
+    final indexPayload = jsonEncode(<String, Object?>{
+      'v': 1,
+      'updated': nowUtc.toIso8601String(),
+      'games': <String, Object?>{
+        'callofduty4': <String, Object?>{'count': 1, 'updated': nowUtc.toIso8601String()},
+      },
+    });
+    final netRaw = _AsyncUrlFakeNetwork(clock, (url, headers) async {
+      if (url == '$feedBase/index.json.gz') {
+        indexHits++;
+        await indexGate.future;
+        return HttpAnswer(200, Uint8List.fromList(gzip.encode(utf8.encode(indexPayload))));
+      }
+      return HttpAnswer(404, Uint8List(0));
+    });
+    final env = QueryEnv(catalog: catalog, net: netRaw, clock: clock);
+
+    final core = CoreNet(env, feedUrl: () => feedBase, wallNow: () => nowUtc);
+    final first = core.refreshFeedIndex();
+    final second = core.refreshFeedIndex();
+    expect(identical(first, second), isTrue);
+    expect(indexHits, 1);
+
+    indexGate.complete();
+    final results = await Future.wait<bool>(<Future<bool>>[first, second]);
+    expect(results, <bool>[true, true]);
+    expect(indexHits, 1);
+    expect(core.hasFeedGame('callofduty4'), isTrue);
+
+    // Cold-start ServersModel scan awaits an in-flight refreshFeedIndex before calling scan().
+    final cod4 = catalog.byKey('callofduty4')!;
+    final scanGate = Completer<void>();
+    final coldNet = _ColdFeedScanNet(
+      onRefreshIndex: () async {
+        await scanGate.future;
+        return true;
+      },
+      feedRow: ServerRecord(
+        name: 'CoD4 Feed Server',
+        game: cod4.name,
+        players: 4,
+        max: 32,
+        bots: 8,
+        extraBots: 8,
+        playersExcludeBots: true,
+        map: 'mp_crash',
+        pingMs: 0,
+        host: '198.51.100.44',
+        port: 28960,
+      ),
+    );
+    final m = model(net: coldNet)..hasFeedUrl = () => true;
+    addTearDown(m.dispose);
+    m.chooseGame(cod4.name);
+    await pumpEventQueue();
+    expect(coldNet.refreshIndexCalls, 1);
+    expect(coldNet.scans, 0);
+
+    scanGate.complete();
+    await pumpEventQueue();
+    expect(coldNet.scans, 1);
+    expect(coldNet.sawFeedGameOnScan, isTrue);
+    expect(m.view, hasLength(1));
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots), (8, 8));
+  });
+
+  test('disabling reHLSW Master skips the cold-start feed index wait', () async {
+    final cod4 = catalog.byKey('callofduty4')!;
+    final hungIndex = Completer<bool>();
+    final coldNet = _ColdFeedScanNet(
+      onRefreshIndex: () => hungIndex.future,
+      feedRow: ServerRecord(
+        name: 'CoD4 Direct Master Server',
+        game: cod4.name,
+        players: 4,
+        max: 32,
+        map: 'mp_crash',
+        pingMs: 25,
+        host: '198.51.100.45',
+        port: 28960,
+      ),
+    );
+    final m = model(net: coldNet)..hasFeedUrl = () => true;
+    addTearDown(m.dispose);
+    m.setSourceOn(cod4.name, 'reHLSW Master', false);
+    expect(m.sourcesOff(cod4.name), contains('rehlsw master'));
+
+    m.chooseGame(cod4.name);
+    await pumpEventQueue();
+    expect(coldNet.refreshIndexCalls, 0, reason: 'disabled reHLSW Master must not trigger refreshFeedIndex wait');
+    expect(coldNet.scans, 1, reason: 'scan must proceed immediately without 1.2s wait');
+  });
+
+  test('unsigned self-build CoreNet.scan sends 0 HTTP calls to official feed and falls back cleanly to direct masters', () async {
+    final clock = FakeClock();
+    final requestedUrls = <String>[];
+    final net = FakeNetwork(clock)
+      ..webAll = (url, _) {
+        requestedUrls.add(url);
+        return HttpAnswer(403, Uint8List(0));
+      };
+    final cs16 = catalog.byKey('counterstrike16')!;
+    final valveSlot = slotFor(catalog, cs16)!;
+    final firstMaster = parseMasterTarget(valveSlot.defaults.first, valveSlot.defaultPort);
+    net.names[firstMaster.host] = '198.51.100.10';
+    final reply = BytesBuilder()
+      ..add(const <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x66, 0x0A])
+      ..add(const <int>[8, 8, 4, 55, 27015 >> 8, 27015 & 0xFF])
+      ..add(const <int>[0, 0, 0, 0, 0, 0]);
+    net.udpServer('198.51.100.10', firstMaster.port > 0 ? firstMaster.port : 27011).onPrefix(const <int>[0x31, 0xFF], [reply.takeBytes()]);
+    net.udpServer('8.8.4.55', 27015).onPrefix(
+      const <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x54],
+      [_a2sInfoPkt(name: 'Direct Master CS', map: 'de_dust2', players: 4, max: 32)],
+    );
+
+    final env = QueryEnv(net: net, clock: clock, catalog: catalog);
+    final coreNet = CoreNet(
+      env,
+      steamKey: () => '',
+      feedUrl: () => defaultSteamFeedUrl,
+      feedAuth: FeedAuth.unconfigured(appVersion: '1.1.0'),
+      wallNow: () => DateTime.utc(2026, 12, 30, 10, 0, 0),
+    );
+
+    final res = await clock.run(() => coreNet.scan(cs16, dropFakes: true));
+    expect(requestedUrls, isEmpty, reason: 'unsigned self-build must never hit master.rehlsw.workers.dev');
+    expect(res.rows.map((r) => r.host), contains('8.8.4.55'));
+    expect(
+      res.sources.any((s) => s.name == 'Steam' && s.provider == 'no answer'),
+      isFalse,
+      reason: 'unsigned self-build must not report Steam: no answer noise',
+    );
+  });
+}
+
+class _AsyncUrlFakeNetwork extends FakeNetwork {
+  _AsyncUrlFakeNetwork(super.clock, this._handler);
+
+  final Future<HttpAnswer?> Function(String url, Map<String, String> headers) _handler;
+
+  @override
+  Future<HttpAnswer?> getUrl(String url, {required int maxBytes, required int timeoutMs, Map<String, String>? headers}) {
+    asked.add(url);
+    return _handler(url, headers ?? const <String, String>{});
+  }
+}
+
+class _ColdFeedScanNet extends FakeNet {
+  _ColdFeedScanNet({
+    required this.onRefreshIndex,
+    required this.feedRow,
+  });
+
+  final Future<bool> Function() onRefreshIndex;
+  final ServerRecord feedRow;
+  int refreshIndexCalls = 0;
+  bool sawFeedGameOnScan = false;
+
+  @override
+  Future<bool> refreshFeedIndex({bool force = false}) async {
+    refreshIndexCalls++;
+    final changed = await onRefreshIndex();
+    if (changed) {
+      feedGames = const <String>{'callofduty4'};
+    }
+    return changed;
+  }
+
+  @override
+  Future<InternetResult> scan(
+    GameDef d, {
+    void Function(String)? status,
+    ProbeProgress? progress,
+    Set<String> off = const {},
+    ListSink? listed,
+    RowSink? found,
+    SourcesSink? sources,
+    bool dropFakes = true,
+    bool Function(String host)? probeHost,
+    bool Function()? cancelled,
+  }) async {
+    scans++;
+    sawFeedGameOnScan = hasFeedGame(d.key);
+    listed?.call(<ServerRecord>[feedRow]);
+    return InternetResult(<ServerRecord>[feedRow], feedUsed: sawFeedGameOnScan);
+  }
 }
 
 class _FeedRescanNet extends FakeNet {

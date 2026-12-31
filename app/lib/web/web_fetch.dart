@@ -125,6 +125,10 @@ Future<WebAnswer?> webFetch(
   String cache = 'no-cache',
   CancelToken? cancel,
   bool sameOrigin = false,
+  String? mode,
+  String? credentials,
+  String? redirect,
+  String referrerPolicy = 'no-referrer',
 }) async {
   if (cancel?.isCancelled ?? false) {
     return null;
@@ -144,11 +148,11 @@ Future<WebAnswer?> webFetch(
       _Init(
         method: method,
         headers: h,
-        mode: sameOrigin ? 'same-origin' : 'cors',
-        credentials: 'omit',
+        mode: mode ?? (sameOrigin ? 'same-origin' : 'cors'),
+        credentials: credentials ?? 'omit',
         cache: cache,
-        redirect: sameOrigin ? 'follow' : 'error',
-        referrerPolicy: 'no-referrer',
+        redirect: redirect ?? (sameOrigin ? 'follow' : 'error'),
+        referrerPolicy: referrerPolicy,
         signal: abort.signal,
       ),
     ).toDart;

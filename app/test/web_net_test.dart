@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/host_caps.dart';
 import 'package:rehlsw/core/servers_model.dart';
+import 'package:rehlsw/web/web_api_client.dart';
 import 'package:rehlsw/web/web_links.dart';
 import 'package:rehlsw/web/web_net.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
@@ -562,6 +563,195 @@ void main() {
       expect((r.host, r.port, r.players, r.bots, r.extraBots, r.max, r.appId, r.playersExcludeBots), ('8.8.4.77', 28960, 0, 10, 10, 32, 7940, true));
       expect(playersText(r), '0 (10) / 32');
       expect(webJoinOf(catalog, r), (kind: WebJoinKind.desktop, url: 'rehlsw://join/8.8.4.77:28960?game=callofduty4'));
+    });
+  });
+
+  group('web same-origin feed URL and 401 session renewal', () {
+    test('webDefaultFeedUrl resolves <origin>/api/v1 on HTTPS and falls back otherwise; webFeedUrlFrom migrates legacy master URL', () {
+      final liteOrigin = Uri.parse('https://lite.rehlsw.workers.dev/?game=quake3');
+      final customOrigin = Uri.parse('https://web.example.org/app/');
+      final localOrigin = Uri.parse('http://localhost:8080/');
+
+      expect(webDefaultFeedUrl(liteOrigin), 'https://lite.rehlsw.workers.dev/api/v1');
+      expect(webDefaultFeedUrl(customOrigin), 'https://web.example.org/api/v1');
+      expect(webDefaultFeedUrl(localOrigin), defaultWebFeedFallbackUrl);
+
+      expect(webFeedUrlFrom('', baseUri: customOrigin), 'https://web.example.org/api/v1');
+      expect(webFeedUrlFrom('https://master.rehlsw.workers.dev/v1', baseUri: customOrigin), 'https://web.example.org/api/v1');
+      expect(webFeedUrlFrom('https://MASTER.rehlsw.workers.dev/v1/', baseUri: liteOrigin), 'https://lite.rehlsw.workers.dev/api/v1');
+      expect(webFeedUrlFrom('off', baseUri: customOrigin), '');
+      expect(webFeedUrlFrom('none', baseUri: customOrigin), '');
+      expect(webFeedUrlFrom('https://thirdparty.example.net/v1/', baseUri: customOrigin), 'https://thirdparty.example.net/v1');
+    });
+
+    test('WebApiClient scopes X-Rehlsw-Web and credentials: same-origin strictly to same-origin /api/v1/*', () async {
+      final origin = Uri.parse('https://lite.rehlsw.workers.dev/');
+      final calls = <({String url, String method, String mode, String credentials, String redirect, String referrerPolicy, Map<String, String> headers})>[];
+      final client = WebApiClient(
+        (
+          String url, {
+          String method = 'GET',
+          Map<String, String> headers = const <String, String>{},
+          required int maxBytes,
+          int timeoutMs = 15000,
+          String mode = 'cors',
+          String credentials = 'omit',
+          String redirect = 'error',
+          String referrerPolicy = 'no-referrer',
+          CancelToken? cancel,
+        }) async {
+          calls.add((
+            url: url,
+            method: method,
+            mode: mode,
+            credentials: credentials,
+            redirect: redirect,
+            referrerPolicy: referrerPolicy,
+            headers: Map<String, String>.of(headers),
+          ));
+          return (status: 200, headers: const <String, String>{}, body: Uint8List(0));
+        },
+        baseUri: () => origin,
+      );
+
+      // Same-origin /api/v1/* uses same-origin mode/credentials, redirect: error, referrerPolicy: no-referrer, and X-Rehlsw-Web: 1.
+      await client.getUrl('https://lite.rehlsw.workers.dev/api/v1/counterstrike16.json.gz', maxBytes: 1024, timeoutMs: 5000);
+      expect(calls.last.mode, 'same-origin');
+      expect(calls.last.credentials, 'same-origin');
+      expect(calls.last.redirect, 'error');
+      expect(calls.last.referrerPolicy, 'no-referrer');
+      expect(calls.last.headers, const <String, String>{'X-Rehlsw-Web': '1'});
+
+      // External WARDOGS and third-party feeds stay mode: cors, credentials: omit, redirect: error, referrerPolicy: no-referrer, zero extra headers.
+      for (final externalUrl in const <String>[
+        'https://wardogserverlist.com/api/servers',
+        'https://lists.example.org/v1/counterstrike16.json.gz',
+        'https://lite.rehlsw.workers.dev:8443/api/v1/counterstrike16.json.gz',
+        'https://lite.rehlsw.workers.dev/other/file.json',
+      ]) {
+        await client.getUrl(externalUrl, maxBytes: 1024, timeoutMs: 5000);
+        expect(calls.last.mode, 'cors', reason: externalUrl);
+        expect(calls.last.credentials, 'omit', reason: externalUrl);
+        expect(calls.last.redirect, 'error', reason: externalUrl);
+        expect(calls.last.referrerPolicy, 'no-referrer', reason: externalUrl);
+        expect(calls.last.headers, isEmpty, reason: externalUrl);
+      }
+    });
+
+    test('WebApiClient coalesces concurrent 401 x-rehlsw-session: expired into one POST /api/session with same-origin referrerPolicy and retries once', () async {
+      final origin = Uri.parse('https://lite.rehlsw.workers.dev/');
+      var sessionValid = false;
+      var sessionPosts = 0;
+      final sessionGate = Completer<void>();
+      final getCounts = <String, int>{};
+      final seenPolicies = <String, List<String>>{};
+
+      final client = WebApiClient(
+        (
+          String url, {
+          String method = 'GET',
+          Map<String, String> headers = const <String, String>{},
+          required int maxBytes,
+          int timeoutMs = 15000,
+          String mode = 'cors',
+          String credentials = 'omit',
+          String redirect = 'error',
+          String referrerPolicy = 'no-referrer',
+          CancelToken? cancel,
+        }) async {
+          seenPolicies.putIfAbsent('$method $url', () => <String>[]).add(referrerPolicy);
+          if (method == 'POST' && url == 'https://lite.rehlsw.workers.dev/api/session') {
+            expect((mode, credentials, redirect, referrerPolicy, headers['X-Rehlsw-Web']), ('same-origin', 'same-origin', 'error', 'same-origin', '1'));
+            sessionPosts++;
+            await sessionGate.future;
+            sessionValid = true;
+            return (status: 204, headers: const <String, String>{}, body: Uint8List(0));
+          }
+          expect(referrerPolicy, 'no-referrer', reason: 'feed GET requests must keep no-referrer');
+          getCounts[url] = (getCounts[url] ?? 0) + 1;
+          if (!sessionValid) {
+            return (
+              status: 401,
+              headers: const <String, String>{'X-Rehlsw-Session': 'EXPIRED'},
+              body: Uint8List(0),
+            );
+          }
+          return (status: 200, headers: const <String, String>{}, body: Uint8List.fromList(utf8.encode('ok:$url')));
+        },
+        baseUri: () => origin,
+      );
+
+      final f1 = client.getUrl('https://lite.rehlsw.workers.dev/api/v1/index.json.gz', maxBytes: 1024, timeoutMs: 5000);
+      final f2 = client.getUrl('https://lite.rehlsw.workers.dev/api/v1/banlist.tsv.gz', maxBytes: 1024, timeoutMs: 5000);
+      await pumpEventQueue();
+      expect(sessionPosts, 1, reason: 'concurrent 401s must coalesce into a single POST /api/session');
+
+      sessionGate.complete();
+      final results = await Future.wait(<Future<HttpAnswer?>>[f1, f2]);
+      expect(results[0]?.status, 200);
+      expect(results[1]?.status, 200);
+      expect(sessionPosts, 1);
+      expect(getCounts['https://lite.rehlsw.workers.dev/api/v1/index.json.gz'], 2);
+      expect(getCounts['https://lite.rehlsw.workers.dev/api/v1/banlist.tsv.gz'], 2);
+      expect(seenPolicies['POST https://lite.rehlsw.workers.dev/api/session'], const <String>['same-origin']);
+      expect(seenPolicies['GET https://lite.rehlsw.workers.dev/api/v1/index.json.gz'], const <String>['no-referrer', 'no-referrer']);
+      expect(seenPolicies['GET https://lite.rehlsw.workers.dev/api/v1/banlist.tsv.gz'], const <String>['no-referrer', 'no-referrer']);
+    });
+
+    test('WebApiClient never loops infinitely on repeated 401 and ignores 401 without x-rehlsw-session: expired or on external URLs', () async {
+      final origin = Uri.parse('https://lite.rehlsw.workers.dev/');
+      var posts = 0;
+      var gets = 0;
+      var sendExpired = true;
+
+      final client = WebApiClient(
+        (
+          String url, {
+          String method = 'GET',
+          Map<String, String> headers = const <String, String>{},
+          required int maxBytes,
+          int timeoutMs = 15000,
+          String mode = 'cors',
+          String credentials = 'omit',
+          String redirect = 'error',
+          String referrerPolicy = 'no-referrer',
+          CancelToken? cancel,
+        }) async {
+          if (method == 'POST') {
+            expect(referrerPolicy, 'same-origin');
+            posts++;
+            return (status: 204, headers: const <String, String>{}, body: Uint8List(0));
+          }
+          expect(referrerPolicy, 'no-referrer');
+          gets++;
+          return (
+            status: 401,
+            headers: sendExpired ? const <String, String>{'x-rehlsw-session': 'expired'} : const <String, String>{},
+            body: Uint8List(0),
+          );
+        },
+        baseUri: () => origin,
+      );
+
+      // Persistent 401 after 204 renewal retries at most once.
+      final repeated = await client.getUrl('https://lite.rehlsw.workers.dev/api/v1/index.json.gz', maxBytes: 1024, timeoutMs: 5000);
+      expect(repeated?.status, 401);
+      expect((posts, gets), (1, 2));
+
+      // External URL returning 401 + x-rehlsw-session: expired must never trigger POST /api/session.
+      posts = 0;
+      gets = 0;
+      final ext = await client.getUrl('https://lists.example.org/v1/index.json.gz', maxBytes: 1024, timeoutMs: 5000);
+      expect(ext?.status, 401);
+      expect((posts, gets), (0, 1));
+
+      // Same-origin 401 without x-rehlsw-session: expired must not trigger POST /api/session.
+      sendExpired = false;
+      posts = 0;
+      gets = 0;
+      final plain401 = await client.getUrl('https://lite.rehlsw.workers.dev/api/v1/index.json.gz', maxBytes: 1024, timeoutMs: 5000);
+      expect(plain401?.status, 401);
+      expect((posts, gets), (0, 1));
     });
   });
 }

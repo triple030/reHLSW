@@ -12,6 +12,7 @@ import 'package:rehlsw_platform/pure.dart' as plat;
 
 import '../../core/bands.dart';
 import '../../core/clipboard.dart';
+import '../../core/feed_auth.dart';
 import '../../core/found_server.dart';
 import '../../core/geo_service.dart';
 import '../../core/host_bridge.dart';
@@ -28,6 +29,7 @@ import '../../core/version.dart';
 import '../../theme/shadows.dart';
 import '../../theme/theme.dart';
 import '../../web/web_layout.dart';
+import '../../web/web_links.dart' show webFeedUrlFrom;
 import '../games/game_file_problems.dart';
 import '../games/game_icon_of.dart';
 import '../games/whats_new.dart';
@@ -410,10 +412,14 @@ class _ServersWindowState extends State<ServersWindow> with WidgetsBindingObserv
       environment: plat.readEnvVar(readEnv, 'STEAM_KEY'),
       saved: widget.store.read('steam.key'),
     ).isNotEmpty;
-    _m.hasFeedUrl = () => feedUrlFrom(
-      plat.readEnvVar(readEnv, 'STEAM_FEED_URL'),
-      _m.settings.get('masters.feedUrl'),
-    ).isNotEmpty;
+    _m.hasFeedUrl = () => kIsWeb
+        ? webFeedUrlFrom(_m.settings.get('masters.feedUrl')).isNotEmpty
+        : hasEffectiveDesktopFeedUrl(
+            feedUrlFrom(
+              plat.readEnvVar(readEnv, 'STEAM_FEED_URL'),
+              _m.settings.get('masters.feedUrl'),
+            ),
+          );
     _details.follow(_detailsShown);
     // Keep an active Rcon session alive while Refresh all purges and refills the Internet list.
     final sel = _m.selected;

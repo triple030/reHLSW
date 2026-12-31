@@ -142,6 +142,71 @@ void main() {
       await Win32.unregisterScheme(testExe, userAction: true);
     }
   });
+
+  test('automatic client update checks respect update.auto == 0 while manual checkUpdates still runs', () async {
+    final fs = MemLibFs();
+    final lib = Library(fs, '/user');
+    lib.entries.add(
+      LibraryEntry(id: 'aa22')
+        ..gameKey = 'quake3'
+        ..title = 'ioquake3'
+        ..exePath = '/games/q3/ioquake3.exe'
+        ..clientSource = 'github:ioquake/ioq3/win64.zip'
+        ..clientRelease = 'v1.0.0',
+    );
+    final requests = <String>[];
+    final transport = _CountingDownloadTransport(requests);
+    final manifest = ClientManifest()
+      ..game = 'quake3'
+      ..name = 'ioquake3'
+      ..exe = 'ioquake3.exe'
+      ..available = true
+      ..items.add(
+        ClientItem(
+          name: 'ioquake3',
+          spec: 'github:ioquake/ioq3/win64.zip',
+          required: true,
+        ),
+      );
+    final appLib = AppLibrary(
+      catalog,
+      lib,
+      fs: fs,
+      transport: transport,
+      clients: <ClientManifest>[manifest],
+    );
+    final settings = plat.Settings()..set('update.auto', '0');
+
+    expect(await appLib.checkAutomaticUpdates(enabled: settings.onUnless0('update.auto')), isFalse);
+    expect(requests, isEmpty);
+
+    // Manual update check still runs even when automatic update checks are disabled.
+    await appLib.checkUpdates(force: true);
+    expect(requests, isNotEmpty);
+
+    // Enabling update.auto allows automatic client update checks.
+    final before = requests.length;
+    settings.set('update.auto', '1');
+    expect(await appLib.checkAutomaticUpdates(enabled: settings.onUnless0('update.auto')), isTrue);
+    expect(requests.length, greaterThanOrEqualTo(before));
+
+    // Verify main.dart gates both automatic client update timers on update.auto.
+    final mainSrc = File('lib/main.dart').readAsStringSync();
+    expect(mainSrc, contains("library.checkAutomaticUpdates(enabled: env.settings.onUnless0('update.auto'))"));
+    expect(mainSrc, isNot(contains('Timer(const Duration(seconds: 30), () => unawaited(library.checkUpdates()))')));
+    expect(mainSrc, isNot(contains('Timer.periodic(const Duration(hours: 24), (_) => unawaited(library.checkUpdates()))')));
+  });
+}
+
+class _CountingDownloadTransport implements DownloadTransport {
+  _CountingDownloadTransport(this.urls);
+  final List<String> urls;
+
+  @override
+  Future<DownloadResponse?> get(String url, {Map<String, String> headers = const <String, String>{}, bool head = false}) async {
+    urls.add(url);
+    return DownloadResponse(304, const <String, String>{}, const Stream<List<int>>.empty());
+  }
 }
 
 class _DirFs extends MemLibFs {

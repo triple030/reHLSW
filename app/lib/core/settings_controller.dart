@@ -7,7 +7,9 @@ import 'package:rehlsw_platform/pure.dart' as plat;
 
 import '../theme/colour_model.dart';
 import '../theme/tracker_scheme.dart';
+import '../web/web_links.dart' show isLegacyOfficialFeedUrl, webDefaultFeedUrl, webFeedUrlFrom;
 import 'desktop.dart';
+import 'feed_auth.dart';
 import 'geo_service.dart';
 import 'host_bridge.dart' show AddGameFlow, AddGameHooks, AddGameSys, AppLibrary, hostHasDesktop;
 import 'lang.dart';
@@ -79,6 +81,7 @@ class SettingsController extends ChangeNotifier {
     this.onRegisterLinks,
     this.desktop,
     this.queryEnv,
+    this.feedAuth,
     this.testSteamKeyFn,
     this.testFeedUrlFn,
     this.testMasterEntryFn,
@@ -140,6 +143,7 @@ class SettingsController extends ChangeNotifier {
   final void Function(bool enabled)? onRegisterLinks;
   final DesktopPlatform? desktop;
   final QueryEnv? queryEnv;
+  final FeedAuth? feedAuth;
   final Future<MasterProbeResult> Function(String key)? testSteamKeyFn;
   final Future<MasterProbeResult> Function(String url)? testFeedUrlFn;
   final Future<MasterProbeResult> Function(GameDef d, MasterSlot slot, String entry)? testMasterEntryFn;
@@ -693,8 +697,11 @@ class SettingsController extends ChangeNotifier {
   /// Number of loaded shared remote fake-server bans.
   int get remoteBanCount => servers?.net.bans?.remoteCount ?? 0;
 
+  /// Default feed URL for the current platform (same-origin `/api/v1` on Web, hosted edge on Desktop).
+  String get defaultFeedUrl => kIsWeb ? webDefaultFeedUrl() : defaultSteamFeedUrl;
+
   /// True when the built-in static feed URL is active (no custom override and not disabled).
-  bool get usingDefaultFeed => feedUrlText.trim().isEmpty && feedUrlOf(defaultSteamFeedUrl).isNotEmpty;
+  bool get usingDefaultFeed => feedUrlText.trim().isEmpty && feedUrlOf(defaultFeedUrl).isNotEmpty;
 
   /// True when the user explicitly disabled the built-in static feed (`off` or `none`).
   bool get feedDisabled => isFeedDisabled(feedUrlText);
@@ -951,6 +958,9 @@ class SettingsController extends ChangeNotifier {
         SteamKeySession.registerKey(diskKey);
       }
       feedUrlText = settings.get('masters.feedUrl');
+      if (kIsWeb && isLegacyOfficialFeedUrl(feedUrlText)) {
+        feedUrlText = '';
+      }
       if (!isFeedDisabled(feedUrlText)) {
         _lastCustomFeedUrl = feedUrlText.trim();
       }
@@ -1113,7 +1123,9 @@ class SettingsController extends ChangeNotifier {
         ..add(msg);
       setNote(msg);
       // Auto-rescan the current Steam game immediately after saving a key or feed URL.
-      final hasSourceNow = k.isNotEmpty || (feedChanged && feedUrlFrom(null, normFeed).isNotEmpty);
+      final activeFeed = kIsWeb ? webFeedUrlFrom(normFeed) : feedUrlFrom(null, normFeed);
+      final hasActiveFeed = kIsWeb ? activeFeed.isNotEmpty : hasEffectiveDesktopFeedUrl(activeFeed, auth: feedAuth);
+      final hasSourceNow = k.isNotEmpty || (feedChanged && hasActiveFeed);
       if (hasSourceNow && servers != null && servers!.tab == ServersTab.internet && servers!.game.isNotEmpty) {
         final cur = catalog.byName(ServersModel.realOf(servers!.game).$1);
         if (cur != null && cur.onlineSource.startsWith('valve:')) {
@@ -1253,7 +1265,7 @@ class SettingsController extends ChangeNotifier {
           ),
         );
       }
-      return testStaticFeed(env, url);
+      return testStaticFeed(env, url, auth: feedAuth ?? (hostHasDesktop ? appFeedAuth : null));
     }
 
     Future<MasterProbeResult> runEntry(GameDef d, MasterSlot slot, String entry) {
@@ -1284,7 +1296,9 @@ class SettingsController extends ChangeNotifier {
         final typedFeed = (feedUrl ?? feedUrlText).trim();
         final effectiveFeed = isFeedDisabled(typedFeed)
             ? ''
-            : (typedFeed.isNotEmpty ? typedFeed : feedUrlOf(defaultSteamFeedUrl));
+            : (typedFeed.isNotEmpty
+                ? (kIsWeb ? webFeedUrlFrom(typedFeed) : typedFeed)
+                : feedUrlOf(defaultFeedUrl));
         if (k.isEmpty && effectiveFeed.isEmpty) {
           masterLog.add('No Steam Web API key entered.');
           return;

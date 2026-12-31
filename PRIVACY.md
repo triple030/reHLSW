@@ -13,7 +13,7 @@ Each automatic request below can be turned off in Settings:
 - Built-in Steam server feed (`master.rehlsw.workers.dev`): read-only HTTPS GET requests for static Steam server snapshots (and classic-game snapshots for reHLSW Web). Uncheck `Use built-in Steam server feed` in `Settings > Master Servers > Steam` to disable it, or set a custom HTTPS feed URL. The hosted Steam feed backend code is maintained separately, and the desktop app works without it.
 - Shared fake-server blocklist (`master.rehlsw.workers.dev`): read-only HTTPS GET requests for the shared observer fake-server blocklist. Uncheck `Use shared fake-server blocklist` in `Settings > Master Servers > Steam` to disable it.
 - Signed app update check (`github.com`, `release-assets.githubusercontent.com`, and `objects.githubusercontent.com`, or a configured custom update URL): checks for a newer signed `update.json` release manifest once after startup (~20 s, deferred while a game runs, with up to 3 retries on network failure) using conditional HTTP (`ETag` / `304 Not Modified`) and every 24 hours while open. Can be disabled in Settings (and is automatically disabled on APT, DNF, and Flatpak installs).
-- Installed game client update check (`github.com`, `api.github.com`, and configured client release hosts): checks installed open-source clients for newer versions 30 seconds after start and every 24 hours thereafter. Can be disabled in Settings.
+- Installed game client update check (`github.com`, `api.github.com`, and configured client release hosts): checks installed open-source clients for newer versions 30 seconds after start and every 24 hours thereafter. Can be disabled in Settings (`Check for updates automatically`).
 
 ## User-initiated requests
 

@@ -107,7 +107,7 @@ class PbUcon {
   /// The payload of a packet of the server for us, else null.
   Uint8List? _take((Uint8List, Endpoint) got) {
     final (p, from) = got;
-    if (from.host != server.host || p.length < 9) return null;
+    if (from.host != server.host || from.port != server.port || p.length < 9) return null;
     if (ByteData.sublistView(p).getUint32(0, Endian.little) != _clientId) return null;
     _sid = p.sublist(4, 8);
     return Uint8List.sublistView(p, 8);

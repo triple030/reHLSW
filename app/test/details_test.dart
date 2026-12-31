@@ -1759,4 +1759,83 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey<String>('table:players')), matching: find.text('connecting')), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('DetailsController and DetailsBand preserve feed-verified extraBots on raw live preview answers', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final feedRec = ServerRecord(
+      name: 'Dust2 Public',
+      game: cs,
+      players: 4,
+      max: 32,
+      bots: 16,
+      extraBots: 16,
+      playersExcludeBots: true,
+      map: 'de_dust2',
+      pingMs: 0,
+      host: '198.51.100.181',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    final rawLive = ServerRecord(
+      name: 'Dust2 Public',
+      game: cs,
+      players: 20,
+      max: 32,
+      bots: 0,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.181',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+
+    final unitRow = ListRow(
+      feedRec,
+      query: const Endpoint('198.51.100.181', 27015),
+      feedExtraBotsMono: Duration.zero,
+    )..answer(rawLive, mono: const Duration(seconds: 30), fromFeed: false);
+    expect((unitRow.rec.bots, unitRow.rec.extraBots), (16, 16));
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive), 16);
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(map: 'de_inferno')), 0);
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(players: 10)), 0);
+
+    final bans = BanList(null, now: () => DateTime.utc(2026, 12, 28));
+    final net = _TrackedFakeNet(
+      internet: <String, List<ServerRecord>>{cs: <ServerRecord>[feedRec]},
+      testBans: bans,
+    );
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.view.single;
+    m.select(row);
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+
+    final botHeavyRoster = <PlayerInfo>[
+      for (var i = 0; i < 20; i++) PlayerInfo('BotPlayer_$i', 0, '3:20:00'),
+    ];
+    for (var tick = 0; tick < 3; tick++) {
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = rawLive
+          ..protocol = 48
+          ..playersReceived = true
+          ..players = botHeavyRoster,
+        true,
+      );
+    }
+    await tester.pump();
+
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (16, 16, 4));
+    expect(row.liveRosterFake, isNull);
+    expect(row.fake, isNull);
+    expect(bans.why(rawLive.host, rawLive.port, game: 'counterstrike16'), isNull);
+    expect(find.descendant(of: find.byType(DetailsBand), matching: find.text('4 + 16 bots')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

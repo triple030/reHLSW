@@ -57,6 +57,7 @@ export 'src/library/own_game.dart';
 export 'src/library/library_steam.dart';
 export 'src/library/library_uninstall.dart';
 export 'src/library/library_versions.dart';
+export 'src/masters/feed_auth.dart';
 export 'src/masters/gamespy2_masters.dart';
 export 'src/masters/https_live.dart';
 export 'src/masters/https_masters.dart';

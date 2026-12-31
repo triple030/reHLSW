@@ -226,8 +226,10 @@ class UpdateService {
         current: current,
         rid: rid,
         lastPublished: getSetting('update.published'),
+        lastVersion: getSetting('update.last_version'),
         ifNoneMatch: ifNoneMatch,
         onPublished: (p) => setSetting('update.published', p),
+        onVersion: (v) => setSetting('update.last_version', v),
         onLooked: (w) => setSetting('update.lastCheck', w),
         onEtag: (e, until) {
           final encoded = e.isEmpty

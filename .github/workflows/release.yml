@@ -24,6 +24,24 @@ jobs:
           # no token stays in .git/config for the later steps
           persist-credentials: false
 
+      - name: Verify tag is on origin/main
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) {
+            if ((git rev-parse --is-shallow-repository).Trim() -eq 'true') {
+              git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+            }
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "Tagged commit $(git rev-parse HEAD) is not an ancestor of origin/main"
+              exit 1
+            }
+          }
+
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.50.1'
@@ -124,7 +142,50 @@ jobs:
 
       - name: Pack (zip, installer, package check)
         shell: pwsh
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File tools/app/pack.ps1 -Build -Installer
+        env:
+          REHLSW_FEED_KID: ${{ secrets.REHLSW_FEED_KID }}
+          REHLSW_FEED_HMAC: ${{ secrets.REHLSW_FEED_HMAC }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:REHLSW_FEED_KID) -or [string]::IsNullOrWhiteSpace($env:REHLSW_FEED_HMAC)) {
+            Write-Error 'secrets REHLSW_FEED_KID and REHLSW_FEED_HMAC are required for release builds'
+            exit 1
+          }
+          $feedKid = $env:REHLSW_FEED_KID.Trim()
+          $feedHmac = $env:REHLSW_FEED_HMAC.Trim()
+          if ($feedKid -cnotmatch '^[a-z0-9_-]{1,16}$') {
+            Write-Error 'secret REHLSW_FEED_KID must match ^[a-z0-9_-]{1,16}$'
+            exit 1
+          }
+          if (($feedHmac.Length % 4) -ne 0 -or $feedHmac -cnotmatch '^[A-Za-z0-9+/]+={0,2}$') {
+            Write-Error 'secret REHLSW_FEED_HMAC must be valid standard base64'
+            exit 1
+          }
+          try {
+            $hmacBytes = [Convert]::FromBase64String($feedHmac)
+          } catch {
+            Write-Error 'secret REHLSW_FEED_HMAC must be valid standard base64'
+            exit 1
+          }
+          if ([Convert]::ToBase64String($hmacBytes) -cne $feedHmac) {
+            Write-Error 'secret REHLSW_FEED_HMAC must be canonical standard base64'
+            exit 1
+          }
+          if ($hmacBytes.Length -lt 32 -or $hmacBytes.Length -gt 64) {
+            Write-Error 'secret REHLSW_FEED_HMAC must decode to 32..64 bytes'
+            exit 1
+          }
+          $feedJson = Join-Path $env:RUNNER_TEMP "rehlsw-feed-$PID.json"
+          try {
+            $payload = @{
+              REHLSW_FEED_KID  = $feedKid
+              REHLSW_FEED_HMAC = $feedHmac
+            } | ConvertTo-Json -Compress
+            [IO.File]::WriteAllText($feedJson, $payload, [Text.UTF8Encoding]::new($false))
+            pwsh -NoProfile -ExecutionPolicy Bypass -File tools/app/pack.ps1 -Build -Installer -FeedDefinesFile $feedJson
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          } finally {
+            if (Test-Path -LiteralPath $feedJson) { Remove-Item -Force -LiteralPath $feedJson }
+          }
 
       - name: Upload Windows release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -167,6 +228,20 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: Verify tag is on origin/main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main
+            fi
+            if ! git merge-base --is-ancestor HEAD origin/main; then
+              echo "Tagged commit $(git rev-parse HEAD) is not an ancestor of origin/main" >&2
+              exit 1
+            fi
+          fi
 
       - name: Linux build and packaging libraries
         run: |
@@ -261,7 +336,43 @@ jobs:
           python3 -I tools/qa/lang_check.py .
 
       - name: Build and pack Linux (${{ matrix.arch }})
+        env:
+          REHLSW_FEED_KID: ${{ secrets.REHLSW_FEED_KID }}
+          REHLSW_FEED_HMAC: ${{ secrets.REHLSW_FEED_HMAC }}
         run: |
+          set -euo pipefail
+          if [ -z "${REHLSW_FEED_KID:-}" ] || [ -z "${REHLSW_FEED_HMAC:-}" ]; then
+            echo "Error: secrets REHLSW_FEED_KID and REHLSW_FEED_HMAC are required for release builds" >&2
+            exit 1
+          fi
+          FEED_JSON="$RUNNER_TEMP/rehlsw-feed-$$.json"
+          trap 'rm -f "$FEED_JSON"' EXIT
+          (umask 077 && python3 -I - "$FEED_JSON" <<'PY'
+          import base64, binascii, json, os, re, sys
+          kid = os.environ.get("REHLSW_FEED_KID", "").strip()
+          hmac_b64 = os.environ.get("REHLSW_FEED_HMAC", "").strip()
+          if not re.fullmatch(r"^[a-z0-9_-]{1,16}$", kid):
+              sys.stderr.write("Error: secret REHLSW_FEED_KID must match ^[a-z0-9_-]{1,16}$\n")
+              sys.exit(1)
+          if len(hmac_b64) % 4 != 0 or not re.fullmatch(r"^[A-Za-z0-9+/]+={0,2}$", hmac_b64):
+              sys.stderr.write("Error: secret REHLSW_FEED_HMAC must be valid standard base64\n")
+              sys.exit(1)
+          try:
+              raw = base64.b64decode(hmac_b64, validate=True)
+          except (binascii.Error, ValueError):
+              sys.stderr.write("Error: secret REHLSW_FEED_HMAC must be valid standard base64\n")
+              sys.exit(1)
+          if base64.b64encode(raw).decode("ascii") != hmac_b64:
+              sys.stderr.write("Error: secret REHLSW_FEED_HMAC must be canonical standard base64\n")
+              sys.exit(1)
+          if not (32 <= len(raw) <= 64):
+              sys.stderr.write("Error: secret REHLSW_FEED_HMAC must decode to 32..64 bytes\n")
+              sys.exit(1)
+          with open(sys.argv[1], "w", encoding="utf-8") as fh:
+              json.dump({"REHLSW_FEED_KID": kid, "REHLSW_FEED_HMAC": hmac_b64}, fh)
+          PY
+          )
+          chmod 600 "$FEED_JSON"
           ARCH="${{ matrix.arch }}"
           DEB_ARCH="${{ matrix.deb_arch }}"
           RPM_ARCH="${{ matrix.rpm_arch }}"
@@ -270,7 +381,7 @@ jobs:
           SYM="dist/release/rehlsw-$VERSION-linux-$ARCH-symbols"
           rm -rf "$SYM"
           mkdir -p "$SYM"
-          (cd app && flutter build linux --release --no-pub --dart-define-from-file=release.json --dart-define="REHLSW_BUILD_DATE=$BUILD_DATE" --dart-define="REHLSW_BUILD_COMMIT=$BUILD_COMMIT" --dart-define="REHLSW_BUILD_ARCH=$ARCH" --split-debug-info="../$SYM")
+          (cd app && flutter build linux --release --no-pub --dart-define-from-file=release.json --dart-define-from-file="$FEED_JSON" --dart-define="REHLSW_BUILD_DATE=$BUILD_DATE" --dart-define="REHLSW_BUILD_COMMIT=$BUILD_COMMIT" --dart-define="REHLSW_BUILD_ARCH=$ARCH" --split-debug-info="../$SYM")
           STAGE="dist/release/reHLSW"
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
@@ -360,6 +471,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: Verify tag is on origin/main
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) {
+            if ((git rev-parse --is-shallow-repository).Trim() -eq 'true') {
+              git fetch --no-tags --unshallow origin +refs/heads/main:refs/remotes/origin/main
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+            }
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "Tagged commit $(git rev-parse HEAD) is not an ancestor of origin/main"
+              exit 1
+            }
+          }
 
       - name: Download release artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

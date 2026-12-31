@@ -33,6 +33,10 @@ Every release includes:
 - Releases require manual approval in the protected GitHub `release` environment before signing `update.json` and publishing.
 - `.github/workflows/release.yml` pins all GitHub Actions to full commit SHAs and enforces Dart and Flutter dependency lockfiles (`--enforce-lockfile`).
 
+## RCON transport security
+
+Legacy RCON protocols (GoldSrc UDP, Source TCP, Rust WebRCON, Quake, and Battlefield) transmit passwords and commands unencrypted over the wire by protocol design. Use RCON only on trusted local networks or over a VPN or encrypted tunnel.
+
 ## Related documents
 
 - Privacy and network activity disclosure: [PRIVACY.md](PRIVACY.md)

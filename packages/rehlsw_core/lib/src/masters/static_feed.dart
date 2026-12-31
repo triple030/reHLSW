@@ -20,6 +20,7 @@ import '../query/hll.dart';
 import '../query/l4d2.dart';
 import '../query/record.dart';
 import '../query/transport.dart' show CancelToken, CancellableClock, CancellableHttp, HttpAnswer;
+import 'feed_auth.dart';
 import 'lists.dart';
 import 'quake_masters.dart' show goldSrcEngineApps;
 import 'static_feed_web.dart' if (dart.library.io) 'static_feed_io.dart';
@@ -71,6 +72,9 @@ const Duration staticFeedFreshTtl = Duration(minutes: 3);
 
 /// Default host circuit-breaker backoff after HTTP 429/5xx or network timeout.
 const Duration staticFeedBackoffDefault = Duration(minutes: 5);
+
+/// Host circuit-breaker backoff after a persistent HTTP 403 on the official signed feed.
+const Duration staticFeedAuthBackoff = Duration(minutes: 45);
 
 /// Backoff after a feed request without any answer in a browser. A page sees a refused, blocked or called off request all
 /// the same way, so one of them says little about the host.
@@ -854,6 +858,7 @@ class StaticFeed {
   StaticFeed(
     this.env, {
     DateTime Function()? wallNow,
+    this.auth,
     this.allowLocal = false,
     bool? useIsolate,
     this.transportUnpacks = transportUnpacksGzip,
@@ -868,6 +873,9 @@ class StaticFeed {
 
   final QueryEnv env;
   final DateTime Function() wallNow;
+
+  /// Optional official-host HMAC auth and session clock-skew state.
+  final FeedAuth? auth;
 
   /// Test-only escape hatch allowing localhost/private feed URLs during unit tests.
   final bool allowLocal;
@@ -937,11 +945,18 @@ class StaticFeed {
     return true;
   }
 
-  void _recordHostBackoff(String host, int nowMs, {String? retryAfter, bool noAnswer = false}) {
+  void _recordHostBackoff(
+    String host,
+    int nowMs, {
+    String? retryAfter,
+    bool noAnswer = false,
+    Duration? duration,
+  }) {
     if (host.isEmpty) return;
-    var durationMs = (noAnswer && transportUnpacks ? staticFeedBackoffBrowser : staticFeedBackoffDefault).inMilliseconds;
+    var durationMs = duration?.inMilliseconds ??
+        (noAnswer && transportUnpacks ? staticFeedBackoffBrowser : staticFeedBackoffDefault).inMilliseconds;
     final trimmed = retryAfter?.trim() ?? '';
-    if (_retryAfterDigitsRx.hasMatch(trimmed)) {
+    if (duration == null && _retryAfterDigitsRx.hasMatch(trimmed)) {
       final parsed = int.tryParse(trimmed);
       if (parsed != null) {
         final clamped = parsed < staticFeedRetryAfterMinSec
@@ -952,6 +967,89 @@ class StaticFeed {
     }
     _hostBackoffSetAtMs[host] = nowMs;
     _hostBackoffUntilMs[host] = nowMs + durationMs;
+  }
+
+  bool _isUnsignedOfficial(String url) =>
+      auth != null && !auth!.isConfigured && auth!.isOfficialFeedUrl(url);
+
+  bool _isSignedOfficial(String url) =>
+      auth != null && auth!.isConfigured && auth!.isOfficialFeedUrl(url);
+
+  DateTime _snapNow(DateTime localUtc, String url) =>
+      auth != null && auth!.isOfficialFeedUrl(url) ? auth!.adjustedUtc(localUtc) : localUtc;
+
+  static String? _headerCI(Map<String, String> headers, String lowerName) {
+    final direct = headers[lowerName];
+    if (direct != null) return direct;
+    for (final e in headers.entries) {
+      if (e.key.toLowerCase() == lowerName) return e.value;
+    }
+    return null;
+  }
+
+  Future<(HttpAnswer?, bool)> _getWithAuth(
+    String url, {
+    required int maxBytes,
+    required int timeoutMs,
+    required Map<String, String> baseHeaders,
+    bool Function()? cancelled,
+  }) async {
+    final a = auth;
+    final signedOfficial = a != null && a.isConfigured && a.isOfficialFeedUrl(url);
+    final reqStartMs = env.clock.nowMs();
+    Map<String, String> makeHeaders({int? clockOffsetSec}) {
+      if (!signedOfficial) return baseHeaders;
+      final localSec = wallNow().toUtc().millisecondsSinceEpoch ~/ 1000;
+      final signed = a.signHeaders(
+        url: url,
+        method: 'GET',
+        nowSec: localSec,
+        clockOffsetSec: clockOffsetSec,
+      );
+      return <String, String>{...baseHeaders, ...signed};
+    }
+
+    final (ans, wasCancelled) = await _getUrlCancellable(
+      url,
+      maxBytes: maxBytes,
+      timeoutMs: timeoutMs,
+      headers: makeHeaders(),
+      cancelled: cancelled,
+    );
+    if (wasCancelled || (cancelled?.call() ?? false) || !signedOfficial || ans == null || ans.status != 403) {
+      return (ans, wasCancelled);
+    }
+
+    final localSec = wallNow().toUtc().millisecondsSinceEpoch ~/ 1000;
+    final candidateOffset = a.candidateClockOffsetSec(
+      dateHeader: _headerCI(ans.headers, 'date'),
+      localSec: localSec,
+    );
+    if (candidateOffset == null) {
+      return (ans, false);
+    }
+    final elapsedMs = env.clock.nowMs() - reqStartMs;
+    final remainingMs = timeoutMs - (elapsedMs > 0 ? elapsedMs : 0);
+    if (remainingMs <= 0 || (cancelled?.call() ?? false)) {
+      return (ans, false);
+    }
+    final (retryAns, retryCancelled) = await _getUrlCancellable(
+      url,
+      maxBytes: maxBytes,
+      timeoutMs: remainingMs,
+      headers: makeHeaders(clockOffsetSec: candidateOffset),
+      cancelled: cancelled,
+    );
+    if (retryCancelled || (cancelled?.call() ?? false)) {
+      return (null, true);
+    }
+    if (retryAns == null) {
+      return (null, false);
+    }
+    if (retryAns.status == 200 || retryAns.status == 304 || retryAns.status == 404) {
+      a.commitClockOffsetSec(candidateOffset);
+    }
+    return (retryAns, false);
   }
 
   void _clearHostBackoff(String host) {
@@ -1090,13 +1188,19 @@ class StaticFeed {
       logFeed(status: 'invalid', err: lastStop);
       return null;
     }
+    if (_isUnsignedOfficial(url)) {
+      lastStop = 'feed credentials not configured';
+      logFeed(status: 'unsigned', err: lastStop);
+      return null;
+    }
     final cacheKey = '$url|${d.key}';
     final cached = _cache[cacheKey];
     final beforeNow = wallNow().toUtc();
+    final beforeSnapNow = _snapNow(beforeNow, url);
     final beforeNowMs = beforeNow.millisecondsSinceEpoch;
     if (!forceRefresh && cached != null && freshTtl > Duration.zero) {
       final sinceFetch = beforeNow.difference(cached.fetchedAt);
-      final snapAge = beforeNow.difference(cached.updated);
+      final snapAge = beforeSnapNow.difference(cached.updated);
       if (sinceFetch >= Duration.zero &&
           sinceFetch < freshTtl &&
           snapAge <= maxAge &&
@@ -1112,7 +1216,7 @@ class StaticFeed {
     if (_isHostBackedOff(host, beforeNowMs)) {
       // a browser keeps showing the rows it has while the host rests
       if (transportUnpacks && cached != null) {
-        final age = beforeNow.difference(cached.updated);
+        final age = beforeSnapNow.difference(cached.updated);
         if (age <= maxAge && age >= const Duration(hours: -1)) {
           lastStop = '';
           logFeed(status: 'backoff_cache', cached: true, rows: cached.rows.length);
@@ -1136,11 +1240,11 @@ class StaticFeed {
     final HttpAnswer? ans;
     final bool wasCancelled;
     try {
-      (ans, wasCancelled) = await _getUrlCancellable(
+      (ans, wasCancelled) = await _getWithAuth(
         url,
         maxBytes: transportUnpacks ? maxDecompressedBytes : maxCompressedBytes,
         timeoutMs: timeoutMs,
-        headers: headers,
+        baseHeaders: headers,
         cancelled: cancelled,
       );
     } on Object catch (e) {
@@ -1158,6 +1262,7 @@ class StaticFeed {
       return null;
     }
     final now = wallNow().toUtc();
+    final snapNow = _snapNow(now, url);
     final nowMs = now.millisecondsSinceEpoch;
     if (ans == null) {
       _recordHostBackoff(host, nowMs, noAnswer: true);
@@ -1168,7 +1273,7 @@ class StaticFeed {
     if (ans.status == 304) {
       _clearHostBackoff(host);
       if (cached != null) {
-        final age = now.difference(cached.updated);
+        final age = snapNow.difference(cached.updated);
         if (age <= maxAge && age >= const Duration(hours: -1)) {
           _clearStaleCooldown(url);
           final nextTag = (ans.headers['etag'] ?? '').trim();
@@ -1190,6 +1295,12 @@ class StaticFeed {
       }
       lastStop = 'unexpected 304';
       logFeed(status: '304', err: lastStop);
+      return null;
+    }
+    if (ans.status == 403 && _isSignedOfficial(url)) {
+      _recordHostBackoff(host, nowMs, duration: staticFeedAuthBackoff);
+      lastStop = 'HTTP 403';
+      logFeed(status: '403', bytes: ans.body.length, err: lastStop);
       return null;
     }
     if (ans.status == 404) {
@@ -1233,7 +1344,7 @@ class StaticFeed {
             gameOnlineSource: d.onlineSource,
             gameSteamApp: d.steamApp,
             gameModes: d.modes,
-            now: now,
+            now: snapNow,
             maxAge: maxAge,
             maxRows: maxRows,
           )
@@ -1247,7 +1358,7 @@ class StaticFeed {
             gameOnlineSource: d.onlineSource,
             gameSteamApp: d.steamApp,
             gameModes: d.modes,
-            now: now,
+            now: snapNow,
             maxAge: maxAge,
             maxRows: maxRows,
             cancelled: cancelled,
@@ -1296,6 +1407,11 @@ class StaticFeed {
       logBan(status: 'invalid', err: lastStop);
       return null;
     }
+    if (_isUnsignedOfficial(url)) {
+      lastStop = 'feed credentials not configured';
+      logBan(status: 'unsigned', err: lastStop);
+      return null;
+    }
     final host = _hostKey(url);
     if (_isHostBackedOff(host, wallNow().toUtc().millisecondsSinceEpoch)) {
       lastStop = 'feed temporarily unavailable';
@@ -1310,11 +1426,11 @@ class StaticFeed {
     final request = ++_requests;
     final HttpAnswer? ans;
     try {
-      ans = await env.net.getUrl(
+      (ans, _) = await _getWithAuth(
         url,
         maxBytes: transportUnpacks ? staticFeedBanListMaxDecompressedBytes : staticFeedBanListMaxCompressedBytes,
         timeoutMs: timeoutMs,
-        headers: headers,
+        baseHeaders: headers,
       );
     } on Object catch (e) {
       // in a browser the ban list never stops the game lists of the same host
@@ -1343,6 +1459,12 @@ class StaticFeed {
       }
       lastStop = 'unexpected 304';
       logBan(status: '304', err: lastStop);
+      return null;
+    }
+    if (ans.status == 403 && _isSignedOfficial(url)) {
+      _recordHostBackoff(host, nowMs, duration: staticFeedAuthBackoff);
+      lastStop = 'HTTP 403';
+      logBan(status: '403', bytes: ans.body.length, err: lastStop);
       return null;
     }
     if (ans.status == 404) {
@@ -1424,6 +1546,11 @@ class StaticFeed {
       logIdx(status: 'invalid', err: lastStop);
       return null;
     }
+    if (_isUnsignedOfficial(url)) {
+      lastStop = 'feed credentials not configured';
+      logIdx(status: 'unsigned', err: lastStop);
+      return null;
+    }
     final cached = _indexCache[url];
     final beforeNow = wallNow().toUtc();
     final beforeNowMs = beforeNow.millisecondsSinceEpoch;
@@ -1457,11 +1584,11 @@ class StaticFeed {
     final request = ++_requests;
     final HttpAnswer? ans;
     try {
-      ans = await env.net.getUrl(
+      (ans, _) = await _getWithAuth(
         url,
         maxBytes: transportUnpacks ? staticFeedIndexMaxDecompressedBytes : staticFeedIndexMaxCompressedBytes,
         timeoutMs: timeoutMs,
-        headers: headers,
+        baseHeaders: headers,
       );
     } on Object catch (e) {
       // In a browser a failed index check never blocks game feeds on the same host.
@@ -1498,6 +1625,12 @@ class StaticFeed {
       }
       lastStop = 'unexpected 304';
       logIdx(status: '304', err: lastStop);
+      return null;
+    }
+    if (ans.status == 403 && _isSignedOfficial(url)) {
+      _recordHostBackoff(host, nowMs, duration: staticFeedAuthBackoff);
+      lastStop = 'HTTP 403';
+      logIdx(status: '403', bytes: ans.body.length, err: lastStop);
       return null;
     }
     if (ans.status == 404) {

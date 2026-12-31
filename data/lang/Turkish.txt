@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => RCON ile gönderildi (canlı günlük kapalı, oyuncu yanıtları burada görünmeyecek).
 Live log disk archive queue full. Some lines were skipped. => Canlı günlük disk arşiv kuyruğu dolu. Bazı satırlar atlandı.
 Could not write live log to disk. => Canlı günlük diske yazılamadı.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => RCON parolaları oyun protokolü gereği şifresiz gönderilir. Güvenilir ağlarda veya VPN üzerinden kullanın.

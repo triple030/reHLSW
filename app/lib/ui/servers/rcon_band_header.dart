@@ -203,7 +203,10 @@ class RconBandHeader extends StatelessWidget {
               children: <Widget>[
                 Flexible(child: Label('Password:', style: t.secondary, color: c.textMuted, ellipsis: true)),
                 SizedBox(width: gapSm),
-                SkinField(key: ValueKey<String>('$p:password'), controller: pwController, width: pwW, obscure: true, maxLength: 128, onSubmitted: onEnter),
+                HoverTip(
+                  message: () => 'RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN.',
+                  child: SkinField(key: ValueKey<String>('$p:password'), controller: pwController, width: pwW, obscure: true, maxLength: 128, onSubmitted: onEnter),
+                ),
               ],
             ),
             rememberPart,
@@ -260,7 +263,10 @@ class RconBandHeader extends StatelessWidget {
             ],
             Label('Password:', style: t.secondary, color: c.textMuted),
             SizedBox(width: gapSm),
-            SkinField(key: ValueKey<String>('$p:password'), controller: pwController, width: pwW, obscure: true, maxLength: 128, onSubmitted: onEnter),
+            HoverTip(
+              message: () => 'RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN.',
+              child: SkinField(key: ValueKey<String>('$p:password'), controller: pwController, width: pwW, obscure: true, maxLength: 128, onSubmitted: onEnter),
+            ),
             SizedBox(width: gapMd),
             rememberPart,
             if (dot != null) ...<Widget>[

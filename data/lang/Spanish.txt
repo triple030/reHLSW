@@ -1201,3 +1201,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => Enviado por RCON (el registro en vivo está desactivado, las respuestas de los jugadores no aparecerán aquí).
 Live log disk archive queue full. Some lines were skipped. => La cola de guardado en disco del registro en vivo está llena. Se omitieron algunas líneas.
 Could not write live log to disk. => No se pudo escribir el registro en vivo en el disco.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => Las contraseñas RCON se envían sin cifrar por el protocolo del juego. Úsalo en redes de confianza o con una VPN.

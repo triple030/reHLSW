@@ -19,6 +19,37 @@ Uint8List sha256(List<int> data) => (Sha256Hasher()..add(data)).close();
 
 String sha256Hex(List<int> data) => [for (final b in sha256(data)) b.toRadixString(16).padLeft(2, '0')].join();
 
+/// RFC 2104 HMAC-SHA256 returning 32 raw bytes.
+Uint8List hmacSha256(List<int> key, List<int> data) {
+  const blockSize = 64;
+  final k0 = Uint8List(blockSize);
+  if (key.length > blockSize) {
+    k0.setRange(0, 32, sha256(key));
+  } else {
+    for (var i = 0; i < key.length; i++) {
+      k0[i] = key[i] & 0xff;
+    }
+  }
+  final ipad = Uint8List(blockSize);
+  final opad = Uint8List(blockSize);
+  for (var i = 0; i < blockSize; i++) {
+    ipad[i] = k0[i] ^ 0x36;
+    opad[i] = k0[i] ^ 0x5c;
+  }
+  final inner = (Sha256Hasher()
+        ..add(ipad)
+        ..add(data))
+      .close();
+  return (Sha256Hasher()
+        ..add(opad)
+        ..add(inner))
+      .close();
+}
+
+/// RFC 2104 HMAC-SHA256 as 64 lowercase hex characters.
+String hmacSha256Hex(List<int> key, List<int> data) =>
+    [for (final b in hmacSha256(key, data)) b.toRadixString(16).padLeft(2, '0')].join();
+
 /// SHA-256 in parts (downloads of hundreds of MB).
 class Sha256Hasher {
   int _h0 = 0x6a09e667;

@@ -59,6 +59,21 @@ void main() {
     expect(signJob, contains('tools/app/sign_release.py'));
   });
 
+  test('release.yml verifies tagged commit is an ancestor of origin/main before building and signing', () {
+    final buildJob = text.substring(text.indexOf('  build:'), text.indexOf('  build-linux:'));
+    final linuxJob = text.substring(text.indexOf('  build-linux:'), text.indexOf('  sign-publish:'));
+    final signJob = text.substring(text.indexOf('  sign-publish:'));
+
+    for (final entry in <String, String>{'build': buildJob, 'build-linux': linuxJob, 'sign-publish': signJob}.entries) {
+      expect(entry.value, contains('git fetch --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main'), reason: entry.key);
+      expect(entry.value, contains('git merge-base --is-ancestor HEAD origin/main'), reason: entry.key);
+    }
+    expect(
+      signJob.indexOf('git merge-base --is-ancestor HEAD origin/main'),
+      lessThan(signJob.indexOf('tools/app/sign_release.py')),
+    );
+  });
+
   test('all workflow actions in .github/workflows/*.yml are pinned to 40-char commit SHAs', () {
     final dir = Directory('../../.github/workflows');
     final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.yml')).toList();
@@ -306,5 +321,57 @@ void main() {
     for (final j in ['guard', ...jobs]) {
       expect(reqSection, contains(j));
     }
+  });
+
+  test('release.yml wires REHLSW_FEED_KID and REHLSW_FEED_HMAC via ephemeral --dart-define-from-file and never in ci.yml', () {
+    final buildJob = text.substring(text.indexOf('  build:'), text.indexOf('  build-linux:'));
+    final linuxJob = text.substring(text.indexOf('  build-linux:'), text.indexOf('  sign-publish:'));
+    final signJob = text.substring(text.indexOf('  sign-publish:'));
+
+    for (final entry in <String, String>{'build': buildJob, 'build-linux': linuxJob}.entries) {
+      expect(entry.value, contains(r'REHLSW_FEED_KID: ${{ secrets.REHLSW_FEED_KID }}'), reason: entry.key);
+      expect(entry.value, contains(r'REHLSW_FEED_HMAC: ${{ secrets.REHLSW_FEED_HMAC }}'), reason: entry.key);
+      expect(entry.value, contains('RUNNER_TEMP'), reason: entry.key);
+      expect(entry.value, contains(r'^[a-z0-9_-]{1,16}$'), reason: entry.key);
+      expect(entry.value, contains(r'^[A-Za-z0-9+/]+={0,2}$'), reason: entry.key);
+      expect(entry.value, contains('32..64 bytes'), reason: entry.key);
+    }
+    expect(buildJob, contains('[Convert]::FromBase64String'));
+    expect(buildJob, contains(r'[Convert]::ToBase64String($hmacBytes) -cne $feedHmac'));
+    expect(buildJob, contains('-cnotmatch'));
+    expect(buildJob, contains('-lt 32 -or'));
+    expect(buildJob, contains('-gt 64'));
+    expect(buildJob.indexOf('FromBase64String'), lessThan(buildJob.indexOf('tools/app/pack.ps1')));
+    expect(buildJob, contains('-FeedDefinesFile'));
+    expect(buildJob, contains('finally'));
+
+    expect(linuxJob, contains('base64.b64decode(hmac_b64, validate=True)'));
+    expect(linuxJob, contains('base64.b64encode(raw).decode("ascii") != hmac_b64'));
+    expect(linuxJob, contains('32 <= len(raw) <= 64'));
+    expect(linuxJob.indexOf('b64decode'), lessThan(linuxJob.indexOf('flutter build linux')));
+    expect(linuxJob, contains('--dart-define-from-file="\$FEED_JSON"'));
+    expect(linuxJob, contains('chmod 600 "\$FEED_JSON"'));
+    expect(linuxJob, contains("trap 'rm -f \"\$FEED_JSON\"' EXIT"));
+    expect(signJob, isNot(contains('REHLSW_FEED_KID')));
+    expect(signJob, isNot(contains('REHLSW_FEED_HMAC')));
+
+    final pack = File('../../tools/app/pack.ps1').readAsStringSync();
+    expect(pack, contains('REHLSW_FEED_KID'));
+    expect(pack, contains('REHLSW_FEED_HMAC'));
+    expect(pack, contains('Assert-FeedDefines'));
+    expect(pack, contains(r'^[a-z0-9_-]{1,16}$'));
+    expect(pack, contains('[Convert]::FromBase64String'));
+    expect(pack, contains(r'[Convert]::ToBase64String($raw) -cne $hmac'));
+    expect(pack, contains('-lt 32 -or'));
+    expect(pack, contains('-gt 64'));
+    expect(pack, contains('.PSObject.Properties'));
+    expect(pack, contains("-ceq 'REHLSW_FEED_KID'"));
+    expect(pack, contains("-ceq 'REHLSW_FEED_HMAC'"));
+    expect(pack.indexOf(r'Resolve-Path -LiteralPath $FeedDefinesFile'), lessThan(pack.indexOf('Push-Location')));
+    expect(pack, contains('--dart-define-from-file=\$activeFeedDefines'));
+
+    final ci = File('../../.github/workflows/ci.yml').readAsStringSync();
+    expect(ci, isNot(contains('REHLSW_FEED_KID')));
+    expect(ci, isNot(contains('REHLSW_FEED_HMAC')));
   });
 }

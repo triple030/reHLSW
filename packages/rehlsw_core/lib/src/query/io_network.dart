@@ -390,7 +390,7 @@ class IoNetwork implements Network, PinnedHttp, UdpHealthMetrics {
         }
         // a header sent twice: the first value (HttpHeaders.value throws on more than one)
         final resHeaders = <String, String>{
-          for (final h in ['etag', 'retry-after', 'content-encoding'])
+          for (final h in ['etag', 'retry-after', 'content-encoding', 'date'])
             if (rs.headers[h]?.firstOrNull case final v?) h: v
         };
         var body = b.takeBytes();

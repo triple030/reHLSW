@@ -365,6 +365,22 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return res;
   }
 
+  static int effectiveLiveBots(ListRow r, LiveResult res) {
+    final info = res.info;
+    if (info == null) {
+      return r.rec.bots;
+    }
+    final liveBots = info.bots;
+    if (r.rec.extraBots > 0 && r.rec.bots > liveBots && r.rec.bots <= info.players) {
+      final liveMap = info.map.trim().toLowerCase();
+      final recMap = r.rec.map.trim().toLowerCase();
+      if (liveMap.isEmpty || recMap.isEmpty || liveMap == recMap) {
+        return r.rec.bots;
+      }
+    }
+    return liveBots;
+  }
+
   bool _updateLiveRosterFake(ListRow r, GameDef d, LiveResult res, {bool isCompleteTick = true}) {
     final isTv = r.rec.tv || (res.info?.tv ?? false);
     if (d.family != 'goldsrc' || isTv || !res.playersReceived) {
@@ -392,7 +408,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       playersReceived: res.playersReceived,
       checkCountMismatch: isGenuineGoldSrc,
       tv: isTv,
-      bots: res.info?.bots ?? r.rec.bots,
+      bots: effectiveLiveBots(r, res),
     );
     r.liveRosterFake = next;
     final before = r.fake;

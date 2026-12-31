@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => Nosūtīts caur RCON (tiešraides žurnāls ir izslēgts, spēlētāju atbildes šeit neparādīsies).
 Live log disk archive queue full. Some lines were skipped. => Tiešraides žurnāla diska arhivēšanas rinda ir pilna. Dažas rindas tika izlaistas.
 Could not write live log to disk. => Neizdevās ierakstīt tiešraides žurnālu diskā.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => RCON paroles spēles protokolā tiek sūtītas nešifrētas. Izmantojiet uzticamos tīklos vai caur VPN.

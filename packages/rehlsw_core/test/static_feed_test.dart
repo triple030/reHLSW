@@ -2412,6 +2412,182 @@ void main() {
       expect(feed.snapshotUpdated(_feedBase, cs16), t2);
     });
   });
+
+  group('FeedAuth signing, clock-skew recovery, 403 backoff, and unsigned self-build skip', () {
+    final keyBytes = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
+    final keyB64 = base64Encode(keyBytes);
+
+    test('FeedAuth signs canonical HMAC-SHA256 only for official https://master.rehlsw.workers.dev:443', () {
+      final auth = FeedAuth.fromBase64(kid: 'k1', base64Key: keyB64, appVersion: '1.1.0');
+      expect(auth.isConfigured, isTrue);
+      expect(auth.isOfficialFeedUrl('https://master.rehlsw.workers.dev/v1/counterstrike16.json.gz'), isTrue);
+      expect(auth.isOfficialFeedUrl('https://master.rehlsw.workers.dev:443/v1/index.json.gz'), isTrue);
+      expect(auth.isOfficialFeedUrl('https://master.rehlsw.workers.dev:8443/v1/index.json.gz'), isFalse);
+      expect(auth.isOfficialFeedUrl('http://master.rehlsw.workers.dev/v1/index.json.gz'), isFalse);
+      expect(auth.isOfficialFeedUrl('https://lists.example.org/v1/index.json.gz'), isFalse);
+
+      const url = 'https://master.rehlsw.workers.dev/v1/counterstrike16.json.gz';
+      const ts = 1798730000;
+      final hdrs = auth.signHeaders(url: url, method: 'GET', nowSec: ts);
+      const expectedCanonical = 'rehlsw-feed-v1\nmaster.rehlsw.workers.dev\nGET\n/v1/counterstrike16.json.gz\n1798730000\nk1\n1.1.0';
+      expect(hdrs['X-Rehlsw-Kid'], 'k1');
+      expect(hdrs['X-Rehlsw-Ts'], '$ts');
+      expect(hdrs['X-Rehlsw-Ver'], '1.1.0');
+      expect(hdrs['X-Rehlsw-Sig'], hmacSha256Hex(keyBytes, utf8.encode(expectedCanonical)));
+      expect(hdrs['User-Agent'], 'reHLSW/1.1.0');
+
+      // Custom third-party host receives no auth headers.
+      expect(auth.signHeaders(url: '$_feedBase/counterstrike16.json.gz', method: 'GET', nowSec: ts), isEmpty);
+
+      // Invalid base64 or short key yields unconfigured auth.
+      expect(FeedAuth.fromBase64(kid: 'k1', base64Key: 'not-base64!', appVersion: '1.1.0').isConfigured, isFalse);
+      expect(FeedAuth.fromBase64(kid: 'k1', base64Key: base64Encode(Uint8List(16)), appVersion: '1.1.0').isConfigured, isFalse);
+      expect(FeedAuth.fromBase64(kid: 'BAD KID', base64Key: keyB64, appVersion: '1.1.0').isConfigured, isFalse);
+    });
+
+    test('StaticFeed attaches HMAC headers only to official host, never to custom URLs', () async {
+      final auth = FeedAuth.fromBase64(kid: 'rel26', base64Key: keyB64, appVersion: '1.1.0');
+      final clock = FakeClock();
+      final seen = <String, Map<String, String>>{};
+      final gz = encodeStaticFeedGzipBytes(
+        gameKey: cs16.key,
+        rows: const [
+          ServerRecord(name: 'Auth Srv', game: 'Counter-Strike 1.6', players: 3, max: 32, map: 'de_dust2', pingMs: 0, host: '8.8.4.51', port: 27015),
+        ],
+        updated: now,
+      );
+      final net = FakeNetwork(clock)
+        ..webAll = (url, headers) {
+          seen[url] = Map.of(headers);
+          return HttpAnswer(200, gz, headers: const {'content-encoding': 'gzip'});
+        };
+      final feed = StaticFeed(QueryEnv(catalog: cat, net: net, clock: clock), wallNow: () => now, auth: auth);
+
+      expect(await feed.fetch(defaultSteamFeedUrl, cs16), hasLength(1));
+      expect(await feed.fetch(_feedBase, cs16), hasLength(1));
+
+      final officialHdrs = seen['$defaultSteamFeedUrl/${cs16.key}.json.gz']!;
+      expect(officialHdrs['X-Rehlsw-Kid'], 'rel26');
+      expect(officialHdrs['X-Rehlsw-Ver'], '1.1.0');
+      expect(officialHdrs['X-Rehlsw-Sig'], matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(officialHdrs['User-Agent'], 'reHLSW/1.1.0');
+
+      final customHdrs = seen['$_feedBase/${cs16.key}.json.gz']!;
+      expect(customHdrs.containsKey('X-Rehlsw-Kid'), isFalse);
+      expect(customHdrs.containsKey('X-Rehlsw-Sig'), isFalse);
+      expect(customHdrs.containsKey('User-Agent'), isFalse);
+    });
+
+    test('StaticFeed retries once on 403 with skewed Date header, commits offset, and validates snapshot freshness with adjusted clock', () async {
+      final auth = FeedAuth.fromBase64(kid: 'k1', base64Key: keyB64, appVersion: '1.1.0');
+      // Server time is 2026-12-22 15:00:00 UTC; client clock is 2 hours behind (13:00:00 UTC).
+      final serverUtc = DateTime.utc(2026, 12, 22, 15, 0, 0);
+      final skewedLocal = serverUtc.subtract(const Duration(hours: 2));
+      final serverSec = serverUtc.millisecondsSinceEpoch ~/ 1000;
+
+      // Snapshot updated at serverUtc would look 2h in the future to skewedLocal (> 1h future limit) without clockOffsetSec.
+      final gz = encodeStaticFeedGzipBytes(
+        gameKey: cs16.key,
+        rows: const [
+          ServerRecord(name: 'Skew Srv', game: 'Counter-Strike 1.6', players: 4, max: 32, map: 'de_dust2', pingMs: 0, host: '8.8.4.52', port: 27015),
+        ],
+        updated: serverUtc,
+      );
+      final clock = FakeClock();
+      final sentTs = <int>[];
+      final net = FakeNetwork(clock)
+        ..webAll = (url, headers) {
+          final ts = int.parse(headers['X-Rehlsw-Ts']!);
+          sentTs.add(ts);
+          if ((serverSec - ts).abs() > 300) {
+            return HttpAnswer(
+              403,
+              Uint8List(0),
+              headers: const {'date': 'Tue, 22 Dec 2026 15:00:00 GMT'},
+            );
+          }
+          return HttpAnswer(200, gz, headers: const {'content-encoding': 'gzip', 'etag': '"ok"'});
+        };
+      final feed = StaticFeed(QueryEnv(catalog: cat, net: net, clock: clock), wallNow: () => skewedLocal, auth: auth);
+
+      final rows = await feed.fetch(defaultSteamFeedUrl, cs16);
+      expect(rows, isNotNull);
+      expect(rows!.single.host, '8.8.4.52');
+      expect(sentTs, hasLength(2));
+      expect(sentTs[0], skewedLocal.millisecondsSinceEpoch ~/ 1000);
+      expect(sentTs[1], serverSec);
+      expect(auth.clockOffsetSec, 7200);
+    });
+
+    test('StaticFeed backs off official host for 45 minutes across fetch, fetchBanList, and fetchIndex on persistent 403', () async {
+      final auth = FeedAuth.fromBase64(kid: 'revoked', base64Key: keyB64, appVersion: '1.1.0');
+      var wall = now;
+      final clock = FakeClock();
+      final hits = <String>[];
+      final net = FakeNetwork(clock)
+        ..webAll = (url, _) {
+          hits.add(url);
+          final h = wall.hour.toString().padLeft(2, '0');
+          final m = wall.minute.toString().padLeft(2, '0');
+          final s = wall.second.toString().padLeft(2, '0');
+          return HttpAnswer(
+            403,
+            Uint8List(0),
+            headers: <String, String>{'date': 'Tue, 22 Dec 2026 $h:$m:$s GMT'},
+          );
+        };
+      final feed = StaticFeed(QueryEnv(catalog: cat, net: net, clock: clock), wallNow: () => wall, auth: auth);
+
+      // Delta is 0s (<= 240s), so no clock-skew retry: exactly 1 HTTP request then 45m backoff.
+      expect(await feed.fetch(defaultSteamFeedUrl, cs16), isNull);
+      expect(feed.lastStop, 'HTTP 403');
+      expect(hits, hasLength(1));
+
+      // Backoff applies to fetch, fetchBanList, and fetchIndex for 45 minutes.
+      wall = now.add(const Duration(minutes: 44));
+      expect(await feed.fetch(defaultSteamFeedUrl, cs16, forceRefresh: true), isNull);
+      expect(await feed.fetchBanList(defaultSteamFeedUrl), isNull);
+      expect(await feed.fetchIndex(defaultSteamFeedUrl, forceRefresh: true), isNull);
+      expect(hits, hasLength(1), reason: 'all 3 methods share the 45-minute 403 host backoff');
+
+      // After 45 minutes, requests are allowed again.
+      wall = now.add(const Duration(minutes: 45));
+      expect(await feed.fetchIndex(defaultSteamFeedUrl, forceRefresh: true), isNull);
+      expect(hits, hasLength(2));
+    });
+
+    test('unsigned self-build skips official host with zero HTTP requests in StaticFeed and testStaticFeed while allowing custom URLs', () async {
+      final unsigned = FeedAuth.unconfigured(appVersion: '1.1.0');
+      expect(unsigned.isConfigured, isFalse);
+
+      final clock = FakeClock();
+      final hits = <String>[];
+      final idxGz = gzipJsonBytes(jsonEncode({'v': 1, 'updated': '2026-12-22T15:00:00Z', 'games': {'counterstrike16': {'count': 1}}}));
+      final net = FakeNetwork(clock)
+        ..webAll = (url, _) {
+          hits.add(url);
+          if (url == '$_feedBase/index.json.gz') {
+            return HttpAnswer(200, idxGz, headers: const {'content-encoding': 'gzip'});
+          }
+          return HttpAnswer(404, Uint8List(0));
+        };
+      final env = QueryEnv(catalog: cat, net: net, clock: clock);
+      final feed = StaticFeed(env, wallNow: () => now, auth: unsigned);
+
+      expect(await feed.fetch(defaultSteamFeedUrl, cs16), isNull);
+      expect(await feed.fetchBanList(defaultSteamFeedUrl), isNull);
+      expect(await feed.fetchIndex(defaultSteamFeedUrl), isNull);
+      final probeOfficial = await testStaticFeed(env, defaultSteamFeedUrl, auth: unsigned, wallNow: () => now);
+      expect(probeOfficial.ok, isFalse);
+      expect(probeOfficial.note, 'This build does not include credentials for the official hosted feed.');
+      expect(hits, isEmpty, reason: 'unsigned self-build must send 0 HTTP requests to official host');
+
+      // Custom third-party feed URL still works on unsigned self-builds.
+      final probeCustom = await testStaticFeed(env, _feedBase, auth: unsigned, wallNow: () => now);
+      expect(probeCustom.ok, isTrue);
+      expect(hits, ['$_feedBase/index.json.gz']);
+    });
+  });
 }
 
 class _BlackholeHttpNet extends FakeNetwork {

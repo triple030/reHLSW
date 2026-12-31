@@ -15,6 +15,7 @@ import '../common/fs.dart';
 import '../common/fs_io.dart';
 import '../common/http.dart';
 import '../common/json_bounded.dart';
+import '../common/versions.dart';
 import '../settings/data_folder.dart';
 import 'flow.dart';
 import 'update_list.dart';
@@ -122,12 +123,14 @@ class Updater {
   static bool _etagWeakMatch(String a, String b) => _opaqueEtag(a) == _opaqueEtag(b);
 
   /// A newer version for this system, or null (U12 to U15). [lastPublished] / [onPublished]: update.published;
-  /// [onLooked]: update.lastCheck; [ifNoneMatch] / [onEtag]: conditional GET ETag handling.
+  /// [lastVersion] / [onVersion]: update.last_version; [onLooked]: update.lastCheck; [ifNoneMatch] / [onEtag]: conditional GET ETag handling.
   Future<UpdateInfo?> check({
     required String current,
     required String rid,
     required String lastPublished,
+    String lastVersion = '',
     required void Function(String published) onPublished,
+    void Function(String version)? onVersion,
     required void Function(String when) onLooked,
     String? ifNoneMatch,
     void Function(String etag, DateTime? until)? onEtag,
@@ -169,12 +172,26 @@ class Updater {
     final body = await readBounded(r.body, UpdateList.maxText, timeout: listTimeout);
     if (body == null) throw DataError(UpdateList.tooBig);
     String? pub;
+    String? seenVersion;
     DateTime? manifestUntil;
     final info = UpdateList.read(utf8Lenient(body),
-        current: current, rid: rid, publicKey: publicKey, trustedKeys: trustedKeys, lastPublished: lastPublished, source: source,
-        published: (p) => pub = p, onUntil: (u) => manifestUntil = u, now: clock.now().toUtc());
+        current: current, rid: rid, publicKey: publicKey, trustedKeys: trustedKeys,
+        lastPublished: lastPublished, lastVersion: lastVersion, source: source,
+        published: (p) => pub = p, onVersion: (v) => seenVersion = v, onUntil: (u) => manifestUntil = u, now: clock.now().toUtc());
     onLooked(clock.now().toUtc().toIso8601String());
-    if (pub != null && pub!.compareTo(lastPublished) > 0) onPublished(pub!);
+    if (pub != null) {
+      final cmp = pub!.compareTo(lastPublished);
+      if (cmp > 0) {
+        onPublished(pub!);
+        onVersion?.call(seenVersion ?? '');
+      } else if (cmp == 0 && seenVersion != null) {
+        final curVer = Version.parse(seenVersion);
+        final prevVer = Version.parse(lastVersion);
+        if (curVer != null && (prevVer == null || curVer > prevVer)) {
+          onVersion?.call(seenVersion!);
+        }
+      }
+    }
     if (info == null) {
       onEtag?.call(UpdateFlow.sanitizeEtag(r.headers['etag']) ?? '', manifestUntil);
     } else {

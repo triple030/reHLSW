@@ -207,6 +207,15 @@ class AppLibrary {
     }
   }
 
+  /// Runs an automatic client update check only when [enabled] is true.
+  Future<bool> checkAutomaticUpdates({required bool enabled}) async {
+    if (!enabled) {
+      return false;
+    }
+    await checkUpdates();
+    return true;
+  }
+
   /// The client downloads the shipped manifests name for [gameKey] (G39a): a pinned client is offered only a spec of its
   /// own game (one host serves Tremulous, Nexuiz and Sauerbraten).
   List<String> shippedSpecs(String gameKey) => <String>{for (final m in clientsFor(clients, gameKey)) if (m.source.isNotEmpty) m.source}.toList();

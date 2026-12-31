@@ -5,6 +5,7 @@ import 'package:rehlsw_core/io.dart' show IoLanSearchNet, IoNetwork;
 import 'package:rehlsw_core/rehlsw_core.dart';
 
 import 'ban_store.dart';
+import 'feed_auth.dart';
 import 'server_net.dart';
 
 export 'server_net.dart';
@@ -22,11 +23,13 @@ class CoreNet implements ServerNet {
     LanKnown? known,
     this.steamKey,
     this.feedUrl,
+    FeedAuth? feedAuth,
     this.portHints = const {},
     this.gameSpyNames = const {},
     DateTime Function()? wallNow,
   }) : cache = MasterCache(env.clock),
        queries = Queries(env),
+       _feedAuth = feedAuth ?? appFeedAuth,
        _wallNow = wallNow ?? (() => DateTime.now().toUtc()),
        _lan = lan ?? (env.raw is IoNetwork ? IoLanSearchNet(env.raw as IoNetwork) : null),
        _known = known ?? LanKnown() {
@@ -61,6 +64,7 @@ class CoreNet implements ServerNet {
   static const int feedIndexRefreshIntervalMs = 5 * 60 * 1000;
 
   final QueryEnv env;
+  final FeedAuth _feedAuth;
   final DateTime Function() _wallNow;
   final Blacklists? blacklists;
   @override
@@ -82,7 +86,9 @@ class CoreNet implements ServerNet {
   Set<String> _feedGames = const <String>{};
   String _feedIndexUrl = '';
   int _lastFeedIndexRefreshMs = -1;
-  bool _refreshingFeedIndex = false;
+  Future<bool>? _feedIndexRefreshFuture;
+  String _feedIndexRefreshUrl = '';
+  bool _feedIndexRefreshForce = false;
 
   /// The saved key (protected store, or REHLSW_STEAM_KEY), read at each scan: a key set in Settings counts at once.
   String Function()? steamKey;
@@ -97,7 +103,7 @@ class CoreNet implements ServerNet {
   late final SteamApi steam = SteamApi(env, wallNow: _wallNow, timeoutMs: 30000)
     ..loadFarms = farmStore?.load
     ..saveFarms = farmStore?.save;
-  late final StaticFeed staticFeed = StaticFeed(env, wallNow: _wallNow);
+  late final StaticFeed staticFeed = StaticFeed(env, wallNow: _wallNow, auth: _feedAuth);
   late final InternetLists internet = InternetLists(
     env,
     cache: cache,
@@ -129,6 +135,9 @@ class CoreNet implements ServerNet {
   late final Detector _detector = Detector(queries, portHints: portHints, gameSpyDisplay: gameSpyNames);
   late final LanSearch? _search = _lan == null ? null : LanSearch(env, _lan, known: _known);
 
+  bool _isUnsignedOfficialFeed(String url) =>
+      url.isNotEmpty && !_feedAuth.isConfigured && _feedAuth.isOfficialFeedUrl(url);
+
   @override
   Future<InternetResult> scan(
     GameDef d, {
@@ -143,7 +152,8 @@ class CoreNet implements ServerNet {
     bool Function()? cancelled,
   }) async {
     final key = steamKeyOf(steamKey?.call());
-    final feed = feedUrlOf(feedUrl?.call());
+    final rawFeed = feedUrlOf(feedUrl?.call());
+    final feed = _isUnsignedOfficialFeed(rawFeed) ? '' : rawFeed;
     final lists = key.isEmpty && feed.isEmpty && dropFakes
         ? internet
         : InternetLists(
@@ -193,7 +203,7 @@ class CoreNet implements ServerNet {
   @override
   bool hasFeedGame(String gameKey) {
     final feed = feedUrlOf(feedUrl?.call());
-    if (feed.isEmpty || feed != _feedIndexUrl) return false;
+    if (feed.isEmpty || _isUnsignedOfficialFeed(feed) || feed != _feedIndexUrl) return false;
     return _feedGames.contains(gameKey.trim().toLowerCase());
   }
 
@@ -203,54 +213,73 @@ class CoreNet implements ServerNet {
       return null;
     }
     final feed = feedUrlOf(feedUrl?.call());
-    if (feed.isEmpty) return null;
+    if (feed.isEmpty || _isUnsignedOfficialFeed(feed)) return null;
     return staticFeed.snapshotUpdated(feed, d);
   }
 
   @override
-  Future<bool> refreshFeedIndex({bool force = false}) async {
+  Future<bool> refreshFeedIndex({bool force = false}) {
     final feed = feedUrlOf(feedUrl?.call());
+    if (_isUnsignedOfficialFeed(feed)) {
+      return Future<bool>.value(false);
+    }
     if (feed.isEmpty) {
       final changed = _feedGames.isNotEmpty || _feedIndexUrl.isNotEmpty;
       _feedGames = const <String>{};
       _feedIndexUrl = '';
       _lastFeedIndexRefreshMs = -1;
-      return changed;
+      _feedIndexRefreshFuture = null;
+      _feedIndexRefreshUrl = '';
+      _feedIndexRefreshForce = false;
+      return Future<bool>.value(changed);
     }
     final nowMs = env.clock.nowMs();
     if (!force &&
         _feedIndexUrl == feed &&
         _lastFeedIndexRefreshMs >= 0 &&
         nowMs - _lastFeedIndexRefreshMs < feedIndexRefreshIntervalMs) {
-      return false;
+      return Future<bool>.value(false);
     }
-    if (_refreshingFeedIndex) return false;
-    _refreshingFeedIndex = true;
-    try {
-      final got = await staticFeed.fetchIndex(feed, forceRefresh: force);
-      final currentFeed = feedUrlOf(feedUrl?.call());
-      if (currentFeed != feed) {
-        if (currentFeed.isEmpty) {
-          final had = _feedGames.isNotEmpty || _feedIndexUrl.isNotEmpty;
-          _feedGames = const <String>{};
-          _feedIndexUrl = '';
-          _lastFeedIndexRefreshMs = -1;
-          return had;
+    final pending = _feedIndexRefreshFuture;
+    if (pending != null && _feedIndexRefreshUrl == feed && (!force || _feedIndexRefreshForce)) {
+      return pending;
+    }
+    late final Future<bool> run;
+    run = () async {
+      try {
+        final got = await staticFeed.fetchIndex(feed, forceRefresh: force);
+        final currentFeed = feedUrlOf(feedUrl?.call());
+        if (currentFeed != feed) {
+          if (currentFeed.isEmpty) {
+            final had = _feedGames.isNotEmpty || _feedIndexUrl.isNotEmpty;
+            _feedGames = const <String>{};
+            _feedIndexUrl = '';
+            _lastFeedIndexRefreshMs = -1;
+            return had;
+          }
+          return false;
         }
+        _lastFeedIndexRefreshMs = env.clock.nowMs();
+        if (got == null) return false;
+        final next = Set<String>.unmodifiable(got);
+        final changed = _feedIndexUrl != feed || _feedGames.length != next.length || !_feedGames.containsAll(next);
+        _feedIndexUrl = feed;
+        _feedGames = next;
+        return changed;
+      } on Object {
         return false;
+      } finally {
+        if (identical(_feedIndexRefreshFuture, run)) {
+          _feedIndexRefreshFuture = null;
+          _feedIndexRefreshUrl = '';
+          _feedIndexRefreshForce = false;
+        }
       }
-      _lastFeedIndexRefreshMs = env.clock.nowMs();
-      if (got == null) return false;
-      final next = Set<String>.unmodifiable(got);
-      final changed = _feedIndexUrl != feed || _feedGames.length != next.length || !_feedGames.containsAll(next);
-      _feedIndexUrl = feed;
-      _feedGames = next;
-      return changed;
-    } on Object {
-      return false;
-    } finally {
-      _refreshingFeedIndex = false;
-    }
+    }();
+    _feedIndexRefreshFuture = run;
+    _feedIndexRefreshUrl = feed;
+    _feedIndexRefreshForce = force;
+    return run;
   }
 
   @override
@@ -298,6 +327,9 @@ class CoreNet implements ServerNet {
       return had;
     }
     final feed = feedUrlOf(feedUrl?.call());
+    if (_isUnsignedOfficialFeed(feed)) {
+      return false;
+    }
     if (feed.isEmpty) {
       final had = b.remoteCount > 0;
       b.clearRemote();

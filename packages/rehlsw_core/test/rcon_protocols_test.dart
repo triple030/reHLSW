@@ -38,7 +38,7 @@ class _FakeUconSock implements UconSocket {
   String get address => '192.168.1.10';
   @override
   int get port => 40000;
-  void reply(Uint8List b, String from) => unawaited(clock.delay(1).then((_) => q.add((b, Endpoint(from, 15567)))));
+  void reply(Uint8List b, String from, {int port = 15567}) => unawaited(clock.delay(1).then((_) => q.add((b, Endpoint(from, port)))));
   @override
   Future<void> send(List<int> b, Endpoint to) async => onSend(Uint8List.fromList(b), this);
   @override
@@ -234,6 +234,36 @@ void main() {
       );
       expect(await clock.run(cl.connect), 'PBSV: OK\n');
       cl.close();
+    });
+
+    test('PbUcon drops packets from the server host arriving on the wrong UDP source port', () async {
+      final clock = FakeClock();
+      final ks = pbKeystream(latin1.encode('testpw'));
+      Uint8List makeReply(int cid, List<int> sid, List<int> payload) => (BytesBuilder()
+            ..add((ByteData(4)..setUint32(0, cid, Endian.little)).buffer.asUint8List())
+            ..add(sid)
+            ..add(pbCrypt(payload, ks)))
+          .takeBytes();
+
+      final sock = _FakeUconSock(clock, (pkt, s) {
+        final cid = ByteData.sublistView(pkt, 8, 12).getUint32(0, Endian.little);
+        final sid = pkt.sublist(12, 16);
+        if (sid.every((x) => x == 0)) {
+          // Spoofed wrong-port handshake packet claiming wrong password must be ignored.
+          s.reply(makeReply(cid, [0x11, 0x22, 0x33, 0x44], [1]), '127.0.0.1', port: 15568);
+          // Genuine handshake from expected server port succeeds.
+          s.reply(makeReply(cid, [0xAA, 0xBB, 0xCC, 0xDD], [0]), '127.0.0.1', port: 15567);
+        } else {
+          // Spoofed wrong-port command reply must be ignored.
+          s.reply(makeReply(cid, sid, [...latin1.encode('SPOOFED'), 0]), '127.0.0.1', port: 15568);
+          s.reply(makeReply(cid, sid, [...latin1.encode('PBSV: REAL'), 0]), '127.0.0.1', port: 15567);
+        }
+      });
+
+      final pb = PbUcon(sock, clock, const Endpoint('127.0.0.1', 15567), 'admin', 'testpw');
+      final out = await clock.run(() => pb.exec('pb_sv_ver'));
+      expect(out, 'PBSV: REAL');
+      pb.close();
     });
   });
 

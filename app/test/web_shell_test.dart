@@ -17,6 +17,7 @@ void main() {
   });
 
   test('every file the page names is there, below the folder it is served from', () {
+    expect(page, isNot(contains('master.rehlsw.workers.dev')));
     expect(page, contains('<base href="./">'));
     expect(page, contains('<link rel="license" href="https://www.gnu.org/licenses/agpl-3.0.html">'));
     expect(page, contains('<noscript>'));

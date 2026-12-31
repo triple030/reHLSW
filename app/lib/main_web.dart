@@ -14,7 +14,6 @@ import 'core/geo_service.dart';
 import 'core/host_caps.dart' show needsDesktopNote;
 import 'core/lang.dart';
 import 'core/log_redact.dart';
-import 'core/server_net.dart';
 import 'core/servers_model.dart';
 import 'core/settings_controller.dart';
 import 'core/ui_settings.dart';
@@ -33,6 +32,7 @@ import 'ui/window/window_views.dart';
 import 'web/browser.dart';
 import 'web/web_fetch.dart';
 import 'web/web_fs.dart';
+import 'web/web_links.dart' show isLegacyOfficialFeedUrl, webFeedUrlFrom;
 import 'web/web_net.dart';
 import 'web/web_network.dart';
 import 'web/web_stage.dart';
@@ -97,12 +97,16 @@ Future<void> main() async {
   }
 
   final ui = UiSettings(settings, save: saveSoon);
+  if (isLegacyOfficialFeedUrl(settings.get('masters.feedUrl'))) {
+    settings.set('masters.feedUrl', '');
+    saveSoon();
+  }
   final catalog = Catalog.build(MapCatalogFiles(shipped));
   final net = WebNet(
     QueryEnv(catalog: catalog, net: const WebNetwork(), clock: WebClock()),
     blacklists: Blacklists.fromTexts(<String, String>{for (final (file, _, _) in knownBlacklists) file: ?shipped[file]}),
     bans: BanList(FsTextStore(fs, _userDir)),
-    feedUrl: () => feedUrlFrom(null, settings.get('masters.feedUrl')),
+    feedUrl: () => webFeedUrlFrom(settings.get('masters.feedUrl')),
     remoteBanlistEnabled: () => settings.getBool('masters.remoteBanlist', true),
   );
   final model = ServersModel(catalog: catalog, net: net, settings: settings, fs: fs, userDir: _userDir, save: saveSoon);

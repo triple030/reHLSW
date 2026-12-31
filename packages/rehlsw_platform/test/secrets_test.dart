@@ -90,4 +90,34 @@ void main() {
     expect(store.get(plainName), 'plain-secret');
     expect(store.get(colonName), 'colon-secret');
   });
+
+  test('migratePlainSteamKey preserves ini steam.key when secret store write fails readback', () {
+    const keyHex = '0123456789ABCDEF0123456789ABCDEF';
+    final failingIni = <String, String>{'steam.key': keyHex};
+    expect(migratePlainSteamKey(failingIni, _FailingSecretStore()), isFalse);
+    expect(failingIni['steam.key'], keyHex);
+
+    final noMachineIdIni = <String, String>{'steam.key': keyHex};
+    final noMachineStore = FileSecretStore(fs: MemFs(), dir: '/home/u/.config/rehlsw/secrets', machineKey: () => null);
+    expect(migratePlainSteamKey(noMachineIdIni, noMachineStore), isFalse);
+    expect(noMachineIdIni['steam.key'], keyHex);
+
+    final okIni = <String, String>{'steam.key': keyHex};
+    final okStore = FileSecretStore(
+      fs: MemFs(),
+      dir: '/home/u/.config/rehlsw/secrets',
+      machineKey: () => utf8.encode('0123456789abcdef0123|u'),
+    );
+    expect(migratePlainSteamKey(okIni, okStore), isTrue);
+    expect(okIni['steam.key'], '');
+    expect(okStore.get(SecretNames.steamKey), keyHex);
+  });
+}
+
+class _FailingSecretStore implements SecretStore {
+  @override
+  String get(String name) => '';
+
+  @override
+  void set(String name, String value) {}
 }

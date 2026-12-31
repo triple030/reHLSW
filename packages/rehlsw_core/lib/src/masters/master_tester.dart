@@ -12,6 +12,7 @@ import '../query/gate.dart';
 import '../query/list_filter.dart';
 import '../query/record.dart';
 import '../query/transport.dart';
+import 'feed_auth.dart';
 import 'gamespy2_masters.dart';
 import 'https_masters.dart';
 import 'quake_masters.dart';
@@ -171,7 +172,13 @@ String _redactSteamKey(String text, String key) {
 
 /// Validates and probes a static CDN feed URL by fetching `<feedUrl>/index.json.gz`.
 /// Performs HTTPS GET directly without requiring a separate socket DNS lookup (works behind proxies and in browsers).
-Future<MasterProbeResult> testStaticFeed(QueryEnv env, String rawUrl, {bool allowLocal = false}) async {
+Future<MasterProbeResult> testStaticFeed(
+  QueryEnv env,
+  String rawUrl, {
+  bool allowLocal = false,
+  FeedAuth? auth,
+  DateTime Function()? wallNow,
+}) async {
   final base = normalizeFeedUrl(rawUrl, allowLocal: allowLocal);
   if (base == null) {
     return const MasterProbeResult(
@@ -188,14 +195,71 @@ Future<MasterProbeResult> testStaticFeed(QueryEnv env, String rawUrl, {bool allo
   final uri = Uri.parse(base);
   final host = uri.host;
   final displayHost = uri.hasPort && uri.port != 443 ? '$host:${uri.port}' : host;
+  final indexUrl = '$base/index.json.gz';
+  if (auth != null && !auth.isConfigured && auth.isOfficialFeedUrl(indexUrl)) {
+    return MasterProbeResult(
+      master: displayHost,
+      ip: '',
+      port: 0,
+      ok: false,
+      count: 0,
+      ms: 0,
+      note: 'This build does not include credentials for the official hosted feed.',
+      showCount: false,
+    );
+  }
+  final nowFn = wallNow ?? (() => DateTime.now().toUtc());
+  final signedOfficial = auth != null && auth.isConfigured && auth.isOfficialFeedUrl(indexUrl);
+  final baseHeaders = <String, String>{if (!transportUnpacksGzip) 'accept-encoding': 'gzip'};
+  Map<String, String> buildHeaders({int? clockOffsetSec}) {
+    if (!signedOfficial) return baseHeaders;
+    final localSec = nowFn().toUtc().millisecondsSinceEpoch ~/ 1000;
+    return <String, String>{
+      ...baseHeaders,
+      ...auth.signHeaders(
+        url: indexUrl,
+        method: 'GET',
+        nowSec: localSec,
+        clockOffsetSec: clockOffsetSec,
+      ),
+    };
+  }
+
+  final maxBytes = transportUnpacksGzip ? 4 * 1024 * 1024 : 1024 * 1024;
+  const probeTimeoutMs = 10000;
   final reqStart = env.clock.nowMs();
   try {
-    final ans = await env.net.getUrl(
-      '$base/index.json.gz',
-      maxBytes: transportUnpacksGzip ? 4 * 1024 * 1024 : 1024 * 1024,
-      timeoutMs: 10000,
-      headers: const {if (!transportUnpacksGzip) 'accept-encoding': 'gzip'},
+    var ans = await env.net.getUrl(
+      indexUrl,
+      maxBytes: maxBytes,
+      timeoutMs: probeTimeoutMs,
+      headers: buildHeaders(),
     );
+    if (ans != null && ans.status == 403 && signedOfficial) {
+      String? dateHeader;
+      for (final e in ans.headers.entries) {
+        if (e.key.toLowerCase() == 'date') {
+          dateHeader = e.value;
+          break;
+        }
+      }
+      final localSec = nowFn().toUtc().millisecondsSinceEpoch ~/ 1000;
+      final candidateOffset = auth.candidateClockOffsetSec(dateHeader: dateHeader, localSec: localSec);
+      final elapsedMs = env.clock.nowMs() - reqStart;
+      final remainingMs = probeTimeoutMs - (elapsedMs > 0 ? elapsedMs : 0);
+      if (candidateOffset != null && remainingMs > 0) {
+        final retryAns = await env.net.getUrl(
+          indexUrl,
+          maxBytes: maxBytes,
+          timeoutMs: remainingMs,
+          headers: buildHeaders(clockOffsetSec: candidateOffset),
+        );
+        if (retryAns != null && (retryAns.status == 200 || retryAns.status == 304 || retryAns.status == 404)) {
+          auth.commitClockOffsetSec(candidateOffset);
+        }
+        ans = retryAns;
+      }
+    }
     final ms = env.clock.nowMs() - reqStart;
     if (ans == null) {
       return MasterProbeResult(

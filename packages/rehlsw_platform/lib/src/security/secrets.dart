@@ -393,6 +393,7 @@ bool migratePlainSteamKey(Map<String, String> ini, SecretStore store) {
   final plain = ini['steam.key'] ?? '';
   if (plain.isEmpty) return false;
   store.set(SecretNames.steamKey, plain);
+  if (store.get(SecretNames.steamKey) != plain) return false;
   ini['steam.key'] = '';
   return true;
 }

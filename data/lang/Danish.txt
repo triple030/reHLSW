@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => Sendt via RCON (live-log er slået fra, spillersvar vises ikke her).
 Live log disk archive queue full. Some lines were skipped. => Køen til diskarkivering af live-log er fuld. Nogle linjer blev sprunget over.
 Could not write live log to disk. => Kunne ikke skrive live-log til disk.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => RCON-adgangskoder sendes ukrypteret af spilprotokollen. Brug på betroede netværk eller over en VPN.

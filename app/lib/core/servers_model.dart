@@ -391,8 +391,8 @@ abstract class _ServersModelBase extends ChangeNotifier {
 
   // Sources (03 rule 65).
 
-  bool _usesNonSteamFeed(GameDef d) {
-    if (d.key == 'wardogs' || !net.hasFeedGame(d.key) || isFeedDisabled(settings.get('masters.feedUrl'))) {
+  bool _eligibleForNonSteamFeed(GameDef d) {
+    if (d.key == 'wardogs' || !hasFeedUrl()) {
       return false;
     }
     final source = scanSource(catalog, d);
@@ -405,6 +405,9 @@ abstract class _ServersModelBase extends ChangeNotifier {
     }
     for (final part in parts) {
       final kind = part.split(':').first;
+      if (kind == 'ddnet' || kind == 'openmp') {
+        return false;
+      }
       final slot = scanSlot(kind, d.key);
       if (slot != null && userSlotEntries(catalog, slot).isNotEmpty) {
         return false;
@@ -412,6 +415,8 @@ abstract class _ServersModelBase extends ChangeNotifier {
     }
     return true;
   }
+
+  bool _usesNonSteamFeed(GameDef d) => _eligibleForNonSteamFeed(d) && net.hasFeedGame(d.key);
 
   /// The sources of a game: master hosts of its source parts (the shared lists for dpmaster, won2, GameSpy,
   /// UT2004 and Steam), at most 50; "Steam" for a Valve source. Master servers of the user (03 rule 61a) stand in

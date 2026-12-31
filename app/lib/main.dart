@@ -20,6 +20,7 @@ import 'core/debug_log_file.dart';
 import 'core/desktop.dart';
 import 'core/env.dart';
 import 'core/error_log.dart';
+import 'core/feed_auth.dart';
 import 'core/file_reload.dart';
 import 'core/game_actions.dart' show gameActionSys;
 import 'core/geo_service.dart';
@@ -283,7 +284,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
     userDir: paths.user,
     save: env.store.saveSoon,
     queryResolve: env.query.net.resolve,
-  );
+  )..hasFeedUrl = () => hasEffectiveDesktopFeedUrl(_feedUrl(env.settings));
   PerfProbe.mark('model');
   // 13 S6b: a save the data folder refuses during the run is said once, whoever saves (settings here, the library below)
   if (!writable) {
@@ -805,8 +806,12 @@ Future<void> _start(List<String> args, ErrorLog log) async {
           }).catchError((Object _) {}),
         );
       }
-      Timer(const Duration(seconds: 30), () => unawaited(library.checkUpdates()));
-      periodicTimers.add(Timer.periodic(const Duration(hours: 24), (_) => unawaited(library.checkUpdates())));
+      void checkAutoClientUpdates() {
+        unawaited(library.checkAutomaticUpdates(enabled: env.settings.onUnless0('update.auto')));
+      }
+
+      periodicTimers.add(Timer(const Duration(seconds: 30), checkAutoClientUpdates));
+      periodicTimers.add(Timer.periodic(const Duration(hours: 24), (_) => checkAutoClientUpdates()));
     }
   }
   // measurement runs (tools/perf/measure.ps1): the app drives itself and quits; nothing else changes

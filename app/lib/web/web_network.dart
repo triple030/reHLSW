@@ -2,29 +2,10 @@ import 'dart:async';
 
 import 'package:rehlsw_core/rehlsw_core.dart';
 
-import '../core/desktop_platform.dart' show isSafeHttpsUrl;
+import 'web_api_client.dart';
 import 'web_fetch.dart';
 
-/// True when [url] is a safe public HTTPS URL (no userinfo, no control chars, no loopback or private network host).
-bool isSafeWebFetchUrl(String url) {
-  if (!isSafeHttpsUrl(url)) {
-    return false;
-  }
-  final uri = Uri.tryParse(url);
-  if (uri == null || uri.userInfo.isNotEmpty) {
-    return false;
-  }
-  final host = uri.host.toLowerCase().replaceAll(RegExp(r'\.+$'), '');
-  if (host.isEmpty ||
-      host == 'localhost' ||
-      host.endsWith('.localhost') ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      isOwnNetwork(host)) {
-    return false;
-  }
-  return true;
-}
+export 'web_api_client.dart' show WebApiClient, isSafeWebFetchUrl, isSameOriginApiUrl, isSameOriginFeedApiUrl;
 
 /// Running time and timers of the tab.
 class WebClock implements Clock, CancellableClock {
@@ -46,7 +27,11 @@ class WebClock implements Clock, CancellableClock {
 
 /// The network a page has: https by fetch. No sockets, no name lookups.
 class WebNetwork implements Network, CancellableHttp {
-  const WebNetwork();
+  const WebNetwork({this.apiClient});
+
+  static final WebApiClient _sharedApiClient = WebApiClient(webFetch);
+
+  final WebApiClient? apiClient;
 
   @override
   Future<String?> resolve(String host, int timeoutMs) async => parseIPv4(host) == null ? null : host;
@@ -60,8 +45,6 @@ class WebNetwork implements Network, CancellableHttp {
   @override
   Future<TcpLink?> tcp(String host, int port, int timeoutMs) async => null;
 
-  /// [headers] stay here: the browser keeps the ETags of its cache by itself, and any header of ours would cost a question
-  /// (OPTIONS) before every request.
   @override
   Future<HttpAnswer?> getUrl(String url, {required int maxBytes, required int timeoutMs, Map<String, String>? headers}) =>
       getUrlCancellable(url, maxBytes: maxBytes, timeoutMs: timeoutMs);
@@ -73,13 +56,13 @@ class WebNetwork implements Network, CancellableHttp {
     required int timeoutMs,
     Map<String, String>? headers,
     CancelToken? cancel,
-  }) async {
-    if (!isSafeWebFetchUrl(url)) {
-      return null;
-    }
-    final a = await webFetch(url, maxBytes: maxBytes, timeoutMs: timeoutMs, cancel: cancel);
-    return a == null ? null : HttpAnswer(a.status, a.body, headers: a.headers);
-  }
+  }) =>
+      (apiClient ?? _sharedApiClient).getUrl(
+        url,
+        maxBytes: maxBytes,
+        timeoutMs: timeoutMs,
+        cancel: cancel,
+      );
 
   @override
   Future<HttpAnswer?> httpGet(String host, int port, String path, {required int maxBytes, required int timeoutMs}) async => null;

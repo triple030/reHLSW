@@ -153,11 +153,12 @@ abstract final class UpdateList {
 
   static const int maxUntilDays = 200;
 
-  /// A newer version for [rid], or null. [lastPublished]: the newest signed date seen; [published] gets the date of this list.
+  /// A newer version for [rid], or null. [lastPublished]: the newest signed date seen; [lastVersion]: highest
+  /// manifest version seen for [lastPublished]; [published] and [onVersion] receive this list's date and version.
   /// U5: a list without a valid published date and bounded `until` timestamp is refused (the release tool always writes both).
   static UpdateInfo? read(String text, {required String current, required String rid, required String publicKey, required String lastPublished,
-      required UpdateSource source, Map<String, String>? trustedKeys, void Function(String published)? published,
-      void Function(DateTime until)? onUntil, DateTime? now}) {
+      String lastVersion = '', required UpdateSource source, Map<String, String>? trustedKeys, void Function(String published)? published,
+      void Function(String version)? onVersion, void Function(DateTime until)? onUntil, DateTime? now}) {
     final root = payload(text, publicKey, trustedKeys: trustedKeys);
     final pb = root['published'];
     if (pb is! String || !_published.hasMatch(pb)) throw DataError(noDate);
@@ -180,10 +181,17 @@ abstract final class UpdateList {
     if (now != null && now.toUtc().isAfter(untilUtc.add(const Duration(minutes: 5)))) {
       throw DataError(expired);
     }
-    published?.call(pb);
-    onUntil?.call(untilUtc);
     final v = root['version'];
     final ver = Version.parse(v is String ? v : null), cur = Version.parse(current);
+    if (pb == lastPublished && lastVersion.isNotEmpty) {
+      final prevVer = Version.parse(lastVersion);
+      if (ver != null && prevVer != null && ver < prevVer) {
+        throw DataError(replay);
+      }
+    }
+    published?.call(pb);
+    if (ver != null) onVersion?.call(v! as String);
+    onUntil?.call(untilUtc);
     if (ver == null || cur == null || ver <= cur) return null;
     if (!rids.contains(rid)) return null;
     final files = root['files'];

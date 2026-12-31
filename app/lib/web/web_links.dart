@@ -1,5 +1,47 @@
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import '../core/server_net.dart' show isFeedDisabled;
+
+/// Fallback same-origin API feed URL when the web page is not served from a public HTTPS origin.
+const String defaultWebFeedFallbackUrl = 'https://lite.rehlsw.workers.dev/api/v1';
+
+/// Resolves the default Web Lite feed URL as `<origin>/api/v1` for public HTTPS origins, else [defaultWebFeedFallbackUrl].
+String webDefaultFeedUrl([Uri? baseUri]) {
+  final uri = baseUri ?? Uri.base;
+  if (uri.scheme == 'https' && uri.host.isNotEmpty) {
+    final norm = normalizeFeedUrl('${uri.origin}/api/v1');
+    if (norm != null) {
+      return norm;
+    }
+  }
+  return defaultWebFeedFallbackUrl;
+}
+
+/// True when [raw] resolves to the legacy desktop official feed URL (`master.rehlsw.workers.dev/v1`).
+bool isLegacyOfficialFeedUrl(String? raw) {
+  final norm = normalizeFeedUrl(raw ?? '');
+  final official = normalizeFeedUrl(defaultSteamFeedUrl);
+  return norm != null && official != null && norm.toLowerCase() == official.toLowerCase();
+}
+
+/// Resolves the active Web Lite feed URL, migrating any legacy saved `master.rehlsw.workers.dev/v1`
+/// to the same-origin `/api/v1` default while keeping `off`/`none` and custom third-party URLs intact.
+String webFeedUrlFrom(String? saved, {Uri? baseUri}) {
+  final fallback = webDefaultFeedUrl(baseUri);
+  final savedTrim = (saved ?? '').trim();
+  if (savedTrim.isEmpty) {
+    return fallback;
+  }
+  if (isFeedDisabled(savedTrim)) {
+    return '';
+  }
+  final norm = normalizeFeedUrl(savedTrim);
+  if (norm == null || isLegacyOfficialFeedUrl(norm)) {
+    return fallback;
+  }
+  return norm;
+}
+
 /// True when any part of the online source of [d] is a Steam list, whatever stands before it (`dpmaster:x;valve:y`).
 bool hasSteamFeed(GameDef? d) => d != null && d.onlineSource.split(';').any((p) => p.trim().startsWith('valve:'));
 

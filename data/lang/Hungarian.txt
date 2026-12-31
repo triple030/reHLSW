@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => Elküldve RCON-on keresztül (az élő napló ki van kapcsolva, a játékosok válaszai nem jelennek meg itt).
 Live log disk archive queue full. Some lines were skipped. => Az élő napló lemezmentési sora megtelt. Néhány sor kimaradt.
 Could not write live log to disk. => Nem sikerült az élő naplót lemezre írni.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => Az RCON jelszavakat a játékprotokoll titkosítatlanul küldi el. Csak megbízható hálózaton vagy VPN-en keresztül használd.

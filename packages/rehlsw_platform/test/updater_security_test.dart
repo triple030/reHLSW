@@ -1050,6 +1050,120 @@ void main() {
     expect(evilSent.length, 1);
     expect(evilSent.single.url.host, 'github.com');
   });
+
+  test('UpdateList.read and UpdateService reject same-day manifest version downgrade replay', () async {
+    final sha = c.sha256.convert(<int>[1, 2, 3]).toString();
+    String manifest(String version, String published) => _signList(<String, Object?>{
+      'schema': 1,
+      'version': version,
+      'published': published,
+      'until': '2027-06-15T00:00:00Z',
+      'files': <String, Object?>{
+        'win-x64': <String, Object?>{
+          'url': 'https://github.com/triple030/reHLSW/releases/download/v$version/rehlsw-$version-setup.exe',
+          'size': 3,
+          'sha256': sha,
+        },
+      },
+    });
+
+    final v102 = manifest('1.0.2', '2026-12-20');
+    final v101SameDay = manifest('1.0.1', '2026-12-20');
+    final v103SameDay = manifest('1.0.3', '2026-12-20');
+    final v104NextDay = manifest('1.0.4', '2026-12-21');
+
+    // Direct UpdateList.read: same-day lower version throws replay, equal and higher versions succeed.
+    expect(
+      () => UpdateList.read(
+        v101SameDay,
+        current: '1.0.0',
+        rid: 'win-x64',
+        publicKey: testPub,
+        lastPublished: '2026-12-20',
+        lastVersion: '1.0.2',
+        source: src,
+      ),
+      throwsA(isA<DataError>().having((e) => e.message, 'message', UpdateList.replay)),
+    );
+    expect(
+      UpdateList.read(
+        v102,
+        current: '1.0.0',
+        rid: 'win-x64',
+        publicKey: testPub,
+        lastPublished: '2026-12-20',
+        lastVersion: '1.0.2',
+        source: src,
+      )?.version,
+      '1.0.2',
+    );
+    expect(
+      UpdateList.read(
+        v103SameDay,
+        current: '1.0.0',
+        rid: 'win-x64',
+        publicKey: testPub,
+        lastPublished: '2026-12-20',
+        lastVersion: '1.0.2',
+        source: src,
+      )?.version,
+      '1.0.3',
+    );
+
+    // End-to-end UpdateService persists update.last_version and rejects same-day downgrade replay.
+    final responses = <String>[v102, v101SameDay, v103SameDay, v104NextDay];
+    var step = 0;
+    final fs = MemFs()..write('/app/rehlsw.exe', <int>[1, 2, 3]);
+    final clock = FakeClock(DateTime.utc(2026, 12, 20, 12));
+    final timers = FakeTimers(clock);
+    final settings = <String, String>{};
+    final service = UpdateService(
+      updater: Updater(
+        source: src,
+        plain: _StubTransport((_) async => HttpAns.bytes(200, const <String, String>{}, utf8.encode(responses[step++]))),
+        fs: fs,
+        clock: clock,
+        program: '/app/rehlsw.exe',
+        pid: 1,
+        userAgent: 'reHLSW/1.0.0',
+        publicKey: testPub,
+      ),
+      guard: UpdateGuard(fs: fs, dataDir: '/data', exe: '/app/rehlsw.exe', clock: clock, windows: true),
+      clock: clock,
+      timers: timers,
+      current: '1.0.0',
+      rid: 'win-x64',
+      getSetting: (k) => settings[k] ?? '',
+      setSetting: (k, v) => settings[k] = v,
+      gameRunning: () => false,
+      launch: (_, _) async {},
+      exit: () {},
+    );
+
+    final r1 = await service.look(manual: true);
+    expect(r1.info?.version, '1.0.2');
+    expect(settings['update.published'], '2026-12-20');
+    expect(settings['update.last_version'], '1.0.2');
+
+    // Same-day replay of 1.0.1 is rejected and does not overwrite stored state.
+    final r2 = await service.look(manual: true);
+    expect(r2.failed, isTrue);
+    expect(r2.info, isNull);
+    expect(r2.message, contains(UpdateList.replay));
+    expect(settings['update.last_version'], '1.0.2');
+
+    // Same-day hotfix 1.0.3 advances update.last_version.
+    final r3 = await service.look(manual: true);
+    expect(r3.info?.version, '1.0.3');
+    expect(settings['update.published'], '2026-12-20');
+    expect(settings['update.last_version'], '1.0.3');
+
+    // Next-day release 1.0.4 advances both update.published and update.last_version.
+    final r4 = await service.look(manual: true);
+    expect(r4.info?.version, '1.0.4');
+    expect(settings['update.published'], '2026-12-21');
+    expect(settings['update.last_version'], '1.0.4');
+  });
 }
 
 class _MotwMemFs extends MemFs {

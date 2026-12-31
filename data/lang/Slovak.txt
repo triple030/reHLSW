@@ -1203,3 +1203,4 @@ Internet mode needs an external IP address or UPnP enabled to start live log. =>
 Sent via RCON (live log is off, player replies will not appear here). => Odoslané cez RCON (živý protokol je vypnutý, odpovede hráčov sa tu nezobrazia).
 Live log disk archive queue full. Some lines were skipped. => Front ukladania živého protokolu na disk je plný. Niektoré riadky boli preskočené.
 Could not write live log to disk. => Nepodarilo sa zapísať živý protokol na disk.
+RCON passwords are sent unencrypted by the game protocol. Use on trusted networks or a VPN. => Heslá RCON sa odosielajú nešifrovane podľa protokolu hry. Používajte v dôveryhodných sieťach alebo cez VPN.
