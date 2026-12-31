@@ -751,5 +751,56 @@ void main() {
       });
       expect(feedAd?.mode, '');
     });
+
+    test('CS bare Workshop paths, CS2 <empty>, and Project Zomboid map paths share display helper', () {
+      final cat = Rig.catalog;
+
+      expect(stripWorkshopPrefix('/3855240508/de_mirage_fps_prost'), '/3855240508/de_mirage_fps_prost');
+      expect(stripWorkshopPrefix('/3855240508/de_mirage_fps_prost', allowBareSlashId: true), 'de_mirage_fps_prost');
+      expect(stripWorkshopPrefix('/999/', allowBareSlashId: true), '/999/');
+
+      expect(displayMapName('Counter-Strike: Global Offensive', '/3855240508/de_mirage_fps_prost'), 'de_mirage_fps_prost');
+      expect(displayMapName('counterstrike_go', '/3855240508/de_mirage_fps_prost'), 'de_mirage_fps_prost');
+      expect(displayMapName('Counter-Strike 2', '/12345/de_cache'), 'de_cache');
+      expect(displayMapName('counterstrike2', '/12345/de_cache'), 'de_cache');
+      expect(displayMapName('Quake 3 Arena', '/123/foo'), '/123/foo');
+      expect(displayMapName('Left 4 Dead 2', '/123/foo'), '/123/foo');
+
+      expect(displayMapName('Counter-Strike 2', '<empty>'), '');
+      expect(displayMapName('Counter-Strike 2', ' <EMPTY> '), '');
+      final cs2Empty = ServerRow(name: 'CS2 Idle', game: 'Counter-Strike 2', map: '<empty>', folder: 'csgo');
+      expect(cs2Empty.displayMap, '');
+      expect(cs2Empty.map, '<empty>');
+      expect(detailMapName('Counter-Strike 2', '<empty>'), '<empty>');
+
+      final csgoBare = ServerRow(
+        name: 'CSGO Bare WS',
+        game: 'Counter-Strike: Global Offensive',
+        map: '/3855240508/de_mirage_fps_prost',
+        folder: 'csgo',
+      );
+      expect(csgoBare.displayMap, 'de_mirage_fps_prost');
+      expect(csgoBare.map, '/3855240508/de_mirage_fps_prost');
+
+      expect(cleanProjectZomboidMap('Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY');
+      expect(cleanProjectZomboidMap(r'vehicle_interior_arcadia75;\Mul'), 'vehicle_interior_arcadia75');
+      expect(cleanProjectZomboidMap(r';media\maps\West Point'), 'West Point');
+      expect(cleanProjectZomboidMap('/media/maps/Riverside, KY'), 'Riverside, KY');
+      expect(cleanProjectZomboidMap(r';media\maps\'), '');
+      expect(displayMapName('Project Zomboid', 'Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY');
+      expect(detailMapName('Project Zomboid', 'Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY;media/maps/West P');
+
+      final pzRow = ServerRow(
+        name: 'PZ Coop',
+        game: 'Project Zomboid',
+        map: 'Muldraugh, KY;media/maps/West P',
+        folder: 'zomboid',
+      );
+      expect(pzRow.isProjectZomboidRow, isTrue);
+      expect(pzRow.displayMap, 'Muldraugh, KY');
+      expect((ServerFilter()..map = 'muldraugh').match(pzRow, cat), isTrue);
+      expect((ServerFilter()..map = 'west p').match(pzRow, cat), isTrue);
+      expect((ServerFilter()..map = 'media/maps').match(pzRow, cat), isTrue);
+    });
   });
 }

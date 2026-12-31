@@ -733,14 +733,19 @@ join-templates:
       mods/awe4: AWE 4
       mods/extreme: eXtreme+
       mods/damn: 'DAMN:MW'
+      mods/fps_promod_288: FPS ProMod 2.88
+      mods/fps_promod_295: FPS ProMod 2.95
       mods/ftag: Freeze Tag
       mods/frontlines: Frontlines
       mods/gungame: Gun Game
       mods/modernpaintball: Modern Paintball
       mods/modwarfare: ModWarfare
+      mods/mp_bots: Bot Warfare
+      mods/open_warfare_1_45: OpenWarfare 1.45
       mods/openwarfare: OpenWarfare
       mods/pam4: PAM 4
       mods/pam402: PAM 4
+      mods/pml220: ProMod LIVE 2.20
       mods/promod: ProMod
       mods/promod4: ProMod
       mods/promodlive: ProMod LIVE
@@ -749,6 +754,10 @@ join-templates:
       mods/promodlive_204: ProMod LIVE
       mods/promodliveau204: ProMod LIVE
       mods/promodlive206: ProMod LIVE
+      mods/promodlive211: ProMod LIVE 2.11
+      mods/promodlive216: ProMod LIVE 2.16
+      mods/promodlive217: ProMod LIVE 2.17
+      mods/promodlive220: ProMod LIVE 2.20
       mods/rsm: Rifle Sniper Mod
       mods/swm: 'Star Wars Mod: Galactic Warfare'
       mods/swm_04b: 'Star Wars Mod: Galactic Warfare'
@@ -822,6 +831,7 @@ join-templates:
     HL2:
       ageofchivalry: Age of Chivalry
       cspromod: CSPromod
+      csso: 'Counter-Strike: Source Offensive'
       cstrike: 'Counter-Strike: Source'
       dod: 'Day of Defeat: Source'
       diprip: D.I.P.R.I.P. Warm Up
@@ -872,12 +882,16 @@ join-templates:
       action: Action
       arena: Arena
       battle: Battleground
+      chaos: Chaos DM
       ctf: Capture the Flag
       lithium: Lithium II
+      lox: LOX
+      openffa: OpenFFA
       opentdm: OpenTDM
       pball: 'Digital Paint: Paintball 2'
       tdm: TeamPlay DM
       tourney: Tourney
+      weapons: Weapons Factory
     Q3:
       arena: Rocket Arena
       baseq3: Base Q3

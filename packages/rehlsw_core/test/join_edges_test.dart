@@ -159,6 +159,66 @@ void main() {
     expect(started, isEmpty, reason: 'must not spawn a second hl.exe when already running');
     expect(opened, isEmpty);
   });
+
+  test('CoD4 and CoDWW accept validated mods/<segment> launch args and reject traversal or other games', () {
+    final t = JoinTemplates(_cat);
+    final cod4 = _cat.byKey('callofduty4')!;
+    final codww = _cat.byKey('callofduty_waw')!;
+
+    expect(t.modArgs(cod4, 'mods/pml220'), ['+set', 'fs_game', 'mods/pml220']);
+    expect(
+      t.build(cod4, '198.51.100.10', 28960, mod: 'Mods/pakproness_v14'),
+      ['+set', 'fs_game', 'Mods/pakproness_v14', '+connect', '198.51.100.10:28960'],
+    );
+    expect(t.modArgs(cod4, 'mods/open_warfare_1.45'), ['+set', 'fs_game', 'mods/open_warfare_1.45']);
+    final maxSeg = 'mods/${'a' * 48}';
+    expect(t.modArgs(cod4, maxSeg), ['+set', 'fs_game', maxSeg]);
+    expect(
+      t.build(codww, '198.51.100.11', 28960, mod: 'Mods/custom_zm'),
+      ['+set', 'fs_game', 'Mods/custom_zm', '+connect', '198.51.100.11:28960'],
+    );
+
+    const badMods = <String>[
+      'mods/../evil',
+      'mods/a..b',
+      'mods/..',
+      'mods/foo.',
+      'mods/.hidden',
+      'mods/a/b',
+      '/mods/pml220',
+      r'mods\pml220',
+      'mods/pml220;quit',
+      'mods/pml220 +quit',
+      'mods/-bad',
+      'mods/+bad',
+      'mods/',
+    ];
+    for (final bad in [...badMods, 'mods/${'a' * 49}']) {
+      expect(t.modArgs(cod4, bad), isEmpty, reason: 'cod4 modArgs must reject $bad');
+      expect(t.build(cod4, '198.51.100.10', 28960, mod: bad), ['+connect', '198.51.100.10:28960'], reason: 'cod4 build must reject $bad');
+      expect(t.modArgs(codww, bad), isEmpty, reason: 'codww modArgs must reject $bad');
+    }
+
+    for (final key in const ['halflife_steam', 'cs_source', 'quake3', 'callofduty2']) {
+      final d = _cat.byKey(key)!;
+      expect(t.modArgs(d, 'mods/pml220'), isEmpty, reason: '$key must not accept mods/ path');
+      expect(t.build(d, '198.51.100.10', 27960, mod: 'mods/pml220'), isNot(contains('mods/pml220')), reason: '$key build');
+    }
+
+    expect(t.modNameFor(cod4, 'mods/pml220'), 'ProMod LIVE 2.20');
+    expect(t.modNameFor(cod4, 'mods/promodlive211'), 'ProMod LIVE 2.11');
+    expect(t.modNameFor(cod4, 'mods/promodlive216'), 'ProMod LIVE 2.16');
+    expect(t.modNameFor(cod4, 'mods/promodlive217'), 'ProMod LIVE 2.17');
+    expect(t.modNameFor(cod4, 'mods/promodlive220'), 'ProMod LIVE 2.20');
+    expect(t.modNameFor(cod4, 'mods/fps_promod_288'), 'FPS ProMod 2.88');
+    expect(t.modNameFor(cod4, 'mods/fps_promod_295'), 'FPS ProMod 2.95');
+    expect(t.modNameFor(cod4, 'mods/mp_bots'), 'Bot Warfare');
+    expect(t.modNameFor(cod4, 'mods/open_warfare_1_45'), 'OpenWarfare 1.45');
+    expect(t.modNameFor(cod4, 'mods/promod'), 'ProMod');
+    expect(t.modNameFor(cod4, 'Mods/pakproness_v14'), 'pakproness_v14');
+    expect(t.modNameFor(cod4, 'mods/xi_mw2_old'), 'xi_mw2_old');
+    expect(t.modNameFor(codww, 'Mods/custom_zm'), 'custom_zm');
+  });
 }
 
 class _RecLauncher implements ProcessLauncher {

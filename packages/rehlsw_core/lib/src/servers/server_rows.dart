@@ -18,9 +18,10 @@ import '../masters/https_masters.dart'
         wardogsRegionFlagCode,
         wardogsRegionKeyOf,
         wardogsTierOf;
-import '../query/goldsrc.dart' show stripRehldsWonVersion;
+import '../query/goldsrc.dart' show stripRehldsWonVersion, stripStdioVersion;
 import '../query/hll.dart';
 import '../query/l4d2.dart';
+import '../query/q2.dart' show cleanQ2Version;
 import '../query/q3.dart';
 import '../query/record.dart';
 import '../query/rehldswon.dart';
@@ -241,6 +242,12 @@ class ServerRow {
   /// True when this row represents a Doom 3 server.
   bool get isDoom3Row => gameLower == 'doom 3' || gameLower == 'doom3';
 
+  /// True when this row represents a Project Zomboid server.
+  bool get isProjectZomboidRow => isProjectZomboidServer(game: game, folder: folder);
+
+  /// True when this row represents a Quake 2 server.
+  bool get isQuake2Row => gameLower == 'quake 2' || gameLower == 'quake2';
+
   /// Formatted WARDOGS region label (`EU Central`, `NA East`, ...) or empty.
   String get effectiveWardogsRegion {
     if (region.isNotEmpty) return formatWardogsRegion(region);
@@ -353,16 +360,14 @@ class ServerRow {
   late final String mapLower = map.toLowerCase();
 
   /// User-facing map name (`Dark Carnival 1/5` for L4D2, `No Mercy 1/5` for L4D1, `Lake Balaton (Dawn)` for HLL,
-  /// `d3dm3` for Doom 3 `game/mp/d3dm3`, hidden bare SHA-1 hashes for OpenRA, workshop-stripped otherwise).
+  /// `d3dm3` for Doom 3 `game/mp/d3dm3`, hidden bare SHA-1 hashes for OpenRA, cleaned paths for Project Zomboid,
+  /// hidden `<empty>` placeholders, and Workshop-stripped otherwise).
   late final String displayMap = _computeDisplayMap();
 
   String _computeDisplayMap() {
-    if (isL4d2Row) return l4d2MapLabel(map) ?? stripWorkshopPrefix(map);
-    if (isL4d1Row) return l4d1MapLabel(map) ?? stripWorkshopPrefix(map);
-    if (isHllRow) return hllMapLabel(map) ?? stripWorkshopPrefix(map);
     if (isOpenRaRow && _openRaHexHashRx.hasMatch(map.trim())) return '';
-    final cleaned = stripWorkshopPrefix(map);
-    if (isDoom3Row) {
+    final cleaned = displayMapName(game, map, folder: folder);
+    if (isDoom3Row && cleaned.isNotEmpty) {
       final stripped = cleaned.replaceFirst(_doom3MapPrefixRx, '');
       if (stripped.isNotEmpty) return stripped;
     }
@@ -391,6 +396,13 @@ class ServerRow {
       final labelLower = info.label.toLowerCase();
       final modeLower = info.mode.toLowerCase();
       return modeLower.isNotEmpty ? '$mapLower $labelLower $modeLower' : '$mapLower $labelLower';
+    }
+    if (isProjectZomboidRow) {
+      final cleanLower = displayMap.toLowerCase();
+      if (cleanLower.isNotEmpty && !mapLower.contains(cleanLower)) {
+        return '$mapLower $cleanLower';
+      }
+      return mapLower;
     }
     return mapLower;
   }
@@ -425,7 +437,11 @@ class ServerRow {
   late final String plainFold = sortFold(plain);
   late final String mapFold = sortFold(displayMap);
   late final String modeFold = sortFold(mode);
-  late final String versionFold = sortFold(stripRehldsWonVersion(version));
+  late final String versionFold = sortFold(
+    isQuake2Row
+        ? cleanQ2Version(stripStdioVersion(stripRehldsWonVersion(version)))
+        : stripStdioVersion(stripRehldsWonVersion(version)),
+  );
   late final String antiCheatFold = sortFold(antiCheat);
   late final String addonsFold = sortFold(addons);
   late final String limitsFold = sortFold(limits);
@@ -668,6 +684,7 @@ class ServerFilter {
 
   String? _verSrc;
   String _verLower = '';
+  String _verQ2Lower = '';
   bool _verIsClient = false;
   String _verClientToken = '';
   int _verWantProto = 0;
@@ -754,14 +771,16 @@ class ServerFilter {
   void _syncVersion() {
     if (_verSrc == version) return;
     _verSrc = version;
-    _verLower = stripRehldsWonVersion(version).toLowerCase();
+    final cleaned = stripStdioVersion(stripRehldsWonVersion(version));
+    _verLower = cleaned.toLowerCase();
+    _verQ2Lower = cleanQ2Version(cleaned).toLowerCase();
     _verIsClient = _verLower.startsWith(_clientFilterPrefixLower);
     if (_verIsClient) {
       _verClientToken = wonClientTokenOfLabel(version.substring(clientFilterPrefix.length));
       _verWantProto = 0;
     } else {
       _verClientToken = '';
-      final pm = _protoEndRx.firstMatch(version.trim());
+      final pm = _protoEndRx.firstMatch(cleaned.trim());
       _verWantProto = pm == null ? 0 : int.tryParse(pm.group(1)!) ?? 0;
     }
   }
@@ -915,8 +934,10 @@ class ServerFilter {
       if (_verIsClient) {
         if (!serverAcceptsWonClient(token: _verClientToken, rehldsWon: r.rehldsWon, proto: r.proto, folder: r.folder)) return false;
       } else {
-        final ov = stripRehldsWonVersion(oneVersion(r.version, c));
-        final matched = identical(ov, r.version) ? r.versionLower == _verLower : ov.toLowerCase() == _verLower;
+        final isQ2 = r.isQuake2Row;
+        final ov = normalizeFilterVersion(r.version, c, game: isQ2 ? 'Quake 2' : '');
+        final want = isQ2 ? _verQ2Lower : _verLower;
+        final matched = identical(ov, r.version) ? r.versionLower == want : ov.toLowerCase() == want;
         if (!matched && !(_verWantProto > 0 && (r.rehldsWon?.protocols.contains(_verWantProto) ?? false))) {
           return false;
         }
@@ -924,6 +945,21 @@ class ServerFilter {
     }
     return true;
   }
+}
+
+bool _isQuake2Game(String game) {
+  final g = game.trim().toLowerCase();
+  return g == 'quake 2' || g == 'quake2';
+}
+
+/// Normalizes [version] for filter choices and matching: resolves legacy protocol ranges, strips `(reHLDSWON)`
+/// and GoldSrc `/Stdio`, and cleans recognized Quake 2 compiler banners when [game] is Quake 2.
+String normalizeFilterVersion(String version, Catalog c, {String game = ''}) {
+  var v = stripStdioVersion(stripRehldsWonVersion(oneVersion(version, c)));
+  if (game.isNotEmpty && _isQuake2Game(game)) {
+    v = cleanQ2Version(v);
+  }
+  return v;
 }
 
 /// "1.1.1.0 - 1.1.2.2 (P46)" of old stored rows: the one version of the protocol (L10).
@@ -984,7 +1020,7 @@ String gameCell(ServerRow r, Catalog c) {
     return JoinTemplates(c).modDisplay(r.folder, proto: r.proto, serverName: r.name);
   }
   final d = c.byName(r.game);
-  if (d != null && d.family == 'q3' && r.folder.isNotEmpty) {
+  if (d != null && (d.family == 'q3' || d.family == 'q2' || d.key == 'cs_source') && r.folder.isNotEmpty) {
     final jt = JoinTemplates(c);
     if (!jt.isBaseFolder(d, r.folder)) {
       final sub = jt.modNameFor(d, r.folder);

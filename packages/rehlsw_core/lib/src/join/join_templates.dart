@@ -25,6 +25,17 @@ const Map<String, (String, String)> builtInTemplates = {
 /// Checked values of a template (J1).
 final RegExp templateHostRx = RegExp(r'^[A-Za-z0-9][A-Za-z0-9.\-]{0,98}$');
 final RegExp templateModRx = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_\-]{0,39}$');
+final RegExp _codModsPathRx = RegExp(r'^[Mm][Oo][Dd][Ss]/[A-Za-z0-9_][A-Za-z0-9_\-.]{0,47}$');
+
+bool _isValidModArg(GameDef? d, String templateKey, String mod) {
+  if (templateModRx.hasMatch(mod)) return true;
+  final isCodModGame =
+      (d?.key == 'callofduty4' && templateKey == 'CoD4') ||
+      (d?.key == 'callofduty_waw' && templateKey == 'CoDWW');
+  if (!isCodModGame) return false;
+  if (mod.contains('..') || mod.endsWith('.')) return false;
+  return _codModsPathRx.hasMatch(mod);
+}
 final RegExp plainPasswordRx = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_\-]{0,31}$');
 final RegExp templatePlayerRx = RegExp(r'^[\p{L}\p{N} _.\-\[\]()]{1,32}$', unicode: true);
 final RegExp _placeholderRx = RegExp(r'<[A-Z0-9]+(\([^)]*\))?>');
@@ -268,6 +279,7 @@ class JoinTemplates {
   bool isBaseFolder(GameDef? d, String folder) {
     final f = folder.trim().toLowerCase();
     if (f.isEmpty) return false;
+    if (d?.key == 'cs_source') return f == 'cstrike';
     final folders = d?.folders;
     if (folders != null && folders.any((x) => x.toLowerCase() == f)) return true;
     final k = keyFor(d).$1;
@@ -276,6 +288,7 @@ class JoinTemplates {
       'q2' => f == 'baseq2',
       'qw' => f == 'qw' || f == 'id1',
       'q3' => switch (d?.key) {
+        'quake3' => f == 'baseq3' || f == 'quake3arena',
         'openarena' => f == 'baseoa' || f == 'baseq3',
         'q3rally' => f == 'baseq3r' || f == 'baseq3',
         'urbanterror' => f == 'q3ut4' || f.startsWith('q3urt'),
@@ -314,6 +327,10 @@ class JoinTemplates {
       if (m is Map) {
         final v = m[fl] ?? m[f];
         if (v is String && v.isNotEmpty) return v;
+      }
+      if ((k == 'CoD4' || k == 'CoDWW') && fl.startsWith('mods/') && f.length > 5) {
+        final sub = f.substring(5).trim();
+        if (sub.isNotEmpty) return sub;
       }
     }
     if (d != null && d.family == 'goldsrc') {
@@ -395,7 +412,7 @@ class JoinTemplates {
     final (key, defMod) = keyFor(d);
     if (key.isEmpty || mod.isEmpty) return const [];
     final isDefMod = defMod.isNotEmpty && mod.toLowerCase() == defMod.toLowerCase();
-    final okMod = (!validate || templateModRx.hasMatch(mod)) && (isDefMod || !isBaseFolder(d, mod));
+    final okMod = (!validate || _isValidModArg(d, key, mod)) && (isDefMod || !isBaseFolder(d, mod));
     if (!okMod) return const [];
     final g = _g(key);
     final raw = _v(g, 'game');
@@ -414,7 +431,7 @@ class JoinTemplates {
     final qp = qport > 0 ? qport : port;
     String fmtAddr(int p) => host.contains(':') && !host.startsWith('[') ? '[$host]:$p' : '$host:$p';
     final isDefMod = defMod.isNotEmpty && mod.toLowerCase() == defMod.toLowerCase();
-    final okMod = mod.isNotEmpty && (!validate || templateModRx.hasMatch(mod)) && (isDefMod || !isBaseFolder(d, mod));
+    final okMod = mod.isNotEmpty && (!validate || _isValidModArg(d, key, mod)) && (isDefMod || !isBaseFolder(d, mod));
     final isUrlTpl = _s(g, 'type') == 'URL';
     final pwTpl = _v(g, 'password') ?? const <String>[];
     final scriptForm = connect.any((t) => t.contains('<PASSWORD>') && t.contains(' ')) ||

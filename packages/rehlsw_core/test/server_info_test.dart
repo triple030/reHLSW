@@ -720,5 +720,75 @@ void main() {
       expect(cat.byKey('battlefield2')!.modes?['gpm_aas'], 'Advance and Secure');
       expect(cat.byKey('battlefield2')!.modes?['gpm_cnc'], 'Command & Control');
     });
+
+    test('stripStdioVersion, Q3 Quake3Arena, Q2 mods/banners, and CS:S csso presentation', () {
+      expect(stripStdioVersion('1.1.2.7/Stdio'), '1.1.2.7');
+      expect(stripStdioVersion('1.1.2.7/Stdio (P48)'), '1.1.2.7 (P48)');
+      expect(stripStdioVersion('1.1.2.2/Stdio'), '1.1.2.2');
+      expect(stripStdioVersion('1.0.0.3/Stdio'), '1.0.0.3');
+      expect(stripStdioVersion('1.1.2.7/stdio (reHLDSWON) (P48)'), '1.1.2.7 (reHLDSWON) (P48)');
+      expect(stripStdioVersion('1.1.2.7/StdioExtra'), '1.1.2.7/StdioExtra');
+
+      final stdioRow = ServerRow(name: 'CS Pub', game: 'Counter-Strike 1.6', version: '1.1.2.7/Stdio (P48)', folder: 'cstrike');
+      final plainRow = ServerRow(name: 'CS Plain', game: 'Counter-Strike 1.6', version: '1.1.2.7 (P48)', folder: 'cstrike');
+      expect(stdioRow.versionFold, plainRow.versionFold);
+      expect((ServerFilter()..version = '1.1.2.7 (P48)').match(stdioRow, cat), isTrue);
+      expect((ServerFilter()..version = '1.1.2.7/Stdio (P48)').match(stdioRow, cat), isTrue);
+      expect((ServerFilter()..version = '1.1.2.7/Stdio (P48)').match(plainRow, cat), isTrue);
+
+      final q3 = cat.byKey('quake3')!;
+      expect(jt.isBaseFolder(q3, 'Quake3Arena'), isTrue);
+      expect(jt.isBaseFolder(q3, 'baseq3'), isTrue);
+      expect(
+        gameCell(ServerRow(name: 'Q3 Stock', game: 'Quake 3 Arena', folder: 'Quake3Arena'), cat),
+        'Quake 3 Arena',
+      );
+
+      expect(cleanQ2Version('q2proded r1~6ac4e22 Dec 12 2026 Linux ar'), 'Q2PRO r1~6ac4e22');
+      expect(cleanQ2Version('q2pro r3845 x86_64 Linux'), 'Q2PRO r3845');
+      expect(cleanQ2Version('R1Q2 b8012 x86 Sep 13 2011 Win32 RELEASE'), 'R1Q2 b8012');
+      expect(cleanQ2Version('Yamagi Quake II v8.41 amd64 Linux'), 'Yamagi Q2 v8.41');
+      expect(cleanQ2Version('3.21+r0.16 i386 Nov 6 2005 Linux'), '3.21+r0.16');
+      expect(cleanQ2Version('custom-q2-build'), 'custom-q2-build');
+
+      for (final (folder, want) in const [
+        ('action', 'Quake 2 - Action'),
+        ('opentdm', 'Quake 2 - OpenTDM'),
+        ('openffa', 'Quake 2 - OpenFFA'),
+        ('chaos', 'Quake 2 - Chaos DM'),
+        ('lox', 'Quake 2 - LOX'),
+        ('weapons', 'Quake 2 - Weapons Factory'),
+        ('baseq2', 'Quake 2'),
+      ]) {
+        expect(
+          gameCell(ServerRow(name: 'Q2', game: 'Quake 2', folder: folder), cat),
+          want,
+          reason: 'Q2 folder=$folder',
+        );
+      }
+      final q2Row = ServerRow(name: 'Q2 Pro', game: 'Quake 2', version: 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar');
+      expect(q2Row.versionFold, sortFold('Q2PRO r1~6ac4e22'));
+      expect((ServerFilter()..version = 'Q2PRO r1~6ac4e22').match(q2Row, cat), isTrue);
+      expect((ServerFilter()..version = 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar').match(q2Row, cat), isTrue);
+
+      final css = cat.byKey('cs_source')!;
+      expect(jt.isBaseFolder(css, 'cstrike'), isTrue);
+      expect(jt.isBaseFolder(css, 'csso'), isFalse);
+      expect(jt.isBaseFolder(css, 'cspromod'), isFalse);
+      expect(jt.modNameFor(css, 'csso'), 'Counter-Strike: Source Offensive');
+      expect(jt.modNameFor(css, 'cspromod'), 'CSPromod');
+      expect(
+        gameCell(ServerRow(name: 'CS:SO', game: 'Counter-Strike: Source', folder: 'csso'), cat),
+        'Counter-Strike: Source - Counter-Strike: Source Offensive',
+      );
+      expect(
+        gameCell(ServerRow(name: 'CSPromod', game: 'Counter-Strike: Source', folder: 'cspromod'), cat),
+        'Counter-Strike: Source - CSPromod',
+      );
+      expect(
+        gameCell(ServerRow(name: 'CS:S', game: 'Counter-Strike: Source', folder: 'cstrike'), cat),
+        'Counter-Strike: Source',
+      );
+    });
   });
 }

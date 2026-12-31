@@ -102,13 +102,15 @@ export 'src/query/goldsrc.dart'
         markRehldsWonVersion,
         reassemble,
         rehldsWonShortVersion,
-        stripRehldsWonVersion;
+        stripRehldsWonVersion,
+        stripStdioVersion;
 export 'src/query/hll.dart';
 export 'src/query/l4d2.dart';
 export 'src/query/rehldswon.dart';
 export 'src/query/loopback_net.dart';
 export 'src/query/list_filter.dart';
 export 'src/query/nq.dart';
+export 'src/query/q2.dart' show cleanQ2Version;
 export 'src/query/q3.dart' show Q3Text, q3RosterHash, usesCaretColorCodes;
 export 'src/query/teeworlds.dart' show parseTeeworlds, parseTeeworldsFull;
 export 'src/query/queries.dart';

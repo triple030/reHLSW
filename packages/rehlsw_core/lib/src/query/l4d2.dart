@@ -825,13 +825,48 @@ const Map<String, L4d2MapInfo> l4d1OfficialMaps = <String, L4d2MapInfo>{
 };
 
 final RegExp _l4d2MutationTokenRx = RegExp(r'^(?:team)?(?:mutation|community)\d+$');
-final RegExp _workshopPrefixRx = RegExp(r'^workshop/\d+/');
+final RegExp _workshopPrefixRx = RegExp(r'^workshop/\d+/', caseSensitive: false);
+final RegExp _bareWorkshopPrefixRx = RegExp(r'^(?:workshop/|/)\d+/', caseSensitive: false);
+final RegExp _pzMediaMapsPrefixRx = RegExp(r'^media[/\\]maps[/\\]', caseSensitive: false);
 
-/// Strips a leading Steam Workshop directory prefix (`workshop/<id>/`) for list display.
-String stripWorkshopPrefix(String map) {
+/// Strips a leading Steam Workshop directory prefix (`workshop/<id>/`, or `/<id>/` when [allowBareSlashId] is true)
+/// for list display.
+String stripWorkshopPrefix(String map, {bool allowBareSlashId = false}) {
   if (map.isEmpty) return map;
-  final stripped = map.replaceFirst(_workshopPrefixRx, '');
+  final rx = allowBareSlashId ? _bareWorkshopPrefixRx : _workshopPrefixRx;
+  final stripped = map.replaceFirst(rx, '');
   return stripped.isEmpty ? map : stripped;
+}
+
+bool _isCsWorkshopBareGame(String game) {
+  final g = game.trim().toLowerCase();
+  return g == 'counterstrike_go' ||
+      g == 'counterstrike2' ||
+      g == 'counter-strike: global offensive' ||
+      g == 'counter-strike 2';
+}
+
+/// True when [game] or [folder] identifies Project Zomboid.
+bool isProjectZomboidServer({String game = '', String folder = ''}) {
+  final g = game.trim().toLowerCase();
+  if (g == 'project zomboid' || g == 'projectzomboid') return true;
+  return folder.trim().toLowerCase() == 'zomboid';
+}
+
+/// Cleans Project Zomboid semicolon-joined map paths for list display
+/// (e.g. `Muldraugh, KY;media/maps/West P` -> `Muldraugh, KY`, `;media\maps\West Point` -> `West Point`).
+String cleanProjectZomboidMap(String map) {
+  if (map.isEmpty) return '';
+  for (final rawPart in map.split(';')) {
+    var seg = rawPart.trim();
+    if (seg.isEmpty) continue;
+    while (seg.startsWith('/') || seg.startsWith(r'\')) {
+      seg = seg.substring(1).trimLeft();
+    }
+    seg = seg.replaceFirst(_pzMediaMapsPrefixRx, '').trim();
+    if (seg.isNotEmpty) return seg;
+  }
+  return '';
 }
 
 /// True when [name] names Left 4 Dead 1 (display title or game key).
@@ -1090,13 +1125,23 @@ String l4dChapterStage(GameDef? d, String map) {
 String? l4d2MapLabel(String map) => l4d2MapInfo(map)?.label ?? _l4d2CnCampaignOnlyLabel(map);
 
 /// Display map name for list columns: human-readable labels for L4D1, L4D2, and Hell Let Loose,
-/// with leading `workshop/<id>/` prefixes stripped otherwise.
-String displayMapName(String game, String map) {
+/// cleaned paths for Project Zomboid, hidden `<empty>` placeholders, and stripped Workshop prefixes otherwise.
+String displayMapName(String game, String map, {String folder = ''}) {
   if (map.isEmpty) return map;
-  if (isL4d2GameName(game)) return l4d2MapLabel(map) ?? stripWorkshopPrefix(map);
-  if (isL4d1GameName(game)) return l4d1MapLabel(map) ?? stripWorkshopPrefix(map);
-  if (isHllGameName(game)) return hllMapLabel(map) ?? stripWorkshopPrefix(map);
-  return stripWorkshopPrefix(map);
+  if (map.trim().toLowerCase() == '<empty>') return '';
+  if (isL4d2Server(game: game, folder: folder)) {
+    return l4d2MapLabel(map) ?? stripWorkshopPrefix(map);
+  }
+  if (isL4d1Server(game: game, folder: folder)) {
+    return l4d1MapLabel(map) ?? stripWorkshopPrefix(map);
+  }
+  if (isHllServer(game, gamedir: folder)) {
+    return hllMapLabel(map) ?? stripWorkshopPrefix(map);
+  }
+  if (isProjectZomboidServer(game: game, folder: folder)) {
+    return cleanProjectZomboidMap(map);
+  }
+  return stripWorkshopPrefix(map, allowBareSlashId: _isCsWorkshopBareGame(game));
 }
 
 /// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose, raw [map] otherwise.

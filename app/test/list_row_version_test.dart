@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/rows.dart';
+import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
+
+import 'support.dart';
 
 void main() {
   test('ListRow.answer does not overwrite a real version with degraded P0 or marker-only reHLDSWON', () {
@@ -539,5 +542,126 @@ void main() {
     expect(row.rec.rehldsWon, rw);
     expect(row.rec.desc, 'Counter-Strike 1.5');
     expect(row.rec.appId, 10);
+  });
+
+  test('listVersionFor, _versionChoices, gameCellOf, and modsOf handle /Stdio, Q2 banners/mods, and CS:S csso', () async {
+    const hlStdio = ServerRecord(
+      name: 'HL Steam Pub',
+      game: 'Half-Life (Steam)',
+      gameKey: 'halflife_steam',
+      players: 8,
+      max: 16,
+      map: 'crossfire',
+      pingMs: 20,
+      host: '198.51.100.10',
+      port: 27015,
+      folder: 'valve',
+      proto: 48,
+      version: '1.1.2.7/Stdio (P48)',
+    );
+    expect(listVersionFor(hlStdio), '1.1.2.7');
+    expect(hlStdio.version, '1.1.2.7/Stdio (P48)');
+    expect(listVersionFor(hlStdio.copyWith(version: '1.0.0.3/Stdio')), '1.0.0.3');
+
+    const q2Server = ServerRecord(
+      name: 'Q2PRO DM',
+      game: 'Quake 2',
+      gameKey: 'quake2',
+      players: 4,
+      max: 16,
+      map: 'q2dm1',
+      pingMs: 25,
+      host: '198.51.100.20',
+      port: 27910,
+      folder: 'openffa',
+      version: 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar',
+    );
+    expect(listVersionFor(q2Server), 'Q2PRO r1~6ac4e22');
+    expect(listVersionFor(q2Server.copyWith(version: 'R1Q2 b8012 x86 Sep 13 2011 Win32 RELEASE')), 'R1Q2 b8012');
+    expect(listVersionFor(q2Server.copyWith(version: '3.21+r0.16 i386 Nov 6 2005 Linux')), '3.21+r0.16');
+    expect(q2Server.version, 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar');
+    // Unrelated game must not run Q2 banner cleaning.
+    expect(listVersionFor(hlStdio.copyWith(version: '3.21+r0.16 i386 Nov 6 2005 Linux')), '3.21+r0.16 i386 Nov 6 2005 Linux');
+
+    final cssName = catalog.byKey('cs_source')!.name;
+    final csgoName = catalog.byKey('counterstrike_go')!.name;
+    final gmodName = catalog.byKey('garrysmod')!.name;
+    final cssoRec = rec('CS:SO Live', '198.51.100.30', 27015, game: cssName).copyWith(folder: 'csso');
+    final cssBaseRows = [
+      for (var i = 0; i < 60; i++)
+        rec('CS:S #$i', '198.51.101.${i + 1}', 27015, game: cssName).copyWith(folder: 'cstrike'),
+      cssoRec,
+    ];
+    final csgoRows = [
+      for (var i = 0; i < 60; i++)
+        rec('CSGO #$i', '198.51.102.${i + 1}', 27015, game: csgoName).copyWith(folder: 'csgo'),
+      rec('CSGO Stray CSSO', '198.51.102.200', 27015, game: csgoName).copyWith(folder: 'csso'),
+      rec('CSGO Stray TF', '198.51.102.201', 27015, game: csgoName).copyWith(folder: 'tf'),
+    ];
+    final gmodRows = [
+      for (var i = 0; i < 60; i++)
+        rec('GMod #$i', '198.51.103.${i + 1}', 27015, game: gmodName).copyWith(folder: 'garrysmod'),
+      rec('GMod Stray CSS', '198.51.103.200', 27015, game: gmodName).copyWith(folder: 'cstrike'),
+      rec('GMod Stray CSSO', '198.51.103.201', 27015, game: gmodName).copyWith(folder: 'csso'),
+    ];
+    final net = FakeNet(
+      internet: <String, List<ServerRecord>>{
+        'Half-Life (Steam)': <ServerRecord>[hlStdio],
+        'Quake 2': <ServerRecord>[q2Server],
+        cssName: cssBaseRows,
+        csgoName: csgoRows,
+        gmodName: gmodRows,
+      },
+    );
+    final m = model(net: net)..setTab(ServersTab.internet);
+    addTearDown(m.dispose);
+
+    m.chooseGame('Half-Life (Steam)');
+    await pumpEventQueue();
+    expect(m.versions, <String>['All', '1.1.2.7 (P48)']);
+    // Legacy /Stdio selection does not produce a duplicate dropdown entry and still matches the row.
+    m.setFilters(version: '1.1.2.7/Stdio (P48)');
+    expect(m.versions, <String>['All', '1.1.2.7 (P48)']);
+    expect(m.view.length, 1);
+
+    m.setFilters(version: '');
+    m.chooseGame('Quake 2');
+    await pumpEventQueue();
+    expect(m.versions, <String>['All', 'Q2PRO r1~6ac4e22']);
+    expect(m.gameCellOf(m.view.single), 'Quake 2 - OpenFFA');
+    m.setFilters(version: 'Q2PRO r1~6ac4e22');
+    expect(m.view.length, 1);
+
+    m.setFilters(version: '');
+    m.chooseGame(cssName);
+    await pumpEventQueue();
+    expect(m.modsOf(cssName), <String>['$cssName${ServersModel.modSep}csso']);
+    final cssoListRow = m.view.firstWhere((r) => r.rec.folder == 'csso');
+    expect(m.gameCellOf(cssoListRow), 'Counter-Strike: Source - Counter-Strike: Source Offensive');
+
+    // Standalone Steam mod guard must not leak HL2 umbrella mods into CS:GO or Garry's Mod.
+    m.chooseGame(csgoName);
+    await pumpEventQueue();
+    expect(m.modsOf(csgoName), isEmpty);
+    m.chooseGame(gmodName);
+    await pumpEventQueue();
+    expect(m.modsOf(gmodName), isEmpty);
+
+    // Mixed-tab _versionChoices: selecting a non-Q2 version matching Q2 classic banner shape
+    // must not inject a phantom Q2-cleaned choice when Quake 2 rows are also present,
+    // while a legacy raw Q2 banner still deduplicates against the live Q2 row.
+    m.lan.rows.addAll(<ListRow>[
+      ListRow(q2Server, query: const Endpoint('198.51.100.20', 27910)),
+      ListRow(
+        rec('Q3 Linux', '198.51.100.40', 27960, game: 'Quake 3 Arena').copyWith(version: '1.32b Linux'),
+        query: const Endpoint('198.51.100.40', 27960),
+      ),
+    ]);
+    m.lan.bump();
+    m.setTab(ServersTab.lan);
+    m.setFilters(version: '1.32b Linux');
+    expect(m.versions, <String>['All', '1.32b Linux', 'Q2PRO r1~6ac4e22']);
+    m.setFilters(version: 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar');
+    expect(m.versions, <String>['All', '1.32b Linux', 'Q2PRO r1~6ac4e22']);
   });
 }

@@ -680,14 +680,17 @@ mixin _ServersModelFilter on _ServersModelBase {
   List<String> _versionChoices() {
     final source = _source;
     final seenRaw = <String>{};
-    final rawUnique = <String>[];
+    final normalized = <String>[];
     final seenClients = <String>{};
     final clientTokens = <String>[];
+    var hasQuake2 = false;
     for (var i = 0; i < source.length; i++) {
       final rec = source[i].rec;
+      final isQ2 = rec.game == 'Quake 2' || rec.gameKey == 'quake2';
+      if (isQ2) hasQuake2 = true;
       final v = rec.version;
-      if (v.isNotEmpty && seenRaw.add(v)) {
-        rawUnique.add(v);
+      if (v.isNotEmpty && seenRaw.add(isQ2 ? 'q2\u0000$v' : v)) {
+        normalized.add(normalizeFilterVersion(v, catalog, game: isQ2 ? 'Quake 2' : ''));
       }
       final clients = rec.rehldsWon?.clients;
       if (clients != null) {
@@ -696,7 +699,26 @@ mixin _ServersModelFilter on _ServersModelBase {
         }
       }
     }
-    final base = versionChoices(rawUnique.map((v) => stripRehldsWonVersion(oneVersion(v, catalog))), fVersion);
+    final selectedGame = _ServersModelBase.realOf(game).$1;
+    final String curVer;
+    if (fVersion.isEmpty) {
+      curVer = '';
+    } else if (selectedGame == 'Quake 2') {
+      curVer = normalizeFilterVersion(fVersion, catalog, game: 'Quake 2');
+    } else {
+      final nonQ2 = normalizeFilterVersion(fVersion, catalog);
+      final q2Norm = hasQuake2 ? cleanQ2Version(nonQ2) : nonQ2;
+      if (q2Norm != nonQ2) {
+        final nonQ2Low = nonQ2.toLowerCase();
+        final q2NormLow = q2Norm.toLowerCase();
+        final hasNonQ2 = normalized.any((v) => v.toLowerCase() == nonQ2Low);
+        final hasQ2Norm = normalized.any((v) => v.toLowerCase() == q2NormLow);
+        curVer = (!hasNonQ2 && hasQ2Norm) ? q2Norm : nonQ2;
+      } else {
+        curVer = nonQ2;
+      }
+    }
+    final base = versionChoices(normalized, curVer);
     if (clientTokens.isEmpty) return base;
     // Order known tokens by canonical spec order (CS 1.6 -> CS 1.0 -> Betas -> Steam/HL), unknowns alphabetically after.
     final specOrder = wonClientSpecs.keys.toList();

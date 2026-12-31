@@ -14,6 +14,29 @@ import 'record.dart';
 final Uint8List q2Status = concatBytes([ff4, latin1Bytes('status\n')]);
 final RegExp _playerLine = RegExp(r'^(-?\d+) (-?\d+) "(.*)"');
 final RegExp _q2VersionLikeRx = RegExp(r'^v?\d+\.\d+', caseSensitive: false);
+final RegExp _q2ProVerRx = RegExp(r'^q2pro(?:ded)?\s+(r[\w~.+\-]+)(?=\s|$)', caseSensitive: false);
+final RegExp _q2R1VerRx = RegExp(r'^R1Q2\s+(b\d+[\w.+\-]*)(?=\s|$)', caseSensitive: false);
+final RegExp _q2YamagiVerRx = RegExp(r'^Yamagi Quake II\s+(v?[\d.]+[\w.+\-]*)(?=\s|$)', caseSensitive: false);
+final RegExp _q2ClassicVerRx = RegExp(
+  r'^(\d+\.\d+[\w.+\-]*)\s+(?:i386|x86|x86_64|amd64|arm\w*|Win32|Linux)(?=\s|$)',
+  caseSensitive: false,
+);
+
+/// Cleans recognized Quake 2 engine compiler banners for list and filter display
+/// while preserving version suffixes (`~6ac4e22`, `+r0.16`). Unrecognized strings stay untouched.
+String cleanQ2Version(String version) {
+  final v = version.trim();
+  if (v.isEmpty) return version;
+  final mPro = _q2ProVerRx.firstMatch(v);
+  if (mPro != null) return 'Q2PRO ${mPro.group(1)}';
+  final mR1 = _q2R1VerRx.firstMatch(v);
+  if (mR1 != null) return 'R1Q2 ${mR1.group(1)}';
+  final mYam = _q2YamagiVerRx.firstMatch(v);
+  if (mYam != null) return 'Yamagi Q2 ${mYam.group(1)}';
+  final mClassic = _q2ClassicVerRx.firstMatch(v);
+  if (mClassic != null) return mClassic.group(1)!;
+  return version;
+}
 
 String _q2Text(String s) => decodeQuakeCharset(rawText(s, RawText.quake));
 Map<String, String> _q2KeyVals(String s) => keyVals(s)..updateAll((_, v) => _q2Text(v));

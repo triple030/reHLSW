@@ -107,7 +107,17 @@ class GameList {
   static bool _isKnownOwnMod(JoinTemplates? jt, GameDef? d, String fl) {
     if (jt == null || d == null) return false;
     final table = jt.mods[d.key];
-    return table is Map && table[fl] is String && (table[fl] as String).isNotEmpty;
+    if (table is Map && table[fl] is String && (table[fl] as String).isNotEmpty) return true;
+    final rk = jt.rawKey(d);
+    if (rk.isNotEmpty && rk != d.key) {
+      final rawTable = jt.mods[rk];
+      if (rawTable is Map && rawTable[fl] is String && (rawTable[fl] as String).isNotEmpty) {
+        if (rk != 'HL' && rk != 'HLWON' && rk != 'HL2') return true;
+        final folders = d.folders;
+        if (folders != null && folders.any((x) => x.toLowerCase() == fl)) return true;
+      }
+    }
+    return false;
   }
 
   static List<MapEntry<String, int>> _finalizeModEntries(
@@ -1990,7 +2000,8 @@ abstract class _ServersModelBase extends ChangeNotifier {
     hideFake = settings.getBool('srv.hideFake', true);
     fName = settings.get('srv.f.name');
     fMap = settings.get('srv.f.map');
-    fVersion = settings.get('srv.f.version');
+    final savedVer = settings.get('srv.f.version');
+    fVersion = savedVer.isEmpty ? '' : normalizeFilterVersion(savedVer, catalog, game: realOf(game).$1);
     fMode = settings.get('srv.f.mode');
     fGeoRegion = settings.get('srv.f.geoRegion');
     fGeoCountry = settings.get('srv.f.geoCountry').trim();
@@ -4149,14 +4160,14 @@ abstract class _ServersModelBase extends ChangeNotifier {
     return iconOf(r.rec.game, r.rec.folder);
   }
 
-  // 0 = always plain game name, 1 = mod expansion when folder is non-empty (Half-Life, q3), 2 = ase name rules.
+  // 0 = always plain game name, 1 = mod expansion when folder is non-empty (Half-Life, q3, q2, cs_source), 2 = ase name rules.
   final Map<String, int> _gameCellKind = <String, int>{};
 
   int _cellKindOf(String game) => _gameCellKind.putIfAbsent(game, () {
     if (game.startsWith('Half-Life (')) return 1;
     final d = catalog.byName(game);
     if (d == null) return 0;
-    if (d.family == 'q3') return 1;
+    if (d.family == 'q3' || d.family == 'q2' || d.key == 'cs_source') return 1;
     if (d.family == 'ase' && d.names != null) return 2;
     return 0;
   });

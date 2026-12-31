@@ -26,6 +26,7 @@ final RegExp _protoOnlyRx = RegExp(r'^P\d+$');
 final RegExp _rehldsWonDescRx = RegExp(r'\brehldswon(?:\s+v?(\d+(?:\.\d+){0,2}))?\b', caseSensitive: false);
 final RegExp _rehldsWonVerRx = RegExp(r'^v?(\d+(?:\.\d+){0,2})\b', caseSensitive: false);
 final RegExp _rehldsWonTagRx = RegExp(r'\s*\(reHLDSWON(?:\s+[^)]+)?\)', caseSensitive: false);
+final RegExp _stdioVerRx = RegExp(r'/stdio(?=\s|$|\()', caseSensitive: false);
 final RegExp _protoTailRx = RegExp(r'\s*(\(P\d{1,9}\))$');
 
 /// True when [desc] identifies a reHLDSWON server (e.g. default sv_won_gamedesc "reHLDSWON 1.0").
@@ -39,6 +40,14 @@ String stripRehldsWonVersion(String version) {
   if (version.length < 11 || !version.contains('(')) return version;
   if (!_rehldsWonTagRx.hasMatch(version)) return version;
   return version.replaceAll(_rehldsWonTagRx, '').trim();
+}
+
+/// Removes the GoldSrc `/Stdio` engine suffix from [version] for list and filter display
+/// (e.g. `1.1.2.7/Stdio` -> `1.1.2.7`, `1.1.2.7/Stdio (P48)` -> `1.1.2.7 (P48)`).
+String stripStdioVersion(String version) {
+  if (version.length < 6 || !version.contains('/')) return version;
+  if (!_stdioVerRx.hasMatch(version)) return version;
+  return version.replaceAll(_stdioVerRx, '').trim();
 }
 
 /// Extracts the short release number (e.g. "1.1" from "1.1 (143e6ae)" or "reHLDSWON 1.0").
