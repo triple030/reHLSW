@@ -6,7 +6,7 @@ import 'dart:async';
 
 import '../catalog/game_def.dart';
 import '../common/text.dart';
-import 'q3.dart' show Q3Text, q3BotCount;
+import 'q3.dart' show Q3Text, q3BotCount, usesQ3CompanionGetInfo;
 import 'queries.dart';
 import 'record.dart';
 import 'transport.dart';
@@ -200,10 +200,10 @@ class ServerTracker {
     _q3InfoNeedsRequery = false;
   }
 
-  /// True when CoD4 should request companion getinfo on this tick (initial populated tick, mismatch requery, or every 30 s).
+  /// True when CoD4 or Quake 3 should request companion getinfo on this tick (initial populated tick, mismatch requery, or every 30 s).
   bool cod4RulesDue(int? lastRulesMs, int nowMs) {
     if (trackRulesDue(lastRulesMs, nowMs)) return true;
-    if (d.key == 'callofduty4' && (last?.players.isNotEmpty ?? false)) {
+    if (usesQ3CompanionGetInfo(d) && (last?.players.isNotEmpty ?? false)) {
       if (_cod4InfoAt == null) return true;
       if (_q3InfoNeedsRequery && nowMs - _cod4InfoAt! >= q3InfoRequeryMinMs) {
         return true;
@@ -230,15 +230,32 @@ class ServerTracker {
     }
     if (curMap.isNotEmpty) _q3LastMap = curMap;
 
+    var observedBots = 0;
+    var connecting = 0;
+    for (final p in res.players) {
+      if (p.kind == PlayerKind.bot) {
+        observedBots++;
+      } else if (p.kind == PlayerKind.connecting) {
+        connecting++;
+      }
+    }
+    final activeClients = res.players.length - connecting;
+    final nonBotRows = activeClients - observedBots;
+
     final infoKv = res.q3InfoKv;
     if (infoKv != null) {
       final hpRaw = sOf(infoKv, 'g_humanplayers').trim();
       final hp = hpRaw.isEmpty ? null : tryInt(hpRaw);
-      if (hp != null && hp >= 0) {
+      final clRaw = sOf(infoKv, 'clients').trim();
+      final parsedCl = clRaw.isEmpty ? null : tryInt(clRaw);
+      final clValid = clRaw.isEmpty || parsedCl != null;
+      final clMatches = parsedCl == null || parsedCl == activeClients || parsedCl == res.players.length;
+      final mp = Q3Text.plain(sOf(infoKv, 'mapname')).trim();
+      final mpLow = mp.toLowerCase();
+      final mapMatches = curMap.isEmpty || mpLow.isEmpty || curMap == mpLow;
+      if (hp != null && hp >= 0 && hp <= nonBotRows && clValid && clMatches && mapMatches) {
         _q3InfoHp = hp;
-        final clRaw = sOf(infoKv, 'clients').trim();
-        _q3InfoClients = clRaw.isEmpty ? null : tryInt(clRaw);
-        final mp = Q3Text.plain(sOf(infoKv, 'mapname')).trim();
+        _q3InfoClients = parsedCl ?? res.players.length;
         _q3InfoMap = mp.isEmpty ? null : mp;
         _q3InfoUpdatedAt = atMs;
       } else {
@@ -246,7 +263,7 @@ class ServerTracker {
       }
       _q3InfoNeedsRequery = false;
       _cod4InfoAt = atMs;
-    } else if (d.key == 'callofduty4' && rulesRequested && res.players.isNotEmpty) {
+    } else if (usesQ3CompanionGetInfo(d) && rulesRequested && res.players.isNotEmpty) {
       _cod4InfoAt = atMs;
       _q3InfoNeedsRequery = false;
     }
@@ -264,16 +281,6 @@ class ServerTracker {
     if (sOf(kv, 'mapname').trim().isEmpty && res.info!.map.isNotEmpty) {
       kv['mapname'] = res.info!.map;
     }
-    var observedBots = 0;
-    var connecting = 0;
-    for (final p in res.players) {
-      if (p.kind == PlayerKind.bot) {
-        observedBots++;
-      } else if (p.kind == PlayerKind.connecting) {
-        connecting++;
-      }
-    }
-    final activeClients = res.players.length - connecting;
     final rosterMatches = _q3InfoClients == null ||
         _q3InfoClients == activeClients ||
         _q3InfoClients == res.players.length;

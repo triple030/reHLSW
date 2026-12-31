@@ -725,5 +725,220 @@ void main() {
       tracker.applyQ3StatusInfo(t9, resolvedHost: '198.51.100.85', rulesRequested: false, atMs: 111000);
       expect(t9.info!.bots, 0);
     });
+
+    test('Quake 3 live companion getinfo derives g_humanplayers bots and rejects bogus inflated values', () async {
+      final q3 = catalog.byKey('quake3')!;
+      final q3Status16 = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\WarServeR CTF\\mapname\\q3ctf4\\sv_maxclients\\64\\g_gametype\\4\\bot_minplayers\\3\n'
+          '${List.generate(16, (i) => '${10 + i} ${30 + i} "Player$i"').join('\n')}\n',
+        ),
+      ]);
+
+      // Valid companion g_humanplayers=10 on 16 active players -> 6 fake-ping bots, 10 humans.
+      final validInfo = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'infoResponse\n'
+          '\\hostname\\WarServeR CTF\\mapname\\q3ctf4\\clients\\16\\g_humanplayers\\10\\sv_maxclients\\64\\protocol\\68',
+        ),
+      ]);
+      final clock1 = FakeClock();
+      final net1 = FakeNetwork(clock1, replyDelayMs: 20);
+      net1.udpServer('150.136.62.83', 27960)
+        ..on(q3GetStatus, [q3Status16])
+        ..on(q3GetInfo, [validInfo]);
+      final liveValid = await clock1.run(
+        () => Queries(QueryEnv(catalog: catalog, net: net1, clock: clock1)).live(q3, '150.136.62.83', 27960),
+      );
+      expect(liveValid.info, isNotNull);
+      expect(liveValid.info!.players, 16);
+      expect(liveValid.info!.bots, 6);
+      expect(liveValid.info!.botsByServer, isTrue);
+      expect(serverOccupancy(liveValid.info!).humans, 10);
+      expect(playersText(liveValid.info!), '10 (16) / 64');
+      expect(liveValid.players.every((p) => p.kind == PlayerKind.human), isTrue);
+
+      // Bogus inflated g_humanplayers=21 > 16 active players (e.g. 135.125.234.220:27960) is ignored cleanly.
+      final bogusInfo = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'infoResponse\n'
+          '\\hostname\\Inflated Q3\\mapname\\q3ctf4\\clients\\16\\g_humanplayers\\21\\sv_maxclients\\64\\protocol\\68',
+        ),
+      ]);
+      final clock2 = FakeClock();
+      final net2 = FakeNetwork(clock2, replyDelayMs: 20);
+      net2.udpServer('135.125.234.220', 27960)
+        ..on(q3GetStatus, [q3Status16])
+        ..on(q3GetInfo, [bogusInfo]);
+      final liveBogus = await clock2.run(
+        () => Queries(QueryEnv(catalog: catalog, net: net2, clock: clock2)).live(q3, '135.125.234.220', 27960),
+      );
+      expect(liveBogus.info, isNotNull);
+      expect(liveBogus.info!.players, 16);
+      expect(liveBogus.info!.bots, 0);
+      expect(liveBogus.info!.botsByServer, isFalse);
+      expect(serverOccupancy(liveBogus.info!).humans, 16);
+      expect(playersText(liveBogus.info!), '16 / 64');
+
+      // Map mismatch, clients mismatch, malformed clients, and hp > nonBotRows preserve observed ping=0 bots only.
+      final q3Mixed = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\Q3 Mixed\\mapname\\q3dm17\\sv_maxclients\\16\\g_gametype\\0\\bot_minplayers\\2\n'
+          '10 0 "BotA"\n'
+          '8 0 "BotB"\n'
+          '12 40 "Human1"\n'
+          '9 55 "Human2"\n',
+        ),
+      ]);
+      for (final badInfo in [
+        'infoResponse\n\\mapname\\q3dm6\\clients\\4\\g_humanplayers\\1\\protocol\\68',
+        'infoResponse\n\\mapname\\q3dm17\\clients\\3\\g_humanplayers\\1\\protocol\\68',
+        'infoResponse\n\\mapname\\q3dm17\\clients\\abc\\g_humanplayers\\1\\protocol\\68',
+        'infoResponse\n\\mapname\\q3dm17\\clients\\4\\g_humanplayers\\3\\protocol\\68',
+        'infoResponse\n\\mapname\\q3dm17\\clients\\4\\g_humanplayers\\-1\\protocol\\68',
+      ]) {
+        final ck = FakeClock();
+        final nt = FakeNetwork(ck, replyDelayMs: 15);
+        nt.udpServer('198.51.100.90', 27960)
+          ..on(q3GetStatus, [q3Mixed])
+          ..on(q3GetInfo, [Uint8List.fromList([...ff4, ...latin1.encode(badInfo)])]);
+        final res = await ck.run(
+          () => Queries(QueryEnv(catalog: catalog, net: nt, clock: ck)).live(q3, '198.51.100.90', 27960),
+        );
+        expect(res.info!.players, 4);
+        expect(res.info!.bots, 2);
+        expect(res.info!.botsByServer, isFalse);
+      }
+
+      // Clean Q3 server without bot cvars sends only getstatus (zero companion getinfo overhead).
+      final q3NoBotCvars = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\Clean Q3 OSP\\mapname\\q3dm6\\sv_maxclients\\16\\g_gametype\\0\n'
+          '12 40 "Human1"\n'
+          '9 55 "Human2"\n',
+        ),
+      ]);
+      final clockClean = FakeClock();
+      final netClean = FakeNetwork(clockClean, replyDelayMs: 15);
+      final cleanSrv = netClean.udpServer('198.51.100.94', 27960)
+        ..on(q3GetStatus, [q3NoBotCvars])
+        ..on(q3GetInfo, [validInfo]);
+      final liveClean = await clockClean.run(
+        () => Queries(QueryEnv(catalog: catalog, net: netClean, clock: clockClean)).live(q3, '198.51.100.94', 27960),
+      );
+      expect(liveClean.info!.players, 2);
+      expect(liveClean.info!.bots, 0);
+      expect(cleanSrv.requests(), ['ffffffff6765747374617475730a']);
+
+      // Silent getinfo retains statusResponse, ping, and observed ping=0 bots.
+      final clockSilent = FakeClock();
+      final netSilent = FakeNetwork(clockSilent, replyDelayMs: 18);
+      netSilent.udpServer('198.51.100.91', 27960).on(q3GetStatus, [q3Mixed]);
+      final liveSilent = await clockSilent.run(
+        () => Queries(QueryEnv(catalog: catalog, net: netSilent, clock: clockSilent)).live(q3, '198.51.100.91', 27960),
+      );
+      expect(liveSilent.info!.players, 4);
+      expect(liveSilent.info!.bots, 2);
+      expect(liveSilent.info!.pingMs, 18);
+
+      // ServerTracker tracks Quake 3 companion getinfo cache, roster mismatch requery, and keeps 1 s poll cadence.
+      final clockTrk = FakeClock();
+      final netTrk = FakeNetwork(clockTrk, replyDelayMs: 20);
+      netTrk.udpServer('198.51.100.92', 27960)
+        ..on(q3GetStatus, [q3Status16])
+        ..on(q3GetInfo, [validInfo]);
+      final trkEnv = QueryEnv(catalog: catalog, net: netTrk, clock: clockTrk);
+      final ticksAt = <int>[];
+      final trkResults = <LiveResult>[];
+      final tracker = ServerTracker(
+        Queries(trkEnv),
+        q3,
+        '198.51.100.92',
+        27960,
+        onAnswer: (res, ok) {
+          if (ok) {
+            ticksAt.add(clockTrk.nowMs());
+            trkResults.add(res);
+          }
+        },
+      );
+      await clockTrk.run(() async {
+        await tracker.start();
+        await clockTrk.delay(3500);
+        tracker.stop();
+      });
+      expect(trkResults.length, greaterThanOrEqualTo(2));
+      expect(trkResults.first.info!.bots, 6);
+      expect(trkResults[1].info!.bots, 6);
+      expect(ticksAt[1] - ticksAt[0], lessThan(cod4TrackMinWaitMs));
+
+      // Roster change on Quake 3 clears cached bots and schedules rate-limited companion requery.
+      final q3Tracker = ServerTracker(Queries(trkEnv), q3, '198.51.100.93', 27960);
+      LiveResult mkQ3(int count, {Map<String, String>? infoKv}) => LiveResult()
+        ..playersReceived = true
+        ..q3InfoKv = infoKv
+        ..players = [for (var i = 0; i < count; i++) PlayerInfo('P$i', i, '40')]
+        ..info = ServerRecord(
+          name: 'Q3 Track',
+          game: q3.name,
+          players: count,
+          max: 32,
+          map: 'q3ctf4',
+          pingMs: 20,
+          host: '198.51.100.93',
+          port: 27960,
+        );
+      final qt1 = mkQ3(16, infoKv: {'clients': '16', 'g_humanplayers': '10', 'mapname': 'q3ctf4'});
+      q3Tracker.applyQ3StatusInfo(qt1, resolvedHost: '198.51.100.93', rulesRequested: true, atMs: 1000);
+      expect(qt1.info!.bots, 6);
+      final qt2 = mkQ3(12);
+      q3Tracker.last = qt2;
+      q3Tracker.applyQ3StatusInfo(qt2, resolvedHost: '198.51.100.93', rulesRequested: false, atMs: 3000);
+      expect(qt2.info!.bots, 0);
+      expect(q3Tracker.cod4RulesDue(1000, 5999), isFalse);
+      expect(q3Tracker.cod4RulesDue(1000, 6000), isTrue);
+
+      // Bogus inflated hp=21 and hp > nonBotRows do not pollute tracker cache across subsequent ticks.
+      final qtBogus = mkQ3(16, infoKv: {'clients': '16', 'g_humanplayers': '21', 'mapname': 'q3ctf4'});
+      q3Tracker.applyQ3StatusInfo(qtBogus, resolvedHost: '198.51.100.93', rulesRequested: true, atMs: 7000);
+      expect(qtBogus.info!.bots, 0);
+      final qtAfterBogus = mkQ3(16);
+      q3Tracker.applyQ3StatusInfo(qtAfterBogus, resolvedHost: '198.51.100.93', rulesRequested: false, atMs: 9000);
+      expect(qtAfterBogus.info!.bots, 0);
+
+      final qtOverNonBot = LiveResult()
+        ..playersReceived = true
+        ..q3InfoKv = {'clients': '4', 'g_humanplayers': '3', 'mapname': 'q3ctf4'}
+        ..players = [
+          const PlayerInfo('BotA', 10, '0', kind: PlayerKind.bot),
+          const PlayerInfo('BotB', 8, '0', kind: PlayerKind.bot),
+          const PlayerInfo('Human1', 12, '40'),
+          const PlayerInfo('Human2', 9, '55'),
+        ]
+        ..info = ServerRecord(
+          name: 'Q3 Track',
+          game: q3.name,
+          players: 4,
+          bots: 2,
+          max: 32,
+          map: 'q3ctf4',
+          pingMs: 20,
+          host: '198.51.100.93',
+          port: 27960,
+        );
+      q3Tracker.applyQ3StatusInfo(qtOverNonBot, resolvedHost: '198.51.100.93', rulesRequested: true, atMs: 12000);
+      expect(qtOverNonBot.info!.bots, 2);
+      final qtFourHumans = mkQ3(4);
+      q3Tracker.applyQ3StatusInfo(qtFourHumans, resolvedHost: '198.51.100.93', rulesRequested: false, atMs: 14000);
+      expect(qtFourHumans.info!.bots, 0);
+    });
   });
 }

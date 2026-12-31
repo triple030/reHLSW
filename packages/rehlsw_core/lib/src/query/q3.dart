@@ -279,6 +279,19 @@ PlayerKind _q3RowKind(
   return PlayerKind.human;
 }
 
+/// True when live status tracking should issue a companion `getinfo` query for `g_humanplayers`.
+bool usesQ3CompanionGetInfo(GameDef d) => d.key == 'callofduty4' || d.key == 'quake3';
+
+bool _shouldQueryQ3CompanionGetInfo(GameDef d, _ParsedQ3Status parsed, String ip) {
+  if (!usesQ3CompanionGetInfo(d)) return false;
+  if (parsed.players.isEmpty || parsed.observedBots >= parsed.activeClients) return false;
+  if (sOf(parsed.kv, 'g_humanplayers').trim().isNotEmpty) return false;
+  if (d.key == 'quake3') {
+    return !_isLocalhost(ip) && _hasBotCvars(parsed.kv);
+  }
+  return true;
+}
+
 /// Computes aggregate Q3 bot count from per-row engine bots and server cvars.
 ({int bots, bool botsByServer}) q3BotCount(
   Map<String, String> kv, {
@@ -590,10 +603,8 @@ class Quake3Family extends QueryFamily {
     int? infoHumanPlayers;
     int? infoClients;
     String? infoMap;
-    if (d.key == 'callofduty4' &&
+    if (_shouldQueryQ3CompanionGetInfo(d, parsed, c.ip) &&
         c.rules &&
-        parsed.players.isNotEmpty &&
-        sOf(parsed.kv, 'g_humanplayers').trim().isEmpty &&
         !c.isCancelled) {
       await udp.send(q3GetInfo);
       final infoPk = await collect(
@@ -613,11 +624,14 @@ class Quake3Family extends QueryFamily {
           res.q3InfoKv = ikv;
           final hpRaw = sOf(ikv, 'g_humanplayers').trim();
           if (hpRaw.isNotEmpty) {
-            infoHumanPlayers = tryInt(hpRaw);
             final clRaw = sOf(ikv, 'clients').trim();
-            infoClients = clRaw.isEmpty ? null : tryInt(clRaw);
-            final mp = Q3Text.plain(sOf(ikv, 'mapname')).trim();
-            infoMap = mp.isEmpty ? null : mp;
+            final parsedCl = clRaw.isEmpty ? null : tryInt(clRaw);
+            if (clRaw.isEmpty || parsedCl != null) {
+              infoHumanPlayers = tryInt(hpRaw);
+              infoClients = parsedCl;
+              final mp = Q3Text.plain(sOf(ikv, 'mapname')).trim();
+              infoMap = mp.isEmpty ? null : mp;
+            }
           }
           break;
         }
