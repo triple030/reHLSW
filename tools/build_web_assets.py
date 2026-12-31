@@ -273,8 +273,17 @@ def _build_uses_skwasm(build_dir: Path) -> bool:
     builds = cfg.get("builds")
     if not isinstance(builds, list) or not builds:
         return True
+    non_empty = []
     for entry in builds:
-        if not isinstance(entry, dict) or entry.get("renderer") not in ("canvaskit", "html"):
+        if not isinstance(entry, dict):
+            return True
+        # Flutter 3.50+ wasm dry-run emits an empty {} placeholder entry alongside the dart2js build.
+        if entry:
+            non_empty.append(entry)
+    if not non_empty:
+        return True
+    for entry in non_empty:
+        if entry.get("renderer") not in ("canvaskit", "html"):
             return True
     return False
 
