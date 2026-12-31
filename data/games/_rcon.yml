@@ -78,7 +78,8 @@ rcon:
         listplayers: status
         listmaps: dir maps/mp bsp
         changemap: map <ARG>
-        kick: kick "<PLAYERNAME>"
+        kick: clientkick <PLAYERSLOT>
+        kickname: kick "<PLAYERNAME>"
         listipbans: g_banIPs
         banip: addip <BAN>
         removebanip: removeip <BAN>
@@ -107,7 +108,8 @@ rcon:
         listplayers: status
         listmaps: dir maps/mp d3dbsp
         changemap: map <ARG>
-        kick: onlykick "<PLAYERNAME>"
+        kick: clientkick <PLAYERSLOT>
+        kickname: onlykick "<PLAYERNAME>"
         listipbans: g_banIPs
         banip: addip <BAN>
         removebanip: removeip <BAN>
@@ -136,7 +138,8 @@ rcon:
         listplayers: status
         listmaps: sv_maprotation
         changemap: map <ARG>
-        kick: onlykick "<PLAYERNAME>"
+        kick: clientkick <PLAYERSLOT>
+        kickname: onlykick "<PLAYERNAME>"
         listipbans: g_banIPs
         banip: addip <BAN>
         removebanip: removeip <BAN>
@@ -354,7 +357,8 @@ rcon:
         listplayers: status
         listmaps: fdir *.bsp
         changemap: map <ARG>
-        kick: kick "<PLAYERNAME>"
+        kick: clientkick <PLAYERSLOT>
+        kickname: kick "<PLAYERNAME>"
         listipbans: g_banIPs
         banip: addip <BAN>
         removebanip: removeip <BAN>
@@ -521,8 +525,8 @@ rcon:
         changemap: '#mission <ARG>'
         kick: kick <PLAYERSLOT>
         listidbans: bans
-        banid: addBan <BAN> <BANTIME>
-        banip: addBan <BAN> <BANTIME>
+        banid: addBan <BAN> <BANTIME> <REASON>
+        banip: addBan <BAN> <BANTIME> <REASON>
         removebanid: removeBan <BAN>
         removebanip: removeBan <BAN>
     HL2_EXTRA:
@@ -613,6 +617,88 @@ rcon:
         listidbans: banlistex
         banid: banid <BAN> "Banned via reHLSW"
         removebanid: unban <BAN>
+        saveworld: server.save
+    MINECRAFT:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: true
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      bKnowsStatus: false
+      DefaultPort: 25575
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      BanTarget: minecraft_name
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        say: say <ARG>
+        listplayers: list
+        kick: kick <PLAYERNAME>
+        kickreason: kick <PLAYERNAME> <REASON>
+        listidbans: banlist players
+        listipbans: banlist ips
+        banid: ban <BAN>
+        banip: ban-ip <BAN>
+        removebanid: pardon <BAN>
+        removebanip: pardon-ip <BAN>
+        saveworld: save-all
+    ARK:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      bKnowsStatus: false
+      DefaultPort: 27020
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      BanTarget: steam_or_guid
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        say: ServerChat <ARG>
+        listplayers: ListPlayers
+        kick: KickPlayer <PLAYERSLOT>
+        banid: BanPlayer <BAN>
+        removebanid: UnbanPlayer <BAN>
+        saveworld: SaveWorld
+    ZOMBOID:
+      RconProtocol: HL2
+      SendInterval: 0
+      bSecondPortRcon: false
+      bBanIP: false
+      bBanID: true
+      bBanTime: false
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      bKnowsStatus: false
+      DefaultPort: 27015
+      bUTF8: true
+      PermBanTime: '0'
+      BanTimeMult: 1
+      BanTarget: zomboid_name
+      Command:
+        connect: /connect
+        disconnect: /disconnect
+        say: servermsg "<ARG>"
+        listplayers: players
+        kick: kickuser "<PLAYERNAME>"
+        kickreason: kickuser "<PLAYERNAME>" -r "<REASON>"
+        banid: banuser "<BAN>"
+        removebanid: unbanuser "<BAN>"
+        saveworld: save
   games:
     BF1942: BF1942
     BF2: BF2
@@ -690,10 +776,10 @@ rcon:
     ARMA2: BE
     arma3: BE
     dayz: BE
-    projectzomboid: SOURCE_RCON_CONSOLE
-    minecraft: SOURCE_RCON_CONSOLE
-    ark: SOURCE_RCON_CONSOLE
-    ark_evolved: SOURCE_RCON_CONSOLE
+    projectzomboid: ZOMBOID
+    minecraft: MINECRAFT
+    ark: ARK
+    ark_evolved: ARK
     postscriptum: SOURCE_RCON_CONSOLE
     7daystodie: none
     spaceengineers: none

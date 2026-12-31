@@ -18,6 +18,7 @@ import '../widgets/menus.dart';
 import '../widgets/paint.dart';
 import '../widgets/scroll_lane.dart';
 import 'lists_parts.dart';
+import 'rcon_quick_actions.dart';
 import 'rcon_table.dart';
 import 'server_list.dart';
 
@@ -44,6 +45,7 @@ List<MenuEntry> buildRconPlayerContextMenu({
   required RconController controller,
   required List<RconPlayer> selected,
   required Future<bool> Function(String title, String text, String yes) ask,
+  Future<bool> Function(String title, String text, String yes, {String? commandPreview})? confirm,
   required VoidCallback? onConnectServer,
   bool Function()? validateTarget,
 }) {
@@ -55,6 +57,14 @@ List<MenuEntry> buildRconPlayerContextMenu({
   final on = controller.connected && !controller.busy;
   final expectedRowKey = controller.row?.key;
   final server = Q3Text.plain(controller.row?.row.name ?? '').trim();
+
+  Future<bool> askWithPreview(String title, String text, String yes, String? preview) =>
+      confirm != null ? confirm(title, text, yes, commandPreview: preview) : ask(title, text, yes);
+
+  void copyText(String value) {
+    unawaited(Clipboard.setData(ClipboardData(text: value)));
+    controller.showStatusNote('Copied to clipboard.');
+  }
 
   bool stillValid() => (validateTarget?.call() ?? true) && rconTargetStillValid(controller, expectedRowKey);
 
@@ -68,15 +78,30 @@ List<MenuEntry> buildRconPlayerContextMenu({
     ];
   }
 
+  final hasSet = controller.activeSet != null;
+  final canKickSelected = on &&
+      (!hasSet || (controller.canKick && selected.every((p) => controller.planKick(p) != null)));
+  final canBanIdSelected = on &&
+      (!hasSet || (controller.canBanId && selected.every((p) => controller.planBan(p, 0, forceIp: false) != null)));
+  final canBanIpSelected = on &&
+      (!hasSet || (controller.canBanIp && selected.every((p) => controller.planBan(p, 0, forceIp: true) != null)));
+  final allowTimedBans = !hasSet || controller.canBanTime;
+
   void runBan(int minutes, {required bool byIp, required bool kick}) {
+    final effMins = allowTimedBans ? minutes : 0;
     final who = multi ? tr('${selected.length} players') : Q3Text.plain(single.name);
-    final how = minutes == 0 ? 'permanently' : 'for $minutes minutes';
+    final how = effMins == 0 ? 'permanently' : 'for $effMins minutes';
     final kind = byIp ? 'IP' : 'ID';
+    final plans = <RconCommandPlan>[
+      for (final p in selected)
+        if (controller.planBan(p, effMins, kick: kick, forceIp: byIp) != null)
+          controller.planBan(p, effMins, kick: kick, forceIp: byIp)!,
+    ];
     unawaited(() async {
-      if (await ask('Ban player', 'Ban $who by $kind $how${kick ? ' and kick' : ''}?', 'Ban')) {
+      if (await askWithPreview('Ban player', 'Ban $who by $kind $how${kick ? ' and kick' : ''}?', 'Ban', formatRconCommandPreview(plans))) {
         final targets = remainingTargets();
         if (targets.isNotEmpty) {
-          await controller.banPlayers(targets, minutes, byIp: byIp, kick: kick);
+          await controller.banPlayers(targets, effMins, byIp: byIp, kick: kick);
         }
       }
     }());
@@ -147,22 +172,33 @@ List<MenuEntry> buildRconPlayerContextMenu({
     );
   }
 
-  List<MenuEntry> durationSubmenu({required bool byIp, required bool kick}) => <MenuEntry>[
-    for (final (label, mins) in rconBanPresets)
-      MenuEntry(label, enabled: on, onTap: () => runBan(mins, byIp: byIp, kick: kick)),
-    const MenuEntry.separator(),
-    MenuEntry('Custom...', enabled: on, onTap: () => runCustomBan(byIp: byIp, kick: kick)),
-  ];
+  List<MenuEntry> durationSubmenu({required bool byIp, required bool kick, required bool enabled}) {
+    if (!allowTimedBans) {
+      return <MenuEntry>[
+        MenuEntry('Permanent', enabled: enabled, onTap: () => runBan(0, byIp: byIp, kick: kick)),
+      ];
+    }
+    return <MenuEntry>[
+      for (final (label, mins) in rconBanPresets)
+        MenuEntry(label, enabled: enabled, onTap: () => runBan(mins, byIp: byIp, kick: kick)),
+      const MenuEntry.separator(),
+      MenuEntry('Custom...', enabled: enabled, onTap: () => runCustomBan(byIp: byIp, kick: kick)),
+    ];
+  }
 
   final steam = !multi ? SteamId.tryParse(single.id) : null;
+  final kickPlans = <RconCommandPlan>[
+    for (final p in selected)
+      if (controller.planKick(p) != null) controller.planKick(p)!,
+  ];
   final entries = <MenuEntry>[
     MenuEntry(
       multi ? 'Multi Kick (${selected.length})' : 'Kick',
       key: const ValueKey<String>('rcon-menu:kick'),
-      enabled: on,
+      enabled: canKickSelected,
       onTap: () => unawaited(() async {
         final who = multi ? '${selected.length} players' : Q3Text.plain(single.name);
-        if (await ask('Kick player', 'Kick $who from $server?', 'Kick')) {
+        if (await askWithPreview('Kick player', 'Kick $who from $server?', 'Kick', formatRconCommandPreview(kickPlans))) {
           final targets = remainingTargets();
           if (targets.isNotEmpty) {
             await controller.kickPlayers(targets);
@@ -173,29 +209,34 @@ List<MenuEntry> buildRconPlayerContextMenu({
     MenuEntry(
       'Kick with reason...',
       key: const ValueKey<String>('rcon-menu:kick-reason'),
-      enabled: on,
-      onTap: () => showTextDialog(
+      enabled: canKickSelected,
+      onTap: () => showRconKickReasonDialog(
         context,
-        title: 'Kick player',
+        controller: controller,
+        selected: selected,
         label: multi ? 'Reason for kicking ${selected.length} players:' : 'Reason for kicking ${Q3Text.plain(single.name)}:',
-        ok: 'Kick',
-        onOk: (reason) {
+        onSubmit: (reason) {
           final targets = remainingTargets();
           if (targets.isEmpty) {
             return;
           }
-          unawaited(controller.kickPlayers(targets, reason: reason.trim()));
+          unawaited(controller.kickPlayers(targets, reason: reason));
         },
       ),
     ),
     MenuEntry(
       'Kick & Connect',
       key: const ValueKey<String>('rcon-menu:kick-connect'),
-      enabled: on && !multi && onConnectServer != null,
+      enabled: canKickSelected && !multi && onConnectServer != null,
       onTap: onConnectServer == null
           ? null
           : () => unawaited(() async {
-              if (await ask('Kick & Connect', 'Kick ${Q3Text.plain(single.name)} and connect to $server?', 'Kick & Connect')) {
+              if (await askWithPreview(
+                'Kick & Connect',
+                'Kick ${Q3Text.plain(single.name)} and connect to $server?',
+                'Kick & Connect',
+                controller.planKick(single)?.displayPreview,
+              )) {
                 final targets = remainingTargets();
                 if (targets.isNotEmpty) {
                   await controller.kickAndConnect(targets.first, onConnectServer);
@@ -207,30 +248,31 @@ List<MenuEntry> buildRconPlayerContextMenu({
     MenuEntry(
       multi ? 'Multi Ban ID' : 'Ban ID',
       key: const ValueKey<String>('rcon-menu:ban-id'),
-      enabled: on,
-      submenu: durationSubmenu(byIp: false, kick: false),
+      enabled: canBanIdSelected,
+      submenu: durationSubmenu(byIp: false, kick: false, enabled: canBanIdSelected),
     ),
     MenuEntry(
       multi ? 'Multi Ban ID & Kick' : 'Ban ID & Kick',
       key: const ValueKey<String>('rcon-menu:ban-id-kick'),
-      enabled: on,
-      submenu: durationSubmenu(byIp: false, kick: true),
+      enabled: canBanIdSelected && canKickSelected,
+      submenu: durationSubmenu(byIp: false, kick: true, enabled: canBanIdSelected && canKickSelected),
     ),
     MenuEntry(
       multi ? 'Multi Ban IP' : 'Ban IP',
       key: const ValueKey<String>('rcon-menu:ban-ip'),
-      enabled: on,
-      submenu: durationSubmenu(byIp: true, kick: false),
+      enabled: canBanIpSelected,
+      submenu: durationSubmenu(byIp: true, kick: false, enabled: canBanIpSelected),
     ),
     MenuEntry(
       multi ? 'Multi Ban IP & Kick' : 'Ban IP & Kick',
       key: const ValueKey<String>('rcon-menu:ban-ip-kick'),
-      enabled: on,
-      submenu: durationSubmenu(byIp: true, kick: true),
+      enabled: canBanIpSelected && canKickSelected,
+      submenu: durationSubmenu(byIp: true, kick: true, enabled: canBanIpSelected && canKickSelected),
     ),
   ];
 
   if (!multi) {
+    final plainName = Q3Text.plain(single.name);
     entries.add(const MenuEntry.separator());
     if (steam != null) {
       entries.add(
@@ -241,17 +283,17 @@ List<MenuEntry> buildRconPlayerContextMenu({
             MenuEntry(
               '${tr('Copy')} ${steam.steam2}',
               raw: true,
-              onTap: () => unawaited(Clipboard.setData(ClipboardData(text: steam.steam2))),
+              onTap: () => copyText(steam.steam2),
             ),
             MenuEntry(
               '${tr('Copy')} ${steam.steam3}',
               raw: true,
-              onTap: () => unawaited(Clipboard.setData(ClipboardData(text: steam.steam3))),
+              onTap: () => copyText(steam.steam3),
             ),
             MenuEntry(
               '${tr('Copy')} ${steam.steam64String}',
               raw: true,
-              onTap: () => unawaited(Clipboard.setData(ClipboardData(text: steam.steam64String))),
+              onTap: () => copyText(steam.steam64String),
             ),
             const MenuEntry.separator(),
             MenuEntry(
@@ -265,16 +307,24 @@ List<MenuEntry> buildRconPlayerContextMenu({
     entries
       ..add(
         MenuEntry(
+          'Copy name',
+          key: const ValueKey<String>('rcon-menu:copy-name'),
+          enabled: plainName.isNotEmpty,
+          onTap: () => copyText(plainName),
+        ),
+      )
+      ..add(
+        MenuEntry(
           'Copy ID',
           enabled: single.id.isNotEmpty,
-          onTap: () => unawaited(Clipboard.setData(ClipboardData(text: single.id))),
+          onTap: () => copyText(single.id),
         ),
       )
       ..add(
         MenuEntry(
           'Copy IP',
           enabled: single.address.isNotEmpty,
-          onTap: () => unawaited(Clipboard.setData(ClipboardData(text: single.address))),
+          onTap: () => copyText(single.address),
         ),
       );
   }
@@ -691,32 +741,39 @@ class RconPlayersBottomBar extends StatelessWidget {
     final t = RehlswTheme.textOf(context);
     final on = controller.connected && !controller.busy;
     final sel = on && selectedCount > 0;
+    final canBanAny = controller.canBanId || controller.canBanIp;
+    final canTime = controller.canBanTime;
 
     return ClipRow(
       children: <Widget>[
-        SkinButton(label: 'Refresh', onTap: on ? () => unawaited(controller.loadPlayers()) : null),
+        SkinButton(label: 'Refresh', onTap: on && controller.canListPlayers ? () => unawaited(controller.loadPlayers()) : null),
         SizedBox(width: m.spaceButtonGap),
         SkinButton(
           key: const ValueKey<String>('rcon:kick'),
           label: selectedCount > 1 ? 'Kick ($selectedCount)' : 'Kick',
-          onTap: sel ? onKick : null,
+          onTap: sel && controller.canKick ? onKick : null,
         ),
         SizedBox(width: m.spaceButtonGap),
         SkinButton(
           key: const ValueKey<String>('rcon:ban'),
           label: selectedCount > 1 ? 'Ban ($selectedCount)' : 'Ban',
-          onTap: sel ? onBan : null,
+          onTap: sel && canBanAny ? onBan : null,
         ),
-        SizedBox(width: m.px(8)),
-        SkinField(key: const ValueKey<String>('rcon:minutes'), controller: minutesController, width: 48, maxLength: 7),
-        SizedBox(width: m.px(5)),
-        Label('minutes, 0 = permanent', style: t.secondary, color: c.textMuted),
+        if (canBanAny) ...<Widget>[
+          SizedBox(width: m.px(8)),
+          if (canTime) ...<Widget>[
+            SkinField(key: const ValueKey<String>('rcon:minutes'), controller: minutesController, width: 48, maxLength: 7),
+            SizedBox(width: m.px(5)),
+            Label('minutes, 0 = permanent', style: t.secondary, color: c.textMuted),
+          ] else
+            Label('Permanent', style: t.secondary, color: c.textMuted),
+        ],
         SizedBox(width: m.px(12)),
         CheckLabel(
           'Auto status',
           key: const ValueKey<String>('rcon:auto-status'),
           checked: controller.autoStatus,
-          onChanged: controller.setAutoStatus,
+          onChanged: controller.canListPlayers ? controller.setAutoStatus : null,
         ),
         SizedBox(width: m.px(4)),
         Builder(

@@ -16,9 +16,16 @@ class RconPlayer {
 }
 
 class RconBan {
-  const RconBan(this.kind, this.value, this.info);
-  final String kind, value, info;
-  Map<String, Object?> toJson() => {'kind': kind, 'value': value, 'info': info};
+  const RconBan(this.kind, this.value, this.info, {this.removeKey = ''});
+  final String kind, value, info, removeKey;
+  String get unbanTarget => removeKey.isNotEmpty ? removeKey : value;
+  String get selectionKey => removeKey.isEmpty ? '$kind|$value' : '$kind|$value|$removeKey';
+  Map<String, Object?> toJson() => {
+        'kind': kind,
+        'value': value,
+        'info': info,
+        if (removeKey.isNotEmpty) 'removeKey': removeKey,
+      };
 }
 
 String _cap(String t) => t.length > rconMaxAnswer ? t.substring(0, rconMaxAnswer) : t;
@@ -39,9 +46,98 @@ final RegExp _hllV1PlayerLine = RegExp(r'^(.+?)\s+:\s+([0-9]{15,20}|[0-9a-fA-F]{
 /// A run of blanks no player line holds (names are at most 32 characters): the line patterns below backtrack over a long run (16 X5a).
 final RegExp _blankRun = RegExp(r'\s{33}');
 
+final RegExp _mcPlayersHeader = RegExp(r'^There are (\d+)(?: of a max of |\/)(\d+) players online:\s*(.*)$', caseSensitive: false);
+final RegExp _mcPlayerName = RegExp(r'^[A-Za-z0-9_]{3,16}$');
+final RegExp _arkPlayerLine = RegExp(r'^\s*\d+\.\s+(.+?),\s*(\d{15,20})\s*$');
+final RegExp _zomboidPlayersHeader = RegExp(r'^Players connected \((\d+)\):\s*$', caseSensitive: false);
+final RegExp _zomboidLegacyLine = RegExp(r'^(\d+)\s+players online:\s*(.+)$', caseSensitive: false);
+
+List<RconPlayer> _minecraftPlayers(String text) {
+  final lines = text.replaceAll('\r', '').split('\n').take(1024).toList();
+  for (var i = 0; i < lines.length; i++) {
+    final m = _mcPlayersHeader.firstMatch(lines[i].trim());
+    if (m == null) continue;
+    var rest = m.group(3)!.trim();
+    if (rest.isEmpty && i + 1 < lines.length) {
+      for (var j = i + 1; j < lines.length; j++) {
+        final next = lines[j].trim();
+        if (next.isNotEmpty) {
+          rest = next;
+          break;
+        }
+      }
+    }
+    if (rest.isEmpty) return const [];
+    final out = <RconPlayer>[];
+    final seen = <String>{};
+    for (final rawName in rest.split(',').take(512)) {
+      final name = rawName.trim();
+      if (_mcPlayerName.hasMatch(name) && seen.add(name.toLowerCase())) {
+        out.add(RconPlayer(name, name, name, '', ''));
+      }
+    }
+    return out;
+  }
+  return const [];
+}
+
+List<RconPlayer> _arkPlayers(String text) {
+  final lines = text.replaceAll('\r', '').split('\n').take(2048);
+  final out = <RconPlayer>[];
+  final seen = <String>{};
+  for (final raw in lines) {
+    final m = _arkPlayerLine.firstMatch(raw);
+    if (m == null) continue;
+    final name = m.group(1)!.trim();
+    final steamId = m.group(2)!;
+    if (name.isNotEmpty && seen.add(steamId)) {
+      out.add(RconPlayer(steamId, name, steamId, '', ''));
+    }
+  }
+  return out;
+}
+
+List<RconPlayer> _zomboidPlayers(String text) {
+  final lines = text.replaceAll('\r', '').split('\n').take(2048).toList();
+  final out = <RconPlayer>[];
+  final seen = <String>{};
+  var inList = false;
+  for (final raw in lines) {
+    final ln = raw.trim();
+    if (_zomboidPlayersHeader.hasMatch(ln)) {
+      inList = true;
+      continue;
+    }
+    if (inList) {
+      if (ln.startsWith('-')) {
+        final name = ln.substring(1).trim();
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+          out.add(RconPlayer(name, name, name, '', ''));
+        }
+      }
+      continue;
+    }
+    final legacy = _zomboidLegacyLine.firstMatch(ln);
+    if (legacy != null) {
+      for (final rawName in legacy.group(2)!.split(',').take(512)) {
+        final name = rawName.trim();
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+          out.add(RconPlayer(name, name, name, '', ''));
+        }
+      }
+      return out;
+    }
+  }
+  return out;
+}
+
 /// Players of `status` / `listPlayers` / `players` / `playerlist` / `GetPlayers` (R37, R38).
-List<RconPlayer> parseRconPlayers(String text) {
+List<RconPlayer> parseRconPlayers(String text, {String protocol = '', String setKey = ''}) {
   final capped = _cap(text);
+  final sk = setKey.trim().toUpperCase();
+  if (sk == 'MINECRAFT') return _minecraftPlayers(capped);
+  if (sk == 'ARK') return _arkPlayers(capped);
+  if (sk == 'ZOMBOID') return _zomboidPlayers(capped);
   final trimmed = capped.trim();
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
     final decoded = boundedJson(trimmed, maxChars: rconMaxAnswer, maxDepth: 16);
@@ -110,7 +206,7 @@ List<RconPlayer> parseRconPlayers(String text) {
     }
     m = _cs2Line.firstMatch(ln);
     if (m != null && m.group(1) != '65535') {
-      final id = m.group(5) == 'BOT' ? 'BOT' : '';
+      final id = (m.group(2) == 'BOT' || m.group(5) == 'BOT') ? 'BOT' : '';
       l.add(RconPlayer(m.group(1)!, m.group(8)!, id, m.group(3)!, m.group(7)!));
       continue;
     }
@@ -378,9 +474,82 @@ List<RconBan>? _frostbiteBans(String t) {
   return out;
 }
 
-/// Bans (R40): listip, listid, the Quake 3 cvar g_banIPs, HLL JSON bans.
-List<RconBan> parseRconBans(String text, String kind) {
+final RegExp _beBanLine = RegExp(r'^\s*(\d+)\s+([0-9a-fA-F]{32}|\d{1,3}(?:\.\d{1,3}){3})\s+(\S+)(?:\s+(.*))?$');
+final RegExp _beGuid32 = RegExp(r'^[0-9a-fA-F]{32}$');
+final RegExp _mcIdBanLine = RegExp(r'^([A-Za-z0-9_]{3,16})\s+was banned by\s+(.+)$', caseSensitive: false);
+final RegExp _mcIpBanLine = RegExp(r'^(?:IP\s+)?(\d{1,3}(?:\.\d{1,3}){3})\s+was banned by\s+(.+)$', caseSensitive: false);
+
+/// BattlEye `bans` output: requires explicit `GUID Bans:` / `IP Bans:` sections and preserves integer ban indices in [RconBan.removeKey].
+List<RconBan> _battleyeBans(String t) {
+  String section = '';
+  final parsed = <RconBan>[];
+  final indexCounts = <String, int>{};
+  for (final raw in t.split('\n').take(20000)) {
+    final ln = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
+    if (ln.length > 1024) continue;
+    final trimmed = ln.trim();
+    final low = trimmed.toLowerCase();
+    if (low == 'guid bans:' || low.startsWith('guid bans:')) {
+      section = 'ID';
+      continue;
+    }
+    if (low == 'ip bans:' || low.startsWith('ip bans:')) {
+      section = 'IP';
+      continue;
+    }
+    if (section.isEmpty) continue;
+    final m = _beBanLine.firstMatch(ln);
+    if (m == null) continue;
+    final numIdx = int.tryParse(m.group(1)!);
+    if (numIdx == null) continue;
+    final idx = '$numIdx';
+    final target = m.group(2)!;
+    final dur = m.group(3)!;
+    final reason = (m.group(4) ?? '').trim();
+    final info = reason.isEmpty ? dur : '$dur $reason';
+    if (section == 'ID') {
+      if (!_beGuid32.hasMatch(target)) continue;
+      parsed.add(RconBan('ID', target, info, removeKey: idx));
+      indexCounts[idx] = (indexCounts[idx] ?? 0) + 1;
+    } else if (section == 'IP') {
+      final octets = parseIPv4(target);
+      if (octets == null) continue;
+      parsed.add(RconBan('IP', octets.join('.'), info, removeKey: idx));
+      indexCounts[idx] = (indexCounts[idx] ?? 0) + 1;
+    }
+  }
+  return [
+    for (final b in parsed)
+      if (indexCounts[b.removeKey] == 1) b,
+  ];
+}
+
+List<RconBan> _minecraftBans(String t, String kind) {
+  final out = <RconBan>[];
+  for (final raw in t.split('\n').take(20000)) {
+    final ln = (raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw).trim();
+    if (ln.isEmpty || ln.length > 1024) continue;
+    if (kind == 'ID') {
+      final m = _mcIdBanLine.firstMatch(ln);
+      if (m != null) out.add(RconBan('ID', m.group(1)!, m.group(2)!.trim()));
+    } else {
+      final m = _mcIpBanLine.firstMatch(ln);
+      if (m != null) {
+        final octets = parseIPv4(m.group(1)!);
+        if (octets != null) out.add(RconBan('IP', octets.join('.'), m.group(2)!.trim()));
+      }
+    }
+  }
+  return out;
+}
+
+/// Bans (R40): listip, listid, the Quake 3 cvar g_banIPs, HLL JSON bans, BattlEye bans, Minecraft banlists.
+List<RconBan> parseRconBans(String text, String kind, {String protocol = '', String setKey = ''}) {
   final t = _cap(text);
+  final proto = protocol.trim().toUpperCase();
+  final sk = setKey.trim().toUpperCase();
+  if (proto == 'BE') return _battleyeBans(t);
+  if (sk == 'MINECRAFT') return _minecraftBans(t, kind);
   final tr = t.trim();
   if (tr.startsWith('{') || tr.startsWith('[')) {
     final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);

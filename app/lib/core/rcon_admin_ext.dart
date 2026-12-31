@@ -205,6 +205,7 @@ extension RconControllerAdmin on RconController {
   RconCompletionResult completeCommand(String input) {
     final completer = RconCompleter(
       protocol: protocol,
+      setKey: activeSetKey,
       history: _historyStore.history.entries,
       serverCommands: _serverCommands,
       maps: [for (final m in allMaps) m.$2],
@@ -218,9 +219,10 @@ extension RconControllerAdmin on RconController {
       return;
     }
     await _guard((l) async {
+      final knowsStatus = activeSet?.knowsStatus ?? true;
       final cmds = switch (l.protocol) {
         'HL' || 'Q3' || 'QW' || 'MoHAA' => const <String>['cmdlist', 'cvarlist'],
-        'HL2' => const <String>['cvarlist'],
+        'HL2' => knowsStatus ? const <String>['cvarlist'] : const <String>[],
         'D3' => const <String>['listcmds'],
         _ => const <String>[],
       };
@@ -325,6 +327,10 @@ extension RconControllerAdmin on RconController {
       _say(banMinutesHint, bad: true);
       return;
     }
+    if (!canBanTime && minutes != 0) {
+      _say('This game only supports permanent bans.', bad: true);
+      return;
+    }
     final min = minutes;
     final rev0 = _playersRev;
     await _guard((l) async {
@@ -370,15 +376,28 @@ extension RconControllerAdmin on RconController {
     });
   }
 
-  /// Manually bans a SteamID/GUID or IP/CIDR address for [minutes] (`0` = permanent), then refreshes bans.
+  /// Manually bans a SteamID/GUID, login/name, or IP/CIDR address for [minutes] (`0` = permanent), then refreshes bans.
   Future<bool> addManualBan(String idOrIp, int minutes, {required bool byIp}) async {
     final target = idOrIp.trim();
+    final set = activeSet;
     if (target.isEmpty) {
-      _say('Enter a SteamID or IP address.', bad: true);
+      _say(set?.isNameBanTarget == true && !byIp ? 'Enter a valid player name or login.' : 'Enter a SteamID or IP address.', bad: true);
       return false;
     }
     if (minutes < 0) {
       _say(banMinutesHint, bad: true);
+      return false;
+    }
+    if (!canBanTime && minutes != 0) {
+      _say('This game only supports permanent bans.', bad: true);
+      return false;
+    }
+    if (byIp && !isValidBanIpOrCidr(target)) {
+      _say('Enter a valid IP address.', bad: true);
+      return false;
+    }
+    if (!byIp && set != null && !isValidBanIdTarget(target, set)) {
+      _say(set.isNameBanTarget ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.', bad: true);
       return false;
     }
     final min = minutes;
@@ -386,16 +405,226 @@ extension RconControllerAdmin on RconController {
       if (l is RconBanAdvanced) {
         await (l as RconBanAdvanced).addManualBan(target, min, byIp: byIp);
       } else {
-        final safe = rconSafe(target);
-        if (byIp) {
-          await l.exec('addip $min $safe');
+        final plan = planManualBan(target, min, byIp: byIp);
+        if (plan != null) {
+          for (final cmd in plan.wireCommands) {
+            await l.exec(cmd);
+          }
         } else {
-          await l.exec('banid $min $safe');
+          final safe = rconSafe(target);
+          if (byIp) {
+            await l.exec('addip $min $safe');
+          } else {
+            await l.exec('banid $min $safe');
+          }
         }
       }
       _consoleAdd('Added ${byIp ? 'IP' : 'ID'} ban $target (${min == 0 ? 'permanent' : '$min min'}).');
-      _bansOf(l, await l.bans());
+      if (canListBans) {
+        _bansOf(l, await l.bans());
+      }
     });
+  }
+
+  /// Manually unbans an ID/login/name or IP/CIDR (for listless games such as ARK and Project Zomboid).
+  Future<bool> unbanManual(String idOrIp, {required bool byIp}) async {
+    final target = idOrIp.trim();
+    final set = activeSet;
+    if (target.isEmpty || set == null) {
+      _say(byIp ? 'Enter a valid IP address.' : (set?.isNameBanTarget == true ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.'), bad: true);
+      return false;
+    }
+    if (byIp && !isValidBanIpOrCidr(target)) {
+      _say('Enter a valid IP address.', bad: true);
+      return false;
+    }
+    if (!byIp && !isValidBanIdTarget(target, set)) {
+      _say(set.isNameBanTarget ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.', bad: true);
+      return false;
+    }
+    final plan = planManualUnban(target, byIp: byIp);
+    if (plan == null) {
+      _say('This game cannot lift bans from here.', bad: true);
+      return false;
+    }
+    return _guard((l) async {
+      if (l is RconManualUnban) {
+        await (l as RconManualUnban).unbanManual(target, byIp: byIp);
+      } else {
+        for (final cmd in plan.wireCommands) {
+          await l.exec(cmd);
+        }
+      }
+      _consoleAdd('Removed ban $target.');
+      if (canListBans) {
+        _bansOf(l, await l.bans());
+      }
+    });
+  }
+
+  /// Shared side-effect-free command plans for capability checks, confirmation previews, and execution.
+  RconCommandPlan? planKick(RconPlayer p, {String reason = ''}) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconKick(set, p, reason: reason, protocolOverride: protocol);
+  }
+
+  RconCommandPlan? planBan(RconPlayer p, int minutes, {bool kick = false, bool? forceIp, String reason = ''}) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconBan(
+      set,
+      p,
+      minutes,
+      kick: kick,
+      forceIp: forceIp,
+      reason: reason,
+      protocolOverride: protocol,
+      gameKey: activeGameKey,
+    )?.$1;
+  }
+
+  RconCommandPlan? planManualBan(String target, int minutes, {required bool byIp, String reason = ''}) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconManualBan(set, target, minutes, byIp: byIp, reason: reason, protocolOverride: protocol);
+  }
+
+  RconCommandPlan? planUnban(RconBan b) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconUnban(set, b, protocolOverride: protocol);
+  }
+
+  RconCommandPlan? planManualUnban(String target, {required bool byIp}) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconManualUnban(set, target, byIp: byIp, protocolOverride: protocol);
+  }
+
+  RconCommandPlan? planChangeMap(String map, {bool kickAll = false, String? overrideCmd}) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    var effectiveOverride = (overrideCmd ?? '').trim();
+    if (effectiveOverride.isEmpty && !kickAll) {
+      final detected = detectedMapChangeCommand;
+      if (detected == 'amx_map' || detected == 'sm_map') {
+        effectiveOverride = detected;
+      }
+    }
+    var arg = map;
+    if (effectiveOverride.isEmpty && (protocol == 'BF2' || protocol == 'BF3') && !RegExp(r'^\d{1,4}$').hasMatch(map.trim())) {
+      final want = map.trim().toLowerCase();
+      final idx = maps.indexWhere((m) => m.$2.toLowerCase() == want);
+      arg = idx >= 0 ? '$idx' : '<index>';
+    }
+    return planRconChangeMap(set, arg, kickAll: kickAll, overrideCmd: effectiveOverride.isEmpty ? null : effectiveOverride);
+  }
+
+  RconCommandPlan? planSay(String text) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconSay(set, text);
+  }
+
+  RconCommandPlan? planServerPassword(String? newPassword) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconServerPassword(set, newPassword, protocolOverride: protocol);
+  }
+
+  RconCommandPlan? planQuickAction(RconQuickAction action) {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    return planRconQuickAction(
+      set,
+      action,
+      protocolOverride: protocol,
+      gameKey: activeGameKey,
+      setKey: activeSetKey,
+      currentMap: row?.rec.map ?? '',
+      folder: row?.rec.folder ?? '',
+    );
+  }
+
+  /// Current friendly-fire state from live server rules when available, else null.
+  bool? get friendlyFireEnabled {
+    final set = activeSet;
+    if (set == null) {
+      return null;
+    }
+    final key = rconFriendlyFireRuleKey(
+      set,
+      protocolOverride: protocol,
+      gameKey: activeGameKey,
+      setKey: activeSetKey,
+      folder: row?.rec.folder ?? '',
+    );
+    if (key == null) {
+      return null;
+    }
+    final rules = currentServerRules;
+    if (rules.isEmpty) {
+      return null;
+    }
+    final want = key.toLowerCase();
+    for (final e in rules.entries) {
+      final k = e.key.trim().toLowerCase();
+      if (k == want || (want == 'friendlyfire' && (k == 'vars.friendlyfire' || k == 'friendlyfire'))) {
+        final v = e.value.trim().toLowerCase();
+        if (v == '1' || v == 'true' || v == 'on' || v == 'yes') {
+          return true;
+        }
+        if (v == '0' || v == 'false' || v == 'off' || v == 'no') {
+          return false;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Executes a capability-gated [RconQuickAction] using the exact same [RconCommandPlan] shown in confirmation.
+  /// Pass [confirmedPlan] so the executed commands never drift if server state refreshes while the dialog is open.
+  Future<bool> runQuickAction(RconQuickAction action, {RconCommandPlan? confirmedPlan}) async {
+    final plan = confirmedPlan ?? planQuickAction(action);
+    if (!connected || plan == null || plan.isEmpty) {
+      return false;
+    }
+    final ok = await _guard((l) async {
+      for (final cmd in plan.wireCommands) {
+        await l.exec(cmd);
+      }
+      if (identical(_link, l) && action == RconQuickAction.saveWorld) {
+        status = 'World save requested.';
+        statusBad = false;
+      }
+      _changed();
+    });
+    if (ok && (action == RconQuickAction.friendlyFireOn || action == RconQuickAction.friendlyFireOff)) {
+      final r = row;
+      if (r != null) {
+        onRulesRefresh?.call(r);
+      }
+    }
+    return ok;
   }
 
   /// Changes the map using [overrideCmd] (`amx_map` / `sm_map` / `changelevel` / `map`), or auto-detected admin-mod command.

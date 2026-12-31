@@ -42,9 +42,14 @@ class RconMapsView extends StatelessWidget {
     final on = controller.connected;
     final total = controller.allMaps.length;
     if (!on || total == 0) {
+      final hint = !on
+          ? 'Connect to list the maps.'
+          : (!controller.canListMaps
+              ? 'This game does not support this tab over RCON. Use the Console tab.'
+              : controller.mapsHint);
       return Padding(
         padding: EdgeInsets.fromLTRB(m.px(8), m.px(6), m.px(8), 0),
-        child: PText(!on ? 'Connect to list the maps.' : controller.mapsHint, style: t.body.copyWith(color: c.textMuted)),
+        child: PText(hint, style: t.body.copyWith(color: c.textMuted)),
       );
     }
 
@@ -251,18 +256,19 @@ class RconMapsBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = RehlswTheme.metricsOf(context);
     final on = controller.connected && !controller.busy;
-    final showCmdSelector = controller.protocol == 'HL' || controller.protocol == 'HL2';
+    final showCmdSelector =
+        (controller.protocol == 'HL' || controller.protocol == 'HL2') && (controller.activeSet?.knowsStatus ?? true);
     final effectiveCmd = selectedCommand.isEmpty ? controller.detectedMapChangeCommand : selectedCommand;
     final isAdminModCmd = effectiveCmd == 'amx_map' || effectiveCmd == 'sm_map';
 
     return ClipRow(
       children: <Widget>[
-        SkinButton(label: 'Update', onTap: on ? () => unawaited(controller.loadMaps()) : null),
+        SkinButton(label: 'Update', onTap: on && controller.canListMaps ? () => unawaited(controller.loadMaps()) : null),
         SizedBox(width: m.spaceButtonGap),
         SkinButton(
           key: const ValueKey<String>('rcon:change'),
           label: 'Change Level',
-          onTap: on && hasSelection ? onChangeLevel : null,
+          onTap: on && hasSelection && controller.canChangeMap ? onChangeLevel : null,
         ),
         if (showCmdSelector) ...<Widget>[
           SizedBox(width: m.spaceButtonGap),

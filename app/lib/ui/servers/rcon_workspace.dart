@@ -10,7 +10,6 @@ import '../../core/rows.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/menus.dart';
-import 'join_dialogs.dart';
 import 'rcon_band.dart' show rconJoinRowHook, rconTabs;
 import 'rcon_bans_tab.dart';
 import 'rcon_chat_tab.dart';
@@ -18,6 +17,7 @@ import 'rcon_console_tab.dart';
 import 'rcon_log_stats_tab.dart';
 import 'rcon_maps_tab.dart';
 import 'rcon_players_tab.dart';
+import 'rcon_quick_actions.dart';
 import 'rcon_workspace_bars.dart';
 
 /// Shared 7-tab RCON workspace (Console, Chat, Players, Maps, Bans, Log, Stats) used by both
@@ -161,7 +161,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     }
     final players = <String>[for (final p in _c.players) '${p.slot}|${p.id}|${p.name}|${p.address}'];
     final maps = <String>[for (final x in _c.maps) x.$2];
-    final bans = <String>[for (final x in _c.bans) '${x.kind}|${x.value}'];
+    final bans = <String>[for (final x in _c.bans) x.selectionKey];
 
     final nextSel = <int>{};
     for (final idx in _selectedPlayers) {
@@ -277,7 +277,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
 
   void _sendChat() {
     final t = _chatInput.text;
-    if (t.trim().isEmpty || !_c.connected) {
+    if (t.trim().isEmpty || !_c.connected || !_c.canSay) {
       return;
     }
     _chatInput.clear();
@@ -320,9 +320,15 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     return hook != null ? () => hook(r) : null;
   }
 
-  Future<bool> _ask(String title, String text, String yes) async {
-    final b = await AppJoinUi(() => context, iconOf: (_) => '').ask(title, text, <String>[yes, 'Cancel']);
-    return b == yes && mounted;
+  Future<bool> _ask(String title, String text, String yes, {String? commandPreview}) async {
+    final ok = await confirmRconAction(
+      context,
+      title: title,
+      message: text,
+      confirmLabel: yes,
+      commandPreview: commandPreview,
+    );
+    return ok && mounted;
   }
 
   List<RconPlayer> get _chosenPlayers {
@@ -354,14 +360,20 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     }
     if (chosen.length == 1) {
       final p = chosen.first;
-      if (await _ask('Kick player', 'Kick ${Q3Text.plain(p.name)} from $_server?', 'Kick') &&
+      final preview = ctl.planKick(p)?.displayPreview;
+      if (await _ask('Kick player', 'Kick ${Q3Text.plain(p.name)} from $_server?', 'Kick', commandPreview: preview) &&
           _stillTarget(ctl, rowKey) &&
           _playerStillPresent(ctl, p)) {
         await ctl.kick(p);
       }
       return;
     }
-    if (await _ask('Kick player', 'Kick ${chosen.length} players from $_server?', 'Kick') && _stillTarget(ctl, rowKey)) {
+    final plans = <RconCommandPlan>[
+      for (final p in chosen)
+        if (ctl.planKick(p) != null) ctl.planKick(p)!,
+    ];
+    if (await _ask('Kick player', 'Kick ${chosen.length} players from $_server?', 'Kick', commandPreview: formatRconCommandPreview(plans)) &&
+        _stillTarget(ctl, rowKey)) {
       final still = <RconPlayer>[for (final p in chosen) if (_playerStillPresent(ctl, p)) p];
       if (still.isNotEmpty) {
         await ctl.kickPlayers(still);
@@ -376,7 +388,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     if (chosen.isEmpty) {
       return;
     }
-    final minutesText = _minutes.text;
+    final minutesText = ctl.canBanTime ? _minutes.text : '0';
     final min = banMinutes(minutesText);
     if (min == null) {
       await ctl.ban(chosen.first, minutesText);
@@ -385,17 +397,30 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     final how = min == 0 ? 'permanently' : 'for $min minutes';
     if (chosen.length == 1) {
       final p = chosen.first;
-      if (await _ask('Ban player', 'Ban ${Q3Text.plain(p.name)} $how?', 'Ban') &&
+      final banPlan = ctl.planBan(p, min, kick: false);
+      final kickPlan = ctl.planKick(p);
+      final cmds = <String>[
+        ...?banPlan?.wireCommands,
+        ...?kickPlan?.wireCommands,
+      ];
+      final preview = cmds.isEmpty ? null : cmds.join('; ');
+      if (await _ask('Ban player', 'Ban ${Q3Text.plain(p.name)} $how?', 'Ban', commandPreview: preview) &&
           _stillTarget(ctl, rowKey) &&
           _playerStillPresent(ctl, p)) {
         await ctl.ban(p, minutesText);
       }
       return;
     }
-    if (await _ask('Ban player', 'Ban ${chosen.length} players $how and kick?', 'Ban') && _stillTarget(ctl, rowKey)) {
+    final byIp = !ctl.canBanId && ctl.canBanIp;
+    final plans = <RconCommandPlan>[
+      for (final p in chosen)
+        if (ctl.planBan(p, min, kick: true, forceIp: byIp) != null) ctl.planBan(p, min, kick: true, forceIp: byIp)!,
+    ];
+    if (await _ask('Ban player', 'Ban ${chosen.length} players $how and kick?', 'Ban', commandPreview: formatRconCommandPreview(plans)) &&
+        _stillTarget(ctl, rowKey)) {
       final still = <RconPlayer>[for (final p in chosen) if (_playerStillPresent(ctl, p)) p];
       if (still.isNotEmpty) {
-        await ctl.banPlayers(still, min, byIp: false, kick: true);
+        await ctl.banPlayers(still, min, byIp: byIp, kick: true);
       }
     }
   }
@@ -416,6 +441,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
       controller: ctl,
       selected: list,
       ask: _ask,
+      confirm: _ask,
       validateTarget: () => _stillTarget(ctl, rowKey),
       onConnectServer: _connectCallback,
     );
@@ -454,7 +480,8 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     final prompt = willKickAll
         ? 'Change the level of $_server to $mapName (kick all players)?'
         : 'Change the level of $_server to $mapName?';
-    if (await _ask('Change level', prompt, 'Change level') && _stillTarget(ctl, rowKey)) {
+    final preview = ctl.planChangeMap(mapName, kickAll: willKickAll, overrideCmd: override.isEmpty ? null : override)?.displayPreview;
+    if (await _ask('Change level', prompt, 'Change level', commandPreview: preview) && _stillTarget(ctl, rowKey)) {
       await ctl.changeMap(mapName, kickAll: willKickAll, overrideCmd: override.isEmpty ? null : override);
     }
   }
@@ -473,7 +500,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
   RconBan? get _chosenBan {
     if (_selectedBanKey.isNotEmpty) {
       for (final b in _c.bans) {
-        if ('${b.kind}|${b.value}' == _selectedBanKey) {
+        if (b.selectionKey == _selectedBanKey) {
           return b;
         }
       }
@@ -488,9 +515,10 @@ class _RconWorkspaceState extends State<RconWorkspace> {
     if (b == null) {
       return;
     }
-    if (await _ask('Unban', 'Lift the ban of ${b.value}?', 'Unban') &&
+    final preview = ctl.planUnban(b)?.displayPreview;
+    if (await _ask('Unban', 'Lift the ban of ${b.value}?', 'Unban', commandPreview: preview) &&
         _stillTarget(ctl, rowKey) &&
-        ctl.bans.any((x) => x.kind == b.kind && x.value == b.value)) {
+        ctl.bans.any((x) => x.selectionKey == b.selectionKey)) {
       await ctl.unban(b);
     }
   }
@@ -629,7 +657,11 @@ class _RconWorkspaceState extends State<RconWorkspace> {
             _player = sel.isEmpty ? -1 : sel.first;
           }),
           onContextMenu: _playersContextMenu,
-          hint: !on ? 'Connect to list the players.' : (_c.players.isEmpty ? _c.playersHint : null),
+          hint: !on
+              ? 'Connect to list the players.'
+              : (!_c.canListPlayers
+                  ? 'This game does not support this tab over RCON. Use the Console tab.'
+                  : (_c.players.isEmpty ? _c.playersHint : null)),
         );
       case 3:
         final filtered = filteredRconMapNames(_c.allMaps, _mapsFilter.text);
@@ -659,7 +691,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
           selectedBanKey: _selectedBanKey,
           onFilterChanged: _bansFiltered,
           onSelect: (b) => setState(() {
-            _selectedBanKey = '${b.kind}|${b.value}';
+            _selectedBanKey = b.selectionKey;
             _ban = _c.bans.indexOf(b);
           }),
           onUnbanBan: (b) => unawaited(_unban(b)),

@@ -91,15 +91,15 @@ void main() {
       }
     });
 
-    test('non-Source Source-wire RCON games use SOURCE_RCON_CONSOLE without HL2 commands', () {
+    test('console-only Source-wire games stay on SOURCE_RCON_CONSOLE while MINECRAFT, ARK, ZOMBOID use structured sets', () {
       final cat = shippedCatalog();
       const consoleGames = <String, int>{
-        'minecraft': 25575,
-        'ark_evolved': 27020,
-        'projectzomboid': 27015,
         'postscriptum': 21114,
         'mordhau': 27015,
         'vrising': 25575,
+        'squad': 21114,
+        'sandstorm': 27015,
+        'conanexiles': 25575,
       };
       for (final e in consoleGames.entries) {
         final d = cat.byKey(e.key) ?? GameDef(key: e.key, name: e.key);
@@ -115,6 +115,51 @@ void main() {
         expect(pair.$1.cmd('kick'), isEmpty, reason: e.key);
         expect(rconDefaultPortFor(e.key, pair.$1), e.value, reason: e.key);
       }
+
+      final mc = rconSetFor(cat, cat.byKey('minecraft'))!;
+      expect(mc.$2, 'MINECRAFT');
+      expect(mc.$1.protocol, 'HL2');
+      expect(mc.$1.knowsStatus, isFalse);
+      expect(mc.$1.banTime, isFalse);
+      expect(mc.$1.banId, isTrue);
+      expect(mc.$1.banIp, isTrue);
+      expect(mc.$1.banTarget, 'minecraft_name');
+      expect(mc.$1.cmd('listplayers'), 'list');
+      expect(mc.$1.cmd('saveworld'), 'save-all');
+      expect(rconDefaultPortFor('minecraft', mc.$1), 25575);
+
+      for (final arkKey in const ['ark', 'ark_evolved']) {
+        final ark = rconSetFor(cat, cat.byKey(arkKey) ?? GameDef(key: arkKey, name: arkKey))!;
+        expect(ark.$2, 'ARK', reason: arkKey);
+        expect(ark.$1.protocol, 'HL2');
+        expect(ark.$1.knowsStatus, isFalse);
+        expect(ark.$1.banTime, isFalse);
+        expect(ark.$1.banId, isTrue);
+        expect(ark.$1.banIp, isFalse);
+        expect(ark.$1.cmd('listplayers'), 'ListPlayers');
+        expect(ark.$1.cmd('kick'), 'KickPlayer <PLAYERSLOT>');
+        expect(ark.$1.cmd('saveworld'), 'SaveWorld');
+        expect(rconDefaultPortFor(arkKey, ark.$1), 27020);
+      }
+
+      final pz = rconSetFor(cat, cat.byKey('projectzomboid'))!;
+      expect(pz.$2, 'ZOMBOID');
+      expect(pz.$1.protocol, 'HL2');
+      expect(pz.$1.knowsStatus, isFalse);
+      expect(pz.$1.banTime, isFalse);
+      expect(pz.$1.banId, isTrue);
+      expect(pz.$1.banIp, isFalse);
+      expect(pz.$1.banTarget, 'zomboid_name');
+      expect(pz.$1.cmd('kickreason'), 'kickuser "<PLAYERNAME>" -r "<REASON>"');
+      expect(pz.$1.cmd('saveworld'), 'save');
+      expect(rconDefaultPortFor('projectzomboid', pz.$1), 27015);
+
+      final rust = rconSetFor(cat, cat.byKey('rust'))!;
+      expect(rust.$1.cmd('saveworld'), 'server.save');
+
+      final gbx = rconSetFor(cat, cat.byKey('trackmania_nf'))!;
+      expect(gbx.$1.banTarget, 'gbx_login');
+
       expect(notSupportedPanel('UNKNOWN'), contains('TrackMania (GBX)'));
     });
   });
@@ -387,6 +432,195 @@ hash: deadbeefdeadbeefdeadbeefdeadbeef
         ..feed('L 11/24/2026 - 20:00:06: "A<1><STEAM_0:0:1><CT>" killed "B<2><STEAM_0:0:2><TERRORIST>" with "custom rifle"');
       expect(m.current!.players.first.assists, 1);
       expect(m.current!.players.first.kills, 1);
+    });
+
+    test('BattlEye bans parse GUID+IP with removeKey index 0, unban never retries on timeout, unquoted kick reason, default addBan reason', () async {
+      const sample = '''
+GUID Bans:
+[#] [GUID] [Minutes left] [Reason]
+----------------------------------------
+0  abcdef0123456789abcdef0123456789 perm Aimbot
+1  11111111111111111111111111111111 30 Teamkill
+
+IP Bans:
+[#] [IP Address] [Minutes left] [Reason]
+----------------------------------------
+2  203.0.113.55 perm Griefing
+''';
+      final bans = parseRconBans(sample, 'ID', protocol: 'BE');
+      expect(bans.length, 3);
+      expect(bans[0].kind, 'ID');
+      expect(bans[0].value, 'abcdef0123456789abcdef0123456789');
+      expect(bans[0].removeKey, '0');
+      expect(bans[0].unbanTarget, '0');
+      expect(bans[0].toJson()['removeKey'], '0');
+      expect(const RconBan('ID', 'STEAM_0:1:1', '').toJson().containsKey('removeKey'), isFalse);
+      expect(bans[2].kind, 'IP');
+      expect(bans[2].value, '203.0.113.55');
+      expect(bans[2].removeKey, '2');
+
+      // Duplicate indices are rejected as ambiguous (including 0 vs 00); text without section headers yields empty.
+      expect(parseRconBans('0 abcdef0123456789abcdef0123456789 perm X', 'ID', protocol: 'BE'), isEmpty);
+      const dupSample = 'GUID Bans:\n0 abcdef0123456789abcdef0123456789 perm A\n00 11111111111111111111111111111111 perm B\n';
+      expect(parseRconBans(dupSample, 'ID', protocol: 'BE'), isEmpty);
+
+      final cat = shippedCatalog();
+      final beSet = rconSetFor(cat, cat.byKey('arma3'))!.$1;
+      // Missing removeKey refuses to fall back to GUID/IP.
+      expect(planRconUnban(beSet, const RconBan('ID', 'abcdef0123456789abcdef0123456789', 'perm')), isNull);
+      final unbanPlan = planRconUnban(beSet, bans[0])!;
+      expect(unbanPlan.wireCommands, ['removeBan 0']);
+      expect(unbanPlan.allowRetry, isFalse);
+
+      // Kick reason is unquoted for BE; addBan gets default reason when omitted.
+      final p = const RconPlayer('0', 'Alice', 'abcdef0123456789abcdef0123456789', '40', '203.0.113.10:2304');
+      expect(planRconKick(beSet, p, reason: 'Teamkill')!.wireCommands, ['kick 0 Teamkill']);
+      expect(planRconBan(beSet, p, 30)!. $1.wireCommands, ['addBan abcdef0123456789abcdef0123456789 30 Banned via reHLSW']);
+      expect(planRconManualBan(beSet, '203.0.113.55', 0, byIp: true)!.wireCommands, ['addBan 203.0.113.55 0 Banned via reHLSW']);
+
+      // UDP timeout on removeBan must send EXACTLY ONCE (no retransmit).
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final srv = net.udpServer('127.0.0.1', 2309);
+      srv.on(RconClient.battleyePacket([0xFF, 0x00, ...utf8.encode('secret')]), [
+        RconClient.battleyePacket([0xFF, 0x00, 0x01]),
+      ]);
+      // Intentionally do NOT answer `removeBan 0`.
+      final cl = RconClient(net, clock, '127.0.0.1', 2309, 'secret', beSet);
+      await expectLater(
+        clock.run(() => cl.unban(bans[0])),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', 'No answer from the server.')),
+      );
+      final removePkts = srv.got.where((pkt) => utf8.decode(pkt.sublist(6), allowMalformed: true).contains('removeBan 0')).length;
+      expect(removePkts, 1);
+      cl.close();
+    });
+
+    test('CoD/CoD2/CoD4/Q3 use clientkick with numeric slots and guarded kickname fallback', () {
+      final cat = shippedCatalog();
+      for (final key in const ['callofduty', 'callofduty2', 'callofduty4', 'quake3']) {
+        final pair = rconSetFor(cat, cat.byKey(key))!;
+        final s = pair.$1;
+        expect(s.cmd('kick'), 'clientkick <PLAYERSLOT>', reason: key);
+        // Slot 0 works.
+        expect(planRconKick(s, const RconPlayer('0', 'Alice', '', '20', '203.0.113.1:28960'))!.wireCommands, ['clientkick 0']);
+        // Malformed non-numeric slot is refused (never falls back to name).
+        expect(planRconKick(s, const RconPlayer('abc', 'Alice', '', '20', '203.0.113.1:28960')), isNull);
+        // Empty slot falls back to set-specific kickname (onlykick on CoD2/CoD4, kick on CoD/Q3).
+        final expectedFallback = (pair.$2 == 'CoD2' || pair.$2 == 'CoD4') ? 'onlykick "Alice"' : 'kick "Alice"';
+        expect(planRconKick(s, const RconPlayer('', 'Alice', '', '20', '203.0.113.1:28960'))!.wireCommands, [expectedFallback]);
+        // Reserved mass-kick names are refused even when slot is empty.
+        for (final bad in const ['all', 'ALL', 'allbots', 'allplayers']) {
+          expect(planRconKick(s, RconPlayer('', bad, '', '20', '203.0.113.1:28960')), isNull, reason: '$key/$bad');
+        }
+      }
+    });
+
+    test('CS2 _cs2Line detects group-2 BOT and scopes userid banid strictly to counterstrike2 human slots < 65535', () {
+      const cs2Out = '''
+  id     time ping loss      state   rate adr name
+   0    01:23   35    0     active 786432 203.0.113.40:27005 'Alice'
+   1      BOT    0    0     active      0 127.0.0.1:27005 'BotWithAddr'
+   2      BOT    0    0     active      0 'BotNoAddr'
+65535   00:00    0    0 challenging      0 0.0.0.0:0 'Ghost'
+''';
+      final ps = parseRconPlayers(cs2Out);
+      expect(ps.length, 3);
+      expect(ps[0].name, 'Alice');
+      expect(ps[0].id, '');
+      expect(ps[1].name, 'BotWithAddr');
+      expect(ps[1].id, 'BOT');
+      expect(ps[2].name, 'BotNoAddr');
+      expect(ps[2].id, 'BOT');
+
+      final cat = shippedCatalog();
+      final hl2 = rconSetFor(cat, cat.byKey('counterstrike2'))!.$1;
+      // CS2 human without SteamID can be banned by userid (with writeid).
+      final cs2Plan = planRconBan(hl2, ps[0], 30, kick: true, gameKey: 'counterstrike2');
+      expect(cs2Plan, isNotNull);
+      expect(cs2Plan!.$2, isTrue);
+      expect(cs2Plan.$1.wireCommands, ['banid 30 0 kick', 'writeid']);
+      // CS2 bot with address cannot be banned by ID.
+      expect(planRconBan(hl2, ps[1], 30, forceIp: false, gameKey: 'counterstrike2'), isNull);
+      // Ghost slot 65535 rejected.
+      expect(planRconBan(hl2, const RconPlayer('65535', 'Ghost', '', '0', ''), 0, forceIp: false, gameKey: 'counterstrike2'), isNull);
+      // Non-CS2 HL2 game does NOT allow empty-ID userid ban.
+      expect(planRconBan(hl2, ps[0], 30, forceIp: false, gameKey: 'cs_source'), isNull);
+    });
+
+    test('MINECRAFT, ARK, ZOMBOID isolated parsers, ARK no quoted kick reason, and RconCompleter setKey isolation', () {
+      // Minecraft players (modern + legacy 1.12 next-line + rejects selector @a)
+      final mcPlayers = parseRconPlayers('There are 2 of a max of 20 players online: Steve, Alex, @a', setKey: 'MINECRAFT');
+      expect(mcPlayers.map((p) => '${p.slot}:${p.name}:${p.id}'), ['Steve:Steve:Steve', 'Alex:Alex:Alex']);
+      final mcLegacy = parseRconPlayers('There are 1/20 players online:\nNotch', setKey: 'MINECRAFT');
+      expect(mcLegacy.map((p) => p.name), ['Notch']);
+      // Not parsed on generic sets.
+      expect(parseRconPlayers('There are 2 of a max of 20 players online: Steve, Alex'), isEmpty);
+
+      // Minecraft bans
+      final mcIdBans = parseRconBans('There are 1 bans:\nGriefer was banned by Server: TNT', 'ID', setKey: 'MINECRAFT');
+      expect(mcIdBans.single.value, 'Griefer');
+      expect(mcIdBans.single.info, 'Server: TNT');
+      final mcIpBans = parseRconBans('IP 203.0.113.99 was banned by Admin: Spam', 'IP', setKey: 'MINECRAFT');
+      expect(mcIpBans.single.value, '203.0.113.99');
+
+      // ARK players (including a player literally named "No Players Connected")
+      expect(parseRconPlayers('No Players Connected\n', setKey: 'ARK'), isEmpty);
+      final arkPlayers = parseRconPlayers('0. Survivor One, 76561198012345678\n1. No Players Connected, 76561198087654321\n', setKey: 'ARK');
+      expect(arkPlayers.map((p) => '${p.slot}:${p.name}:${p.id}'), [
+        '76561198012345678:Survivor One:76561198012345678',
+        '76561198087654321:No Players Connected:76561198087654321',
+      ]);
+
+      // Zomboid players
+      final pzPlayers = parseRconPlayers('Players connected (2):\n-SurvivorA\n-SurvivorB\n', setKey: 'ZOMBOID');
+      expect(pzPlayers.map((p) => p.name), ['SurvivorA', 'SurvivorB']);
+
+      // ARK kick never appends a broken quoted reason.
+      final cat = shippedCatalog();
+      final arkSet = rconSetFor(cat, cat.byKey('ark_evolved'))!.$1;
+      expect(planRconKick(arkSet, arkPlayers.first, reason: 'AFK')!.wireCommands, ['KickPlayer 76561198012345678']);
+
+      // RconCompleter uses set-specific commands and does not leak HL2 cvars to MINECRAFT/ARK/ZOMBOID/SOURCE_RCON_CONSOLE.
+      expect(RconCompleter(protocol: 'HL2', setKey: 'MINECRAFT').complete('sav').candidates, ['save-all', 'save-off', 'save-on']);
+      expect(RconCompleter(protocol: 'HL2', setKey: 'ARK').complete('Save').candidates, ['SaveWorld']);
+      expect(RconCompleter(protocol: 'HL2', setKey: 'ZOMBOID').complete('kick').candidates, ['kickuser']);
+      expect(RconCompleter(protocol: 'HL2', setKey: 'SOURCE_RCON_CONSOLE').complete('mp_').candidates, isEmpty);
+    });
+
+    test('RconCommandPlan builds verified quick actions and server password plans across games', () {
+      final cat = shippedCatalog();
+      final hl = rconSetFor(cat, cat.byKey('counterstrike16'))!.$1;
+      final cs2 = rconSetFor(cat, cat.byKey('counterstrike2'))!.$1;
+      final tf2 = rconSetFor(cat, cat.byKey('teamfortress2'))!.$1;
+      final cod4 = rconSetFor(cat, cat.byKey('callofduty4'))!.$1;
+      final bf3 = rconSetFor(cat, cat.byKey('battlefield3'))!.$1;
+      final d3 = rconSetFor(cat, cat.byKey('doom3'))!.$1;
+      final gbx = rconSetFor(cat, cat.byKey('trackmania_nf'))!.$1;
+      final mc = rconSetFor(cat, cat.byKey('minecraft'))!.$1;
+      final rust = rconSetFor(cat, cat.byKey('rust'))!.$1;
+
+      expect(planRconQuickAction(hl, RconQuickAction.restartRound, gameKey: 'counterstrike16')!.wireCommands, ['sv_restart 1']);
+      expect(planRconQuickAction(cs2, RconQuickAction.restartRound, gameKey: 'counterstrike2')!.wireCommands, ['mp_restartgame 1']);
+      expect(planRconQuickAction(bf3, RconQuickAction.restartRound, gameKey: 'battlefield3')!.wireCommands, ['mapList.restartRound']);
+      expect(planRconQuickAction(cs2, RconQuickAction.restartMap, gameKey: 'counterstrike2', currentMap: 'de_mirage')!.wireCommands, ['changelevel de_mirage']);
+      expect(planRconQuickAction(cs2, RconQuickAction.restartMap, gameKey: 'counterstrike2', currentMap: '<empty>'), isNull);
+      expect(planRconQuickAction(cod4, RconQuickAction.restartMap, gameKey: 'callofduty4', setKey: 'CoD4')!.wireCommands, ['map_restart']);
+      expect(planRconQuickAction(gbx, RconQuickAction.restartMap, gameKey: 'trackmania_nf', setKey: 'GBX')!.wireCommands, ['restart']);
+      expect(planRconQuickAction(cod4, RconQuickAction.friendlyFireOn, gameKey: 'callofduty4', setKey: 'CoD4')!.wireCommands, ['scr_team_fftype 1']);
+      expect(planRconQuickAction(bf3, RconQuickAction.friendlyFireOff, gameKey: 'battlefield3')!.wireCommands, ['vars.friendlyFire false']);
+      expect(planRconQuickAction(cs2, RconQuickAction.kickAllBots, gameKey: 'counterstrike2')!.wireCommands, ['bot_kick']);
+      expect(planRconQuickAction(tf2, RconQuickAction.kickAllBots, gameKey: 'teamfortress2')!.wireCommands, ['tf_bot_kick all']);
+      expect(planRconQuickAction(mc, RconQuickAction.saveWorld)!.wireCommands, ['save-all']);
+      expect(planRconQuickAction(rust, RconQuickAction.saveWorld)!.wireCommands, ['server.save']);
+
+      // Server password plan masks preview and preserves multi-command D3 templates.
+      final pwPlan = planRconServerPassword(d3, 'match123')!;
+      expect(pwPlan.sensitive, isTrue);
+      expect(pwPlan.wireCommands, ['g_password  "match123"', 'si_usepass 1']);
+      expect(pwPlan.displayPreview, 'g_password  "****"; si_usepass 1');
+      final clearPlan = planRconServerPassword(d3, null)!;
+      expect(clearPlan.wireCommands, ['g_password  ""', 'si_usepass 0']);
     });
   });
 }

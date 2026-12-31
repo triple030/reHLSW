@@ -242,10 +242,10 @@ void main() {
       expect(links.last.sent.first, 'clientkick 2');
       links.last.sent.clear();
       await pickRow(t, 1, 'Hex');
-      await t.enterText(key('rcon:minutes'), '30');
+      expect(key('rcon:minutes'), findsNothing);
       await t.tap(key('rcon:ban'));
       await t.pump();
-      expect(says(r'Ban Hex for 30 minutes\?'), findsWidgets);
+      expect(says(r'Ban Hex permanently\?'), findsWidgets);
       await t.tap(key('join-button:Cancel'));
       await t.pump();
       await t.pump();

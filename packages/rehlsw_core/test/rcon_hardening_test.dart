@@ -1323,6 +1323,73 @@ void main() {
       gbxOk.close();
     });
   });
+
+  group('Declarative BanTarget validation and strict server password checks', () {
+    test('isValidBanIdTarget enforces gbx_login, minecraft_name (blocks selectors), zomboid_name, and steam_or_guid', () {
+      final gbx = rconSetFor(cat, cat.byKey('trackmania_nf'))!.$1;
+      expect(isValidBanIdTarget('tm_racer.01', gbx), isTrue);
+      expect(isValidBanIdTarget('bad login', gbx), isFalse);
+      expect(isValidBanIdTarget('bad;quit', gbx), isFalse);
+
+      final mc = rconSetFor(cat, cat.byKey('minecraft'))!.$1;
+      expect(isValidBanIdTarget('Steve_01', mc), isTrue);
+      for (final sel in const ['@a', '@e', '@p', '@r', '@s', 'ab', 'has space', 'bad"quote']) {
+        expect(isValidBanIdTarget(sel, mc), isFalse, reason: sel);
+      }
+      // Minecraft kick also blocks target selectors.
+      expect(planRconKick(mc, const RconPlayer('@a', '@a', '@a', '', '')), isNull);
+
+      final pz = rconSetFor(cat, cat.byKey('projectzomboid'))!.$1;
+      expect(isValidBanIdTarget('Survivor Jane', pz), isTrue);
+      expect(isValidBanIdTarget('bad"quote', pz), isFalse);
+      expect(isValidBanIdTarget('bad;quit', pz), isFalse);
+      expect(isValidBanIdTarget(r'bad\nquit', pz), isFalse);
+      expect(isValidBanIdTarget(r'bad\', pz), isFalse);
+
+      // Permanent-only sets reject non-zero ban durations.
+      expect(planRconManualBan(mc, 'Steve_01', 10, byIp: false), isNull);
+      expect(planRconManualBan(mc, 'Steve_01', 0, byIp: false)!.wireCommands, ['ban Steve_01']);
+      expect(planRconManualBan(gbx, 'tm_racer.01', 0, byIp: false)!.wireCommands, ['ban tm_racer.01']);
+    });
+
+    test('rconServerPasswordError rejects unsafe characters without mutating passwords', () async {
+      expect(rconServerPasswordError('secret123', protocol: 'HL2'), isNull);
+      expect(rconServerPasswordError('with space', protocol: 'HL2'), isNull);
+      expect(rconServerPasswordError('with space', protocol: 'Q3'), isNotNull);
+      expect(rconServerPasswordError('with space', protocol: 'BF3'), isNotNull);
+      expect(rconServerPasswordError('bad"quote', protocol: 'HL2'), isNotNull);
+      expect(rconServerPasswordError('bad;quit', protocol: 'HL2'), isNotNull);
+      expect(rconServerPasswordError(r'bad\nquit', protocol: 'HL2'), isNotNull);
+      expect(rconServerPasswordError(r'trailing\', protocol: 'HL2'), isNotNull);
+      expect(rconServerPasswordError('bad\nctrl', protocol: 'HL2'), isNotNull);
+      expect(rconServerPasswordError('', protocol: 'HL2'), isNotNull);
+      // Legacy non-UTF-8 transports reject characters outside Latin-1 instead of mutating to '?'.
+      expect(rconServerPasswordError('pass\u2603', protocol: 'HL', utf8: false), isNotNull);
+      expect(rconServerPasswordError('pass\u2603', protocol: 'HL2', utf8: true), isNull);
+
+      // Zomboid kick rejects usernames that rconSafe would mutate into another name.
+      final pz = rconSetFor(cat, cat.byKey('projectzomboid'))!.$1;
+      expect(planRconKick(pz, const RconPlayer('bad;name', 'bad;name', 'bad;name', '', '')), isNull);
+
+      // Ban+kick fails closed instead of degrading to ban-only when kick cannot form a valid plan.
+      final q3 = rconSetFor(cat, cat.byKey('quake3'))!.$1;
+      expect(planRconBan(q3, const RconPlayer('badslot', 'Alice', '', '20', '203.0.113.10:27960'), 0, kick: true), isNull);
+
+      // RconClient.execPlan suppresses traffic callbacks for sensitive plans.
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      net.udpServer('127.0.0.1', 27965).onPrefix(const [0xFF, 0xFF, 0xFF, 0xFF], [
+        [0xFF, 0xFF, 0xFF, 0xFF, ...latin1.encode('print\n"g_password" is:"TopSecret99"\n')],
+      ]);
+      final seenTraffic = <String>[];
+      final cl = RconClient(net, clock, '127.0.0.1', 27965, 'adminpw', q3)
+        ..traffic = (dir, text) => seenTraffic.add('$dir$text');
+      final pwPlan = planRconServerPassword(q3, 'TopSecret99')!;
+      await clock.run(() => cl.execPlan(pwPlan));
+      expect(seenTraffic, isEmpty);
+      cl.close();
+    });
+  });
 }
 
 class _ZeroRandom implements Random {

@@ -27,8 +27,18 @@ const Map<String, String> hlCmds = {
   'removebanip': 'removeip <BAN>', 'removebanid': 'removeid <BAN>', 'banipwrite': 'writeip', 'banidwrite': 'writeid',
 };
 
-RconSet setOf(String proto, {int interval = 0, bool banIp = true, bool banId = true, bool banSave = true, bool utf8 = false, String perm = '0', Map<String, String>? cmd}) =>
-    RconSet(protocol: proto, sendInterval: interval, banIp: banIp, banId: banId, banSave: banSave, utf8: utf8, permBanTime: perm, commands: cmd ?? const {});
+RconSet setOf(String proto, {int interval = 0, bool banIp = true, bool banId = true, bool? banTime, bool banSave = true, bool utf8 = false, String perm = '0', Map<String, String>? cmd}) =>
+    RconSet(
+      protocol: proto,
+      sendInterval: interval,
+      banIp: banIp,
+      banId: banId,
+      banTime: banTime ?? (cmd?.values.any((v) => v.contains('<BANTIME>')) ?? false),
+      banSave: banSave,
+      utf8: utf8,
+      permBanTime: perm,
+      commands: cmd ?? const {},
+    );
 
 Uint8List sourcePkt(int id, int type, String body) => RconClient.sourcePacket(id, type, body);
 
@@ -44,11 +54,13 @@ class RconAdapter extends AreaAdapter {
         // fix R11: "No password set for this server." means rcon is off (hand case hl-no-password-set)
         (e! as Map)['error'] = 'Rcon is not enabled on the server (no rcon_password set).';
       case 'parse-players':
-        // fix GoldSrc userid (post[0], not line index) + R38 bot line without address
+        // fix GoldSrc userid (post[0], not line index) + R38 bot line without address + CS2 group 2 BOT fix
         final gs = (e! as Map)['goldsrc'] as List;
         (gs[0] as Map)['slot'] = '2';
         (gs[1] as Map)['slot'] = '3';
         gs[2] = {'slot': '4', 'name': 'Carl', 'id': 'BOT', 'ping': '0', 'address': ''};
+        final cs2 = (e as Map)['cs2'] as List;
+        (cs2[1] as Map)['id'] = 'BOT';
       case 'parse-players-goldsrc-bot':
         ((e! as Map)['player'] as Map)['slot'] = '4';
       case 'hl-commands':

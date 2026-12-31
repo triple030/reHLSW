@@ -313,6 +313,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('rcon:kick')));
     await tester.pump();
     expect(find.text('Kick Hex from Server 1?'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('rcon-confirm:command-preview')), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pump();
     expect(links.last.sent, isEmpty);
@@ -323,11 +324,13 @@ void main() {
     await tester.pump();
     expect(links.last.sent.first, 'clientkick 2');
     links.last.sent.clear();
+    // Q3 only supports permanent bans: minutes field is hidden and confirmation says permanently.
+    expect(find.byKey(const ValueKey<String>('rcon:minutes')), findsNothing);
     await tester.tap(inBand(find.text('Hex')));
-    await tester.enterText(find.byKey(const ValueKey<String>('rcon:minutes')), '30');
     await tester.tap(find.byKey(const ValueKey<String>('rcon:ban')));
     await tester.pump();
-    expect(find.text('Ban Hex for 30 minutes?'), findsOneWidget);
+    expect(find.text('Ban Hex permanently?'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('rcon-confirm:command-preview')), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const ValueKey<String>('join-dialog:Ban player')), matching: find.text('Ban')).first);
     await tester.pump();
     await tester.pump();

@@ -41,6 +41,7 @@ rcon:
       bUTF8: true
       PermBanTime: '0'
       BanTimeMult: 1
+      BanTarget: gbx_login
       Command:
         test: GetVersion
         say: say <ARG>

@@ -235,8 +235,91 @@ const Map<String, List<String>> rconBuiltinCommands = {
     'kick',
     'playerlist',
     'say',
+    'server.save',
     'status',
     'unban',
+  ],
+  'MINECRAFT': [
+    'ban',
+    'ban-ip',
+    'banlist',
+    'deop',
+    'difficulty',
+    'gamemode',
+    'gamerule',
+    'kick',
+    'list',
+    'op',
+    'pardon',
+    'pardon-ip',
+    'save-all',
+    'save-off',
+    'save-on',
+    'say',
+    'seed',
+    'stop',
+    'time',
+    'tp',
+    'weather',
+    'whitelist',
+  ],
+  'ARK': [
+    'AllowPlayerToJoinNoCheck',
+    'BanPlayer',
+    'Broadcast',
+    'DestroyWildDinos',
+    'DisallowPlayerToJoinNoCheck',
+    'DoExit',
+    'GetChat',
+    'KickPlayer',
+    'ListPlayers',
+    'SaveWorld',
+    'ServerChat',
+    'ServerChatTo',
+    'ServerChatToPlayer',
+    'SetMessageOfTheDay',
+    'SetTimeOfDay',
+    'ShowMessageOfTheDay',
+    'UnbanPlayer',
+  ],
+  'ZOMBOID': [
+    'additem',
+    'adduser',
+    'addvehicle',
+    'addxp',
+    'alarm',
+    'banid',
+    'banuser',
+    'chopper',
+    'clear',
+    'createhorde',
+    'godmode',
+    'grantadmin',
+    'gunshot',
+    'help',
+    'invisible',
+    'kickuser',
+    'lightning',
+    'noclip',
+    'players',
+    'quit',
+    'releasesafehouse',
+    'reloadoptions',
+    'removeuserfromwhitelist',
+    'save',
+    'servermsg',
+    'setaccesslevel',
+    'showoptions',
+    'startrain',
+    'startstorm',
+    'stoprain',
+    'stopweather',
+    'teleport',
+    'teleportto',
+    'thunder',
+    'unbanid',
+    'unbanuser',
+    'voiceban',
   ],
   'PBUCON': [
     'pb_sv_ban',
@@ -355,6 +438,7 @@ const Set<String> _mapArgCommands = {'changelevel', 'map', 'amx_map', 'sm_map', 
 class RconCompleter {
   RconCompleter({
     required this.protocol,
+    this.setKey = '',
     Iterable<String> history = const [],
     Iterable<String> serverCommands = const [],
     Iterable<String> maps = const [],
@@ -363,6 +447,7 @@ class RconCompleter {
         _maps = maps.toList();
 
   final String protocol;
+  final String setKey;
   final List<String> _history;
   final List<String> _serverCommands;
   final List<String> _maps;
@@ -397,8 +482,15 @@ class RconCompleter {
       ]);
     }
 
+    final sk = setKey.trim().toUpperCase();
+    final builtin = sk == 'SOURCE_RCON_CONSOLE'
+        ? const <String>[]
+        : (rconBuiltinCommands[sk] ??
+            rconBuiltinCommands[protocol] ??
+            rconBuiltinCommands[protocol == 'MoHAA' ? 'Q3' : ''] ??
+            const <String>[]);
     final pool = <String>[
-      ...(rconBuiltinCommands[protocol] ?? rconBuiltinCommands[protocol == 'MoHAA' ? 'Q3' : ''] ?? const []),
+      ...builtin,
       ..._serverCommands,
       for (final h in _history)
         if (!isSecretRconCommand(h)) h.split(RegExp(r'\s+')).first,

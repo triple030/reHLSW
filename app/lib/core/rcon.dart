@@ -327,6 +327,7 @@ class RconController extends ChangeNotifier {
   int _connPort = 0;
   String _connPassword = '';
   RconSet? _connSet;
+  String _connSetKey = '';
   String _connUser = '';
   String _connKey = '';
   String _connGameKey = '';
@@ -342,6 +343,27 @@ class RconController extends ChangeNotifier {
   bool get logWanted => _logWanted;
   bool get logPausedByUser => _logPausedByUser;
   String get protocol => _link?.protocol ?? _setOf(row)?.$1.protocol ?? '';
+  RconSet? get activeSet => _connSet ?? _setOf(row)?.$1;
+  String get activeSetKey => _connSetKey.isNotEmpty ? _connSetKey : (_setOf(row)?.$2 ?? '');
+  String get activeGameKey => _connGameKey.isNotEmpty ? _connGameKey : (catalog.byName(row?.rec.game ?? '')?.key ?? '');
+  Map<String, String> get currentServerRules => _serverRules[row?.key ?? ''] ?? const <String, String>{};
+  bool get canListPlayers => (activeSet?.cmd('listplayers') ?? '').isNotEmpty;
+  bool get canListMaps => (activeSet?.cmd('listmaps') ?? '').isNotEmpty;
+  bool get canListBans =>
+      (activeSet?.cmd('listidbans') ?? '').isNotEmpty || (activeSet?.cmd('listipbans') ?? '').isNotEmpty;
+  bool get canSay => (activeSet?.cmd('say') ?? '').isNotEmpty;
+  bool get canKick => (activeSet?.cmd('kick') ?? '').isNotEmpty;
+  bool get canBanId => (activeSet?.banId ?? false) && (activeSet?.cmd('banid') ?? '').isNotEmpty;
+  bool get canBanIp => (activeSet?.banIp ?? false) && (activeSet?.cmd('banip') ?? '').isNotEmpty;
+  bool get canBanTime => activeSet?.banTime ?? false;
+  bool get canAddManualBan => canBanId || canBanIp;
+  bool get canManualUnban =>
+      protocol != 'BE' &&
+      (((activeSet?.cmd('removebanid') ?? '').isNotEmpty) || ((activeSet?.cmd('removebanip') ?? '').isNotEmpty));
+  bool get canSetServerPassword => (activeSet?.cmd('connectpassword:set') ?? '').isNotEmpty;
+  bool get canClearServerPassword => (activeSet?.cmd('connectpassword:clear') ?? '').isNotEmpty;
+  bool get canChangeMap => (activeSet?.cmd('changemap') ?? '').isNotEmpty;
+  bool get canSaveWorld => (activeSet?.cmd('saveworld') ?? '').isNotEmpty;
   bool get canLog => _link?.canLog ?? false;
   bool get hasKickChange => _link?.hasKickChange ?? false;
   bool get isHttpLogTarget => RconLiveLog.shouldUseHttpLog(gameId: _gameIdOf(row), appId: row?.rec.appId ?? 0);
@@ -740,6 +762,9 @@ class RconController extends ChangeNotifier {
     _notify();
   }
 
+  /// Updates the controller status bar text cleanly without logging an error.
+  void showStatusNote(String text) => _say(text, bad: false);
+
   void _say(String text, {bool bad = false}) {
     final safeText = _redactLine(text);
     status = safeText;
@@ -776,11 +801,23 @@ class RconController extends ChangeNotifier {
     _notify();
   }
 
-  /// Ensures GoldSrc echo-sentinel, HL2->GoldSrc UDP fallback, and gameKey (e.g. Minecraft MC-87863) are enabled on real [CoreRconLink] instances.
-  RconLink _upgradeLinkIfNeeded(RconLink link, RconSet set, String pw, String usr, {String gameKey = ''}) {
-    if (link is CoreRconLink &&
+  /// Ensures GoldSrc echo-sentinel, HL2->GoldSrc UDP fallback (only when `set.knowsStatus`), `gameKey` (MC-87863),
+  /// and `setKey` (isolated parsers) are configured on real [CoreRconLink] instances.
+  RconLink _upgradeLinkIfNeeded(
+    RconLink link,
+    RconSet set,
+    String pw,
+    String usr, {
+    String gameKey = '',
+    String setKey = '',
+  }) {
+    if (link.runtimeType == CoreRconLink &&
+        link is CoreRconLink &&
         (set.protocol == 'HL' || set.protocol == 'HL2') &&
-        (!link.client.hlEchoSentinel || !link.client.goldsrcFallback || (gameKey.isNotEmpty && link.client.gameKey != gameKey))) {
+        (!link.client.hlEchoSentinel ||
+            link.client.goldsrcFallback != set.knowsStatus ||
+            (gameKey.isNotEmpty && link.client.gameKey != gameKey) ||
+            (setKey.isNotEmpty && link.client.setKey != setKey))) {
       return CoreRconLink(
         RconClient(
           link.client.net,
@@ -791,8 +828,9 @@ class RconController extends ChangeNotifier {
           link.client.set,
           user: usr,
           hlEchoSentinel: true,
-          goldsrcFallback: true,
+          goldsrcFallback: set.knowsStatus,
           gameKey: gameKey.isNotEmpty ? gameKey : link.client.gameKey,
+          setKey: setKey.isNotEmpty ? setKey : link.client.setKey,
         ),
         openLog: link.openLog,
         openLogOnPort: link.openLogOnPort,
@@ -843,7 +881,14 @@ class RconController extends ChangeNotifier {
     }
     RconLink link;
     try {
-      link = _upgradeLinkIfNeeded(open(r.rec.host, port, password, set.$1, user: user), set.$1, password, user, gameKey: gameKey);
+      link = _upgradeLinkIfNeeded(
+        open(r.rec.host, port, password, set.$1, user: user),
+        set.$1,
+        password,
+        user,
+        gameKey: gameKey,
+        setKey: set.$2,
+      );
     } on RconError catch (e) {
       if (DebugLog.enabled) {
         DebugLog.log('rcon', 'event=connect_err ${r.rec.host}:$port game=$gameKey ms=${rconStart?.elapsedMilliseconds ?? 0} err=${_redactLine(e.message)}');
@@ -870,6 +915,7 @@ class RconController extends ChangeNotifier {
       _connPort = port;
       _connPassword = password;
       _connSet = set.$1;
+      _connSetKey = set.$2;
       _connUser = user;
       _connKey = r.key;
       _connGameKey = gameKey;
@@ -888,7 +934,11 @@ class RconController extends ChangeNotifier {
       mapsHint = _mapsUnasked;
       bansHint = _bansUnasked;
       passwords.connected(r.rec.host, r.rec.port, password, remember: remember, rconPort: set.$1.extraPort ? port : null, user: set.$1.username ? user : '');
-      _fillPlayers(parseRconPlayers(text));
+      _fillPlayers(
+        set.$1.cmd('listplayers').isNotEmpty
+            ? parseRconPlayers(text, protocol: link.protocol, setKey: set.$2)
+            : const <RconPlayer>[],
+      );
       _say('Connected');
       _restartAutoStatusTimer();
       try {
@@ -952,6 +1002,7 @@ class RconController extends ChangeNotifier {
     _connPort = 0;
     _connPassword = '';
     _connSet = null;
+    _connSetKey = '';
     _connUser = '';
     _connKey = '';
     _connGameKey = '';
@@ -1064,7 +1115,7 @@ class RconController extends ChangeNotifier {
       _say(rconLostMessage, bad: true);
       return null;
     }
-    final host = _connHost, port = _connPort, pw = _connPassword, usr = _connUser, key = _connKey, gameKey = _connGameKey;
+    final host = _connHost, port = _connPort, pw = _connPassword, usr = _connUser, key = _connKey, gameKey = _connGameKey, setKey = _connSetKey;
     lost.close();
     if (logging) {
       _logSession++;
@@ -1077,7 +1128,7 @@ class RconController extends ChangeNotifier {
     }
     final RconLink next;
     try {
-      next = _upgradeLinkIfNeeded(open(host, port, pw, set, user: usr), set, pw, usr, gameKey: gameKey);
+      next = _upgradeLinkIfNeeded(open(host, port, pw, set, user: usr), set, pw, usr, gameKey: gameKey, setKey: setKey);
     } on Object {
       disconnect();
       _say(rconLostMessage, bad: true);
@@ -1302,9 +1353,35 @@ class RconController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadPlayers() => _guard((l) async => _playersOf(l, await l.players()), retryOnReconnect: true);
-  Future<void> loadMaps() => _guard((l) async => _mapsOf(l, await l.mapFiles()), retryOnReconnect: true);
-  Future<void> loadBans() => _guard((l) async => _bansOf(l, await l.bans()), retryOnReconnect: true);
+  Future<void> loadPlayers() {
+    if (!canListPlayers) {
+      players = const [];
+      playersHint = 'This game does not support this tab over RCON. Use the Console tab.';
+      _notify();
+      return Future<void>.value();
+    }
+    return _guard((l) async => _playersOf(l, await l.players()), retryOnReconnect: true);
+  }
+
+  Future<void> loadMaps() {
+    if (!canListMaps) {
+      maps = const [];
+      mapsHint = 'This game does not support this tab over RCON. Use the Console tab.';
+      _notify();
+      return Future<void>.value();
+    }
+    return _guard((l) async => _mapsOf(l, await l.mapFiles()), retryOnReconnect: true);
+  }
+
+  Future<void> loadBans() {
+    if (!canListBans) {
+      bans = const [];
+      bansHint = 'This game does not support this tab over RCON. Use the Console tab.';
+      _notify();
+      return Future<void>.value();
+    }
+    return _guard((l) async => _bansOf(l, await l.bans()), retryOnReconnect: true);
+  }
 
   Future<void> kick(RconPlayer p, {String reason = ''}) {
     final rev0 = _playersRev;
@@ -1328,7 +1405,7 @@ class RconController extends ChangeNotifier {
 
   Future<void> say(String text) {
     final t = text.trim();
-    if (t.isEmpty) {
+    if (t.isEmpty || !canSay) {
       return Future<void>.value();
     }
     return _guard((l) async {
@@ -1359,6 +1436,10 @@ class RconController extends ChangeNotifier {
       _say(banMinutesHint, bad: true);
       return false;
     }
+    if (!canBanTime && min != 0) {
+      _say('This game only supports permanent bans.', bad: true);
+      return false;
+    }
     final rev0 = _playersRev;
     var executed = false;
     final ok = await _guard((l) async {
@@ -1381,10 +1462,130 @@ class RconController extends ChangeNotifier {
   }
 
   Future<void> unban(RconBan b) => _guard((l) async {
+    if (l.protocol == 'BE') {
+      final fresh = await l.bans();
+      _bansOf(l, fresh);
+      final exact = <RconBan>[
+        for (final x in fresh)
+          if (x.kind == b.kind && x.value == b.value && x.info == b.info) x,
+      ];
+      RconBan? resolved;
+      if (exact.length == 1) {
+        resolved = exact.first;
+      } else if (exact.length > 1 && b.removeKey.isNotEmpty) {
+        final byKey = exact.where((x) => x.removeKey == b.removeKey).toList();
+        if (byKey.length == 1) {
+          resolved = byKey.first;
+        }
+      }
+      if (resolved == null || !RegExp(r'^\d+$').hasMatch(resolved.removeKey)) {
+        _say('Ban list changed on the server. Refresh and select the ban again.', bad: true);
+        return;
+      }
+      await l.unban(resolved);
+      _consoleAdd('Removed ban ${resolved.value}.');
+      _bansOf(l, await l.bans());
+      return;
+    }
     await l.unban(b);
     _consoleAdd('Removed ban ${b.value}.');
     _bansOf(l, await l.bans());
   });
+
+  static final RegExp _sensitiveRejectRx = RegExp(
+    r'(?:unknown command|bad rcon|write protected|read only|can.?t set|invalid argument|invalid password|commandisreadonly|invalidarguments|unknowncommand|passwordnotset|not authorized|access denied|permission denied)',
+    caseSensitive: false,
+  );
+
+  /// Runs sensitive commands (such as `connectpassword:set/clear`) with raw `traffic` logging
+  /// suppressed so plaintext passwords never reach console lines, command history, or debug logs.
+  /// Checks server replies for explicit rejections (including Frostbite non-`OK` responses).
+  Future<bool> _execSensitive(
+    List<String> wireCommands, {
+    required String maskedConsoleLine,
+    required String successStatus,
+    String secretToRedact = '',
+  }) {
+    if (secretToRedact.isNotEmpty) {
+      _secretLog.hide(secretToRedact);
+    }
+    return _guard((l) async {
+      final prevTraffic = l.traffic;
+      l.traffic = null;
+      try {
+        for (final cmd in wireCommands) {
+          final reply = await l.exec(cmd);
+          final trimmed = reply.trim();
+          if (trimmed.isNotEmpty) {
+            final bf3Rejected = l.protocol == 'BF3' && trimmed.toUpperCase() != 'OK';
+            if (bf3Rejected || _sensitiveRejectRx.hasMatch(trimmed)) {
+              throw const RconError('The server rejected the password change.');
+            }
+          }
+        }
+      } on RconError catch (e) {
+        final msg = secretToRedact.isEmpty ? e.message : e.message.replaceAll(secretToRedact, '****');
+        throw RconError(msg);
+      } on Object catch (e) {
+        if (secretToRedact.isNotEmpty && '$e'.contains(secretToRedact)) {
+          throw const RconError('The command could not be sent.');
+        }
+        rethrow;
+      } finally {
+        if (identical(_link, l)) {
+          l.traffic = prevTraffic;
+        }
+      }
+      if (identical(_link, l)) {
+        _consoleAdd(maskedConsoleLine);
+        status = successStatus;
+        statusBad = false;
+      }
+      _changed();
+    });
+  }
+
+  /// Sets the server join password via `connectpassword:set` through [_execSensitive].
+  Future<bool> setServerPassword(String newPassword) async {
+    final set = activeSet;
+    if (!connected || set == null) {
+      return false;
+    }
+    final err = rconServerPasswordError(newPassword, protocol: protocol, utf8: set.utf8);
+    if (err != null) {
+      _say(err, bad: true);
+      return false;
+    }
+    final plan = planRconServerPassword(set, newPassword, protocolOverride: protocol);
+    if (plan == null) {
+      _say('This game does not support changing the server password over RCON.', bad: true);
+      return false;
+    }
+    return _execSensitive(
+      plan.wireCommands,
+      maskedConsoleLine: '> ${plan.displayPreview}',
+      successStatus: 'Server password updated.',
+      secretToRedact: newPassword,
+    );
+  }
+
+  /// Clears the server join password via `connectpassword:clear` through [_execSensitive].
+  Future<bool> clearServerPassword() async {
+    final set = activeSet;
+    if (!connected || set == null) {
+      return false;
+    }
+    final plan = planRconServerPassword(set, null, protocolOverride: protocol);
+    if (plan == null) {
+      _say('This game does not support clearing the server password over RCON.', bad: true);
+      return false;
+    }
+    return _execSensitive(
+      plan.wireCommands,
+      maskedConsoleLine: '> ${plan.displayPreview}',
+      successStatus: 'Server password cleared.',
+    );
+  }
 
   Future<void> changeLevel(String map, {bool kickAll = false}) => _guard((l) async {
     await l.changeLevel(map, kickAll: kickAll && l.hasKickChange);

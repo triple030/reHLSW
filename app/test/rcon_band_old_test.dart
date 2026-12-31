@@ -443,5 +443,27 @@ void main() {
       await t.pumpAndSettle();
       await t.pump(const Duration(seconds: 1));
     });
+
+    testWidgets('$look Original: Actions button appears when connected, fits at narrow width, and Restart Map shows Command preview', (t) async {
+      await start(t, size: const Size(820, 886));
+      expect(key('rcon:actions-btn'), findsNothing);
+      await t.enterText(key('rcon:password'), 'secret');
+      await t.tap(key('rcon:connect'));
+      await t.pump();
+      await t.pump();
+      expect(key('rcon:actions-btn'), findsOneWidget);
+
+      await t.tap(key('rcon:actions-btn'));
+      await t.pumpAndSettle();
+      final actionsMenu = uxInventory(t).menus.single;
+      expect(actionsMenu.entries.map((e) => e.label), containsAll(<String>['Server Password...', 'Restart Map']));
+      actionsMenu.entries.firstWhere((e) => e.label == 'Restart Map').onTap!();
+      await t.pumpAndSettle();
+      expect(key('rcon-confirm:command-preview'), findsOneWidget);
+      await t.tap(key('join-button:Restart Map'));
+      await t.pumpAndSettle();
+      expect(links.last.sent, contains('map_restart'));
+      await t.pump(const Duration(seconds: 1));
+    });
   }
 }

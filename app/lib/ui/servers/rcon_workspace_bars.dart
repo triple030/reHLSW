@@ -4,8 +4,10 @@ import 'package:rehlsw_core/rehlsw_core.dart';
 import '../../core/rcon.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
+import '../widgets/menus.dart';
 import 'rcon_band.dart' show rconTabs;
 import 'rcon_console_tab.dart';
+import 'rcon_quick_actions.dart';
 
 /// Tab strip for [RconWorkspace] with horizontal scroll on tight widths and Find/Clear actions on the Console tab.
 class RconWorkspaceTabBar extends StatelessWidget {
@@ -41,6 +43,7 @@ class RconWorkspaceTabBar extends StatelessWidget {
     final m = RehlswTheme.metricsOf(context);
     final t = RehlswTheme.textOf(context);
     final hasLines = controller.console.lines.isNotEmpty;
+    final showActions = hasRconQuickActions(controller);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: m.px(8)),
       child: SizedBox(
@@ -92,6 +95,27 @@ class RconWorkspaceTabBar extends StatelessWidget {
                 ),
               ),
             ),
+            if (showActions) ...<Widget>[
+              SizedBox(width: m.px(6)),
+              Builder(
+                builder: (bCtx) => RconTabActionButton(
+                  key: ValueKey<String>('$keyPrefix:actions-btn'),
+                  label: 'Actions',
+                  onTap: () {
+                    final rb = bCtx.findRenderObject() as RenderBox?;
+                    final pos = rb == null ? Offset.zero : rb.localToGlobal(Offset(0, rb.size.height));
+                    showMenuAt(
+                      bCtx,
+                      pos,
+                      minWidth: 200,
+                      anchorRect: rb == null ? null : (rb.localToGlobal(Offset.zero) & rb.size),
+                      openerToken: bCtx,
+                      buildRconQuickActionsMenu(bCtx, controller),
+                    );
+                  },
+                ),
+              ),
+            ],
             if (activeTab == 0) ...<Widget>[
               SizedBox(width: m.px(6)),
               RconTabActionButton(

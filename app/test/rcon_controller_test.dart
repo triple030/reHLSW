@@ -1020,6 +1020,201 @@ void main() {
     expect(c.logging, isFalse);
     expect(c.logPortInUseError, 27500);
   });
+
+  test('_execSensitive redacts server password from console, history, and error messages', () async {
+    final sent = <String>[];
+    var failNext = false;
+    final c = RconController(
+      catalog: catalog,
+      store: store,
+      open: (host, port, pw, set, {user = ''}) => _SensitiveFakeLink(
+        onExec: (cmd) {
+          sent.add(cmd);
+          if (failNext) {
+            throw RconError('Server rejected command: $cmd');
+          }
+          return 'echo $cmd';
+        },
+      ),
+    )..follow(row('CS 1.6', '127.0.0.1', 27015, 'Counter-Strike 1.6'));
+    c.password = 'adminpw';
+    await c.connect();
+    expect(c.connected, isTrue);
+
+    const secretPw = 'MyUltraSecretMatchPw99';
+    expect(await c.setServerPassword(secretPw), isTrue);
+    expect(sent.last, 'sv_password "$secretPw"');
+    expect(c.status, 'Server password updated.');
+    expect(c.console.lines.any((l) => l.contains(secretPw)), isFalse);
+    expect(c.console.lines.any((l) => l.contains('sv_password "****"')), isTrue);
+    expect(c.persistentHistory.any((h) => h.contains(secretPw)), isFalse);
+    expect(c.historyUp(), isEmpty);
+
+    // Error echoing password must also be redacted.
+    failNext = true;
+    expect(await c.setServerPassword(secretPw), isFalse);
+    expect(c.status.contains(secretPw), isFalse);
+    expect(c.status.contains('****'), isTrue);
+    expect(c.console.lines.any((l) => l.contains(secretPw)), isFalse);
+
+    failNext = false;
+    expect(await c.clearServerPassword(), isTrue);
+    expect(sent.last, 'sv_password ""');
+    expect(c.status, 'Server password cleared.');
+
+    // Explicit server rejection (e.g. Unknown command or Frostbite InvalidArguments) returns false.
+    final rej = RconController(
+      catalog: catalog,
+      store: store,
+      open: (host, port, pw, set, {user = ''}) => _SensitiveFakeLink(
+        protocol: 'BF3',
+        onExec: (_) => 'InvalidArguments',
+      ),
+    )..follow(row('BF3', '127.0.0.1', 25200, 'Battlefield 3'));
+    rej
+      ..password = 'adminpw'
+      ..rconPort = '47200';
+    await rej.connect();
+    expect(await rej.setServerPassword('secret99'), isFalse);
+    expect(rej.statusBad, isTrue);
+    expect(rej.status, 'The server rejected the password change.');
+    rej.dispose();
+    c.dispose();
+  });
+
+  test('BattlEye unban re-fetches bans inside _guard and aborts when the ban list changed', () async {
+    final liveBans = <RconBan>[
+      const RconBan('ID', 'abcdef0123456789abcdef0123456789', 'perm Aimbot', removeKey: '0'),
+      const RconBan('IP', '203.0.113.55', 'perm Griefing', removeKey: '1'),
+    ];
+    final unbanned = <RconBan>[];
+    final c = RconController(
+      catalog: catalog,
+      store: store,
+      open: (host, port, pw, set, {user = ''}) => _BeFakeLink(
+        bansSupplier: () => List<RconBan>.of(liveBans),
+        onUnban: unbanned.add,
+      ),
+    )..follow(row('Arma 3', '127.0.0.1', 2302, 'Arma 3'));
+    c
+      ..password = 'secret'
+      ..rconPort = '2306';
+    await c.connect();
+    await c.loadBans();
+    expect(c.bans.length, 2);
+
+    // Ban list shifts before unban: index 1 moves to 0 -> re-resolution sends live index 0!
+    final selected = c.bans[1];
+    liveBans
+      ..clear()
+      ..add(const RconBan('IP', '203.0.113.55', 'perm Griefing', removeKey: '0'));
+    await c.unban(selected);
+    expect(unbanned.length, 1);
+    expect(unbanned.single.removeKey, '0');
+
+    // Ban disappears -> aborts cleanly with error, nothing unbanned.
+    unbanned.clear();
+    liveBans.clear();
+    await c.unban(selected);
+    expect(unbanned, isEmpty);
+    expect(c.statusBad, isTrue);
+    expect(c.status, 'Ban list changed on the server. Refresh and select the ban again.');
+    c.dispose();
+  });
+
+  test('MINECRAFT/ARK/GBX CoreRconLink: canLog=false, goldsrcFallback=false, cvarlist skipped, GBX/MC manual bans & ARK manual unban', () async {
+    final gbxSet = rconSetFor(catalog, catalog.byKey('trackmania_nf'))!.$1;
+    final mcSet = rconSetFor(catalog, catalog.byKey('minecraft'))!.$1;
+    final arkSet = rconSetFor(catalog, catalog.byKey('ark_evolved'))!.$1;
+
+    // Non-status HL2 games disable live log and GoldSrc UDP fallback.
+    final mcClient = RconClient(net, clock, '127.0.0.1', 25575, 'pw', mcSet, gameKey: 'minecraft', setKey: 'MINECRAFT');
+    final mcLink = CoreRconLink(mcClient);
+    expect(mcLink.canLog, isFalse);
+
+    // Permanent-only enforcement on MINECRAFT & GBX.
+    await expectLater(
+      mcLink.addManualBan('Steve_01', 15, byIp: false),
+      throwsA(isA<RconError>().having((e) => e.message, 'm', 'This game only supports permanent bans.')),
+    );
+    await expectLater(
+      mcLink.addManualBan('@a', 0, byIp: false),
+      throwsA(isA<RconError>().having((e) => e.message, 'm', 'Enter a valid player name or login.')),
+    );
+
+    // GBX login validation in CoreRconLink.addManualBan.
+    final gbxLink = CoreRconLink(RconClient(net, clock, '127.0.0.1', 5000, 'pw', gbxSet));
+    await expectLater(
+      gbxLink.addManualBan('bad space', 0, byIp: false),
+      throwsA(isA<RconError>().having((e) => e.message, 'm', 'Enter a valid player name or login.')),
+    );
+
+    // ARK manual unban plan + controller cvarlist skipped when !knowsStatus.
+    final arkSent = <String>[];
+    final c = RconController(
+      catalog: catalog,
+      store: store,
+      open: (host, port, pw, set, {user = ''}) => _ArkFakeLink(arkSet, arkSent),
+    )..follow(row('ARK Island', '127.0.0.1', 7777, 'ARK: Survival Evolved'));
+    c
+      ..password = 'pw'
+      ..rconPort = '27020';
+    await c.connect();
+    await c.fetchServerCommands();
+    expect(arkSent.contains('cvarlist'), isFalse);
+    expect(c.canListBans, isFalse);
+    expect(c.canManualUnban, isTrue);
+    expect(await c.unbanManual('76561198012345678', byIp: false), isTrue);
+    expect(arkSent.last, 'UnbanPlayer 76561198012345678');
+    c.dispose();
+  });
+}
+
+class _SensitiveFakeLink extends FakeRcon {
+  _SensitiveFakeLink({required this.onExec, String protocol = 'HL'}) : super('adminpw', protocol);
+  final String Function(String cmd) onExec;
+
+  @override
+  Future<String> connect() async => hlStatus;
+  @override
+  Future<String> exec(String command) async {
+    traffic?.call('> ', command);
+    final res = onExec(command);
+    traffic?.call('< ', res);
+    return res;
+  }
+}
+
+class _BeFakeLink extends FakeRcon {
+  _BeFakeLink({required this.bansSupplier, required this.onUnban}) : super('secret', 'BE');
+  final List<RconBan> Function() bansSupplier;
+  final void Function(RconBan b) onUnban;
+
+  @override
+  Future<String> connect() async => '';
+  @override
+  Future<List<RconBan>> bans() async => bansSupplier();
+  @override
+  Future<String> unban(RconBan b) async {
+    onUnban(b);
+    return 'ok';
+  }
+}
+
+class _ArkFakeLink extends FakeRcon {
+  _ArkFakeLink(this.set, this.recorded) : super('pw', 'HL2');
+  final RconSet set;
+  final List<String> recorded;
+
+  @override
+  bool get canLog => false;
+  @override
+  Future<String> connect() async => 'No Players Connected';
+  @override
+  Future<String> exec(String command) async {
+    recorded.add(command);
+    return 'ok';
+  }
 }
 
 class _SlowStartFakeLink extends FakeRcon implements RconLogConfig {

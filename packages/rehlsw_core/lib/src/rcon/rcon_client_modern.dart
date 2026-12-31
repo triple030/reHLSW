@@ -39,7 +39,9 @@ extension _RconModern on RconClient {
     }
   }
 
-  Future<String> _be(String cmd, {bool allowReconnect = true}) async {
+  Future<String> _be(String cmd, {bool allowReconnect = true, bool allowRetry = true}) async {
+    final isPositionalRemove = cmd.trimLeft().toLowerCase().startsWith('removeban ');
+    final canRetry = allowRetry && !isPositionalRemove;
     final wasOpen = _beUdp != null;
     final idleMs = wasOpen ? clock.nowMs() - _beLastMs : 0;
     final u = await _ensureBe();
@@ -55,8 +57,10 @@ extension _RconModern on RconClient {
       var acks = 0;
       var rxBytes = 0;
 
-      // Retransmit once with the same sequence byte if no response arrives on the first UDP send.
-      for (var sendTry = 0; sendTry < 2 && !gotAny; sendTry++) {
+      // Retransmit once with the same sequence byte if no response arrives on the first UDP send,
+      // except for non-idempotent positional commands such as `removeBan <index>`.
+      final maxSends = canRetry ? 2 : 1;
+      for (var sendTry = 0; sendTry < maxSends && !gotAny; sendTry++) {
         await u.send(reqPkt);
         var until = clock.nowMs() + 3000;
         if (until > hardUntil) until = hardUntil;
@@ -97,12 +101,12 @@ extension _RconModern on RconClient {
         }
       }
       if (!gotAny) {
-        if (wasOpen && allowReconnect && idleMs >= 30000) {
+        if (wasOpen && allowReconnect && canRetry && idleMs >= 30000) {
           // BattlEye drops idle UDP sessions after ~45 s: reconnect once cleanly and retry.
           _beUdp?.close();
           _beUdp = null;
           _beLastMs = 0;
-          return await _be(cmd, allowReconnect: false);
+          return await _be(cmd, allowReconnect: false, allowRetry: allowRetry);
         }
         throw const RconError('No answer from the server.');
       }

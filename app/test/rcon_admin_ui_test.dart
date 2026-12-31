@@ -1735,5 +1735,166 @@ void main() {
       expect(rconTabs.indexOf('Log'), 5);
       expect(rconTabs.indexOf('Stats'), 6);
     });
+
+    testWidgets('Actions menu is capability-gated, Server Password masks command preview, and Copy name sets status', (tester) async {
+      final link = _AdminFakeLink(protocol: 'HL');
+      final store = MemStore();
+      final c = RconController(
+        catalog: catalog,
+        store: store,
+        open: (_, _, _, _, {user = ''}) => link,
+      );
+      final r = ListRow(
+        rec('CS 1.6 Arena', '198.51.100.10', 27015, game: 'Counter-Strike 1.6', map: 'de_dust2'),
+        query: const Endpoint('198.51.100.10', 27015),
+      );
+      c
+        ..follow(r)
+        ..password = 'pw';
+
+      tester.view.physicalSize = const Size(920, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        RehlswHost(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: RconBand(
+              controller: c,
+              height: 320,
+              onResize: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Disconnected: Actions button hidden.
+      expect(find.byKey(const ValueKey<String>('rcon:actions-btn')), findsNothing);
+
+      await c.connect();
+      await tester.pump();
+      // Connected to CS 1.6: Actions button appears.
+      expect(find.byKey(const ValueKey<String>('rcon:actions-btn')), findsOneWidget);
+
+      // Open Actions menu and verify Server Password dialog masked preview.
+      await tester.tap(find.byKey(const ValueKey<String>('rcon:actions-btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Server Password...'), findsOneWidget);
+      expect(find.text('Announce to Server...'), findsOneWidget);
+      expect(find.text('Restart Round'), findsOneWidget);
+      expect(find.text('Restart Map'), findsOneWidget);
+      expect(find.text('Friendly Fire'), findsOneWidget);
+      expect(find.text('Save World'), findsNothing);
+
+      await tester.tap(find.text('Server Password...'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('rcon-confirm:command-preview')), findsOneWidget);
+      expect(find.textContaining('sv_password "****"'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey<String>('rcon-pw:input')), 'matchpw');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('join-button:Set Password')));
+      await tester.pumpAndSettle();
+      expect(link.sent, contains('sv_password "matchpw"'));
+      expect(c.console.lines.any((l) => l.contains('matchpw')), isFalse);
+
+      // Context menu Copy name copies plain name and updates status.
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      final menu = buildRconPlayerContextMenu(
+        context: tester.element(find.byType(RconBand)),
+        controller: c,
+        selected: const <RconPlayer>[RconPlayer('1', '^1Alice', 'STEAM_0:1:12345', '25', '203.0.113.10:27005')],
+        ask: (_, _, _) async => true,
+        onConnectServer: null,
+      );
+      final copyName = menu.firstWhere((e) => e.label == 'Copy name');
+      copyName.onTap!();
+      expect(copied, 'Alice');
+      expect(c.status, 'Copied to clipboard.');
+
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
+    testWidgets('SOURCE_RCON_CONSOLE hides Actions and shows console-only hint; ARK shows Unban ID...; GBX accepts login in Add Ban', (tester) async {
+      // 1. SOURCE_RCON_CONSOLE (Post Scriptum): 0 quick actions, console-only Players hint.
+      final psLink = _AdminFakeLink(protocol: 'HL2');
+      final psCtl = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (_, _, _, _, {user = ''}) => psLink,
+      );
+      psCtl
+        ..follow(ListRow(rec('PS Server', '198.51.100.20', 27165, game: 'Squad 44 (Post Scriptum)'), query: const Endpoint('198.51.100.20', 27165)))
+        ..password = 'pw'
+        ..rconPort = '21114';
+      await psCtl.connect();
+      expect(psCtl.connected, isTrue);
+      tester.view.physicalSize = const Size(920, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(RehlswHost(key: const ValueKey<String>('ps'), child: Align(alignment: Alignment.bottomCenter, child: RconBand(controller: psCtl, height: 320, onResize: (_) {}))));
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('rcon:actions-btn')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('rcon-tab:Players')));
+      await tester.pump();
+      expect(find.text('This game does not support this tab over RCON. Use the Console tab.'), findsOneWidget);
+
+      // 2. ARK: Bans tab shows Unban ID... when listidbans is empty.
+      final arkCtl = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (_, _, _, _, {user = ''}) => _AdminFakeLink(protocol: 'HL2'),
+      );
+      arkCtl
+        ..follow(ListRow(rec('ARK Server', '198.51.100.21', 7777, game: 'ARK: Survival Evolved'), query: const Endpoint('198.51.100.21', 7777)))
+        ..password = 'pw'
+        ..rconPort = '27020';
+      await arkCtl.connect();
+      await tester.pumpWidget(RehlswHost(key: const ValueKey<String>('ark'), child: Align(alignment: Alignment.bottomCenter, child: RconBand(controller: arkCtl, height: 320, onResize: (_) {}))));
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('rcon:actions-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('rcon-tab:Bans')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('rcon:unban-manual')), findsOneWidget);
+
+      // 3. TrackMania (GBX): Add Ban dialog accepts login and hides minutes field.
+      final gbxLink = _AdminFakeLink(protocol: 'GBX');
+      final gbxCtl = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (_, _, _, _, {user = ''}) => gbxLink,
+      );
+      gbxCtl
+        ..follow(ListRow(rec('TMNF Cup', '198.51.100.22', 5000, game: 'TrackMania Nations Forever'), query: const Endpoint('198.51.100.22', 5000)))
+        ..password = 'pw'
+        ..rconPort = '5000';
+      await gbxCtl.connect();
+      await tester.pumpWidget(RehlswHost(key: const ValueKey<String>('gbx'), child: Align(alignment: Alignment.bottomCenter, child: RconBand(controller: gbxCtl, height: 320, onResize: (_) {}))));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('rcon-tab:Bans')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('rcon:add-ban')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('add-ban:minutes')), findsNothing);
+      expect(find.text('Player name or login:'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey<String>('add-ban:target')), 'tm_driver.07');
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('add-ban:command-preview')), findsOneWidget);
+      expect(find.textContaining('ban tm_driver.07'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(const SizedBox());
+      psCtl.dispose();
+      arkCtl.dispose();
+      gbxCtl.dispose();
+    });
   });
 }

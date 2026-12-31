@@ -61,6 +61,7 @@ class RconClient {
     this.hlEchoSentinel = false,
     this.goldsrcFallback = false,
     this.gameKey = '',
+    this.setKey = '',
   }) : _pw = password,
         _user = user.trim(),
         _openUcon = openUcon,
@@ -109,6 +110,19 @@ class RconClient {
 
   /// Optional catalog game key (e.g. `minecraft`) for protocol-specific wire quirks such as MC-87863.
   final String gameKey;
+
+  /// Optional RCON set key from `_rcon.yml` (e.g. `MINECRAFT`, `ARK`, `ZOMBOID`) for isolated parsing.
+  final String setKey;
+
+  String get effectiveSetKey {
+    if (setKey.isNotEmpty) return setKey;
+    return switch (gameKey.trim().toLowerCase()) {
+      'minecraft' => 'MINECRAFT',
+      'ark' || 'ark_evolved' => 'ARK',
+      'projectzomboid' => 'ZOMBOID',
+      _ => '',
+    };
+  }
 
   /// Every command and answer for the console: ("> ", command) and ("< ", text); the password is never in it.
   void Function(String dir, String text)? traffic;
@@ -275,7 +289,8 @@ class RconClient {
   }
 
   /// Runs a command (several split by the two characters backslash n), the set's pause kept between an answer and the next command (R5).
-  Future<String> exec(String command) async {
+  /// When [sensitive] is true, suppresses raw `traffic` callbacks for both outbound commands and inbound replies.
+  Future<String> exec(String command, {bool allowRetry = true, bool sensitive = false}) async {
     if (_closed) throw const RconError(rconLostMessage);
     if (!supported) throw RconError(notBuilt(protocol));
     final gen = _gen;
@@ -296,7 +311,7 @@ class RconClient {
           if (wait > 0) await clock.delay(wait);
         }
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
-        traffic?.call('> ', cmd);
+        if (!sensitive) traffic?.call('> ', cmd);
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         final text = switch (protocol) {
           'HL' => await _hl(cmd),
@@ -306,7 +321,7 @@ class RconClient {
           'BF' => await _bf(cmd),
           'BF2' => await _bf2(cmd),
           'BF3' => await _bf3(cmd),
-          'BE' => await _be(cmd),
+          'BE' => await _be(cmd, allowRetry: allowRetry),
           'HLL' => await _hll(cmd),
           'WEBRCON' => await _webRcon(cmd),
           'GBX' => await _gbx(cmd),
@@ -317,7 +332,7 @@ class RconClient {
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         _last = clock.nowMs();
         if (text.isNotEmpty) {
-          traffic?.call('< ', text);
+          if (!sensitive) traffic?.call('< ', text);
           out.write(text);
           if (!text.endsWith('\n')) out.write('\n');
           if (out.length > rconMaxAnswer) break;
@@ -654,13 +669,39 @@ class RconClient {
 
   // The panel's calls (R19 to R24).
 
-  Future<List<RconPlayer>> players() async => parseRconPlayers(await exec(set.cmd('listplayers')));
+  Future<String> execPlan(RconCommandPlan plan) async {
+    final buf = StringBuffer();
+    for (final cmd in plan.wireCommands) {
+      final r = await exec(cmd, allowRetry: plan.allowRetry, sensitive: plan.sensitive);
+      if (r.isNotEmpty) buf.write(r);
+    }
+    return buf.toString();
+  }
+
+  RconCommandPlan? planKickFor(RconPlayer p, {String reason = ''}) =>
+      planRconKick(set, p, reason: reason, protocolOverride: protocol);
+
+  (RconCommandPlan, bool)? planBanFor(RconPlayer p, int minutes, {bool kick = false, bool? forceIp, String reason = ''}) =>
+      planRconBan(set, p, minutes, kick: kick, forceIp: forceIp, reason: reason, protocolOverride: protocol, gameKey: gameKey);
+
+  RconCommandPlan? planManualBanFor(String idOrIp, int minutes, {required bool byIp, String reason = ''}) =>
+      planRconManualBan(set, idOrIp, minutes, byIp: byIp, reason: reason, protocolOverride: protocol);
+
+  RconCommandPlan? planUnbanFor(RconBan b) => planRconUnban(set, b, protocolOverride: protocol);
+
+  RconCommandPlan? planManualUnbanFor(String idOrIp, {required bool byIp}) =>
+      planRconManualUnban(set, idOrIp, byIp: byIp, protocolOverride: protocol);
+
+  Future<List<RconPlayer>> players() async =>
+      parseRconPlayers(await exec(set.cmd('listplayers')), protocol: protocol, setKey: effectiveSetKey);
   Future<List<String>> maps() async => parseRconMaps(await exec(set.cmd('listmaps')));
   Future<List<(String, String)>> mapFiles() async => parseRconMapFiles(await exec(set.cmd('listmaps')));
 
   Future<List<RconBan>> bans() async => [
-        if (set.cmd('listipbans').isNotEmpty) ...parseRconBans(await exec(set.cmd('listipbans')), 'IP'),
-        if (set.cmd('listidbans').isNotEmpty) ...parseRconBans(await exec(set.cmd('listidbans')), 'ID'),
+        if (set.cmd('listipbans').isNotEmpty)
+          ...parseRconBans(await exec(set.cmd('listipbans')), 'IP', protocol: protocol, setKey: effectiveSetKey),
+        if (set.cmd('listidbans').isNotEmpty)
+          ...parseRconBans(await exec(set.cmd('listidbans')), 'ID', protocol: protocol, setKey: effectiveSetKey),
       ];
 
   Future<String> say(String text) => exec(rconFill(set.cmd('say'), arg: text));
@@ -677,67 +718,38 @@ class RconClient {
     }
     return exec(rconFill(kickAll && hasKickChange ? set.cmd('changemapkick') : set.cmd('changemap'), arg: arg));
   }
+
   Future<String> kick(RconPlayer p, {String reason = ''}) {
-    final r = rconSafe(reason);
-    if (r.isNotEmpty && set.cmd('kickreason').isNotEmpty) {
-      if (p.slot.trim().isNotEmpty || !set.cmd('kickreason').contains('<PLAYERSLOT>')) {
-        return exec(rconFill(set.cmd('kickreason'), name: p.name, slot: p.slot, reason: r));
-      }
-    }
-    final tpl = set.cmd('kick');
-    if (tpl.isEmpty) return exec('');
-    final base = (tpl.contains('<PLAYERSLOT>') && p.slot.trim().isEmpty && p.name.isNotEmpty && (protocol == 'HL' || protocol == 'HL2'))
-        ? rconFill('kick "<PLAYERNAME>"', name: p.name, slot: p.slot)
-        : rconFill(tpl, name: p.name, slot: p.slot);
-    if (r.isEmpty || base.isEmpty) return exec(base);
-    if (protocol == 'HLL' || protocol == 'GBX') return exec('$base $r');
-    if (protocol == 'BE' || protocol == 'BF3' || protocol == 'HL' || protocol == 'HL2' || protocol == 'WEBRCON') return exec('$base "$r"');
-    return exec(base);
+    if (set.cmd('kick').isEmpty) return exec('');
+    final plan = planKickFor(p, reason: reason);
+    if (plan == null) throw const RconError('Cannot kick this player (missing or invalid slot or name).');
+    return execPlan(plan);
   }
 
   /// The command of a ban (R20, R21): by Steam id when the set can and the id is a real one, else by IP; null = neither.
   /// Pass [kick] to also remove the player, or [forceIp] to select IP vs ID explicitly.
   (String, bool)? banCommand(RconPlayer p, int minutes, {bool kick = false, bool? forceIp, String reason = ''}) {
-    // Frostbite takes the timeout as words: `perm` or `seconds N`
-    final secs = '${minutes * set.banTimeMult}';
-    final time = minutes <= 0 ? set.permBanTime : (protocol == 'BF3' ? 'seconds $secs' : secs);
-    final canId = set.banId &&
-        (protocol == 'GBX'
-            ? p.id.isNotEmpty
-            : (rconBannableId(p.id) || (protocol == 'PBUCON' && p.id.isEmpty && RegExp(r'^\d+$').hasMatch(p.slot.trim())))) &&
-        set.cmd('banid').isNotEmpty;
-    final ip = p.address.split(':').first;
-    final canIp = set.banIp && set.cmd('banip').isNotEmpty && parseIPv4(ip) != null;
-    final useId = forceIp == null ? canId : (!forceIp && canId);
-    final useIp = forceIp == null ? (!useId && canIp) : (forceIp && canIp);
-    if (useId) {
-      final tpl = kick && set.cmd('banidkick').isNotEmpty ? set.cmd('banidkick') : set.cmd('banid');
-      var cmd = rconFill(tpl, ban: p.id, slot: p.slot, name: p.name, time: time, reason: reason);
-      if (kick && set.cmd('banidkick').isEmpty && set.cmd('kick').isNotEmpty) {
-        final k = rconFill(set.cmd('kick'), name: p.name, slot: p.slot, reason: reason);
-        if (k.isNotEmpty) cmd = '$cmd\\n$k';
-      }
-      return (cmd, true);
-    }
-    if (useIp) {
-      final tpl = kick && set.cmd('banipkick').isNotEmpty ? set.cmd('banipkick') : set.cmd('banip');
-      var cmd = rconFill(tpl, ban: ip, slot: p.slot, name: p.name, time: time, reason: reason);
-      if (kick && set.cmd('banipkick').isEmpty && set.cmd('kick').isNotEmpty) {
-        final k = rconFill(set.cmd('kick'), name: p.name, slot: p.slot, reason: reason);
-        if (k.isNotEmpty) cmd = '$cmd\\n$k';
-      }
-      return (cmd, false);
-    }
-    return null;
+    final planned = planRconBan(
+      set,
+      p,
+      minutes,
+      kick: kick,
+      forceIp: forceIp,
+      reason: reason,
+      protocolOverride: protocol,
+      gameKey: gameKey,
+      includeWrite: false,
+    );
+    if (planned == null) return null;
+    return (planned.$1.wireCommands.join(r'\n'), planned.$2);
   }
 
   Future<String> ban(RconPlayer p, int minutes, {bool kick = false, bool? forceIp, String reason = ''}) async {
-    final c = banCommand(p, minutes, kick: kick, forceIp: forceIp, reason: reason);
-    if (c == null) throw const RconError('This game cannot ban this player from here (no ID or IP known).');
-    var r = await exec(c.$1);
-    final w = set.cmd(c.$2 ? 'banidwrite' : 'banipwrite');
-    if (set.banSave && w.isNotEmpty) r += await exec(w);
-    return r;
+    if (minutes < 0) throw const RconError(banMinutesHint);
+    if (!set.banTime && minutes != 0) throw const RconError('This game only supports permanent bans.');
+    final planned = planBanFor(p, minutes, kick: kick, forceIp: forceIp, reason: reason);
+    if (planned == null) throw const RconError('This game cannot ban this player from here (no ID or IP known).');
+    return execPlan(planned.$1);
   }
 
   Future<String> banId(RconPlayer p, int minutes, {bool kick = false, String reason = ''}) =>
@@ -747,12 +759,16 @@ class RconClient {
       ban(p, minutes, kick: kick, forceIp: true, reason: reason);
 
   Future<String> unban(RconBan b) async {
-    final cmd = rconFill(set.cmd(b.kind == 'ID' ? 'removebanid' : 'removebanip'), ban: b.value);
-    if (cmd.isEmpty) throw const RconError('This game cannot lift bans from here.');
-    var r = await exec(cmd);
-    final w = set.cmd(b.kind == 'ID' ? 'banidwrite' : 'banipwrite');
-    if (set.banSave && w.isNotEmpty) r += await exec(w);
-    return r;
+    final tpl = set.cmd(b.kind == 'ID' ? 'removebanid' : 'removebanip');
+    if (tpl.isEmpty) throw const RconError('This game cannot lift bans from here.');
+    final plan = planUnbanFor(b);
+    if (plan == null) {
+      if (protocol == 'BE') {
+        throw const RconError('Ban list changed on the server. Refresh and select the ban again.');
+      }
+      throw const RconError('This game cannot lift bans from here.');
+    }
+    return execPlan(plan);
   }
 }
 

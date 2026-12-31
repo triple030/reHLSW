@@ -15,13 +15,16 @@ class RconLogPortInUseError extends RconError {
 
 /// Validates an IPv4 address, IPv6 address, or CIDR subnet (`ip/prefix`).
 bool isValidBanIpOrCidr(String raw) {
+  if (isValidRconBanIpOrCidr(raw)) {
+    return true;
+  }
   final t = raw.trim();
   if (t.isEmpty) {
     return false;
   }
   final slash = t.indexOf('/');
   if (slash < 0) {
-    return parseIPv4(t) != null || InternetAddress.tryParse(t) != null;
+    return InternetAddress.tryParse(t) != null;
   }
   final host = t.substring(0, slash);
   final prefixStr = t.substring(slash + 1);
@@ -29,14 +32,8 @@ bool isValidBanIpOrCidr(String raw) {
     return false;
   }
   final prefix = int.parse(prefixStr);
-  if (parseIPv4(host) != null) {
-    return prefix >= 0 && prefix <= 32;
-  }
   final addr = InternetAddress.tryParse(host);
-  if (addr != null && addr.type == InternetAddressType.IPv6) {
-    return prefix >= 0 && prefix <= 128;
-  }
-  return false;
+  return addr != null && addr.type == InternetAddressType.IPv6 && prefix >= 0 && prefix <= 128;
 }
 
 /// What the rcon band asks of one server (tests give a fake; the real one is [CoreRconLink]).
@@ -122,9 +119,22 @@ abstract interface class RconBanAdvanced {
   Future<String> addManualBan(String idOrIp, int minutes, {required bool byIp});
 }
 
+/// Optional manual unban hook for listless RCON games (such as ARK and Project Zomboid).
+abstract interface class RconManualUnban {
+  Future<String> unbanManual(String idOrIp, {required bool byIp});
+}
+
 /// The core's rcon client and live log behind [RconLink].
 class CoreRconLink
-    implements RconLink, RconLogAdvertise, RconLogConfig, RconLogServerIp, RconResolvedPeer, RconLogTelemetry, RconBanAdvanced {
+    implements
+        RconLink,
+        RconLogAdvertise,
+        RconLogConfig,
+        RconLogServerIp,
+        RconResolvedPeer,
+        RconLogTelemetry,
+        RconBanAdvanced,
+        RconManualUnban {
   CoreRconLink(
     this.client, {
     this.openLog,
@@ -185,7 +195,7 @@ class CoreRconLink
   @override
   bool get hasKickChange => client.hasKickChange;
   @override
-  bool get canLog => protocol == 'HL' || protocol == 'HL2';
+  bool get canLog => (protocol == 'HL' || protocol == 'HL2') && client.set.knowsStatus;
   @override
   void Function(String dir, String text)? get traffic => client.traffic;
   @override
@@ -217,7 +227,7 @@ class CoreRconLink
 
   @override
   Future<String> addManualBan(String idOrIp, int minutes, {required bool byIp}) async {
-    var target = idOrIp.trim();
+    final target = idOrIp.trim();
     if (target.isEmpty) {
       throw const RconError('Enter a SteamID or IP address to ban.');
     }
@@ -225,8 +235,9 @@ class CoreRconLink
       throw const RconError(banMinutesHint);
     }
     final set = client.set;
-    final secs = '${minutes * set.banTimeMult}';
-    final time = minutes == 0 ? set.permBanTime : (protocol == 'BF3' ? 'seconds $secs' : secs);
+    if (!set.banTime && minutes != 0) {
+      throw const RconError('This game only supports permanent bans.');
+    }
     final tpl = byIp ? set.cmd('banip') : set.cmd('banid');
     final allowed = byIp ? set.banIp : set.banId;
     if (!allowed || tpl.isEmpty) {
@@ -235,22 +246,34 @@ class CoreRconLink
     if (byIp && !isValidBanIpOrCidr(target)) {
       throw const RconError('Enter a valid IP address.');
     }
-    if (!byIp) {
-      final parsedSteam = SteamId.tryParse(target);
-      if (!rconBannableId(target) && parsedSteam == null) {
-        throw const RconError('Enter a valid SteamID or GUID.');
-      }
-      // GoldSrc `banid` expects STEAM_0:Y:Z rather than SteamID64 or Steam3.
-      if (protocol == 'HL' && parsedSteam != null) {
-        target = parsedSteam.steam2;
-      }
+    if (!byIp && !isValidBanIdTarget(target, set)) {
+      throw RconError(set.isNameBanTarget ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.');
     }
-    var out = await client.exec(rconFill(tpl, ban: target, time: time));
-    final write = set.cmd(byIp ? 'banipwrite' : 'banidwrite');
-    if (set.banSave && write.isNotEmpty) {
-      out += await client.exec(write);
+    final plan = client.planManualBanFor(target, minutes, byIp: byIp);
+    if (plan == null) {
+      throw RconError(byIp ? 'Enter a valid IP address.' : 'Enter a valid SteamID or GUID.');
     }
-    return out;
+    return client.execPlan(plan);
+  }
+
+  @override
+  Future<String> unbanManual(String idOrIp, {required bool byIp}) async {
+    final target = idOrIp.trim();
+    final set = client.set;
+    if (target.isEmpty) {
+      throw RconError(byIp ? 'Enter a valid IP address.' : (set.isNameBanTarget ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.'));
+    }
+    if (byIp && !isValidBanIpOrCidr(target)) {
+      throw const RconError('Enter a valid IP address.');
+    }
+    if (!byIp && !isValidBanIdTarget(target, set)) {
+      throw RconError(set.isNameBanTarget ? 'Enter a valid player name or login.' : 'Enter a valid SteamID or GUID.');
+    }
+    final plan = client.planManualUnbanFor(target, byIp: byIp);
+    if (plan == null) {
+      throw const RconError('This game cannot lift bans from here.');
+    }
+    return client.execPlan(plan);
   }
 
   @override

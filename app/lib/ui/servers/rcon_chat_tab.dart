@@ -104,9 +104,12 @@ class _RconChatViewState extends State<RconChatView> {
         );
       }
       if (!ctl.canLog) {
+        final msg = ctl.canSay
+            ? 'Live chat feed is not available for this game. You can still send announcements below.'
+            : 'Live log not available.';
         return Padding(
           padding: EdgeInsets.fromLTRB(m.px(8), m.px(6), m.px(8), 0),
-          child: PText('Live log not available.', style: t.body.copyWith(color: c.textMuted)),
+          child: PText(msg, style: t.body.copyWith(color: c.textMuted)),
         );
       }
       if (ctl.startingLog) {
@@ -293,6 +296,7 @@ class RconChatBottomBar extends StatelessWidget {
       builder: (context, box) {
         final showStatus = box.maxWidth >= m.px(340);
         final canToggle = controller.connected && controller.canLog;
+        final canSay = controller.connected && controller.canSay;
         return Row(
           children: <Widget>[
             Expanded(
@@ -300,13 +304,15 @@ class RconChatBottomBar extends StatelessWidget {
                 key: const ValueKey<String>('rcon:chat-input'),
                 controller: input,
                 focusNode: focusNode,
-                placeholder: controller.connected ? 'Say message' : '',
-                enabled: controller.connected,
+                placeholder: canSay ? 'Say message' : '',
+                enabled: canSay,
                 maxLength: 240,
                 heightPx: m.heightButton,
                 onSubmitted: (_) {
-                  onSend();
-                  focusNode.requestFocus();
+                  if (canSay) {
+                    onSend();
+                    focusNode.requestFocus();
+                  }
                 },
               ),
             ),
@@ -316,7 +322,7 @@ class RconChatBottomBar extends StatelessWidget {
               label: 'Send',
               kind: ButtonKind.primary,
               minWidth: 56,
-              onTap: controller.connected && !controller.busy ? onSend : null,
+              onTap: canSay && !controller.busy ? onSend : null,
             ),
             SizedBox(width: m.px(6)),
             SkinButton(
