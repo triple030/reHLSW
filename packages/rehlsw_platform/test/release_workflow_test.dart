@@ -278,6 +278,8 @@ void main() {
         expect(section, contains('compression-level: 0'));
       } else if (jobs[i] == 'windows-build') {
         expect(section, isNot(contains('compression-level: 0')));
+        expect(section, contains('--split-debug-info='));
+        expect(section, contains('tools/app/package_check.py'));
       }
     }
 

@@ -166,10 +166,17 @@ jobs:
         run: |
           $buildDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
           $buildCommit = (git rev-parse --short=7 HEAD).Trim()
+          $symbols = Join-Path $env:RUNNER_TEMP 'ci-symbols'
           Push-Location app
-          flutter build windows --release --no-pub --dart-define-from-file=release.json "--dart-define=REHLSW_BUILD_DATE=$buildDate" "--dart-define=REHLSW_BUILD_COMMIT=$buildCommit" --dart-define=REHLSW_BUILD_ARCH=x64
+          flutter build windows --release --no-pub --dart-define-from-file=release.json "--dart-define=REHLSW_BUILD_DATE=$buildDate" "--dart-define=REHLSW_BUILD_COMMIT=$buildCommit" --dart-define=REHLSW_BUILD_ARCH=x64 "--split-debug-info=$symbols"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Pop-Location
+
+      - name: Check Windows release package
+        shell: pwsh
+        run: |
+          python -I tools/app/package_check.py app/build/windows/x64/runner/Release --repo .
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Stage Windows portable build
         if: github.event_name == 'push'

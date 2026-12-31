@@ -132,7 +132,7 @@ void showDialogShot(BuildContext context, String name, AppLibrary lib, GamesFlow
         showGameFileProblems(context, const [
           FileProblem('mygame.yml', 12, 7, "unknown key 'quer'", '    quer:'),
           FileProblem('other.yml', 3, 1, 'title missing'),
-        ], openFolder: () => DesktopPlatform.current.openFolder(r'C:\Users\x\reHLSW\games')),
+        ], openFolder: () => DesktopPlatform.current.openFolder(r'C:\Games\reHLSW\games')),
       );
     case 'redist' || 'redist-two':
       final two = name == 'redist-two';
