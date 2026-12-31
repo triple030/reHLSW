@@ -2222,6 +2222,195 @@ void main() {
       final probedEps = {for (final p in wire.sent) if (p.via == 'udp') p.to};
       expect(probedEps.length, lessThanOrEqualTo(40 + megaFeedEmptyProbeCap));
     });
+
+    test('v1 static feed encodes and decodes optional f (extraBots) and clamps malformed f > b', () {
+      final cod4 = cat.byKey('callofduty4')!;
+      final raw = <String, Object?>{
+        'a': '8.8.4.77:28960',
+        'n': 'CoD4 Server',
+        'm': 'mp_crash',
+        'p': 0,
+        'b': 10,
+        'f': 10,
+        'x': 32,
+        'i': 7940,
+      };
+      final rec = decodeFeedRow(cod4, raw)!;
+      expect(rec.playersExcludeBots, isTrue);
+      expect(rec.players, 0);
+      expect(rec.bots, 10);
+      expect(rec.extraBots, 10);
+      expect(rec.max, 32);
+      expect(rec.appId, 7940);
+      expect(playersText(rec), '0 (10) / 32');
+
+      final occ = serverOccupancy(rec);
+      expect((occ.humans, occ.bots, occ.total), (0, 10, 10));
+      final row = ServerRow(
+        name: rec.name,
+        game: rec.game,
+        players: playersText(rec),
+        bots: occ.bots,
+        botsByServer: true,
+        humansValue: occ.humans,
+        slotsCur: occ.total,
+        slotsMax: rec.max,
+      );
+      final hasPlayersFilter = ServerFilter()..hasPlayers = true;
+      expect(hasPlayersFilter.match(row, cat), isFalse);
+
+      // Encode + stream round-trip preserves f when > 0 and omits f when 0.
+      final encoded = encodeFeedRow(rec)!;
+      expect(encoded['f'], 10);
+      final encodedZero = encodeFeedRow(rec.copyWith(extraBots: 0))!;
+      expect(encodedZero.containsKey('f'), isFalse);
+
+      final jsonText = encodeStaticFeedJson(gameKey: cod4.key, rows: [rec], updated: now);
+      final gz = encodeStaticFeedGzipBytes(gameKey: cod4.key, rows: [rec], updated: now);
+      expect(utf8.decode(boundedGunzip(gz)!), jsonText);
+      final snap = decodeStaticFeedJson(jsonText, cod4, now: now)!;
+      expect(snap.rows.single.extraBots, 10);
+      expect(snap.rows.single.bots, 10);
+      expect(playersText(snap.rows.single), '0 (10) / 32');
+
+      // Malformed f > b must clamp extraBots down to bots instead of inflating bots or KF2 players.
+      final malformed = decodeFeedRow(cod4, <String, Object?>{
+        'a': '8.8.4.78:28960',
+        'n': 'CoD4 Malformed',
+        'm': 'mp_crash',
+        'p': 4,
+        'b': 2,
+        'f': 15,
+        'x': 32,
+        'i': 7940,
+      })!;
+      expect(malformed.bots, 2);
+      expect(malformed.extraBots, 2);
+      expect(malformed.players, 4);
+
+      final kf2 = cat.byKey('killingfloor2')!;
+      final kf2Malformed = decodeFeedRow(kf2, <String, Object?>{
+        'a': '8.8.4.79:7777',
+        'q': 27015,
+        'n': 'KF2 Malformed',
+        'm': 'KF-BurningParis',
+        'p': 4,
+        'b': 0,
+        'f': 20,
+        'x': 6,
+        'i': 232090,
+      })!;
+      expect(kf2Malformed.players, 4);
+      expect(kf2Malformed.bots, 0);
+      expect(kf2Malformed.extraBots, 0);
+
+      // Encoders clamp uncleaned records with extraBots > bots (or bots <= 0) so f > b is never emitted on the wire.
+      const uncleanedOver = ServerRecord(
+        name: 'Uncleaned Over',
+        game: 'Call of Duty 4',
+        players: 4,
+        max: 32,
+        bots: 3,
+        extraBots: 12,
+        map: 'mp_crash',
+        pingMs: 0,
+        host: '8.8.4.80',
+        port: 28960,
+        appId: 7940,
+      );
+      const uncleanedZeroBots = ServerRecord(
+        name: 'Uncleaned Zero Bots',
+        game: 'Call of Duty 4',
+        players: 4,
+        max: 32,
+        bots: 0,
+        extraBots: 5,
+        map: 'mp_crash',
+        pingMs: 0,
+        host: '8.8.4.81',
+        port: 28960,
+        appId: 7940,
+      );
+      const uncleanedNegBots = ServerRecord(
+        name: 'Uncleaned Neg Bots',
+        game: 'Call of Duty 4',
+        players: 4,
+        max: 32,
+        bots: -2,
+        extraBots: 5,
+        map: 'mp_crash',
+        pingMs: 0,
+        host: '8.8.4.82',
+        port: 28960,
+        appId: 7940,
+      );
+      final encOver = encodeFeedRow(uncleanedOver)!;
+      expect(encOver['b'], 3);
+      expect(encOver['f'], 3);
+      expect(encodeFeedRow(uncleanedZeroBots)!.containsKey('f'), isFalse);
+      expect(encodeFeedRow(uncleanedNegBots)!.containsKey('f'), isFalse);
+
+      final clampedRows = const [uncleanedOver, uncleanedZeroBots, uncleanedNegBots];
+      final clampedJson = encodeStaticFeedJson(gameKey: cod4.key, rows: clampedRows, updated: now);
+      final clampedGz = encodeStaticFeedGzipBytes(gameKey: cod4.key, rows: clampedRows, updated: now);
+      expect(utf8.decode(boundedGunzip(clampedGz)!), clampedJson);
+      final clampedDoc = jsonDecode(clampedJson) as Map<String, Object?>;
+      final clampedServers = clampedDoc['servers'] as List<Object?>;
+      expect((clampedServers[0] as Map<String, Object?>)['f'], 3);
+      expect((clampedServers[1] as Map<String, Object?>).containsKey('f'), isFalse);
+      expect((clampedServers[2] as Map<String, Object?>).containsKey('f'), isFalse);
+    });
+
+    test('StaticFeed.snapshotUpdated stays fixed on HTTP 304 and advances on newer 200 snapshot', () async {
+      final t1 = DateTime.utc(2026, 12, 22, 15, 0, 0);
+      final t2 = DateTime.utc(2026, 12, 22, 15, 10, 0);
+      var wall = t1;
+      var step = 0;
+      const sample = ServerRecord(
+        name: 'Snapshot Test',
+        game: 'Counter-Strike 1.6',
+        players: 5,
+        max: 32,
+        map: 'de_dust2',
+        pingMs: 0,
+        host: '8.8.4.83',
+        port: 27015,
+        folder: 'cstrike',
+        appId: 10,
+      );
+      final gz1 = encodeStaticFeedGzipBytes(gameKey: cs16.key, rows: const [sample], updated: t1);
+      final gz2 = encodeStaticFeedGzipBytes(gameKey: cs16.key, rows: const [sample], updated: t2);
+
+      final clock = FakeClock();
+      final net = FakeNetwork(clock)
+        ..web['$_feedBase/${cs16.key}.json.gz'] = (u, h) {
+          step++;
+          if (step == 1) {
+            return HttpAnswer(200, gz1, headers: const {'etag': '"v1"'});
+          }
+          if (step == 2) {
+            return HttpAnswer(304, Uint8List(0), headers: const {'etag': '"v1"'});
+          }
+          return HttpAnswer(200, gz2, headers: const {'etag': '"v2"'});
+        };
+      final feed = StaticFeed(
+        QueryEnv(catalog: cat, net: net, clock: clock),
+        wallNow: () => wall,
+        useIsolate: false,
+      );
+
+      expect(feed.snapshotUpdated(_feedBase, cs16), isNull);
+      expect(await clock.run(() => feed.fetch(_feedBase, cs16)), hasLength(1));
+      expect(feed.snapshotUpdated(_feedBase, cs16), t1);
+
+      wall = t1.add(const Duration(minutes: 5));
+      expect(await clock.run(() => feed.fetch(_feedBase, cs16, forceRefresh: true)), hasLength(1));
+      expect(feed.snapshotUpdated(_feedBase, cs16), t1);
+
+      wall = t2;
+      expect(await clock.run(() => feed.fetch(_feedBase, cs16, forceRefresh: true)), hasLength(1));
+      expect(feed.snapshotUpdated(_feedBase, cs16), t2);
+    });
   });
 }
 

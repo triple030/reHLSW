@@ -597,6 +597,8 @@ mixin _ServersModelScan on _ServersModelBase {
       final fam = q.of(d);
       final at = now();
       final monoAt = _mono();
+      final feedStamp = net.feedSnapshotUpdated(d);
+      final feedMono = _feedMonoFor(g, feedStamp, monoAt);
       final Map<String, ListRow> byKey;
       final Map<String, ListRow> byQuery;
       if (stream.byKey != null &&
@@ -663,6 +665,8 @@ mixin _ServersModelScan on _ServersModelBase {
             no: keep.length,
             asked: f.max > 0 || f.name.isNotEmpty || !silentNew,
             online: !silentNew,
+            feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
+            feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
           );
           if (!keptKeys.add(row.key)) {
             continue;
@@ -699,16 +703,27 @@ mixin _ServersModelScan on _ServersModelBase {
               ..askedMono = null
               ..answeredAt = null
               ..answeredMono = null;
+            if (f.pingMs == 0) {
+              old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
+            }
           } else if (udpProbed && f.invite.isEmpty && f.pingMs <= 0 && stream.seenRows.contains(old)) {
             old.rec = f;
             old.asked = f.max > 0 || f.name.isNotEmpty;
+            old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
             old.silent(at: at, mono: monoAt);
           } else {
             final targetKey = f.invite.isEmpty && f.port > 0 && f.port != old.rec.port ? rowKey(f.host, f.port) : '';
             final owner = targetKey.isEmpty ? null : byKey[targetKey];
             final canRebind = targetKey.isEmpty ||
                 (!keptKeys.contains(targetKey) && (owner == null || identical(owner, old)));
-            old.answer(f, at: at, mono: monoAt, allowPortRebind: canRebind);
+            old.answer(
+              f,
+              at: at,
+              mono: monoAt,
+              allowPortRebind: canRebind,
+              feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
+              feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
+            );
           }
         }
         if (keptKeys.add(old.key)) {
@@ -1361,6 +1376,18 @@ mixin _ServersModelScan on _ServersModelBase {
     }
   }
 
+  Duration _feedMonoFor(GameList g, DateTime? feedStamp, Duration monoAt) {
+    if (feedStamp == null) {
+      return monoAt;
+    }
+    if (g._feedSnapshotStamp != null && !feedStamp.isAfter(g._feedSnapshotStamp!) && g._feedSnapshotMono != null) {
+      return g._feedSnapshotMono!;
+    }
+    g._feedSnapshotStamp = feedStamp;
+    g._feedSnapshotMono = monoAt;
+    return monoAt;
+  }
+
   /// The queued rows into the list; gives the rows that changed or came. The address index lives as long as the scan and
   /// is made again only when someone else changed the list.
   List<ListRow> _streamApply(_ScanStream s) {
@@ -1370,6 +1397,8 @@ mixin _ServersModelScan on _ServersModelBase {
     final fam = q.of(d);
     final at = now();
     final monoAt = _mono();
+    final feedStamp = d == null ? null : net.feedSnapshotUpdated(d);
+    final feedMono = _feedMonoFor(g, feedStamp, monoAt);
     if (s.byKey == null || s.indexed != g.rows.length || (g.rows.isNotEmpty && !identical(g.rows.last, s.last))) {
       final bk = <String, ListRow>{};
       final bq = <String, ListRow>{};
@@ -1421,13 +1450,23 @@ mixin _ServersModelScan on _ServersModelBase {
       final f = d?.key == 'wardogs' ? _mergeWardogsCachedDetail(rawF) : rawF;
       final have = findListed(f);
       if (have != null) {
+        if (f.pingMs == 0) {
+          have.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
+        }
         if (s.seenRows.add(have)) {
           g.listed++;
         }
         continue;
       }
       // the source's fields (Steam rows: name, map, players); an address alone shows "?" players
-      final x = ListRow(f, query: queryOfFor(d, fam, f), no: g.rows.length, asked: f.max > 0 || f.name.isNotEmpty)..pending = true;
+      final x = ListRow(
+        f,
+        query: queryOfFor(d, fam, f),
+        no: g.rows.length,
+        asked: f.max > 0 || f.name.isNotEmpty,
+        feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
+        feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
+      )..pending = true;
       g.rows.add(x);
       changed.add(x);
       byKey[x.key] = x;
@@ -1446,7 +1485,7 @@ mixin _ServersModelScan on _ServersModelBase {
         final targetKey = f.invite.isEmpty && f.port > 0 && f.port != have.rec.port ? rowKey(f.host, f.port) : '';
         final owner = targetKey.isEmpty ? null : byKey[targetKey];
         final canRebind = owner == null || identical(owner, have);
-        have.answer(f, at: at, mono: monoAt, allowPortRebind: canRebind);
+        have.answer(f, at: at, mono: monoAt, allowPortRebind: canRebind, fromFeed: false);
         changed.add(have);
         final hk = have.key;
         if (hk != was) {

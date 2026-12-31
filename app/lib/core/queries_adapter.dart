@@ -600,6 +600,7 @@ class PausableServerTracker extends ServerTracker {
       return;
     }
     _ep = ep;
+    resetQ3InfoCache();
     _liveLog = _LiveLogTracker(d.key, ep.host, port, goldsrc: false);
     if (DebugLog.enabled) {
       DebugLog.log('live', 'start ${ep.host}:$port qport=${ep.port} game=${d.key}');
@@ -616,6 +617,7 @@ class PausableServerTracker extends ServerTracker {
     _rebindUdp = false;
     _q3BackedOff = false;
     _q3CleanStreak = 0;
+    resetQ3InfoCache();
     final tc = _tickCancel;
     _tickCancel = null;
     tc?.cancel();
@@ -641,6 +643,7 @@ class PausableServerTracker extends ServerTracker {
   @override
   void now() {
     _rulesAt = null;
+    resetQ3InfoCache();
     if (_tickCancel == null) {
       _closeUdp();
     } else {
@@ -699,7 +702,7 @@ class PausableServerTracker extends ServerTracker {
         continue;
       }
       final at = _clock.nowMs();
-      final rules = trackRulesDue(_rulesAt, at);
+      final rules = cod4RulesDue(_rulesAt, at);
       final tickCancel = CancelToken();
       _tickCancel = tickCancel;
       final udp = await _prepareUdp(gen);
@@ -795,31 +798,40 @@ class PausableServerTracker extends ServerTracker {
           _q3CleanStreak = 0;
           final incomingRules = res.rules;
           final prev = last;
-          if (prev != null && prev.playersReceived) {
-            if (res.players.isEmpty && prev.players.isNotEmpty) {
+          if (prev != null && (prev.playersReceived || prev.players.isNotEmpty)) {
+            final prevInfo = prev.info;
+            final curInfo = res.info!;
+            final prevMap = Q3Text.plain(prevInfo?.map ?? '').trim().toLowerCase();
+            final curMap = Q3Text.plain(curInfo.map).trim().toLowerCase();
+            final sameMap = prevMap.isEmpty || curMap.isEmpty || prevMap == curMap;
+            if (sameMap && curInfo.players > 0 && res.players.isEmpty && prev.players.isNotEmpty) {
               res.players = prev.players;
             }
-            res.playersReceived = true;
             if (prev.rules.isNotEmpty) {
               res.rules = _mergeTrackerRules(prev.rules, incomingRules);
             }
-            final prevInfo = prev.info;
-            final curInfo = res.info!;
             if (prevInfo != null) {
               final newVer = curInfo.version.trim();
               final keepPrevVer = prevInfo.version.isNotEmpty &&
                   (newVer.isEmpty || _bareProtoVersionRx.hasMatch(newVer));
               final hasHumanPlayers = (curInfo.raw?.containsKey('g_humanplayers') ?? false) ||
                   incomingRules.any((kv) => kv.$1.toLowerCase() == 'g_humanplayers');
-              final keepPrevBots = !hasHumanPlayers &&
+              final keepPrevBots = sameMap &&
+                  !hasHumanPlayers &&
                   curInfo.bots == 0 &&
                   !curInfo.botsByServer &&
                   prevInfo.bots > 0;
+              final maxBots = curInfo.players < 0 ? 0 : curInfo.players;
+              final nextBots = keepPrevBots ? prevInfo.bots.clamp(0, maxBots) : curInfo.bots;
+              final nextExtraBots = keepPrevBots
+                  ? prevInfo.extraBots.clamp(0, nextBots)
+                  : curInfo.extraBots.clamp(0, nextBots);
               res.info = curInfo.copyWith(
                 version: keepPrevVer ? prevInfo.version : curInfo.version,
-                bots: keepPrevBots ? prevInfo.bots : curInfo.bots,
-                botsByServer: keepPrevBots ? prevInfo.botsByServer : curInfo.botsByServer,
-                rosterHash: curInfo.rosterHash.isEmpty ? prevInfo.rosterHash : curInfo.rosterHash,
+                bots: nextBots,
+                extraBots: nextExtraBots,
+                botsByServer: keepPrevBots ? (nextBots > 0 && prevInfo.botsByServer) : curInfo.botsByServer,
+                rosterHash: sameMap && curInfo.rosterHash.isEmpty ? prevInfo.rosterHash : curInfo.rosterHash,
               );
             }
           } else if (prev != null && prev.rules.isNotEmpty) {
@@ -831,6 +843,7 @@ class PausableServerTracker extends ServerTracker {
           } else if (res.rules.isEmpty && last != null) {
             res.rules = last!.rules;
           }
+          applyQ3StatusInfo(res, resolvedHost: targetHost, rulesRequested: rules, atMs: at);
           if (d.family == 'q3' && _q3BackedOff) {
             _q3CleanStreak++;
             if (_q3CleanStreak >= 3) {
@@ -861,6 +874,9 @@ class PausableServerTracker extends ServerTracker {
         return;
       }
       var wait = _trackerWaitMs(silentInRow);
+      if (d.key == 'callofduty4' && wait < cod4TrackMinWaitMs) {
+        wait = cod4TrackMinWaitMs;
+      }
       if (d.family == 'q3' && _q3BackedOff && wait < 4500) {
         wait = 4500;
       }
@@ -994,6 +1010,9 @@ class ChallengeReusingServerNet implements ServerNet {
 
   @override
   bool hasFeedGame(String gameKey) => inner.hasFeedGame(gameKey);
+
+  @override
+  DateTime? feedSnapshotUpdated(GameDef d) => inner.feedSnapshotUpdated(d);
 
   @override
   Future<RehldsWonInfo?> rehldsWonInfo(

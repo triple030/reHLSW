@@ -765,6 +765,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       at: model.now(),
       mono: model.mono(),
       recordPing: recordPing,
+      fromFeed: false,
     );
     var fakeChanged = false;
     if (partial.players.isNotEmpty) {
@@ -814,6 +815,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         at: model.now(),
         mono: model.mono(),
         recordPing: !alreadySampled,
+        fromFeed: false,
       );
       r.setPlayers(res.players, reportedCount: res.info!.players);
       fakeChanged = _updateLiveRosterFake(r, d, res);
@@ -929,7 +931,12 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _recordLivePing(info.pingMs);
         }
         _cachePut(cur.key, res);
-        cur.answer(info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon), at: model.now(), mono: model.mono());
+        cur.answer(
+          info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon),
+          at: model.now(),
+          mono: model.mono(),
+          fromFeed: !queries,
+        );
         cur.setPlayers(res.players, reportedCount: info.players);
         fakeChanged = _updateLiveRosterFake(cur, d, res);
         _logDetailUpdate(cur, d, res);
@@ -1016,7 +1023,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       if (f != null) {
-        r.answer(f.copyWith(game: d?.name ?? f.game), at: model.now(), mono: model.mono());
+        r.answer(f.copyWith(game: d?.name ?? f.game), at: model.now(), mono: model.mono(), fromFeed: !queries);
       } else if (queries) {
         if (r.online) {
           _logSilent(r, d, 'refresh');
@@ -1755,8 +1762,18 @@ class _BodyState extends State<DetailsBody> {
       _ => name,
     };
     final teams = teamLine(cells, trTeam: trTeam);
+    final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
+    final hasClassifiedNonHumans = listedHumans < cells.length;
     // 06 S8a: an empty list (no answer, players not listed) is no sign of anyone connecting
-    final connecting = players.isEmpty ? '' : connectingText(f.players, f.bots, cells.length);
+    final connecting = players.isEmpty
+        ? ''
+        : connectingText(
+            f.players,
+            f.bots,
+            listedHumans,
+            playersExcludeBots: f.playersExcludeBots,
+            listedExcludesBots: hasClassifiedNonHumans,
+          );
     final rawRules = live?.rules ?? const <(String, String)>[];
     if (activeRcon != null && rawRules.isNotEmpty) {
       final sig = '${r.key}:${rawRules.length}:${Object.hashAll(rawRules)}';
@@ -1833,7 +1850,7 @@ class _BodyState extends State<DetailsBody> {
     final noPlayerProto = !useRconPlayers && players.isEmpty && (family.isEmpty || !hasDirectEndpoint(r));
     final serverOffline = !r.online || (controller.tried && !controller.answered);
     final waitingFirstQuery = !controller.tried && controller.queries && controller.misses == 0 && !r.online && withPingLine;
-    final shownHumans = f.bots == 0 && cells.length > r.humans ? cells.length : r.humans;
+    final shownHumans = f.bots == 0 && !hasClassifiedNonHumans && listedHumans > r.humans ? listedHumans : r.humans;
     final playersHead = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
         : serverOffline
@@ -1976,7 +1993,7 @@ class _BodyState extends State<DetailsBody> {
                     if (withScore) BandColumn('Score', lx(52), right: true, sorted: true),
                     if (withDeaths) BandColumn('Deaths', lx(50), right: true),
                     if (withTime) BandColumn('Time', lx(68), right: true, tip: timeTip),
-                    if (withPing) BandColumn('Ping', lx(44), right: true),
+                    if (withPing) BandColumn('Ping', lx(44), fitMax: lx(74), right: true),
                   ],
             rows: useRconPlayers
                 ? <List<(String, bool, bool)>>[
@@ -1985,14 +2002,18 @@ class _BodyState extends State<DetailsBody> {
                   ]
                 : <List<(String, bool, bool)>>[
                     for (final p in cells)
-                      <(String, bool, bool)>[
-                        (p.name, p.unnamed, !p.unnamed && caretCodes),
-                        if (withTeam) (p.team, false, false),
-                        if (withScore) (p.score, false, false),
-                        if (withDeaths) (p.deaths, false, false),
-                        if (withTime) (p.time, p.estimated, false),
-                        if (withPing) (p.ping, false, false),
-                      ],
+                      () {
+                        final dimRow = p.kind != PlayerKind.human;
+                        final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+                        return <(String, bool, bool)>[
+                          (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
+                          if (withTeam) (p.team, dimRow, false),
+                          if (withScore) (p.score, dimRow, false),
+                          if (withDeaths) (p.deaths, dimRow, false),
+                          if (withTime) (p.time, p.estimated || dimRow, false),
+                          if (withPing) (p.ping, dimRow, false),
+                        ];
+                      }(),
                   ],
             hint: !useRconPlayers && players.isEmpty ? controller.playersHint(f.players) : null,
             copyRow: playerRowText,
@@ -2480,7 +2501,7 @@ class _BodyState extends State<DetailsBody> {
                           if (withScore) BandColumn('Score', lx(56), right: true, sorted: true),
                           if (withDeaths) BandColumn('Deaths', lx(54), right: true),
                           if (withTime) BandColumn('Time', lx(74), right: true, tip: timeTip),
-                          if (withPing) BandColumn('Ping', lx(46), right: true),
+                          if (withPing) BandColumn('Ping', lx(46), fitMax: lx(74), right: true),
                         ],
                   rows: useRconPlayers
                       ? <List<(String, bool, bool)>>[
@@ -2493,14 +2514,18 @@ class _BodyState extends State<DetailsBody> {
                         ]
                       : <List<(String, bool, bool)>>[
                           for (final p in cells)
-                            <(String, bool, bool)>[
-                              (p.name, p.unnamed, !p.unnamed && caretCodes),
-                              if (withTeam) (p.team, false, false),
-                              if (withScore) (p.score, false, false),
-                              if (withDeaths) (p.deaths, false, false),
-                              if (withTime) (p.time, p.estimated, false),
-                              if (withPing) (p.ping, false, false),
-                            ],
+                            () {
+                              final dimRow = p.kind != PlayerKind.human;
+                              final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+                              return <(String, bool, bool)>[
+                                (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
+                                if (withTeam) (p.team, dimRow, false),
+                                if (withScore) (p.score, dimRow, false),
+                                if (withDeaths) (p.deaths, dimRow, false),
+                                if (withTime) (p.time, p.estimated || dimRow, false),
+                                if (withPing) (p.ping, dimRow, false),
+                              ];
+                            }(),
                         ],
                   hint: !useRconPlayers && players.isEmpty ? controller.playersHint(f.players) : null,
                   copyRow: playerRowText,

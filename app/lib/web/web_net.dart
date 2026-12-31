@@ -104,6 +104,15 @@ class WebNet extends ServerNet {
   }
 
   @override
+  DateTime? feedSnapshotUpdated(GameDef d) {
+    final url = feedUrl();
+    if (url.isEmpty) {
+      return null;
+    }
+    return _feed.snapshotUpdated(url, d);
+  }
+
+  @override
   Future<bool> refreshFeedIndex({bool force = false}) async {
     final url = feedUrl();
     if (url.isEmpty) {
@@ -148,8 +157,8 @@ class WebNet extends ServerNet {
     if (listKeeps(env.catalog, d, f)) {
       return true;
     }
-    // Compact static-feed rows omit UDP rule keys (e.g. gamename/protocol) used by NetQuake dpmaster matching.
-    if (!hasSteamFeed(d) && d.family == 'nq' && f.raw != null) {
+    // Compact static-feed rows omit UDP rule keys (e.g. gamename/protocol) used by Q3/NetQuake matching.
+    if (!hasSteamFeed(d) && (d.family == 'nq' || d.family == 'q3') && f.raw != null) {
       final best = env.catalog.byRules(f.raw);
       return best == null || best.key == d.key;
     }

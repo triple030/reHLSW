@@ -5,6 +5,7 @@ bool hasSteamFeed(GameDef? d) => d != null && d.onlineSource.split(';').any((p) 
 
 /// Classic non-Steam games published to the static feed for read-only web browsing.
 const Set<String> webClassicFeeds = <String>{
+  'callofduty4',
   'halflife_won',
   'netquake',
   'quakeworld',

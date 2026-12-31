@@ -1,6 +1,7 @@
 /// The Quake 3 family: getstatus, getinfo, colour codes, version and mode texts (02-queries q3, q3-live, q3-colours).
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../catalog/game_def.dart';
@@ -249,49 +250,188 @@ bool _isEmptyStatus(Map<String, String> kv, int players) =>
 
 bool _isWarforkSpec(GameDef d, int score) => (d.key == 'warfork' || d.key == 'warsow') && score == -9999;
 
+bool _isLocalhost(String host) => host == '127.0.0.1' || host == '::1';
+
+bool _hasBotCvars(Map<String, String> kv) =>
+    iOf(kv, 'bot_minplayers') > 0 || iOf(kv, 'omnibot_enable') == 1;
+
 final RegExp _codBotNameRx = RegExp(r'^bot\d+$', caseSensitive: false);
 
-bool _isQ3BotPlayer(GameDef d, {required String name, required int score, required String ping}) {
-  if (_isWarforkSpec(d, score)) return false;
-  if (ping == '0') return true;
-  if (d.key.startsWith('callofduty') && ping == '999') {
-    return _codBotNameRx.hasMatch(Q3Text.plain(name).trim());
+PlayerKind _q3RowKind(
+  GameDef d, {
+  required String name,
+  required int score,
+  required String ping,
+  required String host,
+}) {
+  final pingInt = tryInt(ping.trim());
+  if ((d.key == 'callofduty4' || d.key == 'callofduty2') && pingInt == -1 && score == 0) {
+    return PlayerKind.connecting;
   }
-  return false;
+  if (!_isWarforkSpec(d, score) && pingInt == 0 && !_isLocalhost(host)) {
+    return PlayerKind.bot;
+  }
+  if (d.key.startsWith('callofduty') && pingInt == 999) {
+    if (_codBotNameRx.hasMatch(Q3Text.plain(name).trim())) {
+      return PlayerKind.bot;
+    }
+  }
+  return PlayerKind.human;
 }
 
-({int bots, bool botsByServer}) _q3BotCount(
+/// Computes aggregate Q3 bot count from per-row engine bots and server cvars.
+({int bots, bool botsByServer}) q3BotCount(
   Map<String, String> kv, {
   required int clients,
   required int ping0Bots,
   required bool isStatus,
   required int pingMs,
   required String host,
+  int? infoHumanPlayers,
+  int? infoClients,
+  String? infoMap,
+  int rawRowCount = -1,
 }) {
   final maxClients = clients < 0 ? 0 : clients;
+  final obs = isStatus ? ping0Bots.clamp(0, maxClients) : 0;
+  final nonBotRows = maxClients - obs;
+
+  int? hp;
   final hpRaw = sOf(kv, 'g_humanplayers').trim();
   if (hpRaw.isNotEmpty) {
-    final hp = tryInt(hpRaw);
-    if (hp != null && hp >= 0 && hp <= maxClients) {
-      return (bots: maxClients - hp, botsByServer: true);
+    hp = tryInt(hpRaw);
+  } else if (infoHumanPlayers != null) {
+    final statusMap = Q3Text.plain(sOf(kv, 'mapname')).trim().toLowerCase();
+    final iMap = (infoMap ?? '').trim().toLowerCase();
+    final mapMatches = statusMap.isEmpty || iMap.isEmpty || statusMap == iMap;
+    final rowTotal = rawRowCount >= 0 ? rawRowCount : maxClients;
+    final rosterMatches = infoClients == null || infoClients == maxClients || infoClients == rowTotal;
+    if (mapMatches && rosterMatches) {
+      hp = infoHumanPlayers;
     }
   }
+
+  final trustedHumanPlayers =
+      hp != null && hp >= 0 && hp <= maxClients && (!isStatus || hp <= nonBotRows);
+  final byHumanPlayers = trustedHumanPlayers ? (maxClients - hp) : 0;
+
   final obRaw = sOf(kv, 'omnibot_playing').trim();
-  if (obRaw.isNotEmpty) {
-    final ob = tryInt(obRaw);
-    if (ob != null && ob > 0) {
-      return (bots: ob.clamp(0, maxClients), botsByServer: true);
+  final obParsed = obRaw.isEmpty ? null : tryInt(obRaw);
+  final omnibots = (obParsed != null && obParsed > 0) ? obParsed.clamp(0, maxClients) : 0;
+
+  final bots = math.max(obs, math.max(byHumanPlayers, omnibots)).clamp(0, maxClients);
+  final allPing0Remote = isStatus &&
+      obs > 0 &&
+      obs == maxClients &&
+      (_hasBotCvars(kv) || (pingMs > 0 && !_isLocalhost(host)));
+  final botsByServer = (trustedHumanPlayers && byHumanPlayers >= obs) ||
+      (omnibots > 0 && omnibots >= obs) ||
+      allPing0Remote;
+  return (bots: bots, botsByServer: botsByServer);
+}
+
+class _ParsedQ3Status {
+  const _ParsedQ3Status({
+    required this.kv,
+    required this.rules,
+    required this.players,
+    required this.activeClients,
+    required this.observedBots,
+  });
+
+  final Map<String, String> kv;
+  final List<(String, String)> rules;
+  final List<PlayerInfo> players;
+  final int activeClients;
+  final int observedBots;
+}
+
+_ParsedQ3Status? _parseQ3Status(
+  GameDef d,
+  String text, {
+  required bool includeRules,
+  required String host,
+}) {
+  final lines = text.split('\n');
+  if (lines.length < 2) return null;
+  final kv = rawKeyVals(lines[1], RawText.q3);
+  final players = <PlayerInfo>[];
+  var observedBots = 0;
+  var connecting = 0;
+  for (final ln in lines.skip(2).take(1024)) {
+    final pl = parseQ3PlayerLine(ln);
+    if (pl == null) continue;
+    final rawName = rawText(pl.$1, RawText.q3);
+    final kind = _q3RowKind(d, name: rawName, score: pl.$2, ping: pl.$3, host: host);
+    if (kind == PlayerKind.bot) {
+      observedBots++;
+    } else if (kind == PlayerKind.connecting) {
+      connecting++;
     }
+    players.add(PlayerInfo(rawName, pl.$2, pl.$3, kind: kind));
   }
-  if (isStatus &&
-      ping0Bots > 0 &&
-      ping0Bots == clients &&
-      (iOf(kv, 'bot_minplayers') > 0 ||
-          iOf(kv, 'omnibot_enable') == 1 ||
-          (pingMs > 0 && host != '127.0.0.1' && host != '::1'))) {
-    return (bots: ping0Bots, botsByServer: true);
-  }
-  return (bots: isStatus ? ping0Bots : 0, botsByServer: false);
+  if (_isEmptyStatus(kv, players.length)) return null;
+  final rules = includeRules
+      ? <(String, String)>[
+          for (final (k, v) in keyValPairs(lines[1])) (k, rawText(v, RawText.q3)),
+        ]
+      : const <(String, String)>[];
+  return _ParsedQ3Status(
+    kv: kv,
+    rules: rules,
+    players: players,
+    activeClients: players.length - connecting,
+    observedBots: observedBots,
+  );
+}
+
+ServerRecord _buildQ3StatusRecord(
+  GameDef d,
+  _ParsedQ3Status parsed, {
+  required int pingMs,
+  required String host,
+  required int port,
+  required String resolvedHost,
+  required bool includeRaw,
+  int? infoHumanPlayers,
+  int? infoClients,
+  String? infoMap,
+}) {
+  final kv = parsed.kv;
+  final bc = q3BotCount(
+    kv,
+    clients: parsed.activeClients,
+    ping0Bots: parsed.observedBots,
+    isStatus: true,
+    pingMs: pingMs,
+    host: resolvedHost,
+    infoHumanPlayers: infoHumanPlayers,
+    infoClients: infoClients,
+    infoMap: infoMap,
+    rawRowCount: parsed.players.length,
+  );
+  return ServerRecord(
+    name: sOf(kv, 'sv_hostname').isNotEmpty ? sOf(kv, 'sv_hostname') : sOf(kv, 'hostname'),
+    game: d.name,
+    players: parsed.activeClients,
+    max: iOf(kv, 'sv_maxclients'),
+    map: Q3Text.plain(sOf(kv, 'mapname')).trim(),
+    pingMs: pingMs,
+    host: host,
+    port: port,
+    // rule 32: pswrd counts in statusResponse too
+    password: _locked(kv),
+    folder: _q3Folder(d, kv),
+    mode: q3ModeFor(d, kv),
+    bots: bc.bots,
+    botsByServer: bc.botsByServer,
+    version: q3Version(kv),
+    raw: includeRaw ? kv : null,
+    desc: includeRaw
+        ? (sOf(kv, 'gamename').isNotEmpty ? sOf(kv, 'gamename') : sOf(kv, 'version'))
+        : '',
+    rosterHash: q3RosterHash([for (final p in parsed.players) (p.score, p.name)]),
+  );
 }
 
 class Quake3Family extends QueryFamily {
@@ -312,41 +452,16 @@ class Quake3Family extends QueryFamily {
     }
     final t = latin1Of(r);
     if (_hasQ3Header(t, 'statusResponse')) {
-      final ls = t.split('\n');
-      if (ls.length < 2) return null;
-      final sk = rawKeyVals(ls[1], RawText.q3);
-      var cl = 0, bo = 0;
-      final roster = <(int, String)>[];
-      for (final ln in ls.skip(2).take(1024)) {
-        final pl = parseQ3PlayerLine(ln);
-        if (pl != null) {
-          cl++;
-          final rawName = rawText(pl.$1, RawText.q3);
-          if (_isQ3BotPlayer(d, name: rawName, score: pl.$2, ping: pl.$3)) bo++;
-          roster.add((pl.$2, rawName));
-        }
-      }
-      if (_isEmptyStatus(sk, cl)) return null;
-      final bc = _q3BotCount(sk, clients: cl, ping0Bots: bo, isStatus: true, pingMs: pingMs, host: from.host);
-      return ServerRecord(
-        name: sOf(sk, 'sv_hostname').isNotEmpty ? sOf(sk, 'sv_hostname') : sOf(sk, 'hostname'),
-        game: d.name,
-        players: cl,
-        max: iOf(sk, 'sv_maxclients'),
-        map: Q3Text.plain(sOf(sk, 'mapname')).trim(),
+      final parsed = _parseQ3Status(d, t, includeRules: false, host: from.host);
+      if (parsed == null) return null;
+      return _buildQ3StatusRecord(
+        d,
+        parsed,
         pingMs: pingMs,
         host: from.host,
         port: from.port,
-        // rule 32: pswrd counts in statusResponse too
-        password: _locked(sk),
-        folder: _q3Folder(d, sk),
-        mode: q3ModeFor(d, sk),
-        bots: bc.bots,
-        botsByServer: bc.botsByServer,
-        version: q3Version(sk),
-        raw: sk,
-        desc: sOf(sk, 'gamename').isNotEmpty ? sOf(sk, 'gamename') : sOf(sk, 'version'),
-        rosterHash: q3RosterHash(roster),
+        resolvedHost: from.host,
+        includeRaw: true,
       );
     }
     if (!_hasQ3Header(t, 'infoResponse')) return null;
@@ -362,7 +477,7 @@ class Quake3Family extends QueryFamily {
     final hasIw4xBots = iw4xBots != null && iw4xBots >= 0 && iw4xBots <= 1000;
     final bc = hasIw4xBots
         ? (bots: iw4xBots, botsByServer: true)
-        : _q3BotCount(kv, clients: cl, ping0Bots: 0, isStatus: false, pingMs: pingMs, host: from.host);
+        : q3BotCount(kv, clients: cl, ping0Bots: 0, isStatus: false, pingMs: pingMs, host: from.host);
     return ServerRecord(
       name: sOf(kv, 'hostname').isNotEmpty ? sOf(kv, 'hostname') : sOf(kv, 'sv_hostname'),
       game: d.name,
@@ -409,19 +524,6 @@ class Quake3Family extends QueryFamily {
       }
       return;
     }
-    (List<String>, Map<String, String>, List<PlayerInfo>)? parseStatus(String s) {
-      final lines = s.split('\n');
-      if (lines.length < 2) return null;
-      final kv = rawKeyVals(lines[1], RawText.q3);
-      final pls = <PlayerInfo>[];
-      for (final ln in lines.skip(2).take(1024)) {
-        final pl = parseQ3PlayerLine(ln);
-        if (pl != null) pls.add(PlayerInfo(rawText(pl.$1, RawText.q3), pl.$2, pl.$3));
-      }
-      if (_isEmptyStatus(kv, pls.length)) return null;
-      return (lines, kv, pls);
-    }
-
     await udp.send(q3GetStatus);
     c.sw.restart();
     final pk = await collect(
@@ -435,12 +537,12 @@ class Quake3Family extends QueryFamily {
     if (c.isCancelled) return;
     var ping = fa[0];
     var sawStatus = false;
-    (List<String>, Map<String, String>, List<PlayerInfo>)? parsed;
+    _ParsedQ3Status? parsed;
     for (final b in pk) {
       final s = latin1Of(b);
       if (_hasQ3Header(s, 'statusResponse')) {
         sawStatus = true;
-        parsed = parseStatus(s);
+        parsed = _parseQ3Status(d, s, includeRules: true, host: c.ip);
         if (parsed != null) break;
       }
     }
@@ -461,7 +563,7 @@ class Quake3Family extends QueryFamily {
       for (final b in pk2) {
         final s = latin1Of(b);
         if (_hasQ3Header(s, 'statusResponse')) {
-          parsed = parseStatus(s);
+          parsed = _parseQ3Status(d, s, includeRules: true, host: c.ip);
           if (parsed != null) break;
         }
       }
@@ -485,33 +587,56 @@ class Quake3Family extends QueryFamily {
       }
       return;
     }
-    final (lines, kv, pls) = parsed;
-    for (final (k, v) in keyValPairs(lines[1])) {
-      res.rules.add((k, rawText(v, RawText.q3)));
+    int? infoHumanPlayers;
+    int? infoClients;
+    String? infoMap;
+    if (d.key == 'callofduty4' &&
+        c.rules &&
+        parsed.players.isNotEmpty &&
+        sOf(parsed.kv, 'g_humanplayers').trim().isEmpty &&
+        !c.isCancelled) {
+      await udp.send(q3GetInfo);
+      final infoPk = await collect(
+        udp,
+        50,
+        firstMs: 250,
+        cancel: c.cancel,
+        isLast: isInfo,
+      );
+      if (!c.isCancelled) {
+        for (final ib in infoPk) {
+          final isText = latin1Of(ib);
+          if (!_hasQ3Header(isText, 'infoResponse')) continue;
+          final nl = isText.indexOf('\n');
+          if (nl < 0) continue;
+          final ikv = rawKeyVals(trimEndChars(isText.substring(nl + 1), '\n\x00'), RawText.q3);
+          res.q3InfoKv = ikv;
+          final hpRaw = sOf(ikv, 'g_humanplayers').trim();
+          if (hpRaw.isNotEmpty) {
+            infoHumanPlayers = tryInt(hpRaw);
+            final clRaw = sOf(ikv, 'clients').trim();
+            infoClients = clRaw.isEmpty ? null : tryInt(clRaw);
+            final mp = Q3Text.plain(sOf(ikv, 'mapname')).trim();
+            infoMap = mp.isEmpty ? null : mp;
+          }
+          break;
+        }
+      }
     }
-    res.players.addAll(pls);
+    res.rules.addAll(parsed.rules);
+    res.players.addAll(parsed.players);
     res.playersReceived = true;
-    final ping0Bots = res.players
-        .where((x) => _isQ3BotPlayer(d, name: x.name, score: x.score, ping: x.ping))
-        .length;
-    final bc = _q3BotCount(kv, clients: res.players.length, ping0Bots: ping0Bots, isStatus: true, pingMs: ping, host: c.ip);
-    res.info = ServerRecord(
-      name: sOf(kv, 'sv_hostname').isNotEmpty ? sOf(kv, 'sv_hostname') : sOf(kv, 'hostname'),
-      game: d.name,
-      players: res.players.length,
-      max: iOf(kv, 'sv_maxclients'),
-      map: Q3Text.plain(sOf(kv, 'mapname')).trim(),
+    res.info = _buildQ3StatusRecord(
+      d,
+      parsed,
       pingMs: ping,
       host: c.host,
       port: c.port,
-      password: _locked(kv),
-      folder: _q3Folder(d, kv),
-      // rule 36: the game's modes table like the list
-      mode: q3ModeFor(d, kv),
-      bots: bc.bots,
-      botsByServer: bc.botsByServer,
-      version: q3Version(kv),
-      rosterHash: q3RosterHash([for (final p in res.players) (p.score, p.name)]),
+      resolvedHost: c.ip,
+      includeRaw: false,
+      infoHumanPlayers: infoHumanPlayers,
+      infoClients: infoClients,
+      infoMap: infoMap,
     );
   }
 }

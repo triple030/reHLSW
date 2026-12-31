@@ -198,6 +198,16 @@ class CoreNet implements ServerNet {
   }
 
   @override
+  DateTime? feedSnapshotUpdated(GameDef d) {
+    if (d.onlineSource.contains('valve:') && steamKeyOf(steamKey?.call()).isNotEmpty) {
+      return null;
+    }
+    final feed = feedUrlOf(feedUrl?.call());
+    if (feed.isEmpty) return null;
+    return staticFeed.snapshotUpdated(feed, d);
+  }
+
+  @override
   Future<bool> refreshFeedIndex({bool force = false}) async {
     final feed = feedUrlOf(feedUrl?.call());
     if (feed.isEmpty) {

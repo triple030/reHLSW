@@ -1,9 +1,82 @@
+import 'dart:math' as math;
+
 import 'package:rehlsw_core/rehlsw_core.dart';
 
 /// One server of a list as the window holds it: the last record, the address it is asked on, its fake reason.
 class ListRow {
-  ListRow(ServerRecord rec, {required this.query, int no = 0, this.asked = true, this.online = true, this.title = ''}) : _rec = rec {
+  ListRow(
+    ServerRecord rec, {
+    required this.query,
+    int no = 0,
+    this.asked = true,
+    this.online = true,
+    this.title = '',
+    Duration? feedExtraBotsMono,
+    DateTime? feedSnapshotStamp,
+  }) : _rec = rec {
     _no = no;
+    if (rec.extraBots > 0 && feedExtraBotsMono != null && _isFreshFeedRecord(rec)) {
+      _seedFeedExtraBots(rec, feedExtraBotsMono, snapshotStamp: feedSnapshotStamp);
+    } else if (feedSnapshotStamp != null && _isFreshFeedRecord(rec)) {
+      _feedSnapshotStamp = feedSnapshotStamp;
+    }
+  }
+
+  /// How long feed-reported extra bot counts stay valid across single-packet live re-pings.
+  static const Duration feedExtraBotsTtl = Duration(minutes: 15);
+  static final Stopwatch _monoFallback = Stopwatch()..start();
+  int _feedExtraBots = 0;
+  int _feedBaselinePlayers = 0;
+  int _feedBaselineBots = 0;
+  String _feedBaselineMap = '';
+  Duration? _feedExtraBotsMono;
+  DateTime? _feedSnapshotStamp;
+
+  static bool _isFreshFeedRecord(ServerRecord f, {bool? fromFeed}) =>
+      fromFeed ?? (f.pingMs == 0 && (f.playersExcludeBots || !f.infoOnly));
+
+  bool _isStaleFeedStamp(DateTime? snapshotStamp) =>
+      snapshotStamp != null && _feedSnapshotStamp != null && !snapshotStamp.isAfter(_feedSnapshotStamp!);
+
+  void _clearFeedExtraBots({DateTime? snapshotStamp}) {
+    if (_isStaleFeedStamp(snapshotStamp)) return;
+    if (snapshotStamp != null) {
+      _feedSnapshotStamp = snapshotStamp;
+    }
+    _feedExtraBots = 0;
+    _feedBaselinePlayers = 0;
+    _feedBaselineBots = 0;
+    _feedBaselineMap = '';
+    _feedExtraBotsMono = null;
+  }
+
+  void _seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp}) {
+    if (_isStaleFeedStamp(snapshotStamp)) {
+      return;
+    }
+    final clampedExtra = f.bots > 0 ? f.extraBots.clamp(0, f.bots) : 0;
+    if (clampedExtra <= 0) {
+      _clearFeedExtraBots(snapshotStamp: snapshotStamp);
+      return;
+    }
+    final occ = serverOccupancy(f);
+    _feedExtraBots = clampedExtra;
+    _feedBaselinePlayers = occ.total;
+    _feedBaselineBots = f.bots.clamp(0, occ.total);
+    _feedBaselineMap = f.map.trim().toLowerCase();
+    _feedExtraBotsMono = mono;
+    if (snapshotStamp != null) {
+      _feedSnapshotStamp = snapshotStamp;
+    }
+  }
+
+  /// Seeds or clears feed extra-bot baseline from a fresh feed snapshot without replacing [rec].
+  void seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp}) {
+    if (f.extraBots > 0 && _isFreshFeedRecord(f, fromFeed: true)) {
+      _seedFeedExtraBots(f, mono, snapshotStamp: snapshotStamp);
+    } else if (f.pingMs == 0 && f.playersExcludeBots) {
+      _clearFeedExtraBots(snapshotStamp: snapshotStamp);
+    }
   }
 
   ServerRecord _rec;
@@ -263,7 +336,16 @@ class ListRow {
   }
 
   /// A new answer: keeps the shown fields of L26 (map and mode only when sent, ping only above 0).
-  void answer(ServerRecord f, {DateTime? at, Duration? mono, bool recordPing = true, bool allowPortRebind = true}) {
+  void answer(
+    ServerRecord f, {
+    DateTime? at,
+    Duration? mono,
+    bool recordPing = true,
+    bool allowPortRebind = true,
+    bool? fromFeed,
+    Duration? feedExtraBotsMono,
+    DateTime? feedSnapshotStamp,
+  }) {
     if (recordPing && f.pingMs > 0) {
       _recordPing(f.pingMs);
     }
@@ -291,6 +373,42 @@ class ListRow {
         (f.map.isEmpty || _rec.map.isEmpty || f.map == _rec.map);
     final nextMode = _resolveAnswerMode(f, _rec);
     final sameFolder = f.folder.isEmpty || _rec.folder.isEmpty || f.folder.toLowerCase() == _rec.folder.toLowerCase();
+    final nowMono = mono ?? _monoFallback.elapsed;
+    final isFreshFeed = _isFreshFeedRecord(f, fromFeed: fromFeed);
+    var nextBots = f.bots;
+    var nextExtraBots = f.bots > 0 ? f.extraBots.clamp(0, f.bots) : 0;
+    var nextBotsByServer = f.botsByServer;
+    if (isFreshFeed && nextExtraBots > 0) {
+      _seedFeedExtraBots(f, feedExtraBotsMono ?? nowMono, snapshotStamp: feedSnapshotStamp);
+    } else if (isFreshFeed && f.playersExcludeBots) {
+      // Fresh static-feed snapshot cleared extraBots.
+      _clearFeedExtraBots(snapshotStamp: feedSnapshotStamp);
+    } else {
+      final declaredBots = nextExtraBots > 0 ? (f.bots - nextExtraBots).clamp(0, f.bots) : f.bots;
+      final declaredBotsByServer = nextExtraBots > 0 ? (declaredBots > 0 && f.botsByServer) : f.botsByServer;
+      nextBots = declaredBots;
+      nextExtraBots = 0;
+      nextBotsByServer = declaredBotsByServer;
+      if (_feedExtraBots > 0 && !f.playersExcludeBots) {
+        final incomingMap = f.map.trim().toLowerCase();
+        final mapChanged = incomingMap.isNotEmpty && _feedBaselineMap.isNotEmpty && incomingMap != _feedBaselineMap;
+        final age = _feedExtraBotsMono != null ? (nowMono - _feedExtraBotsMono!) : feedExtraBotsTtl;
+        final ttlValid = _feedExtraBotsMono != null && age >= Duration.zero && age < feedExtraBotsTtl;
+        final targetBots = math.max(declaredBots, _feedBaselineBots);
+        final occupancyCollapsed =
+            f.players < targetBots || (_feedBaselinePlayers > targetBots && f.players * 2 < _feedBaselinePlayers);
+        if (f.players == 0 || mapChanged || declaredBots > _feedBaselineBots || !ttlValid || occupancyCollapsed) {
+          _clearFeedExtraBots();
+        } else {
+          final carry = (targetBots - declaredBots).clamp(0, _feedExtraBots);
+          if (carry > 0) {
+            nextBots = (declaredBots + carry).clamp(0, f.players);
+            nextExtraBots = carry;
+            nextBotsByServer = declaredBotsByServer || carry > 0;
+          }
+        }
+      }
+    }
     rec = f.copyWith(
       host: _rec.host,
       port: byQuery ? f.port : _rec.port,
@@ -300,6 +418,9 @@ class ListRow {
       mode: nextMode,
       region: f.region.isEmpty ? _rec.region : f.region,
       queue: f.queue,
+      bots: nextBots,
+      extraBots: nextExtraBots,
+      botsByServer: nextBotsByServer,
       version: nextVer,
       folder: f.folder.isEmpty ? _rec.folder : f.folder,
       desc: f.desc.isEmpty ? _rec.desc : f.desc,
@@ -531,6 +652,7 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
   final appId = n('appId');
   final rawMode = s('mode');
   final cleanMode = rawMode.isEmpty ? '' : sanitizeMode(gameDef ?? _modeGameDef(game, gameKey, appId), rawMode);
+  final cleanBots = n('bots').clamp(0, 100000);
   return ServerRecord(
     name: s('name'),
     game: game,
@@ -547,7 +669,8 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
     region: s('region'),
     queue: n('queue').clamp(0, 999),
     queryPort: n('queryPort').clamp(0, 65535),
-    bots: n('bots').clamp(0, 100000),
+    bots: cleanBots,
+    extraBots: n('extraBots').clamp(0, cleanBots),
     botsByServer: j['botsByServer'] == true,
     playersExcludeBots: j['playersExcludeBots'] == true,
     version: s('version'),

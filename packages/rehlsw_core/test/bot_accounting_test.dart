@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:rehlsw_core/src/query/goldsrc.dart' show ff4, parseSourceInfo;
 import 'package:rehlsw_core/src/query/moh.dart' show buildMoh;
-import 'package:rehlsw_core/src/query/q3.dart' show Quake3Family, q3GetStatus;
+import 'package:rehlsw_core/src/query/q3.dart' show Quake3Family, q3GetInfo, q3GetStatus;
 import 'package:rehlsw_core/src/query/qw.dart' show QuakeWorldFamily, qwStatus;
 import 'package:rehlsw_core/src/query/teeworlds.dart' show parseTeeworldsFull, teeToken;
 import 'package:rehlsw_core/testing.dart';
@@ -299,13 +299,29 @@ void main() {
         players: -5,
         max: 250000,
         bots: -9,
+        extraBots: 25,
         map: 'dm1',
         pingMs: 10,
         host: '198.51.100.21',
         port: 27015,
       );
       final clamped = extreme.cleaned();
-      expect((clamped.players, clamped.max, clamped.bots), (0, 100000, 0));
+      expect((clamped.players, clamped.max, clamped.bots, clamped.extraBots), (0, 100000, 0, 0));
+
+      const overExtra = ServerRecord(
+        name: 'OverExtra',
+        game: 'Test',
+        players: 10,
+        max: 16,
+        bots: 4,
+        extraBots: 9,
+        map: 'dm1',
+        pingMs: 10,
+        host: '198.51.100.22',
+        port: 27015,
+      );
+      final clampedExtra = overExtra.cleaned();
+      expect((clampedExtra.bots, clampedExtra.extraBots), (4, 4));
     });
   });
 
@@ -470,6 +486,244 @@ void main() {
       expect(parsedTrunc.$1.players, 5);
       expect(parsedTrunc.$1.bots, 2);
       expect(parsedTrunc.$1.botsByServer, isFalse);
+    });
+
+    test('Q3 bot count never lets g_humanplayers erase ping=0 bots and handles CoD4 connecting ghosts', () async {
+      final cod4 = catalog.byKey('callofduty4')!;
+      final q3 = catalog.byKey('quake3')!;
+      final fam = Quake3Family();
+
+      // g_humanplayers over-reporting humans despite ping=0 bots must not zero out ping0Bots.
+      final overReported = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\CoD4X Bots\\mapname\\mp_crash\\sv_maxclients\\32\\g_gametype\\war\\g_humanplayers\\6\n'
+          '10 45 "Alice"\n'
+          '5 50 "Bob"\n'
+          '12 0 "BotA"\n'
+          '8 0 "BotB"\n'
+          '6 0 "BotC"\n'
+          '4 0 "BotD"\n',
+        ),
+      ]);
+      final parsedOver = fam.parse(cod4, overReported, const Endpoint('198.51.100.80', 28960), 30)!;
+      expect(parsedOver.players, 6);
+      expect(parsedOver.bots, 4);
+      expect(playersText(parsedOver), '2 (6) / 32');
+
+      // All ping=0 bots with g_humanplayers equal to total clients still report 0 humans on remote hosts.
+      final allPing0Over = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\CoD4X AllBots\\mapname\\mp_crash\\sv_maxclients\\32\\g_humanplayers\\3\n'
+          '1 0 "Bot1"\n'
+          '2 0 "Bot2"\n'
+          '3 0 "Bot3"\n',
+        ),
+      ]);
+      final parsedAll0 = fam.parse(cod4, allPing0Over, const Endpoint('198.51.100.81', 28960), 25)!;
+      expect(parsedAll0.players, 3);
+      expect(parsedAll0.bots, 3);
+      expect(parsedAll0.botsByServer, isTrue);
+      expect(playersText(parsedAll0), '0 (3) / 32');
+
+      // CoD4 ping=-1 && score==0 rows are classified as connecting and excluded from active humans/bots.
+      final connectingReply = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\CoD4 Pub\\mapname\\mp_strike\\sv_maxclients\\24\\g_gametype\\sd\n'
+          '30 42 "RealOne"\n'
+          '10 0 "EngineBot"\n'
+          '0 -1 "JoiningUser"\n',
+        ),
+      ]);
+      final parsedConn = fam.parse(cod4, connectingReply, const Endpoint('198.51.100.82', 28960), 28)!;
+      expect(parsedConn.players, 2);
+      expect(parsedConn.bots, 1);
+      expect(playersText(parsedConn), '1 (2) / 24');
+
+      // Non-CoD4/CoD2 Q3 does not treat ping=-1 as connecting, while CoD2 matches CoD4.
+      final cod2 = catalog.byKey('callofduty2')!;
+      final parsedCod2Conn = fam.parse(cod2, connectingReply, const Endpoint('198.51.100.83', 28960), 28)!;
+      expect(parsedCod2Conn.players, 2);
+      final parsedQ3Conn = fam.parse(q3, connectingReply, const Endpoint('198.51.100.83', 27960), 28)!;
+      expect(parsedQ3Conn.players, 3);
+
+      // Localhost (127.0.0.1) listen server: ping == 0 host + ping == 25 guest stay human with bots == 0, humans == 2.
+      final localListenReply = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\Local Q3\\mapname\\q3dm17\\sv_maxclients\\8\\g_gametype\\0\n'
+          '15 0 "^1HostHuman"\n'
+          '10 25 "^2LanGuest"\n',
+        ),
+      ]);
+      final localParsed = fam.parse(q3, localListenReply, const Endpoint('127.0.0.1', 27960), 1)!;
+      expect(localParsed.players, 2);
+      expect(localParsed.bots, 0);
+      expect(localParsed.botsByServer, isFalse);
+      expect(serverOccupancy(localParsed).humans, 2);
+      expect(playersText(localParsed), '2 / 8');
+
+      final localClock = FakeClock();
+      final localNet = FakeNetwork(localClock, replyDelayMs: 5);
+      localNet.udpServer('127.0.0.1', 27960).on(q3GetStatus, [localListenReply]);
+      final localLive = await localClock.run(
+        () => Queries(QueryEnv(catalog: catalog, net: localNet, clock: localClock)).live(q3, '127.0.0.1', 27960),
+      );
+      expect(localLive.players, hasLength(2));
+      expect(localLive.players.first.kind, PlayerKind.human);
+      expect(localLive.players.first.name, '^1HostHuman');
+      expect(localLive.players.first.ping, '0');
+      expect(localLive.info?.players, 2);
+      expect(localLive.info?.bots, 0);
+      expect(localLive.info?.botsByServer, isFalse);
+      expect(serverOccupancy(localLive.info!).humans, 2);
+
+      // CoD4 live query merges companion getinfo g_humanplayers when statusResponse omits it,
+      // and ServerTracker enforces >= 2600 ms poll spacing for callofduty4.
+      final clock = FakeClock();
+      final net = FakeNetwork(clock, replyDelayMs: 20);
+      final statusNoHp = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'statusResponse\n'
+          '\\sv_hostname\\CoD4 Track\\mapname\\mp_crash\\sv_maxclients\\24\\g_gametype\\war\n'
+          '20 35 "Human1"\n'
+          '10 40 "Human2"\n'
+          '0 -1 "Joining"\n',
+        ),
+      ]);
+      final infoWithHp = Uint8List.fromList([
+        ...ff4,
+        ...latin1.encode(
+          'infoResponse\n'
+          '\\hostname\\CoD4 Track\\mapname\\mp_crash\\clients\\3\\g_humanplayers\\1\\sv_maxclients\\24\\protocol\\6',
+        ),
+      ]);
+      net.udpServer('198.51.100.84', 28960)
+        ..on(q3GetStatus, [statusNoHp])
+        ..on(q3GetInfo, [infoWithHp]);
+
+      final env = QueryEnv(catalog: catalog, net: net, clock: clock);
+      final ticksAt = <int>[];
+      final results = <LiveResult>[];
+      final tracker = ServerTracker(
+        Queries(env),
+        cod4,
+        '198.51.100.84',
+        28960,
+        onAnswer: (res, ok) {
+          if (ok) {
+            ticksAt.add(clock.nowMs());
+            results.add(res);
+          }
+        },
+      );
+      await clock.run(() async {
+        await tracker.start();
+        await clock.delay(6500);
+        tracker.stop();
+      });
+
+      expect(results.length, greaterThanOrEqualTo(2));
+      expect(results.first.players.map((p) => p.kind).toList(), [
+        PlayerKind.human,
+        PlayerKind.human,
+        PlayerKind.connecting,
+      ]);
+      expect(results.first.info?.players, 2);
+      expect(results.first.info?.bots, 1);
+      expect(results.first.info?.botsByServer, isTrue);
+      expect(results[1].info?.bots, 1);
+      expect(ticksAt[1] - ticksAt[0], greaterThanOrEqualTo(cod4TrackMinWaitMs));
+
+      // connectingText subtracts bots when listed rows exclude bots, and keeps real connecting
+      // counts when GoldSrc/Source A2S_PLAYER lists bots alongside humans (listed > claimed - bots).
+      expect(connectingText(20, 8, 12, listedExcludesBots: true), '');
+      expect(connectingText(20, 8, 10, listedExcludesBots: true), '2 more are connecting');
+      expect(connectingText(20, 8, 12), '');
+      expect(connectingText(20, 8, 20), '');
+      expect(connectingText(20, 8, 18), '2 more are connecting');
+      expect(connectingText(10, 8, 8), '2 more are connecting');
+      expect(connectingText(12, 8, 12, playersExcludeBots: true), '');
+      expect(connectingText(12, 8, 11, playersExcludeBots: true), '1 more is connecting');
+      expect(connectingText(12, 8, 11, playersExcludeBots: true, listedExcludesBots: true), '1 more is connecting');
+    });
+
+    test('ServerTracker Q3 companion getinfo cache clears on missing g_humanplayers, TTL, now(), and roster mismatch', () async {
+      final cod4 = catalog.byKey('callofduty4')!;
+      final clock = FakeClock();
+      final net = FakeNetwork(clock, replyDelayMs: 20);
+      final env = QueryEnv(catalog: catalog, net: net, clock: clock);
+      final tracker = ServerTracker(Queries(env), cod4, '198.51.100.85', 28960);
+
+      LiveResult mkStatus(int count, {Map<String, String>? infoKv}) {
+        final res = LiveResult()
+          ..playersReceived = true
+          ..q3InfoKv = infoKv
+          ..players = [for (var i = 0; i < count; i++) PlayerInfo('P$i', i, '40')]
+          ..info = ServerRecord(
+            name: 'CoD4 Cache',
+            game: cod4.name,
+            players: count,
+            max: 24,
+            map: 'mp_crash',
+            pingMs: 20,
+            host: '198.51.100.85',
+            port: 28960,
+          );
+        return res;
+      }
+
+      // Seed cache from companion getinfo with g_humanplayers=1, clients=3.
+      final t1 = mkStatus(3, infoKv: {'clients': '3', 'g_humanplayers': '1', 'mapname': 'mp_crash'});
+      tracker.applyQ3StatusInfo(t1, resolvedHost: '198.51.100.85', rulesRequested: true, atMs: 1000);
+      expect(t1.info!.bots, 2);
+
+      // Reused within TTL on matching roster.
+      final t2 = mkStatus(3);
+      tracker.applyQ3StatusInfo(t2, resolvedHost: '198.51.100.85', rulesRequested: false, atMs: 20000);
+      expect(t2.info!.bots, 2);
+
+      // Roster-size mismatch clears cache and schedules rate-limited companion requery.
+      final t3 = mkStatus(5);
+      tracker.last = t3;
+      tracker.applyQ3StatusInfo(t3, resolvedHost: '198.51.100.85', rulesRequested: false, atMs: 21000);
+      expect(t3.info!.bots, 0);
+      expect(tracker.cod4RulesDue(1000, 21000), isTrue);
+
+      // Re-seed then verify missing g_humanplayers in fresh infoKv clears cache immediately.
+      final t4 = mkStatus(3, infoKv: {'clients': '3', 'g_humanplayers': '1', 'mapname': 'mp_crash'});
+      tracker.applyQ3StatusInfo(t4, resolvedHost: '198.51.100.85', rulesRequested: true, atMs: 25000);
+      expect(t4.info!.bots, 2);
+
+      final t5 = mkStatus(3, infoKv: {'clients': '3', 'mapname': 'mp_crash'});
+      tracker.applyQ3StatusInfo(t5, resolvedHost: '198.51.100.85', rulesRequested: true, atMs: 30000);
+      expect(t5.info!.bots, 0);
+
+      // Re-seed then verify 60 s TTL expiry clears cache.
+      final t6 = mkStatus(3, infoKv: {'clients': '3', 'g_humanplayers': '1', 'mapname': 'mp_crash'});
+      tracker.applyQ3StatusInfo(t6, resolvedHost: '198.51.100.85', rulesRequested: true, atMs: 40000);
+      expect(t6.info!.bots, 2);
+
+      final t7 = mkStatus(3);
+      tracker.applyQ3StatusInfo(t7, resolvedHost: '198.51.100.85', rulesRequested: false, atMs: 40000 + ServerTracker.q3InfoTtlMs);
+      expect(t7.info!.bots, 0);
+
+      // Re-seed then verify now() resets cache.
+      final t8 = mkStatus(3, infoKv: {'clients': '3', 'g_humanplayers': '1', 'mapname': 'mp_crash'});
+      tracker.applyQ3StatusInfo(t8, resolvedHost: '198.51.100.85', rulesRequested: true, atMs: 110000);
+      expect(t8.info!.bots, 2);
+
+      tracker.now();
+      final t9 = mkStatus(3);
+      tracker.applyQ3StatusInfo(t9, resolvedHost: '198.51.100.85', rulesRequested: false, atMs: 111000);
+      expect(t9.info!.bots, 0);
     });
   });
 }

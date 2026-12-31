@@ -568,8 +568,32 @@ class InternetLists {
       if (snap == null) return live;
       final wantPort = snap.port;
       final wantQPort = snap.queryPort > 0 ? snap.queryPort : (live.queryPort != wantPort ? live.queryPort : 0);
-      if (live.port == wantPort && live.queryPort == wantQPort) return live;
-      return live.copyWith(port: wantPort, queryPort: wantQPort);
+      var out = (live.port == wantPort && live.queryPort == wantQPort)
+          ? live
+          : live.copyWith(port: wantPort, queryPort: wantQPort);
+      final snapExtra = snap.extraBots.clamp(0, snap.bots);
+      if (snapExtra > 0 && out.extraBots == 0 && !out.playersExcludeBots && out.players > 0) {
+        final snapMap = snap.map.trim().toLowerCase();
+        final liveMap = out.map.trim().toLowerCase();
+        final mapMatches = snapMap.isEmpty || liveMap.isEmpty || snapMap == liveMap;
+        final snapTotal = snap.playersExcludeBots
+            ? snap.players + snap.bots
+            : (snap.players >= snap.bots ? snap.players : snap.bots);
+        final snapBots = snap.bots.clamp(0, snapTotal);
+        final targetBots = out.bots > snapBots ? out.bots : snapBots;
+        final occupancyOk = out.players >= targetBots && !(snapTotal > targetBots && out.players * 2 < snapTotal);
+        if (mapMatches && out.bots <= snapBots && occupancyOk) {
+          final carry = (targetBots - out.bots).clamp(0, snapExtra);
+          if (carry > 0) {
+            out = out.copyWith(
+              bots: (out.bots + carry).clamp(0, out.players),
+              extraBots: carry,
+              botsByServer: out.botsByServer || carry > 0,
+            );
+          }
+        }
+      }
+      return out;
     }
 
     final liveByQuery = <String, ServerRecord>{};
@@ -611,7 +635,7 @@ class InternetLists {
       if (live != null) {
         merged.add(live);
       } else {
-        if (d.family == 'nq' && snap.raw != null) {
+        if ((d.family == 'nq' || d.family == 'q3') && snap.raw != null) {
           final best = catalog.byRules(snap.raw);
           if (best == null || best.key == d.key) {
             if (keptByRow.length < 200000) keptByRow.add(snap);

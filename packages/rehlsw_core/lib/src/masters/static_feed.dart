@@ -178,6 +178,7 @@ Map<String, Object?>? encodeFeedRow(ServerRecord r) {
   final secure = raw != null && (raw['secure'] == '1' || raw['secure'] == 'true' || raw['vac'] == '1' || raw['eac'] == '1');
   final os = raw?['os'] ?? '';
   final keywords = raw?['keywords'] ?? '';
+  final extra = r.bots > 0 ? r.extraBots.clamp(0, r.bots) : 0;
   return <String, Object?>{
     'a': '${r.host}:${r.port}',
     if (qp > 0) 'q': qp,
@@ -186,6 +187,7 @@ Map<String, Object?>? encodeFeedRow(ServerRecord r) {
     if (r.players != 0) 'p': r.players,
     if (r.max != 0) 'x': r.max,
     if (r.bots != 0) 'b': r.bots,
+    if (extra > 0) 'f': extra,
     if (r.folder.isNotEmpty) 'g': r.folder,
     if (r.appId != 0) 'i': r.appId,
     if (ver.isNotEmpty) 'v': ver,
@@ -372,6 +374,11 @@ Uint8List encodeStaticFeedGzipBytes({
       buf.write(',"b":');
       buf.write(r.bots);
     }
+    final extra = r.bots > 0 ? r.extraBots.clamp(0, r.bots) : 0;
+    if (extra > 0) {
+      buf.write(',"f":');
+      buf.write(extra);
+    }
     if (r.folder.isNotEmpty) {
       buf.write(',"g":');
       _writeJsonString(buf, r.folder);
@@ -461,6 +468,8 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
   var players = _clampInt(rawRow['p'], 0, 10000);
   var max = _clampInt(rawRow['x'], 0, 10000);
   var bots = _clampInt(rawRow['b'], 0, 10000);
+  var extraBots = _clampInt(rawRow['f'], 0, 10000);
+  if (extraBots > bots) extraBots = bots;
   var queue = (d.key == 'dayz' || app == 221100) && keywords.isNotEmpty ? dayzQueueFromKeywords(keywords) : 0;
   var region = '';
   var rustCounted = false;
@@ -477,9 +486,11 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
   if (isKf2) {
     if (bots > players) players = bots;
     bots = 0;
+    extraBots = 0;
   }
   if (isSe) {
     bots = 0;
+    extraBots = 0;
   }
   if (isL4d2Server(game: d.key, folder: folder, appId: app)) {
     if (mode.isNotEmpty) {
@@ -548,6 +559,7 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
     queue: queue,
     queryPort: queryPort,
     bots: bots,
+    extraBots: extraBots,
     playersExcludeBots: (isSteamFeed || app > 0) && !rustCounted && !isKf2 && !isSe,
     version: ver,
     desc: desc,
@@ -987,6 +999,13 @@ class StaticFeed {
     if (url == null) return null;
     final tag = _banCache[url]?.etag ?? '';
     return tag.isEmpty ? null : tag;
+  }
+
+  /// Returns the cached snapshot `updated` UTC timestamp for `<feedUrl>/<d.key>.json.gz`, or null if uncached.
+  DateTime? snapshotUpdated(String feedUrl, GameDef d) {
+    final url = feedGameUrl(feedUrl, d.key, allowLocal: allowLocal);
+    if (url == null) return null;
+    return _cache['$url|${d.key}']?.updated;
   }
 
   Future<(HttpAnswer?, bool)> _getUrlCancellable(

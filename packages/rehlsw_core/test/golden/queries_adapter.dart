@@ -151,20 +151,21 @@ class QueriesAdapter extends AreaAdapter {
         m(m(m(e)['result'])['info'])['desc'] = "Severian's Mod+";
         m(m(m(e)['result'])['info'])['mode'] = "Severian's Mod+";
         m(m(m(e)['result'])['info'])['raw'] = {'secure': '0', 'vac': '0'};
-      case 'live-q3-status': // Q3 live now populates version, folder, and >= 2-player rosterHash like parse()
+      case 'live-q3-status': // Q3 live populates version and rosterHash; localhost 127.0.0.1 ping=0 stays human (bots=0)
         m(m(m(e)['result'])['info'])['version'] = '1.36 (P68)';
         m(m(m(e)['result'])['info'])['rosterHash'] = '277944c704634bd3';
+        m(m(m(e)['result'])['info'])['bots'] = 0;
       case 'live-q3-urt-mode': // fix rule 36: the game's modes table and version in the detail
         m(m(m(e)['result'])['info'])['mode'] = 'Team Survivor';
         m(m(m(e)['result'])['info'])['version'] = '4.3.4 (P68)';
       case 'q3-info': // ServerRecord.toJson now persists infoOnly for cache reload; data fix: CoD MW3 modes table
         m(e)['infoOnly'] = true;
         m(e)['mode'] = 'Team Deathmatch';
-      case 'real-q3-players': // Q3 live now populates version, folder, rosterHash, and botsByServer (bot_minplayers=4 with all ping=0)
+      case 'real-q3-players': // Q3 live populates version, folder, rosterHash; localhost 127.0.0.1 ping=0 stays human (bots=0)
         m(m(m(e)['result'])['info'])['version'] = '1.36 (P71)';
         m(m(m(e)['result'])['info'])['folder'] = 'baseq3';
         m(m(m(e)['result'])['info'])['rosterHash'] = 'e21a3b3bd3cfafd6';
-        m(m(m(e)['result'])['info'])['botsByServer'] = true;
+        m(m(m(e)['result'])['info'])['bots'] = 0;
       case 'live-mc-java': // fix rule 69: joined first, then cleaned
         final r = m(m(e)['result']);
         m(r['info'])['name'] = 'Hello World  Second line';

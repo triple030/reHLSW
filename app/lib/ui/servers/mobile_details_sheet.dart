@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart'
-    show GameDef, LiveResult, PlayerInfo, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
+    show GameDef, LiveResult, PlayerInfo, PlayerKind, Q3Text, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
 
 import '../../core/band_data.dart';
 import '../../core/geo_service.dart';
@@ -184,7 +184,17 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
 
     final players = live?.players ?? const <PlayerInfo>[];
     final cells = playerCells(family, players, times: ctl.times);
-    final connecting = players.isEmpty ? '' : connectingText(f.players, f.bots, cells.length);
+    final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
+    final hasClassifiedNonHumans = listedHumans < cells.length;
+    final connecting = players.isEmpty
+        ? ''
+        : connectingText(
+            f.players,
+            f.bots,
+            listedHumans,
+            playersExcludeBots: f.playersExcludeBots,
+            listedExcludesBots: hasClassifiedNonHumans,
+          );
     final cvars = cvarRows(family, live?.rules ?? const <(String, String)>[]);
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
@@ -524,12 +534,13 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
           );
         }
         final p = cells[i];
+        final dimRow = p.kind != PlayerKind.human;
         final meta = <String>[
           if (withTeam && p.team.isNotEmpty) p.team,
           if (withScore && p.score.isNotEmpty) p.score,
           if (withDeaths && p.deaths.isNotEmpty) p.deaths,
           if (ownPlayTime(family) && p.time.isNotEmpty) p.time,
-          if (withPing && p.ping.isNotEmpty) '${p.ping} ms',
+          if (withPing && p.ping.isNotEmpty) (dimRow ? p.ping : '${p.ping} ms'),
         ].join('  ');
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -537,13 +548,19 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
           child: Row(
             children: <Widget>[
               Expanded(
-                child: p.unnamed
-                    ? Label(p.name, style: t.body, color: compactMutedInk(c), raw: true, ellipsis: true)
+                child: p.unnamed || dimRow
+                    ? Label(
+                        dimRow && caretCodes ? Q3Text.plain(p.name) : p.name,
+                        style: t.body,
+                        color: compactMutedInk(c),
+                        raw: true,
+                        ellipsis: true,
+                      )
                     : ServerName(p.name, style: t.body, color: c.text, red: c.q3red, tidy: true, ellipsis: true, caretCodes: caretCodes),
               ),
               if (meta.isNotEmpty) ...<Widget>[
                 const SizedBox(width: 8),
-                Label(meta, style: t.secondary, color: c.textSecondary, raw: true),
+                Label(meta, style: t.secondary, color: dimRow ? compactMutedInk(c) : c.textSecondary, raw: true),
               ],
             ],
           ),

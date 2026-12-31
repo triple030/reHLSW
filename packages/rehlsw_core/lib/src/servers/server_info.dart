@@ -866,10 +866,28 @@ Map<String, List<String>> addOnsOf(Catalog c, GameDef d, LiveResult r) {
 /// Active ranking systems from `_addons.yml` (Type: Ranking), comma-separated, "" when none.
 String rankingOf(Catalog c, GameDef d, LiveResult r) => (addOnsOf(c, d, r)['Ranking'] ?? const <String>[]).join(', ');
 
-/// S8: "N more are connecting" when the list is shorter than the server's own count of humans.
-String connectingText(int claimed, int bots, int listed) {
-  final n = claimed - listed;
-  if (n <= 0 || bots >= claimed) return '';
+/// S8: "N more are connecting" when the list is shorter than the server's own count.
+/// Set [listedExcludesBots] when [listed] already filters out bot rows.
+/// When [listedExcludesBots] is false and [listed] exceeds `claimed - bots`, listed rows
+/// include bots, so the gap is measured against [claimed].
+String connectingText(
+  int claimed,
+  int bots,
+  int listed, {
+  bool playersExcludeBots = false,
+  bool listedExcludesBots = false,
+}) {
+  final int expected;
+  if (playersExcludeBots) {
+    expected = claimed;
+  } else if (listedExcludesBots) {
+    expected = claimed - bots;
+  } else {
+    final humans = claimed - bots;
+    expected = listed > humans ? claimed : humans;
+  }
+  final n = expected - listed;
+  if (n <= 0) return '';
   return n == 1 ? '1 more is connecting' : '$n more are connecting';
 }
 

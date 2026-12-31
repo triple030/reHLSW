@@ -108,6 +108,8 @@ class PerfNet implements ServerNet {
   @override
   bool hasFeedGame(String gameKey) => false;
   @override
+  DateTime? feedSnapshotUpdated(GameDef d) => null;
+  @override
   Future<ClientObserveResult?> observe(
     List<ServerRecord> rows, {
     String game = '',

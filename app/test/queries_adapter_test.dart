@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/net.dart';
 import 'package:rehlsw/core/queries_adapter.dart';
+import 'package:rehlsw/core/rows.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:rehlsw_core/testing.dart';
 
@@ -233,7 +234,7 @@ void main() {
     );
     final infoReply = _q3Pkt(
       'infoResponse\n'
-      '\\hostname\\OA Arena\\mapname\\oa_dm2\\clients\\2\\sv_maxclients\\16\\protocol\\71\\gametype\\0\n',
+      '\\hostname\\OA Arena\\mapname\\oa_dm1\\clients\\2\\sv_maxclients\\18\\protocol\\71\\gametype\\0\n',
     );
 
     final srv = net.udpServer('198.51.100.60', 27960)
@@ -271,12 +272,14 @@ void main() {
       expect(results.length, 2);
       final fb = results[1];
       expect(fb.infoOnlyFallback, isTrue);
+      expect(fb.playersReceived, isFalse, reason: 'cached fallback rows must not claim fresh playersReceived');
       expect(fb.players.map((p) => p.name).toList(), <String>['Alice', 'BotSarge']);
-      expect(fb.info!.map, 'oa_dm2', reason: 'updated getinfo mapname must apply');
+      expect(fb.info!.map, 'oa_dm1');
+      expect(fb.info!.max, 18, reason: 'updated getinfo maxclients must apply');
       expect(fb.info!.version, contains('1.36'), reason: 'real version must not degrade to bare P71');
-      expect(fb.info!.bots, 1, reason: 'bot count preserved when getinfo omits g_humanplayers');
+      expect(fb.info!.bots, 1, reason: 'bot count preserved when getinfo omits g_humanplayers on same map');
       expect(fb.rule('timelimit'), '20', reason: 'prior cvars preserved across getinfo fallback');
-      expect(fb.rule('mapname'), 'oa_dm2', reason: 'getinfo keys merged over prior cvars');
+      expect(fb.rule('sv_maxclients'), '18', reason: 'getinfo keys merged over prior cvars');
       expect(net.udpBinds, 1, reason: 'persistent UDP socket reused across Q3 ticks');
 
       // Restore getstatus: backed off at ~4500 ms until 3 clean replies, then recovers to ~1000 ms.
@@ -424,4 +427,403 @@ void main() {
     expect(requestedUrls, isEmpty, reason: 'disabling static feed must not fall back to defaultSteamFeedUrl');
     expect(coreNet.internet.feedUrl, isEmpty);
   });
+
+  test('PausableServerTracker infoOnlyFallback drops stale players/bots on map change and clamps bots to players', () async {
+    final clock = FakeClock();
+    final net = _CountingUdpNetwork(clock);
+    final env = QueryEnv(net: net, clock: clock, catalog: catalog);
+    final queries = Queries(env);
+    final oa = catalog.byKey('openarena')!;
+    final getstatus = _q3Pkt('getstatus\n');
+    final getinfo = _q3Pkt('getinfo xxx');
+    final statusReply = _q3Pkt(
+      'statusResponse\n'
+      '\\sv_hostname\\OA Arena\\mapname\\oa_dm1\\sv_maxclients\\16\\version\\ioq3 1.36 linux\\protocol\\71\\g_gametype\\0\n'
+      '12 40 "Alice"\n'
+      '4 0 "BotA"\n'
+      '2 0 "BotB"\n'
+      '1 0 "BotC"\n',
+    );
+    final fewerPlayersSameMap = _q3Pkt(
+      'infoResponse\n'
+      '\\hostname\\OA Arena\\mapname\\oa_dm1\\clients\\2\\sv_maxclients\\16\\protocol\\71\\gametype\\0\n',
+    );
+    final newMapInfo = _q3Pkt(
+      'infoResponse\n'
+      '\\hostname\\OA Arena\\mapname\\oa_dm2\\clients\\2\\sv_maxclients\\16\\protocol\\71\\gametype\\0\n',
+    );
+
+    final srv = net.udpServer('198.51.100.61', 27960)..on(getstatus, [statusReply]);
+    final results = <LiveResult>[];
+    final tracker = PausableServerTracker(
+      queries,
+      oa,
+      '198.51.100.61',
+      27960,
+      onAnswer: (res, ok) {
+        if (ok) results.add(res);
+      },
+    );
+
+    await clock.run(() async {
+      await tracker.start();
+      await clock.delay(500);
+      expect(results.length, 1);
+      expect(results.first.info!.bots, 3);
+
+      // Same map with clients dropping to 2: carried bots clamp to 2 (never > players).
+      srv
+        ..silence()
+        ..on(getinfo, [fewerPlayersSameMap]);
+      await clock.delay(4500);
+      expect(results.length, 2);
+      expect(results[1].infoOnlyFallback, isTrue);
+      expect(results[1].info!.players, 2);
+      expect(results[1].info!.bots, 2);
+      expect(results[1].players.length, 4);
+
+      // Map changed to oa_dm2: stale players and bots must not carry across map change.
+      srv
+        ..silence()
+        ..on(getinfo, [newMapInfo]);
+      await clock.delay(5500);
+      tracker.stop();
+      expect(results.length, greaterThanOrEqualTo(3));
+      expect(results[2].infoOnlyFallback, isTrue);
+      expect(results[2].info!.map, 'oa_dm2');
+      expect(results[2].info!.bots, 0);
+      expect(results[2].players, isEmpty);
+    });
+  });
+
+  test('ListRow feed extraBots baseline, invalidation, TTL, and undated JSON restore', () {
+    final cod4 = catalog.byKey('callofduty4')!;
+    final feedRec = ServerRecord(
+      name: 'CoD4 Server',
+      game: cod4.name,
+      players: 0,
+      max: 32,
+      bots: 10,
+      extraBots: 10,
+      playersExcludeBots: true,
+      appId: 7940,
+      map: 'mp_crash',
+      pingMs: 0,
+      host: '8.8.4.77',
+      port: 28960,
+    );
+    final row = ListRow(
+      feedRec,
+      query: const Endpoint('8.8.4.77', 28960),
+      feedExtraBotsMono: Duration.zero,
+    );
+    expect(row.row.players, '0 (10) / 32');
+    expect(row.humans, 0);
+
+    // Single-packet live UDP reply (extraBots == 0, bots == 0) preserves feed extraBots within TTL.
+    final livePing = ServerRecord(
+      name: 'CoD4 Server',
+      game: cod4.name,
+      players: 12,
+      max: 32,
+      bots: 0,
+      map: 'mp_crash',
+      pingMs: 32,
+      host: '8.8.4.77',
+      port: 28960,
+    );
+    row.answer(livePing, mono: const Duration(minutes: 1));
+    expect(row.rec.bots, 10);
+    expect(row.rec.extraBots, 10);
+    expect(row.humans, 2);
+    expect(row.row.players, '2 (12) / 32');
+
+    // Live reply that sees 4 bots directly reaches baseline 10 without double-adding 10 on top of 4.
+    row.answer(livePing.copyWith(players: 12, bots: 4, pingMs: 33), mono: const Duration(minutes: 5));
+    expect(row.rec.bots, 10);
+    expect(row.rec.extraBots, 6);
+    expect(row.humans, 2);
+
+    // Carried live update (pingMs > 0, extraBots > 0) must NOT renew the TTL timestamp.
+    row.answer(
+      livePing.copyWith(players: 12, bots: 10, extraBots: 10, botsByServer: true, pingMs: 34),
+      mono: const Duration(minutes: 10),
+    );
+    expect(row.rec.bots, 10);
+    expect(row.humans, 2);
+
+    // Still valid just before 15 minutes (strict <).
+    row.answer(livePing.copyWith(players: 10, pingMs: 35), mono: const Duration(minutes: 14, seconds: 59));
+    expect(row.rec.bots, 10);
+    expect(row.humans, 0);
+
+    // Expires at exact 15 minutes from initial feed baseline (strict <, not <=).
+    row.answer(
+      livePing.copyWith(players: 12, bots: 10, extraBots: 10, botsByServer: true, pingMs: 36),
+      mono: const Duration(minutes: 15),
+    );
+    expect(row.rec.bots, 0);
+    expect(row.rec.extraBots, 0);
+    expect(row.humans, 12);
+
+    // Human-eating clamp guard: dropping below targetBots clears carry instead of zeroing humans.
+    final dropRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
+    dropRow.answer(livePing.copyWith(players: 6, bots: 0), mono: const Duration(minutes: 1));
+    expect(dropRow.rec.bots, 0);
+    expect(dropRow.rec.extraBots, 0);
+    expect(dropRow.humans, 6);
+    // Dormant carry must not revive later.
+    dropRow.answer(livePing.copyWith(players: 12, bots: 0), mono: const Duration(minutes: 2));
+    expect(dropRow.rec.bots, 0);
+    expect(dropRow.humans, 12);
+
+    // Map change clears carry immediately.
+    final mapRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
+    mapRow.answer(livePing.copyWith(map: 'mp_strike'), mono: const Duration(minutes: 1));
+    expect(mapRow.rec.bots, 0);
+    expect(mapRow.rec.extraBots, 0);
+    expect(mapRow.humans, 12);
+
+    // players == 0 clears carry immediately.
+    final emptyRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
+    emptyRow.answer(livePing.copyWith(players: 0), mono: const Duration(minutes: 1));
+    emptyRow.answer(livePing.copyWith(players: 12), mono: const Duration(minutes: 2));
+    expect(emptyRow.rec.bots, 0);
+    expect(emptyRow.humans, 12);
+
+    // Live declared bots exceeding baseline clears carry immediately.
+    final directRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
+    directRow.answer(livePing.copyWith(players: 14, bots: 12, botsByServer: true), mono: const Duration(minutes: 1));
+    expect(directRow.rec.bots, 12);
+    expect(directRow.rec.extraBots, 0);
+    directRow.answer(livePing.copyWith(players: 12, bots: 0), mono: const Duration(minutes: 2));
+    expect(directRow.rec.bots, 0);
+
+    // recordFromJson clamps extraBots <= bots, and undated JSON restore does not carry extraBots onto live pings.
+    final restored = recordFromJson(<String, Object?>{
+      'host': '8.8.4.77',
+      'port': 28960,
+      'game': cod4.name,
+      'players': 0,
+      'max': 32,
+      'bots': 8,
+      'extraBots': 20,
+      'playersExcludeBots': true,
+      'map': 'mp_crash',
+    })!;
+    expect(restored.bots, 8);
+    expect(restored.extraBots, 8);
+    final restoredRow = ListRow(restored, query: const Endpoint('8.8.4.77', 28960));
+    restoredRow.answer(livePing.copyWith(players: 12, bots: 0), mono: const Duration(minutes: 1));
+    expect(restoredRow.rec.bots, 0);
+    expect(restoredRow.rec.extraBots, 0);
+    expect(restoredRow.humans, 12);
+  });
+
+  test('HTTP 304 unchanged feed snapshot does not extend extraBots TTL or resurrect expired baseline', () async {
+    final cod4 = catalog.byKey('callofduty4')!;
+    final t1 = DateTime.utc(2026, 12, 22, 15, 0, 0);
+    final t2 = DateTime.utc(2026, 12, 22, 15, 20, 0);
+    final feedRec = ServerRecord(
+      name: 'CoD4 304 Server',
+      game: cod4.name,
+      players: 0,
+      max: 32,
+      bots: 10,
+      extraBots: 10,
+      playersExcludeBots: true,
+      appId: 7940,
+      map: 'mp_crash',
+      pingMs: 0,
+      host: '8.8.4.88',
+      port: 28960,
+    );
+    final livePing = ServerRecord(
+      name: 'CoD4 304 Server',
+      game: cod4.name,
+      players: 12,
+      max: 32,
+      bots: 0,
+      map: 'mp_crash',
+      pingMs: 30,
+      host: '8.8.4.88',
+      port: 28960,
+    );
+
+    // Direct ListRow unit check: unchanged snapshotStamp at t=10m does not renew TTL (still expires at t=15m).
+    final row = ListRow(
+      feedRec,
+      query: const Endpoint('8.8.4.88', 28960),
+      feedExtraBotsMono: Duration.zero,
+      feedSnapshotStamp: t1,
+    );
+    row.answer(livePing, mono: const Duration(minutes: 1));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Simulated HTTP 304 rescan with identical snapshot timestamp t1 at 10 minutes.
+    row.seedFeedExtraBots(feedRec, const Duration(minutes: 10), snapshotStamp: t1);
+    row.answer(livePing.copyWith(pingMs: 31), mono: const Duration(minutes: 14, seconds: 59));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Expires at 15 minutes from t=0 (proving the 10-minute 304 did NOT renew the TTL).
+    row.answer(livePing.copyWith(pingMs: 32), mono: const Duration(minutes: 15));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+
+    // Another 304 rescan after expiry with the same timestamp t1 must NOT resurrect the expired baseline.
+    row.seedFeedExtraBots(feedRec, const Duration(minutes: 16), snapshotStamp: t1);
+    row.answer(livePing.copyWith(pingMs: 33), mono: const Duration(minutes: 16, seconds: 10));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+
+    // A genuinely newer feed snapshot timestamp t2 DOES re-seed and start a new 15-minute TTL.
+    row.seedFeedExtraBots(feedRec, const Duration(minutes: 20), snapshotStamp: t2);
+    row.answer(livePing.copyWith(pingMs: 34), mono: const Duration(minutes: 25));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // ServersModel scan path check: streaming listed feed rows on a 304 rescan keep the original TTL.
+    var monoNow = Duration.zero;
+    var wallNow = t1;
+    var activeStamp = t1;
+    final net = _FeedRescanNet(
+      feedRow: feedRec,
+      liveRow: livePing,
+      stamp: () => activeStamp,
+    );
+    final m = model(net: net, now: () => wallNow, mono: () => monoNow);
+    m.chooseGame(cod4.name);
+    await pumpEventQueue();
+    expect(m.view, hasLength(1));
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+
+    // Auto-rescan (purge: false) at 8 minutes with HTTP 304 (same snapshot timestamp t1).
+    monoNow = const Duration(minutes: 8);
+    wallNow = t1.add(const Duration(minutes: 8));
+    await m.refreshAll(purge: false);
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+
+    // Manual Refresh All (purge: true) at 10 minutes with HTTP 304 (same snapshot timestamp t1).
+    monoNow = const Duration(minutes: 10);
+    wallNow = t1.add(const Duration(minutes: 10));
+    await m.refreshAll();
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+
+    // Live requery at 15 minutes from initial snapshot: TTL must have expired despite both 304 rescans.
+    monoNow = const Duration(minutes: 15);
+    wallNow = t1.add(const Duration(minutes: 15));
+    m.view.single.answer(livePing.copyWith(pingMs: 35), mono: monoNow);
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (0, 0, 12));
+
+    // Rescan at 20 minutes with a newer snapshot t2 re-seeds cleanly.
+    activeStamp = t2;
+    monoNow = const Duration(minutes: 20);
+    wallNow = t2;
+    await m.refreshAll();
+    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+  });
+
+  test('older feed snapshot with extraBots == 0 does not wipe newer feed baseline', () {
+    final cod4 = catalog.byKey('callofduty4')!;
+    final t1 = DateTime.utc(2026, 12, 22, 15, 0, 0);
+    final t2 = DateTime.utc(2026, 12, 22, 15, 10, 0);
+    final t3 = DateTime.utc(2026, 12, 22, 15, 20, 0);
+    final feedWithExtra = ServerRecord(
+      name: 'CoD4 Stale Clear',
+      game: cod4.name,
+      players: 0,
+      max: 32,
+      bots: 10,
+      extraBots: 10,
+      playersExcludeBots: true,
+      appId: 7940,
+      map: 'mp_crash',
+      pingMs: 0,
+      host: '8.8.4.89',
+      port: 28960,
+    );
+    final feedZeroExtra = feedWithExtra.copyWith(players: 12, bots: 0, extraBots: 0);
+    final livePing = ServerRecord(
+      name: 'CoD4 Stale Clear',
+      game: cod4.name,
+      players: 12,
+      max: 32,
+      bots: 0,
+      map: 'mp_crash',
+      pingMs: 28,
+      host: '8.8.4.89',
+      port: 28960,
+    );
+
+    final row = ListRow(
+      feedWithExtra,
+      query: const Endpoint('8.8.4.89', 28960),
+      feedExtraBotsMono: Duration.zero,
+      feedSnapshotStamp: t2,
+    );
+    row.answer(livePing, mono: const Duration(minutes: 1));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Stale snapshot t1 < t2 with extraBots == 0 via seedFeedExtraBots must NOT clear baseline.
+    row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 2), snapshotStamp: t1);
+    row.answer(livePing.copyWith(pingMs: 29), mono: const Duration(minutes: 3));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Equal snapshot t2 == t2 with extraBots == 0 via seedFeedExtraBots must NOT clear baseline.
+    row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 4), snapshotStamp: t2);
+    row.answer(livePing.copyWith(pingMs: 30), mono: const Duration(minutes: 5));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Stale snapshot t1 < t2 via answer(..., fromFeed: true) must NOT wipe the t2 baseline either.
+    row.answer(feedZeroExtra, fromFeed: true, feedSnapshotStamp: t1, mono: const Duration(minutes: 6));
+    row.answer(livePing.copyWith(pingMs: 31), mono: const Duration(minutes: 7));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+
+    // Live-ping invalidation (snapshotStamp: null) still clears normally.
+    final liveClearRow = ListRow(
+      feedWithExtra,
+      query: const Endpoint('8.8.4.89', 28960),
+      feedExtraBotsMono: Duration.zero,
+      feedSnapshotStamp: t2,
+    );
+    liveClearRow.answer(livePing.copyWith(map: 'mp_strike'), mono: const Duration(minutes: 1));
+    liveClearRow.answer(livePing.copyWith(map: 'mp_crash'), mono: const Duration(minutes: 2));
+    expect((liveClearRow.rec.bots, liveClearRow.rec.extraBots, liveClearRow.humans), (0, 0, 12));
+
+    // Genuinely newer snapshot t3 > t2 with extraBots == 0 DOES clear the baseline.
+    row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 8), snapshotStamp: t3);
+    row.answer(livePing.copyWith(pingMs: 32), mono: const Duration(minutes: 9));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+  });
+}
+
+class _FeedRescanNet extends FakeNet {
+  _FeedRescanNet({
+    required this.feedRow,
+    required this.liveRow,
+    required this.stamp,
+  }) : super(feedUsed: true);
+
+  final ServerRecord feedRow;
+  final ServerRecord liveRow;
+  final DateTime Function() stamp;
+
+  @override
+  DateTime? feedSnapshotUpdated(GameDef d) => stamp();
+
+  @override
+  Future<InternetResult> scan(
+    GameDef d, {
+    void Function(String)? status,
+    ProbeProgress? progress,
+    Set<String> off = const {},
+    ListSink? listed,
+    RowSink? found,
+    SourcesSink? sources,
+    bool dropFakes = true,
+    bool Function(String host)? probeHost,
+    bool Function()? cancelled,
+  }) async {
+    scans++;
+    listed?.call([feedRow]);
+    found?.call(liveRow);
+    return InternetResult([liveRow], feedUsed: true);
+  }
 }

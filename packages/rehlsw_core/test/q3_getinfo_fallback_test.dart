@@ -258,6 +258,64 @@ void main() {
     }
   });
 
+  test('ServerTracker infoOnlyFallback drops stale players/bots on map change and clamps bots to players', () async {
+    final clock = FakeClock();
+    final net = FakeNetwork(clock, replyDelayMs: 15);
+    final q3 = cat.byKey('quake3')!;
+    final statusReply = [
+      ...ff4,
+      ...latin1.encode(
+        'statusResponse\n\\sv_hostname\\Q3 Track\\mapname\\q3dm17\\sv_maxclients\\16\\g_humanplayers\\1\\version\\Q3 1.32e\\protocol\\68\n'
+        '20 30 "Alice"\n5 0 "Bot1"\n3 0 "Bot2"\n1 0 "Bot3"\n',
+      ),
+    ];
+    final sameMapFewer = [
+      ...ff4,
+      ...latin1.encode(
+        'infoResponse\n\\hostname\\Q3 Track\\mapname\\q3dm17\\clients\\2\\sv_maxclients\\16\\protocol\\68',
+      ),
+    ];
+    final newMapReply = [
+      ...ff4,
+      ...latin1.encode(
+        'infoResponse\n\\hostname\\Q3 Track\\mapname\\q3dm6\\clients\\2\\sv_maxclients\\16\\protocol\\68',
+      ),
+    ];
+    net.udpServer('198.51.100.61', 27960)
+      ..onTurns([...ff4, ...latin1.encode('getstatus')], [statusReply, const [], const []])
+      ..onTurns([...ff4, ...latin1.encode('getinfo')], [sameMapFewer, newMapReply]);
+
+    final env = QueryEnv(catalog: cat, net: net, clock: clock);
+    final seen = <LiveResult>[];
+    final tracker = ServerTracker(
+      Queries(env),
+      q3,
+      '198.51.100.61',
+      27960,
+      onAnswer: (res, ok) {
+        if (ok) seen.add(res);
+      },
+    );
+    await clock.run(() async {
+      await tracker.start();
+      await clock.delay(8500);
+      tracker.stop();
+    });
+
+    expect(seen.length, greaterThanOrEqualTo(3));
+    expect(seen[0].info?.bots, 3);
+    // Tick 2: same map with clients=2 clamps carried bots from 3 down to 2.
+    expect(seen[1].infoOnlyFallback, isTrue);
+    expect(seen[1].info?.players, 2);
+    expect(seen[1].info?.bots, 2);
+    expect(seen[1].players.length, 4);
+    // Tick 3: map changed to q3dm6, so stale players and bots are cleared.
+    expect(seen[2].infoOnlyFallback, isTrue);
+    expect(seen[2].info?.map, 'q3dm6');
+    expect(seen[2].info?.bots, 0);
+    expect(seen[2].players, isEmpty);
+  });
+
   test('Q3 parser matches header line only, falls back to sv_hostname on infoResponse, parses isPrivate and rNNNN version', () {
     final mw2 = cat.byKey('callofduty_mw2')!;
     final fam = Families().of(mw2)!;

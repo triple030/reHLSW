@@ -91,6 +91,23 @@ void main() {
       expect(pingColumn('goldsrc', a2s), isFalse);
       expect(playTime(3600 + 62), '1:01:02');
       expect(playTime(59), '0:59');
+
+      // Humans sort above bots and connecting rows, with bot/connecting labels in the Ping cell.
+      const mixed = <PlayerInfo>[
+        PlayerInfo('BotHigh', 99, '0', kind: PlayerKind.bot),
+        PlayerInfo('Joining', 0, '-1', kind: PlayerKind.connecting),
+        PlayerInfo('HumanLow', 5, '42'),
+        PlayerInfo('HumanHigh', 30, '28'),
+      ];
+      final cells = playerCells('q3', mixed);
+      expect([for (final p in cells) p.name], <String>['HumanHigh', 'HumanLow', 'BotHigh', 'Joining']);
+      expect([for (final p in cells) p.ping], <String>['28', '42', 'bot', 'connecting']);
+      expect([for (final p in cells) p.kind], <PlayerKind>[
+        PlayerKind.human,
+        PlayerKind.human,
+        PlayerKind.bot,
+        PlayerKind.connecting,
+      ]);
     });
 
     test('ping line: the latency shown and the average of the graph, one decimal', () {

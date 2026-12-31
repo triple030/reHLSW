@@ -22,6 +22,7 @@ class PlayerCells {
     this.team = '',
     this.deaths = '',
     this.unnamed = false,
+    this.kind = PlayerKind.human,
   });
   final String name;
   final String score;
@@ -37,6 +38,9 @@ class PlayerCells {
 
   /// True when the server sent an empty/whitespace-only player name and a fallback label is shown.
   final bool unnamed;
+
+  /// Player classification (human, bot, connecting).
+  final PlayerKind kind;
 }
 
 /// The name of a team the server sent (06 S8): UT and other GameSpy 1 games count 0 Red, 1 Blue, 2 Green, 3 Gold,
@@ -138,9 +142,16 @@ bool isConnectingGhost(String family, PlayerInfo p) {
 bool ownPlayTime(String family) => family == 'goldsrc';
 
 /// Ping column only when the protocol gives it (S8): not for A2S, nor when no player has a ping.
-bool pingColumn(String family, List<PlayerInfo> players) => !ownPlayTime(family) && (players.isEmpty || players.any((p) => p.ping.trim().isNotEmpty));
+bool pingColumn(String family, List<PlayerInfo> players) =>
+    !ownPlayTime(family) && (players.isEmpty || players.any((p) => p.ping.trim().isNotEmpty || p.kind != PlayerKind.human));
 
-/// The rows, sorted by score (highest first, then as sent).
+int _kindSortRank(PlayerKind kind) => switch (kind) {
+  PlayerKind.human => 0,
+  PlayerKind.bot => 1,
+  PlayerKind.connecting => 2,
+};
+
+/// The rows, sorted humans first, then non-humans, by score (highest first, then as sent).
 List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTimes? times, String gameKey = ''}) {
   final out = <(int, int, PlayerCells)>[];
   for (var i = 0; i < players.length; i++) {
@@ -154,6 +165,12 @@ List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTi
     if (ownPlayTime(family)) {
       time = p.ping;
       ping = '';
+    } else {
+      ping = switch (p.kind) {
+        PlayerKind.human => p.ping,
+        PlayerKind.bot => 'bot',
+        PlayerKind.connecting => 'connecting',
+      };
     }
     final isUnnamed = _cleanPlayerName(p.name).isEmpty;
     final displayName = isUnnamed ? (family == 'goldsrc' ? '(hidden)' : '(unnamed)') : p.name;
@@ -170,10 +187,16 @@ List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTi
         team: teamName(family, p.team, gameKey: gameKey),
         deaths: p.deaths == null ? '' : '${p.deaths}',
         unnamed: isUnnamed,
+        kind: p.kind,
       ),
     ));
   }
   out.sort((a, b) {
+    final ar = _kindSortRank(a.$3.kind);
+    final br = _kindSortRank(b.$3.kind);
+    if (ar != br) {
+      return ar.compareTo(br);
+    }
     final au = a.$3.unnamed;
     final bu = b.$3.unnamed;
     if (au != bu) {

@@ -532,5 +532,36 @@ void main() {
       w.clearMasters();
       expect((w.desktopOnly(tv), w.canAsk(tv), w.hasFeedGame(tv.key)), (false, true, true));
     });
+
+    test('Call of Duty 4 compact static-feed rows pass _rowAllowed and decode i: 7940 with f', () async {
+      final cod4 = catalog.byKey('callofduty4')!;
+      final w = web();
+      expect((hasSteamFeed(cod4), hasWebFeed(cod4), w.canAsk(cod4), w.desktopOnly(cod4)), (false, true, true, false));
+      final payload = jsonEncode(<String, Object?>{
+        'v': staticFeedSchemaVersion,
+        'game': 'callofduty4',
+        'updated': '2026-12-24T00:00:00Z',
+        'servers': <Map<String, Object?>>[
+          <String, Object?>{
+            'a': '8.8.4.77:28960',
+            'n': 'CoD4 Feed Server',
+            'm': 'mp_crash',
+            'p': 0,
+            'b': 10,
+            'f': 10,
+            'x': 32,
+            'i': 7940,
+          },
+        ],
+      });
+      net.webAll = (_, _) => HttpAnswer(200, Uint8List.fromList(utf8.encode(payload)));
+      final got = await w.scan(cod4);
+      expect(got.note, isEmpty);
+      expect(got.rows, hasLength(1));
+      final r = got.rows.single;
+      expect((r.host, r.port, r.players, r.bots, r.extraBots, r.max, r.appId, r.playersExcludeBots), ('8.8.4.77', 28960, 0, 10, 10, 32, 7940, true));
+      expect(playersText(r), '0 (10) / 32');
+      expect(webJoinOf(catalog, r), (kind: WebJoinKind.desktop, url: 'rehlsw://join/8.8.4.77:28960?game=callofduty4'));
+    });
   });
 }

@@ -1700,4 +1700,63 @@ void main() {
     expect(tvRow.fake, isNull);
     expect(bans.why(tvSrv.host, tvSrv.port, game: 'counterstrike16'), isNull);
   });
+
+  testWidgets('DetailsBand suppresses false connecting text for hidden bots and keeps classified human count', (tester) async {
+    final cod4 = catalog.byKey('callofduty4')!.name;
+    final hiddenBotsSrv = ServerRecord(
+      name: 'CoD4 Hidden Bots',
+      game: cod4,
+      players: 20,
+      max: 32,
+      bots: 8,
+      botsByServer: true,
+      map: 'mp_crash',
+      pingMs: 30,
+      host: '198.51.100.170',
+      port: 28960,
+    );
+    final net = _TrackedFakeNet(
+      internet: <String, List<ServerRecord>>{cod4: <ServerRecord>[hiddenBotsSrv]},
+    );
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    m.chooseGame(cod4);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    m.select(m.view.single);
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+
+    net.trackers.last.emitAnswer(
+      LiveResult()
+        ..info = hiddenBotsSrv
+        ..playersReceived = true
+        ..players = <PlayerInfo>[
+          for (var i = 1; i <= 12; i++) PlayerInfo('Human$i', i * 10, '${25 + i}'),
+        ],
+      true,
+    );
+    await tester.pump();
+
+    final band = find.byType(DetailsBand);
+    expect(find.descendant(of: band, matching: find.text('12 + 8 bots')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing);
+
+    // Server with only connecting rows (0 humans, 0 bots) must not overwrite shownHumans with 2.
+    final connOnlySrv = hiddenBotsSrv.copyWith(players: 0, bots: 0, botsByServer: false);
+    net.trackers.last.emitAnswer(
+      LiveResult()
+        ..info = connOnlySrv
+        ..playersReceived = true
+        ..players = const <PlayerInfo>[
+          PlayerInfo('JoinA', 0, '-1', kind: PlayerKind.connecting),
+          PlayerInfo('JoinB', 0, '-1', kind: PlayerKind.connecting),
+        ],
+      true,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('0')), findsWidgets);
+    expect(find.descendant(of: find.byKey(const ValueKey<String>('table:players')), matching: find.text('connecting')), findsNWidgets(2));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

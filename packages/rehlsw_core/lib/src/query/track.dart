@@ -5,6 +5,8 @@ library;
 import 'dart:async';
 
 import '../catalog/game_def.dart';
+import '../common/text.dart';
+import 'q3.dart' show Q3Text, q3BotCount;
 import 'queries.dart';
 import 'record.dart';
 import 'transport.dart';
@@ -15,6 +17,9 @@ int trackWaitMs(int silentInRow) => silentInRow >= 5 ? 15000 : (silentInRow >= 2
 /// S13: the rules (cvars) on the first tick and every 30 s.
 const int trackRulesEveryMs = 30000;
 bool trackRulesDue(int? lastRulesMs, int nowMs) => lastRulesMs == null || nowMs - lastRulesMs >= trackRulesEveryMs;
+
+/// Minimum spacing between Call of Duty 4 status ticks (respects sv_floodprotect).
+const int cod4TrackMinWaitMs = 2600;
 
 /// S13: when each player was first seen (injected clock); players that leave are forgotten.
 /// [realTime]: the protocol sends a play time of its own (A2S, GoldSrc): that one counts, nothing is estimated.
@@ -72,11 +77,24 @@ class ServerTracker {
   void Function(LiveResult partial)? onPartial;
   final PlayerTimes times;
 
+  /// Maximum age of cached companion Q3 getinfo metadata before expiry.
+  static const int q3InfoTtlMs = 60000;
+
+  /// Minimum wait before re-querying companion Q3 getinfo after a roster-size mismatch.
+  static const int q3InfoRequeryMinMs = 5000;
+
   bool _on = false;
   int _gen = 0;
   bool _rebindUdp = false;
   int silentInRow = 0;
   int? _rulesAt;
+  int? _cod4InfoAt;
+  int? _q3InfoUpdatedAt;
+  int? _q3InfoHp;
+  int? _q3InfoClients;
+  String? _q3InfoMap;
+  String _q3LastMap = '';
+  bool _q3InfoNeedsRequery = false;
   LiveResult? last;
   Endpoint? _ep;
   UdpLink? _udp;
@@ -89,6 +107,118 @@ class ServerTracker {
 
   bool get on => _on;
   Clock get _clock => q.env.clock;
+
+  /// Clears cached companion Q3 getinfo metadata (on start, stop, or map change).
+  void resetQ3InfoCache() {
+    _cod4InfoAt = null;
+    _q3InfoUpdatedAt = null;
+    _q3InfoHp = null;
+    _q3InfoClients = null;
+    _q3InfoMap = null;
+    _q3LastMap = '';
+    _q3InfoNeedsRequery = false;
+  }
+
+  /// True when CoD4 should request companion getinfo on this tick (initial populated tick, mismatch requery, or every 30 s).
+  bool cod4RulesDue(int? lastRulesMs, int nowMs) {
+    if (trackRulesDue(lastRulesMs, nowMs)) return true;
+    if (d.key == 'callofduty4' && (last?.players.isNotEmpty ?? false)) {
+      if (_cod4InfoAt == null) return true;
+      if (_q3InfoNeedsRequery && nowMs - _cod4InfoAt! >= q3InfoRequeryMinMs) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _clearQ3InfoValues() {
+    _q3InfoHp = null;
+    _q3InfoClients = null;
+    _q3InfoMap = null;
+    _q3InfoUpdatedAt = null;
+  }
+
+  /// Reconciles Q3 companion getinfo `g_humanplayers` onto a fresh statusResponse tick.
+  void applyQ3StatusInfo(LiveResult res, {required String resolvedHost, required bool rulesRequested, required int atMs}) {
+    if (d.family != 'q3' || res.infoOnlyFallback || !res.playersReceived || res.info == null) return;
+    final curMap = Q3Text.plain(res.info!.map).trim().toLowerCase();
+    if (curMap.isNotEmpty && _q3LastMap.isNotEmpty && curMap != _q3LastMap) {
+      _clearQ3InfoValues();
+      _cod4InfoAt = null;
+      _q3InfoNeedsRequery = false;
+    }
+    if (curMap.isNotEmpty) _q3LastMap = curMap;
+
+    final infoKv = res.q3InfoKv;
+    if (infoKv != null) {
+      final hpRaw = sOf(infoKv, 'g_humanplayers').trim();
+      final hp = hpRaw.isEmpty ? null : tryInt(hpRaw);
+      if (hp != null && hp >= 0) {
+        _q3InfoHp = hp;
+        final clRaw = sOf(infoKv, 'clients').trim();
+        _q3InfoClients = clRaw.isEmpty ? null : tryInt(clRaw);
+        final mp = Q3Text.plain(sOf(infoKv, 'mapname')).trim();
+        _q3InfoMap = mp.isEmpty ? null : mp;
+        _q3InfoUpdatedAt = atMs;
+      } else {
+        _clearQ3InfoValues();
+      }
+      _q3InfoNeedsRequery = false;
+      _cod4InfoAt = atMs;
+    } else if (d.key == 'callofduty4' && rulesRequested && res.players.isNotEmpty) {
+      _cod4InfoAt = atMs;
+      _q3InfoNeedsRequery = false;
+    }
+
+    if (_q3InfoHp == null) return;
+    if (_q3InfoUpdatedAt == null || atMs < _q3InfoUpdatedAt! || atMs - _q3InfoUpdatedAt! >= q3InfoTtlMs) {
+      _clearQ3InfoValues();
+      return;
+    }
+    final kv = ciMap<String>();
+    for (final (k, v) in res.rules) {
+      kv.putIfAbsent(k, () => v);
+    }
+    if (sOf(kv, 'g_humanplayers').trim().isNotEmpty) return;
+    if (sOf(kv, 'mapname').trim().isEmpty && res.info!.map.isNotEmpty) {
+      kv['mapname'] = res.info!.map;
+    }
+    var observedBots = 0;
+    var connecting = 0;
+    for (final p in res.players) {
+      if (p.kind == PlayerKind.bot) {
+        observedBots++;
+      } else if (p.kind == PlayerKind.connecting) {
+        connecting++;
+      }
+    }
+    final activeClients = res.players.length - connecting;
+    final rosterMatches = _q3InfoClients == null ||
+        _q3InfoClients == activeClients ||
+        _q3InfoClients == res.players.length;
+    if (!rosterMatches) {
+      _clearQ3InfoValues();
+      _q3InfoNeedsRequery = true;
+      return;
+    }
+    final bc = q3BotCount(
+      kv,
+      clients: activeClients,
+      ping0Bots: observedBots,
+      isStatus: true,
+      pingMs: res.info!.pingMs,
+      host: resolvedHost,
+      infoHumanPlayers: _q3InfoHp,
+      infoClients: _q3InfoClients,
+      infoMap: _q3InfoMap,
+      rawRowCount: res.players.length,
+    );
+    res.info = res.info!.copyWith(
+      players: activeClients,
+      bots: bc.bots,
+      botsByServer: bc.botsByServer,
+    );
+  }
 
   void _closeUdp() {
     final u = _udp;
@@ -106,6 +236,7 @@ class ServerTracker {
       return;
     }
     _ep = ep;
+    resetQ3InfoCache();
     q.env.gate.track(ep.host, ep.port);
     q.env.wire.track(ep.host, ep.port, true);
     unawaited(_loop(gen));
@@ -115,6 +246,7 @@ class ServerTracker {
     _on = false;
     _gen++;
     _rebindUdp = false;
+    resetQ3InfoCache();
     final tc = _tickCancel;
     _tickCancel = null;
     tc?.cancel();
@@ -135,6 +267,7 @@ class ServerTracker {
   /// Refresh: the next tick now, with the rules.
   void now() {
     _rulesAt = null;
+    resetQ3InfoCache();
     if (_tickCancel == null) {
       _closeUdp();
     } else {
@@ -183,7 +316,7 @@ class ServerTracker {
   Future<void> _loop(int gen) async {
     while (_on && gen == _gen) {
       final at = _clock.nowMs();
-      final rules = trackRulesDue(_rulesAt, at);
+      final rules = cod4RulesDue(_rulesAt, at);
       final tickCancel = CancelToken();
       _tickCancel = tickCancel;
       final resolvedIp = _ep?.host;
@@ -230,30 +363,41 @@ class ServerTracker {
           res.rules = last!.rules;
         }
         if (res.infoOnlyFallback && last != null) {
-          if (res.players.isEmpty && last!.players.isNotEmpty) {
+          final prevInfo = last!.info;
+          final curInfo = res.info!;
+          final prevMap = Q3Text.plain(prevInfo?.map ?? '').trim().toLowerCase();
+          final curMap = Q3Text.plain(curInfo.map).trim().toLowerCase();
+          final sameMap = prevMap.isEmpty || curMap.isEmpty || prevMap == curMap;
+          if (sameMap && curInfo.players > 0 && res.players.isEmpty && last!.players.isNotEmpty) {
             res.players = last!.players;
           }
           if (last!.rules.isNotEmpty && (!last!.infoOnlyFallback || last!.rules.length > res.rules.length)) {
             res.rules = last!.rules;
           }
-          final prevInfo = last!.info;
-          final curInfo = res.info!;
           if (prevInfo != null) {
+            final keepPrevBots = sameMap && curInfo.bots == 0 && !curInfo.botsByServer && prevInfo.bots > 0;
+            final maxBots = curInfo.players < 0 ? 0 : curInfo.players;
+            final nextBots = keepPrevBots ? prevInfo.bots.clamp(0, maxBots) : curInfo.bots;
+            final nextExtraBots = keepPrevBots
+                ? prevInfo.extraBots.clamp(0, nextBots)
+                : curInfo.extraBots.clamp(0, nextBots);
             res.info = curInfo.copyWith(
               version: curInfo.version.isEmpty ? prevInfo.version : curInfo.version,
-              bots: (curInfo.bots == 0 && !curInfo.botsByServer && prevInfo.bots > 0) ? prevInfo.bots : curInfo.bots,
-              botsByServer: (curInfo.bots == 0 && !curInfo.botsByServer && prevInfo.bots > 0)
-                  ? prevInfo.botsByServer
-                  : curInfo.botsByServer,
-              rosterHash: curInfo.rosterHash.isEmpty ? prevInfo.rosterHash : curInfo.rosterHash,
+              bots: nextBots,
+              extraBots: nextExtraBots,
+              botsByServer: keepPrevBots ? (nextBots > 0 && prevInfo.botsByServer) : curInfo.botsByServer,
+              rosterHash: sameMap && curInfo.rosterHash.isEmpty ? prevInfo.rosterHash : curInfo.rosterHash,
             );
           }
-        } else if (!res.playersReceived &&
-            res.players.isEmpty &&
-            (res.info?.players ?? 0) > 0 &&
-            last != null &&
-            last!.players.isNotEmpty) {
-          res.players = last!.players;
+        } else {
+          applyQ3StatusInfo(res, resolvedHost: resolvedIp ?? host, rulesRequested: rules, atMs: at);
+          if (!res.playersReceived &&
+              res.players.isEmpty &&
+              (res.info?.players ?? 0) > 0 &&
+              last != null &&
+              last!.players.isNotEmpty) {
+            res.players = last!.players;
+          }
         }
         times.see(res.players);
         last = res;
@@ -264,6 +408,9 @@ class ServerTracker {
       onAnswer?.call(res, ok);
       if (!_on || gen != _gen) return;
       var wait = trackWaitMs(silentInRow);
+      if (d.key == 'callofduty4' && wait < cod4TrackMinWaitMs) {
+        wait = cod4TrackMinWaitMs;
+      }
       if (d.family == 'q3' && ((!ok && wait < 4500) || (ok && res.infoOnlyFallback))) {
         wait = 4500;
       }

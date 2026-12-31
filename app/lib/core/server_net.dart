@@ -33,6 +33,9 @@ abstract class ServerNet {
   /// True when the static feed index lists [gameKey] as available.
   bool hasFeedGame(String gameKey) => false;
 
+  /// Returns the cached static feed snapshot timestamp for [d], or null when none is loaded.
+  DateTime? feedSnapshotUpdated(GameDef d) => null;
+
   /// Runs the local client observer (P2-P6) after a scan finishes, no-op in test fakes.
   Future<ClientObserveResult?> observe(
     List<ServerRecord> rows, {

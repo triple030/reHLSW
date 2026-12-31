@@ -34,6 +34,7 @@ class ServerRecord {
     this.gameKey = '',
     this.queryPort = 0,
     this.bots = 0,
+    this.extraBots = 0,
     this.botsByServer = false,
     this.playersExcludeBots = false,
     this.version = '',
@@ -58,7 +59,7 @@ class ServerRecord {
   final String folder;
   final int proto;
   final String mode, region, invite, joinCode, gameKey;
-  final int queryPort, bots, queue;
+  final int queryPort, bots, extraBots, queue;
 
   /// The server itself reported [bots] (the old details answer): a certain count, not a guess from pings.
   final bool botsByServer;
@@ -105,6 +106,7 @@ class ServerRecord {
     String? gameKey,
     int? queryPort,
     int? bots,
+    int? extraBots,
     bool? botsByServer,
     bool? playersExcludeBots,
     String? version,
@@ -138,6 +140,7 @@ class ServerRecord {
         gameKey: gameKey ?? this.gameKey,
         queryPort: queryPort ?? this.queryPort,
         bots: bots ?? this.bots,
+        extraBots: extraBots ?? this.extraBots,
         botsByServer: botsByServer ?? this.botsByServer,
         playersExcludeBots: playersExcludeBots ?? this.playersExcludeBots,
         version: version ?? this.version,
@@ -159,12 +162,14 @@ class ServerRecord {
       r = ciMap<String>();
       raw!.forEach((k, v) => r![TextSafe.clean(k, TextLimits.ruleKey)] = TextSafe.clean(v, TextLimits.raw));
     }
+    final cleanBots = bots.clamp(0, 100000);
     return copyWith(
       // Game text can come directly from an unknown server, and ports come from the packet
       game: TextSafe.clean(game, TextLimits.name),
       players: players.clamp(0, 100000),
       max: max.clamp(0, 100000),
-      bots: bots.clamp(0, 100000),
+      bots: cleanBots,
+      extraBots: extraBots.clamp(0, cleanBots),
       port: port < 0 || port > 65535 ? 0 : port,
       queryPort: queryPort < 0 || queryPort > 65535 ? 0 : queryPort,
       name: TextSafe.cleanName(name, TextLimits.name),
@@ -191,6 +196,7 @@ class ServerRecord {
     };
     if (ping) d['pingMs'] = pingMs;
     if (botsByServer) d['botsByServer'] = true;
+    if (extraBots > 0) d['extraBots'] = extraBots;
     if (playersExcludeBots && bots > 0) d['playersExcludeBots'] = true;
     if (tv) d['tv'] = true;
     if (infoOnly) d['infoOnly'] = true;
@@ -223,6 +229,7 @@ class ServerRecord {
         if (queue > 0) 'queue': queue,
         if (queryPort > 0 && queryPort != port) 'queryPort': queryPort,
         if (bots != 0) 'bots': bots,
+        if (extraBots > 0) 'extraBots': extraBots,
         if (botsByServer) 'botsByServer': true,
         if (playersExcludeBots && bots > 0) 'playersExcludeBots': true,
         if (version.isNotEmpty) 'version': version,
@@ -238,8 +245,18 @@ class ServerRecord {
       };
 }
 
+/// Classification of one player row in a live server roster.
+enum PlayerKind { human, bot, connecting }
+
 class PlayerInfo {
-  const PlayerInfo(this.name, this.score, this.ping, {this.team = '', this.deaths});
+  const PlayerInfo(
+    this.name,
+    this.score,
+    this.ping, {
+    this.team = '',
+    this.deaths,
+    this.kind = PlayerKind.human,
+  });
   final String name;
   final int score;
 
@@ -252,7 +269,33 @@ class PlayerInfo {
   /// Deaths when the server sends them (gs1 `deaths_N`, gs3 `deaths_`).
   final int? deaths;
 
-  Map<String, Object?> toJson() => {'name': name, 'score': score, 'ping': ping, if (team.isNotEmpty) 'team': team, if (deaths != null) 'deaths': deaths};
+  /// Classified player kind (defaults to [PlayerKind.human]).
+  final PlayerKind kind;
+
+  PlayerInfo copyWith({
+    String? name,
+    int? score,
+    String? ping,
+    String? team,
+    int? deaths,
+    PlayerKind? kind,
+  }) =>
+      PlayerInfo(
+        name ?? this.name,
+        score ?? this.score,
+        ping ?? this.ping,
+        team: team ?? this.team,
+        deaths: deaths ?? this.deaths,
+        kind: kind ?? this.kind,
+      );
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'score': score,
+        'ping': ping,
+        if (team.isNotEmpty) 'team': team,
+        if (deaths != null) 'deaths': deaths,
+      };
 }
 
 class LiveResult {
@@ -276,6 +319,9 @@ class LiveResult {
 
   /// True when a Quake 3 family live query fell back to `getinfo` because `getstatus` did not answer.
   bool infoOnlyFallback = false;
+
+  /// Optional companion `getinfo` key-values fetched alongside Q3 `getstatus` (not serialized).
+  Map<String, String>? q3InfoKv;
 
   Map<String, String>? _ruleIndex;
   int _ruleIndexLen = -1;
@@ -301,7 +347,14 @@ class LiveResult {
     info = info?.cleaned();
     players = [
       for (final p in players)
-        PlayerInfo(TextSafe.clean(p.name, TextLimits.player), p.score, TextSafe.clean(p.ping, 40), team: TextSafe.clean(p.team, 32), deaths: p.deaths),
+        PlayerInfo(
+          TextSafe.clean(p.name, TextLimits.player),
+          p.score,
+          TextSafe.clean(p.ping, 40),
+          team: TextSafe.clean(p.team, 32),
+          deaths: p.deaths,
+          kind: p.kind,
+        ),
     ];
     rules = [for (final r in rules) (TextSafe.clean(r.$1, TextLimits.ruleKey), TextSafe.clean(r.$2, TextLimits.ruleValue))];
     _ruleIndex = null;

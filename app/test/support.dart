@@ -40,11 +40,13 @@ class FakeNet implements ServerNet {
     this.feedUsed = false,
     this.feedGames = const <String>{},
     this.onRefreshFeedIndex,
+    this.onFeedSnapshotUpdated,
   });
 
   final bool feedUsed;
   Set<String> feedGames;
   Future<bool> Function(bool force)? onRefreshFeedIndex;
+  DateTime? Function(GameDef d)? onFeedSnapshotUpdated;
 
   /// "host:port" to reHLDSWON metadata returned by [rehldsWonInfo] (LAN follow-up tests).
   final Map<String, RehldsWonInfo> rehldsWon;
@@ -155,6 +157,9 @@ class FakeNet implements ServerNet {
 
   @override
   bool hasFeedGame(String gameKey) => feedGames.contains(gameKey.trim().toLowerCase());
+
+  @override
+  DateTime? feedSnapshotUpdated(GameDef d) => onFeedSnapshotUpdated?.call(d);
 
   @override
   Future<ClientObserveResult?> observe(
