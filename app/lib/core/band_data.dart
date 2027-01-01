@@ -390,6 +390,9 @@ List<(String, String)> baselineDetailLines(
       )) {
     out.add(('Server', l4d2OfficialServerHint));
   }
+  if (gKey == 'projectzomboid' || gApp == 108600) {
+    out.addAll(projectZomboidDetailLines(keywords: f.raw?['keywords']));
+  }
   String ver = '';
   if (def != null && def.family == 'goldsrc') {
     final base = LiveResult()

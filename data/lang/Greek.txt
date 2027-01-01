@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Ελληνικά
-@version = 72
+@version = 73
 Create => Δημιουργία
 Connect => Σύνδεση
 Exit reHLSW => Έξοδος από το reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Κρυφοί ψεύτικοι παίκτες
 Fake players detected => Εντοπίστηκαν ψεύτικοι παίκτες
 1 fake player detected => 1 ψεύτικος παίκτης εντοπίστηκε
 {n} fake players detected => {n} ψεύτικοι παίκτες εντοπίστηκαν
+PvP => PvP
+Whitelist => Whitelist
+Last wipe => Τελευταίο wipe

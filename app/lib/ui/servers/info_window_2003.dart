@@ -145,6 +145,9 @@ class InfoBody2003 extends StatelessWidget {
   static const List<String> _defaultDetailKeys = <String>[
     'Limits',
     'Friendly Fire',
+    'PvP',
+    'Whitelist',
+    'Last wipe',
     'Version',
     'Clients',
     'AddOns',

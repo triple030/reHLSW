@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Suomi
-@version = 72
+@version = 73
 Create => Luo
 Connect => Yhdistä
 Exit reHLSW => Lopeta reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Valepelaajat piilotettu
 Fake players detected => Valepelaajia havaittu
 1 fake player detected => 1 valepelaaja havaittu
 {n} fake players detected => {n} valepelaajaa havaittu
+PvP => PvP
+Whitelist => Valkolista
+Last wipe => Viime nollaus

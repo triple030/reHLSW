@@ -325,7 +325,10 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
             if (detail('Difficulty').isNotEmpty) ('Difficulty', detail('Difficulty')),
             if (detail('Server').isNotEmpty) ('Server', detail('Server')),
             ('Limits', detail('Limits')),
-            ('Friendly Fire', detail('Friendly Fire')),
+            if (detail('Friendly Fire').isNotEmpty) ('Friendly Fire', detail('Friendly Fire')),
+            if (detail('PvP').isNotEmpty) ('PvP', detail('PvP')),
+            if (detail('Whitelist').isNotEmpty) ('Whitelist', detail('Whitelist')),
+            if (detail('Last wipe').isNotEmpty) ('Last wipe', detail('Last wipe')),
             ('Version', ver),
             if (detail('Clients').isNotEmpty) ('Clients', detail('Clients')),
             ('AddOns', detail('AddOns')),
@@ -335,6 +338,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
         : <(String, String)>[
             if (detail('Difficulty').isNotEmpty) ('Difficulty', detail('Difficulty')),
             if (detail('Server').isNotEmpty) ('Server', detail('Server')),
+            if (detail('PvP').isNotEmpty) ('PvP', detail('PvP')),
+            if (detail('Whitelist').isNotEmpty) ('Whitelist', detail('Whitelist')),
+            if (detail('Last wipe').isNotEmpty) ('Last wipe', detail('Last wipe')),
             if (ver.isNotEmpty) ('Version', ver),
             if (detail('Clients').isNotEmpty) ('Clients', detail('Clients')),
             if (ac.isNotEmpty) ('Anticheat Tool', ac),
@@ -416,7 +422,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       fakeStatus: data.statusLabel,
       fakeStatusTip: data.statusTip,
       cvarsOpen: _cvarsOpen,
-      cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[]),
+      cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[], gameKey: d?.key ?? f.gameKey),
       cvarsHint: _details.cvarsHint() ?? '',
       autoRetry: widget.autoRetry?.call() ?? false,
       retrying: retryingNow,
@@ -846,7 +852,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       );
     }
     if (cvarsOpen) {
-      final cvars = cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[]);
+      final cvars = cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[], gameKey: d?.key ?? f.gameKey);
       String pair(List<String> cells) => cells.skip(1).join(' ');
       rows.add(
         Positioned(

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/games.dart' show duplicateEntry;
 import 'package:rehlsw/core/install.dart';
+import 'package:rehlsw/core/launch.dart' show launchPlanOf;
 import 'package:rehlsw/core/library.dart';
 import 'package:rehlsw/ui/games/game_options.dart';
 import 'package:rehlsw/ui/games/games_flows.dart';
@@ -466,5 +467,73 @@ clients:
     expect(res?.id, emptyExe.id);
     expect(customLive.exePath, '/games/cs16/custom_wrapper.exe');
     expect(emptyExe.exePath, '/games/cs16/xash3d.exe');
+  });
+
+  test('Project Zomboid Steam detection resolves ProjectZomboid64.exe on Windows, upgrades untouched stubs, and keeps Linux safe', () {
+    const pzAcf = '"AppState"\n{\n\t"appid"\t\t"108600"\n\t"name"\t\t"Project Zomboid"\n\t"StateFlags"\t\t"4"\n\t"installdir"\t\t"ProjectZomboid"\n}\n';
+    final reg = MapRegistry(<String, String>{r'HKEY_CURRENT_USER\Software\Valve\Steam|SteamPath': r'C:\Steam'});
+
+    // 1. Fresh Windows install resolves ProjectZomboid64.exe with direct join (joinLauncher='') and Steam Launch.
+    final fsWin = MemLibFs()
+      ..mkdirs(r'C:\Steam\steamapps')
+      ..put(r'C:\Steam\steamapps\appmanifest_108600.acf', utf8.encode(pzAcf))
+      ..put(r'C:\Steam\steamapps\common\ProjectZomboid\ProjectZomboid64.exe', const <int>[0x4D, 0x5A]);
+    final libFresh = Library(fsWin, '/user-pz-fresh');
+    final appFresh = AppLibrary(catalog, libFresh, registry: reg, fs: fsWin, transport: _NeverDl(), windows: true);
+    expect(appFresh.findInstalled(), 1);
+    final fresh = libFresh.entries.single;
+    expect(fresh.gameKey, 'projectzomboid');
+    expect(fresh.exePath, r'C:\Steam\steamapps\common\ProjectZomboid\ProjectZomboid64.exe');
+    expect(fresh.steamAppId, 108600);
+    expect(fresh.useSteam, isNull);
+    expect(fresh.joinLauncher, '');
+    expect(joinsUsingSteam(fresh), isFalse);
+    expect(launchPlanOf(appFresh, fresh, windows: true).bySteam, isTrue);
+
+    // 2. Existing untouched Steam stub upgrades in place (preserving ID) without inflating findInstalled() count.
+    final libStub = Library(fsWin, '/user-pz-stub');
+    const stubId = '11111111-1111-4111-8111-000000000108';
+    libStub.entries.add(
+      LibraryEntry(id: stubId)
+        ..title = 'Project Zomboid'
+        ..gameKey = 'projectzomboid'
+        ..steamAppId = 108600,
+    );
+    final appStub = AppLibrary(catalog, libStub, registry: reg, fs: fsWin, transport: _NeverDl(), windows: true);
+    expect(appStub.findInstalled(respectDismissed: true), 0);
+    expect(libStub.entries, hasLength(1));
+    expect(libStub.entries.single.id, stubId);
+    expect(libStub.entries.single.exePath, r'C:\Steam\steamapps\common\ProjectZomboid\ProjectZomboid64.exe');
+    expect(libStub.entries.single.useSteam, isNull);
+    expect(libStub.entries.single.joinLauncher, '');
+    expect(joinsUsingSteam(libStub.entries.single), isFalse);
+    expect(launchPlanOf(appStub, libStub.entries.single, windows: true).bySteam, isTrue);
+
+    // 3. Customized stub (explicit useSteam=true or launchOptions) is NOT overwritten.
+    final libCustom = Library(fsWin, '/user-pz-custom');
+    libCustom.entries.add(
+      LibraryEntry(id: '11111111-1111-4111-8111-000000000109')
+        ..title = 'Project Zomboid'
+        ..gameKey = 'projectzomboid'
+        ..steamAppId = 108600
+        ..useSteam = true,
+    );
+    final appCustom = AppLibrary(catalog, libCustom, registry: reg, fs: fsWin, transport: _NeverDl(), windows: true);
+    expect(appCustom.findInstalled(respectDismissed: true), 0);
+    expect(libCustom.entries.single.exePath, isEmpty);
+    expect(libCustom.entries.single.useSteam, isTrue);
+
+    // 4. Linux install (even with a Proton ProjectZomboid64.exe present) stays on Steam stub and never binds .exe.
+    final fsLin = MemLibFs()
+      ..mkdirs('/home/u/.steam/steam/steamapps')
+      ..put('/home/u/.steam/steam/steamapps/appmanifest_108600.acf', utf8.encode(pzAcf))
+      ..put('/home/u/.steam/steam/steamapps/common/ProjectZomboid/ProjectZomboid64.exe', const <int>[0x4D, 0x5A])
+      ..put('/home/u/.steam/steam/steamapps/common/ProjectZomboid/projectzomboid.sh', utf8.encode('#!/bin/sh\n'));
+    final libLin = Library(fsLin, '/user-pz-lin');
+    final appLin = AppLibrary(catalog, libLin, fs: fsLin, transport: _NeverDl(), windows: false, home: '/home/u');
+    expect(appLin.findInstalled(), 1);
+    expect(libLin.entries.single.gameKey, 'projectzomboid');
+    expect(libLin.entries.single.exePath, isEmpty);
+    expect(libLin.entries.single.steamAppId, 108600);
   });
 }

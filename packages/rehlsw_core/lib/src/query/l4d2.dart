@@ -1145,7 +1145,8 @@ String displayMapName(String game, String map, {String folder = ''}) {
   return stripWorkshopPrefix(trimmed, allowBareSlashId: _isCsWorkshopBareGame(game));
 }
 
-/// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose, raw [map] otherwise.
+/// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose,
+/// cleaned primary map for Project Zomboid, raw [map] otherwise.
 String detailMapName(String game, String map) {
   if (map.isEmpty) return map;
   if (isL4d2GameName(game)) {
@@ -1157,6 +1158,10 @@ String detailMapName(String game, String map) {
     return label == null ? map : '$label ($map)';
   }
   if (isHllGameName(game)) return hllDetailMapName(map);
+  if (isProjectZomboidServer(game: game)) {
+    final cleaned = cleanProjectZomboidMap(map);
+    return cleaned.isEmpty ? map : cleaned;
+  }
   return map;
 }
 

@@ -1106,5 +1106,143 @@ void main() {
       expect(cat.byKey('redm')!.titles, isNot(contains('cfx')));
       expect(cat.byKey('moh_airborne')!.joinArgs, ['<ADDRPORT>']);
     });
+
+    test('Project Zomboid B42 AddOns, PvP/Whitelist/Last wipe, version fallback, and chunked description cleanup', () {
+      final pz = cat.byKey('projectzomboid')!;
+
+      // Build 42 leading backslashes, workshop prefixes, dedupe, and true modCount.
+      final moddedLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'PZ Modded',
+          game: 'Project Zomboid',
+          players: 34,
+          max: 124,
+          map: 'Schniedelville MP;Schniedelvill',
+          pingMs: 30,
+          host: '198.51.100.70',
+          port: 16261,
+          appId: 108600,
+          proto: 17,
+          version: '1.0.0.0 (P17)',
+          raw: {'keywords': ';modded;pvp;closed'},
+        )
+        ..protocol = 17
+        ..os = 'Linux'
+        ..type = 'Dedicated'
+        ..rules = const [
+          ('mods', r'storm-core-b42;\StarlitLibrary;12345\BF_Monitor;\starlitlibrary;99999;\TryhonestyTiles'),
+          ('modCount', '69'),
+          ('pvp', '1'),
+          ('open', '0'),
+          ('lastWipe', '1797264129'),
+          ('version', '42.23.0'),
+        ];
+      final lines = detailLines(cat, pz, moddedLive);
+      expect(_line(lines, 'Friendly Fire'), isNull);
+      expect(_line(lines, 'PvP'), 'Yes');
+      expect(_line(lines, 'Whitelist'), 'Yes');
+      expect(_line(lines, 'Last wipe'), '2026-12-14');
+      expect(_line(lines, 'AddOns'), 'storm-core-b42, StarlitLibrary, BF_Monitor (+66 more)');
+      expect(_line(lines, 'Version'), '42.23.0 (Linux, Dedicated, Protocol 17)');
+
+      // Fewer than 3 preview items with larger modCount still computes overflow from displayed count.
+      expect(
+        _line(
+          detailLines(
+            cat,
+            pz,
+            LiveResult()..rules = const [('mods', r'\StarlitLibrary;12345\Foo'), ('modCount', '218')],
+          ),
+          'AddOns',
+        ),
+        'StarlitLibrary, Foo (+216 more)',
+      );
+
+      // Empty preview with positive modCount, zero modCount, and keyword-only modded fallback.
+      expect(_line(detailLines(cat, pz, LiveResult()..rules = const [('modCount', '1')]), 'AddOns'), '1 mod');
+      expect(_line(detailLines(cat, pz, LiveResult()..rules = const [('modCount', '42')]), 'AddOns'), '42 mods');
+      expect(
+        _line(
+          detailLines(
+            cat,
+            pz,
+            LiveResult()
+              ..info = const ServerRecord(
+                name: 'PZ Vanilla',
+                game: 'Project Zomboid',
+                players: 10,
+                max: 50,
+                map: 'Muldraugh, KY',
+                pingMs: 25,
+                host: '198.51.100.71',
+                port: 16261,
+                appId: 108600,
+                raw: {'keywords': ';modded'},
+              )
+              ..rules = const [('modCount', '0'), ('pvp', '0'), ('open', '1'), ('lastWipe', '0')],
+          ),
+          'AddOns',
+        ),
+        'None',
+      );
+      final kwOnlyLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'PZ Baseline',
+          game: 'Project Zomboid',
+          players: 10,
+          max: 50,
+          map: 'Muldraugh, KY',
+          pingMs: 25,
+          host: '198.51.100.72',
+          port: 16261,
+          appId: 108600,
+          raw: {'keywords': ';modded;pvp;closed'},
+        );
+      final kwLines = detailLines(cat, pz, kwOnlyLive);
+      expect(_line(kwLines, 'AddOns'), 'Active mods');
+      expect(_line(kwLines, 'PvP'), 'Yes');
+      expect(_line(kwLines, 'Whitelist'), 'Yes');
+      expect(_line(kwLines, 'Last wipe'), isNull);
+
+      // Invalid/out-of-range lastWipe is hidden; open=1 hides Whitelist; pvp=0 shows No.
+      final pveLines = detailLines(
+        cat,
+        pz,
+        LiveResult()..rules = const [('pvp', '0'), ('open', '1'), ('lastWipe', '9999999999999')],
+      );
+      expect(_line(pveLines, 'PvP'), 'No');
+      expect(_line(pveLines, 'Whitelist'), isNull);
+      expect(_line(pveLines, 'Last wipe'), isNull);
+
+      // Chunked description:1/10..10/10 sorted numerically (10 after 9, not before 2) and rich-text cleaned.
+      final chunkedRules = <(String, String)>[
+        ('description:10/10', ' <3 tail'),
+        ('description:2/10', 'B<LINE><RGB:1,0.5,0>World'),
+        ('description:1/10', '<H1><CENTRE>Hello '),
+        for (var i = 3; i <= 9; i++) ('description:$i/10', ' c$i'),
+        ('pvp', '1'),
+      ];
+      final pzCvars = cvarRows('goldsrc', chunkedRules, gameKey: 'projectzomboid');
+      expect(pzCvars.map((r) => r[1]).toList(), ['description', 'pvp']);
+      expect(pzCvars.first[2], 'Hello B World c3 c4 c5 c6 c7 c8 c9 <3 tail');
+
+      // Tag and literal \n straddling chunk boundary, plus missing chunk ellipsis.
+      final partialRules = <(String, String)>[
+        ('description:1/3', r'<SIZE:small>Alpha\'),
+        ('description:2/3', 'nBeta<BR><IMAGE:media/ui/x.png>Gamma'),
+      ];
+      final partialCvars = cvarRows('goldsrc', partialRules, gameKey: 'projectzomboid');
+      expect(partialCvars.single[1], 'description');
+      expect(partialCvars.single[2], 'Alpha Beta Gamma ...');
+
+      // Partial description near max length never splits a UTF-16 surrogate pair.
+      final surrogateChunk = '${'a' * 996}\u{1F525}';
+      final surrCvars = cvarRows('goldsrc', [('description:1/2', surrogateChunk)], gameKey: 'projectzomboid');
+      expect(surrCvars.single[2], '${'a' * 996}...');
+
+      // Non-PZ games keep raw description chunks untouched.
+      final otherCvars = cvarRows('goldsrc', partialRules, gameKey: 'counterstrike16');
+      expect(otherCvars.map((r) => r[1]).toList(), ['description:1/3', 'description:2/3']);
+    });
   });
 }

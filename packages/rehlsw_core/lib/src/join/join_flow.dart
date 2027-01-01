@@ -4,6 +4,7 @@ library;
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
+import '../library/library_entry.dart' show inSteamApps;
 import '../library/library_fs.dart' show pdir;
 import '../query/arma3.dart' show Arma3JoinAction, Arma3JoinDecision;
 import '../query/rehldswon.dart';
@@ -1200,10 +1201,22 @@ class JoinFlow {
       folder: r.folder,
       game: r.game,
     );
+    // Project Zomboid direct EXE launch needs Steam running for Steamworks init; fall back to Steam when closed.
+    var planEntry = e;
+    if (!e.incomplete && ld?.key == 'projectzomboid' && !bySteam && !e.useSteam && inSteamApps(e.exe)) {
+      final running = getRunning();
+      final steamBin = findSteamExe?.call()?.trim() ?? '';
+      if (running != null &&
+          running.isNotEmpty &&
+          steamBin.isNotEmpty &&
+          !running.any((p) => matchesProcessName(p, 'steam.exe') || matchesProcessName(p, 'steam'))) {
+        planEntry = e.copyWith(useSteam: true);
+      }
+    }
     // 07 J10b: the one planned start
     final plan = planStart(
-      e,
-      def: def,
+      planEntry,
+      def: def ?? ld,
       join: target,
       launcherDirect: direct,
       windows: windows,

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Српски
-@version = 72
+@version = 73
 Create => Направи
 Connect => Повежи се
 Exit reHLSW => Затвори reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Lažni igrači skriveni
 Fake players detected => Otkriveni lažni igrači
 1 fake player detected => 1 lažni igrač otkriven
 {n} fake players detected => {n} lažnih igrača otkriveno
+PvP => PvP
+Whitelist => Бела листа
+Last wipe => Последњи ресет

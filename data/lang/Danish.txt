@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Dansk
-@version = 72
+@version = 73
 Create => Opret
 Connect => Tilslut
 Exit reHLSW => Afslut reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Falske spillere skjult
 Fake players detected => Falske spillere fundet
 1 fake player detected => 1 falsk spiller fundet
 {n} fake players detected => {n} falske spillere fundet
+PvP => PvP
+Whitelist => Hvidliste
+Last wipe => Sidste wipe

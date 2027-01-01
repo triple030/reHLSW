@@ -49,6 +49,7 @@ List<String>? withPassword(GameDef? d, List<String>? args, String? pw, {String a
     if (!cmdSafePassword(pw)) return base;
     return [...base, '-password=$pw'];
   }
+  if (d?.key == 'projectzomboid' && pw.contains(';')) return base;
   final cleanPw = pw.replaceAll(';', '');
   if (cleanPw.isEmpty) return base;
   if (mode == 'urlQuery' || mode == 'serverPassword') {
@@ -129,9 +130,12 @@ List<String> joinArgsFor(JoinTemplates templates, GameDef d, String host, int po
   if (own) {
     final ownTokens = splitOptions(connectArgs);
     final embeddedPw = ownTokens.any((t) => t.contains('<PASSWORD>') && t != '<PASSWORD>');
-    final clientPw = embeddedPw
-        ? (ok ? plain : '')
-        : (plain.isNotEmpty && !plain.contains(RegExp(r'\s')) && cmdSafePassword(plain) ? plain : '');
+    final pzBadSemi = d.key == 'projectzomboid' && password.contains(';');
+    final clientPw = pzBadSemi
+        ? ''
+        : (embeddedPw
+            ? (ok ? plain : '')
+            : (plain.isNotEmpty && !plain.contains(RegExp(r'\s')) && cmdSafePassword(plain) ? plain : ''));
     final ownArgs = clientConnectArgs(connectArgs, at, clientPw);
     final ownSetsMod = ownTokens.any((t) {
       final low = t.toLowerCase();
@@ -155,7 +159,7 @@ List<String> joinArgsFor(JoinTemplates templates, GameDef d, String host, int po
   }
   if (args.length == 1 && args.first.contains('://')) return args;
   // the family form takes only a password that cannot start a second command; else it is left out (the game asks)
-  final pwForMode = _effectivePasswordMode(d) == 'dashEquals' ? password : plain;
+  final pwForMode = (_effectivePasswordMode(d) == 'dashEquals' || d.key == 'projectzomboid') ? password : plain;
   final r = withPassword(d, args, cmdSafePassword(pwForMode) ? pwForMode : '', armaMods: armaMods)!;
   // a join that is only the address keeps it first: a form in front would be read as the address (J3a)
   final n = r.length - args.length;

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Türkçe
-@version = 72
+@version = 73
 Create => Oluştur
 Connect => Bağlan
 Exit reHLSW => reHLSW'den çık
@@ -1259,3 +1259,6 @@ Fake players hidden => Sahte oyuncular gizlendi
 Fake players detected => Sahte oyuncular algılandı
 1 fake player detected => 1 sahte oyuncu algılandı
 {n} fake players detected => {n} sahte oyuncu algılandı
+PvP => PvP
+Whitelist => Beyaz liste
+Last wipe => Son wipe

@@ -305,7 +305,7 @@ void main() {
     expect(joinArgsFor(t, c.byKey('7daystodie')!, '198.51.100.7', 26900, password: 'pw1'), ['-SessionInvite=STM198.51.100.7:26900']);
     expect(joinArgsFor(t, c.byKey('ark_evolved')!, '198.51.100.7', 7777, qport: 27015, password: 'pw1'), ['+connect', '198.51.100.7:27015']);
     expect(joinArgsFor(t, c.byKey('dayz')!, '198.51.100.7', 2302, password: 'pw1'), ['-nolauncher', '-connect=198.51.100.7', '-port=2302', '-password=pw1']);
-    expect(joinArgsFor(t, c.byKey('projectzomboid')!, '198.51.100.7', 16261, password: 'pw1'), ['+connect', '198.51.100.7:16261']);
+    expect(joinArgsFor(t, c.byKey('projectzomboid')!, '198.51.100.7', 16261, password: 'pw1'), ['+connect', '198.51.100.7:16261', '+password', 'pw1']);
     expect(joinArgsFor(t, c.byKey('rust')!, '198.51.100.7', 28015, password: 'pw1'), ['+connect', '198.51.100.7:28015']);
     expect(joinArgsFor(t, c.byKey('unturned')!, '198.51.100.7', 27015, password: 'pw1'), ['+connect', '198.51.100.7:27015']);
     expect(joinArgsFor(t, c.byKey('valheim')!, '198.51.100.7', 2456, password: 'pw1'), ['+connect', '198.51.100.7:2456']);
@@ -328,10 +328,91 @@ void main() {
     expect(c.byKey('fortressforever')!.folders, containsAll(['fortressforever', 'FortressForever']));
     expect(c.byKey('doom3')!.steamApp, 9050);
     expect(t.exeFor(c.byKey('redorchestra2')).$1, 'ROGame.exe');
+    expect(c.byKey('projectzomboid')!.steamExe, 'ProjectZomboid64.exe');
+    expect(c.byKey('projectzomboid')!.passwordMode, 'plusAfter');
     expect(t.keyFor(c.byKey('arma2')).$1, 'ARMA2OA');
     for (final k in const ['callofduty_waw', 'callofduty_bo', 'callofduty_bo2', 'callofduty_mw3', 'callofduty_mw2', 'crysis', 'doom', 'doom2', 'quake2', 'renegade']) {
       expect(c.byKey(k)!.steamApp, 0, reason: '$k should have steamApp removed');
     }
+  });
+
+  test('Project Zomboid password handling, direct EXE launch, and Steam-closed fallback', () async {
+    final pz = c.byKey('projectzomboid')!;
+    final t = JoinTemplates(c);
+
+    // Password with spaces passes cleanly; semicolon or leading -/+ is omitted so PZ prompts instead of pre-filling wrong text.
+    expect(
+      joinArgsFor(t, pz, '198.51.100.7', 16261, password: 'hello world'),
+      ['+connect', '198.51.100.7:16261', '+password', 'hello world'],
+    );
+    expect(joinArgsFor(t, pz, '198.51.100.7', 16261, password: 'abc;def'), ['+connect', '198.51.100.7:16261']);
+    expect(
+      joinArgsFor(t, pz, '198.51.100.7', 16261, password: 'abc;def', connectArgs: '+connect <ADDRPORT> +password <PASSWORD>'),
+      ['+connect', '198.51.100.7:16261'],
+    );
+    expect(joinArgsFor(t, pz, '198.51.100.7', 16261, password: '-secret'), ['+connect', '198.51.100.7:16261']);
+    expect(joinArgsFor(t, pz, '198.51.100.7', 16261, password: '+inject'), ['+connect', '198.51.100.7:16261']);
+
+    const directPz = JoinEntry(
+      id: 'pz-direct',
+      title: 'Project Zomboid',
+      gameKey: 'projectzomboid',
+      exe: r'C:\Steam\steamapps\common\ProjectZomboid\ProjectZomboid64.exe',
+      steamAppId: 108600,
+      useSteam: false,
+      direct: true,
+    );
+
+    // When Steam is running, direct ProjectZomboid64.exe launches directly with working dir = install folder.
+    final launcherOpen = FakeLauncher();
+    final flowOpen = JoinFlow(
+      catalog: c,
+      clock: FakeClock(),
+      ui: ScriptUi(),
+      launcher: launcherOpen,
+      passwords: SavedPasswords(MemStore()),
+      settings: {},
+      history: History(),
+      log: JoinLog(),
+      entries: const [directPz],
+      findSteamExe: () => r'C:\Steam\steam.exe',
+      runningProcesses: () => const {'explorer.exe', 'steam.exe'},
+    );
+    final resDirect = await flowOpen.connect(
+      const JoinRow(host: '198.51.100.7', port: 16261, game: 'Project Zomboid', locked: true),
+      password: 'hello world',
+      force: true,
+      asked: true,
+    );
+    expect(resDirect.kind, 'started');
+    expect(launcherOpen.started.single.file, directPz.exe);
+    expect(launcherOpen.started.single.workDir, r'C:\Steam\steamapps\common\ProjectZomboid');
+    expect(launcherOpen.started.single.args, ['+connect', '198.51.100.7:16261', '+password', 'hello world']);
+
+    // When Steam is closed, fall back to steam.exe -applaunch 108600 so Steam starts for Steamworks init.
+    final launcherClosed = FakeLauncher();
+    final flowClosed = JoinFlow(
+      catalog: c,
+      clock: FakeClock(),
+      ui: ScriptUi(),
+      launcher: launcherClosed,
+      passwords: SavedPasswords(MemStore()),
+      settings: {},
+      history: History(),
+      log: JoinLog(),
+      entries: const [directPz],
+      findSteamExe: () => r'C:\Steam\steam.exe',
+      runningProcesses: () => const {'explorer.exe'},
+    );
+    final resSteam = await flowClosed.connect(
+      const JoinRow(host: '198.51.100.7', port: 16261, game: 'Project Zomboid', locked: true),
+      password: 'hello world',
+      force: true,
+      asked: true,
+    );
+    expect(resSteam.kind, 'steam');
+    expect(launcherClosed.started.single.file, r'C:\Steam\steam.exe');
+    expect(launcherClosed.started.single.args, ['-applaunch', '108600', '+connect', '198.51.100.7:16261', '+password', 'hello world']);
   });
 
   test('Arma 3 launcher mode keeps -password out of launcher handoff, guards non-standard qport, and masks passwords in JoinOutcome.detail', () async {

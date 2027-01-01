@@ -2,7 +2,7 @@
 # {name} is a changing part (a number for {n}, {n2}): keep each one in the translation, the order may change.
 # Lines starting with # are comments. @name = shown name of the language. CJK scripts use the system font, while the classic 2003 pixel font covers Latin, Cyrillic, and Greek.
 @name = My language
-@version = 72
+@version = 73
 
 Create => 
 Connect => 
@@ -1260,3 +1260,6 @@ Fake players hidden =>
 Fake players detected => 
 1 fake player detected => 
 {n} fake players detected => 
+PvP => 
+Whitelist => 
+Last wipe => 

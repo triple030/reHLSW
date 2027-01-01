@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Latviešu
-@version = 72
+@version = 73
 Create => Izveidot
 Connect => Savienoties
 Exit reHLSW => Iziet no reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Viltus spēlētāji paslēpti
 Fake players detected => Atrasti viltus spēlētāji
 1 fake player detected => 1 viltus spēlētājs atrasts
 {n} fake players detected => {n} viltus spēlētāji atrasti
+PvP => PvP
+Whitelist => Baltais saraksts
+Last wipe => Pēdējais wipe

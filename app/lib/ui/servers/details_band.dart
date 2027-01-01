@@ -558,7 +558,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     ];
   }
 
-  static const List<String> _infoKeys = <String>['Game', 'Players', 'Map', 'Limits', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat', 'Ranking'];
+  static const List<String> _infoKeys = <String>['Game', 'Players', 'Map', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat', 'Ranking'];
 
   Object? _keyWidthFor;
   double _keyWidthNow = 0;
@@ -748,7 +748,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     if (f.map.isNotEmpty) {
       rows.add(('Map', value(detailMapName(f.game, f.map))));
     }
-    for (final k in const ['Difficulty', 'Server', 'Limits', 'Anticheat', 'Version', 'Clients', 'AddOns', 'Mutators']) {
+    for (final k in const ['Difficulty', 'Server', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Anticheat', 'Version', 'Clients', 'AddOns', 'Mutators']) {
       final v = detail(k) ?? (k == 'Version' ? detail('Server version') : null);
       if (v != null && v.isNotEmpty) {
         if (k == 'Version' || k == 'AddOns') {
@@ -862,7 +862,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     final metaSteamId = infoForMeta?.raw?['steamid'] ?? f.raw?['steamid'] ?? '';
     final metaAppId = f.appId > 0 ? f.appId : (infoForMeta?.appId ?? 0);
     final metaGameId = metaAppId > 0 ? '$metaAppId' : (infoForMeta?.raw?['game_id'] ?? f.raw?['game_id'] ?? '');
-    final cvarKey = (r.key, family, metaGamedir, metaSteamId, metaGameId, caretCodes, cvarColorCodes);
+    final cvarKey = (r.key, family, gameKeyId, metaGamedir, metaSteamId, metaGameId, caretCodes, cvarColorCodes);
     final bool sameRulesContent;
     final prevRules = _cvarsCacheRawRules;
     if (identical(prevRules, rawRules)) {
@@ -887,7 +887,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       metaNames = _metaNamesCache;
       cvarTableRows = _cvarTableRowsCache;
     } else {
-      cvars = cvarRows(family, rawRules);
+      cvars = cvarRows(family, rawRules, gameKey: gameKeyId);
       final metaRows = _metaCvarRows(r, live, cvars);
       final showMeta = cvars.isNotEmpty && metaRows.isNotEmpty;
       metaNames = <String>{for (final mr in metaRows) mr.$1};
@@ -1135,7 +1135,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                           'uptime',
                           'roundtime',
                         }.contains(one[0].toLowerCase());
-                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly;
+                    final isPzReadOnly = gameKeyId == 'projectzomboid' && one != null && one[0].toLowerCase() == 'description';
+                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isPzReadOnly;
                     return <MenuEntry>[
                       MenuEntry(
                         'Change value...',
@@ -1676,7 +1677,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                                 'uptime',
                                 'roundtime',
                               }.contains(one[0].toLowerCase());
-                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly;
+                          final isPzReadOnly = gameKeyId == 'projectzomboid' && one != null && one[0].toLowerCase() == 'description';
+                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isPzReadOnly;
                           return <MenuEntry>[
                             MenuEntry(
                               'Change value...',

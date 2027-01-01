@@ -13,7 +13,7 @@ import '../query/l4d2.dart'
 import '../query/q3.dart' show Q3Text;
 import '../query/record.dart';
 import '../query/rehldswon.dart';
-import 'server_rows.dart' show effectiveRecordVersion;
+import 'server_rows.dart' show effectiveRecordVersion, effectiveServerVersion;
 
 /// S7: a number above 0 with at most 2 decimals (invariant), else null.
 String? detailNum(String? v) {
@@ -86,9 +86,24 @@ List<(String, String)> detailLines(
       } else if (d.key == 'arma2') {
         limit('timeleft', 'min left', 'min left');
       }
-      add('Friendly Fire', yesNo(rr('mp_friendlyfire')));
+      final isPz = d.key == 'projectzomboid' || r.info?.appId == 108600;
+      if (isPz) {
+        for (final pair in projectZomboidDetailLines(
+          pvpRule: rr('pvp'),
+          openRule: rr('open'),
+          lastWipeRule: rr('lastWipe'),
+          keywords: r.info?.raw?['keywords'],
+        )) {
+          add(pair.$1, pair.$2);
+        }
+      } else {
+        add('Friendly Fire', yesNo(rr('mp_friendlyfire')));
+      }
       final rawInfoVer = r.info?.version ?? '';
-      final effInfoVer = r.info == null ? '' : effectiveRecordVersion(r.info!);
+      final pzRuleVer = isPz ? (rr('version') ?? '') : '';
+      final effInfoVer = r.info == null
+          ? (isPz ? effectiveServerVersion('projectzomboid', '', ruleVersion: pzRuleVer) : '')
+          : effectiveRecordVersion(r.info!, ruleVersion: pzRuleVer);
       final dummySuppressed = rawInfoVer.isNotEmpty && effInfoVer.isEmpty;
       final infoGv = effInfoVer.replaceAll(RegExp(r'\s*\(P\d+\)$|^P\d+$'), '').trim();
       final gp = r.protocol > 0 ? r.protocol : (r.info?.proto ?? 0);
@@ -708,13 +723,121 @@ bool _arkHasActiveMods(LiveResult r) {
   return false;
 }
 
+final RegExp _pzModPrefixRx = RegExp(r'^(?:\d+)?\\+');
+final RegExp _pzDigitsOnlyRx = RegExp(r'^\d+$');
+final RegExp _pzDescChunkKeyRx = RegExp(r'^description:([1-9]\d{0,2})/([1-9]\d{0,2})$', caseSensitive: false);
+final RegExp _pzBreakTagRx = RegExp(r'<(?:LINE|BR)>', caseSensitive: false);
+final RegExp _pzSpaceTagRx = RegExp(r'<SPACE>', caseSensitive: false);
+final RegExp _pzRichTagRx = RegExp(
+  r'</?(?:H[1-3]|CENTRE|CENTER|LEFT|RIGHT|RGB|GHC|BHC|SIZE|IMAGE|IMAGECENTRE|INDENT|SETX|TEXT|JOYPAD)(?::[^<>\r\n]{0,200})?>',
+  caseSensitive: false,
+);
+final RegExp _pzMultiSpaceRx = RegExp(r'\s+');
+
+const int _pzLastWipeMinSec = 1400000000;
+const int _pzLastWipeMaxSec = 4102444800;
+const int _pzMaxModCount = 100000;
+const int _pzMaxDescChunks = 64;
+const int _pzMaxDescChars = 1000;
+
+bool _pzHasKeyword(String? keywords, String token) {
+  if (keywords == null || keywords.isEmpty) return false;
+  final want = token.toLowerCase();
+  for (final raw in keywords.split(';')) {
+    if (raw.trim().toLowerCase() == want) return true;
+  }
+  return false;
+}
+
+bool _ruleExplicitFalse(String? v) =>
+    v != null && const {'0', 'false', 'off', 'no'}.contains(v.trim().toLowerCase());
+
+String? _formatPzLastWipe(String? raw) {
+  if (raw == null) return null;
+  final s = raw.trim();
+  if (!_pzDigitsOnlyRx.hasMatch(s)) return null;
+  final sec = int.tryParse(s);
+  if (sec == null || sec < _pzLastWipeMinSec || sec > _pzLastWipeMaxSec) return null;
+  final dt = DateTime.fromMillisecondsSinceEpoch(sec * 1000, isUtc: true);
+  final y = dt.year.toString().padLeft(4, '0');
+  final m = dt.month.toString().padLeft(2, '0');
+  final d = dt.day.toString().padLeft(2, '0');
+  return '$y-$m-$d';
+}
+
+/// Project Zomboid detail lines (`PvP`, `Whitelist`, `Last wipe`) shared between live details and baseline rows.
+List<(String, String)> projectZomboidDetailLines({
+  String? pvpRule,
+  String? openRule,
+  String? lastWipeRule,
+  String? keywords,
+}) {
+  final out = <(String, String)>[];
+  if (_ruleTruthy(pvpRule)) {
+    out.add(('PvP', 'Yes'));
+  } else if (_ruleExplicitFalse(pvpRule)) {
+    out.add(('PvP', 'No'));
+  } else if (_pzHasKeyword(keywords, 'pvp')) {
+    out.add(('PvP', 'Yes'));
+  }
+  if (_ruleExplicitFalse(openRule)) {
+    out.add(('Whitelist', 'Yes'));
+  } else if (!_ruleTruthy(openRule) && _pzHasKeyword(keywords, 'closed')) {
+    out.add(('Whitelist', 'Yes'));
+  }
+  final wipe = _formatPzLastWipe(lastWipeRule);
+  if (wipe != null) {
+    out.add(('Last wipe', wipe));
+  }
+  return out;
+}
+
+String _truncatePzText(String s, int maxLen, {bool forceEllipsis = false}) {
+  if (!forceEllipsis && s.length <= maxLen) return s;
+  var cut = maxLen - 3;
+  if (cut > s.length) cut = s.length;
+  // Avoid splitting a UTF-16 surrogate pair.
+  if (cut > 0 && cut < s.length && (s.codeUnitAt(cut - 1) & 0xFC00) == 0xD800) {
+    cut--;
+  }
+  return '${s.substring(0, cut).trimRight()}...';
+}
+
+/// Normalizes Project Zomboid rich-text server descriptions (literal `\n`, `<LINE>`, `<BR>`, `<RGB:...>`, `<SIZE:...>`, etc.).
+String cleanProjectZomboidDescription(String raw) {
+  if (raw.isEmpty) return '';
+  final capped = raw.length > 8192 ? raw.substring(0, 8192) : raw;
+  var s = capped
+      .replaceAll(r'\r\n', ' ')
+      .replaceAll(r'\n', ' ')
+      .replaceAll(r'\r', ' ')
+      .replaceAll('\r\n', ' ')
+      .replaceAll('\n', ' ')
+      .replaceAll('\r', ' ');
+  s = s.replaceAll(_pzBreakTagRx, ' ').replaceAll(_pzSpaceTagRx, ' ').replaceAll(_pzRichTagRx, '');
+  s = s.replaceAll(_pzMultiSpaceRx, ' ').trim();
+  return _truncatePzText(s, _pzMaxDescChars);
+}
+
+int? _zomboidModCount(String? raw) {
+  if (raw == null) return null;
+  final s = raw.trim();
+  if (!_pzDigitsOnlyRx.hasMatch(s)) return null;
+  final n = int.tryParse(s);
+  if (n == null || n < 0 || n > _pzMaxModCount) return null;
+  return n;
+}
+
 List<String> _zomboidMods(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const <String>[];
   final out = <String>[];
   final seen = <String>{};
   for (final part in raw.split(';')) {
-    final t = part.trim();
-    if (t.isEmpty) continue;
+    var t = part.trim().replaceFirst(_pzModPrefixRx, '').trim();
+    while (t.endsWith(r'\')) {
+      t = t.substring(0, t.length - 1).trimRight();
+    }
+    if (t.isEmpty || _pzDigitsOnlyRx.hasMatch(t)) continue;
     final tl = t.toLowerCase();
     if (const {'0', 'false', 'none'}.contains(tl)) continue;
     if (seen.add(tl)) out.add(t);
@@ -872,8 +995,19 @@ Map<String, List<String>> addOnsOf(Catalog c, GameDef d, LiveResult r) {
   }
   if (d.key == 'projectzomboid' || r.info?.appId == 108600) {
     final mods = _zomboidMods(r.rule('mods'));
+    final modCount = _zomboidModCount(r.rule('modCount'));
+    String label = '';
     if (mods.isNotEmpty) {
-      final label = mods.length <= 3 ? mods.join(', ') : '${mods.take(3).join(', ')} (+${mods.length - 3} more)';
+      final total = max(modCount ?? 0, mods.length);
+      final shown = mods.take(3).toList();
+      final extra = total - shown.length;
+      label = extra > 0 ? '${shown.join(', ')} (+$extra more)' : shown.join(', ');
+    } else if (modCount != null && modCount > 0) {
+      label = modCount == 1 ? '1 mod' : '$modCount mods';
+    } else if (modCount == null && _pzHasKeyword(r.info?.raw?['keywords'], 'modded')) {
+      label = 'Active mods';
+    }
+    if (label.isNotEmpty) {
       final plugins = found.putIfAbsent('Plugin', () => []);
       if (!plugins.contains(label)) plugins.add(label);
     }
@@ -938,14 +1072,83 @@ final RegExp _emptyDescCvarRx = RegExp(r'^description_\d{2}$');
 
 /// S9: the cvar rows: numbered 01, 02 ...; GoldSrc and Source sorted naturally by key ignoring case;
 /// empty keys, empty Q3 challenge, and empty Rust description_XX cvars dropped.
-List<List<String>> cvarRows(String family, List<(String, String)> rules) {
+/// When [gameKey] is `projectzomboid`, chunked `description:1/N`..`N/N` entries are reassembled in numeric order
+/// and cleaned of PZ rich-text tags into a single `description` row.
+List<List<String>> cvarRows(String family, List<(String, String)> rules, {String gameKey = ''}) {
+  final isPz = gameKey.trim().toLowerCase() == 'projectzomboid';
   final l = <(String, String)>[];
+  final pzChunks = <int, String>{};
+  final pzChunkIndices = <int>[];
+  var pzTotal = 0;
+  var pzChunksValid = true;
+  var pzHasStandaloneDesc = false;
+  var pzStandaloneDescIdx = -1;
+
   for (final r in rules) {
     final k = r.$1;
     if (k.isEmpty) continue;
     if (family == 'q3' && k.toLowerCase() == 'challenge' && r.$2.trim().isEmpty) continue;
     if (_emptyDescCvarRx.hasMatch(k) && r.$2.trim().isEmpty) continue;
+    if (isPz) {
+      final cm = _pzDescChunkKeyRx.firstMatch(k);
+      if (cm != null) {
+        final idx = int.tryParse(cm.group(1)!) ?? 0;
+        final tot = int.tryParse(cm.group(2)!) ?? 0;
+        if (idx >= 1 && tot >= 1 && idx <= tot && tot <= _pzMaxDescChunks) {
+          if (pzTotal == 0) {
+            pzTotal = tot;
+          } else if (pzTotal != tot) {
+            pzChunksValid = false;
+          }
+          pzChunks.putIfAbsent(idx, () => r.$2);
+          pzChunkIndices.add(l.length);
+        } else {
+          pzChunksValid = false;
+        }
+      } else if (k.toLowerCase() == 'description') {
+        pzHasStandaloneDesc = true;
+        pzStandaloneDescIdx = l.length;
+      }
+    }
     l.add(r);
+  }
+  if (isPz) {
+    if (pzChunksValid && pzTotal > 0 && pzChunks.isNotEmpty) {
+      final drop = pzChunkIndices.toSet();
+      final ordered = pzChunks.keys.toList()..sort();
+      final sb = StringBuffer();
+      for (final i in ordered) {
+        sb.write(pzChunks[i]);
+      }
+      var cleaned = cleanProjectZomboidDescription(sb.toString());
+      if (ordered.length < pzTotal && cleaned.isNotEmpty && !cleaned.endsWith('...')) {
+        cleaned = cleaned.length + 4 <= _pzMaxDescChars
+            ? '$cleaned ...'
+            : _truncatePzText(cleaned, _pzMaxDescChars, forceEllipsis: true);
+      }
+      final merged = <(String, String)>[];
+      var replacedStandalone = false;
+      for (var i = 0; i < l.length; i++) {
+        if (drop.contains(i)) continue;
+        if (i == pzStandaloneDescIdx) {
+          final standClean = cleanProjectZomboidDescription(l[i].$2);
+          final val = standClean.isNotEmpty ? standClean : cleaned;
+          if (val.isNotEmpty) merged.add((l[i].$1, val));
+          replacedStandalone = true;
+        } else {
+          merged.add(l[i]);
+        }
+      }
+      if (!replacedStandalone && cleaned.isNotEmpty) {
+        merged.add(('description', cleaned));
+      }
+      l
+        ..clear()
+        ..addAll(merged);
+    } else if (pzHasStandaloneDesc && pzStandaloneDescIdx >= 0) {
+      final cleaned = cleanProjectZomboidDescription(l[pzStandaloneDescIdx].$2);
+      l[pzStandaloneDescIdx] = (l[pzStandaloneDescIdx].$1, cleaned);
+    }
   }
   if (family == 'goldsrc') {
     final idx = List.generate(l.length, (i) => i)

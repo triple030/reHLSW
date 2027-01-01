@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Magyar
-@version = 72
+@version = 73
 Create => Létrehozás
 Connect => Csatlakozás
 Exit reHLSW => Kilépés a reHLSW-ből
@@ -1259,3 +1259,6 @@ Fake players hidden => Hamis játékosok elrejtve
 Fake players detected => Hamis játékosok észlelve
 1 fake player detected => 1 hamis játékos észlelve
 {n} fake players detected => {n} hamis játékos észlelve
+PvP => PvP
+Whitelist => Fehérlista
+Last wipe => Utolsó wipe

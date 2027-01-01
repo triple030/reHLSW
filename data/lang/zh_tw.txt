@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = 中文 (繁體)
-@version = 72
+@version = 73
 Create => 建立
 Connect => 連線
 Exit reHLSW => 結束 reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => 已隱藏虛假玩家
 Fake players detected => 偵測到虛假玩家
 1 fake player detected => 偵測到 1 名虛假玩家
 {n} fake players detected => 偵測到 {n} 名虛假玩家
+PvP => PvP
+Whitelist => 白名單
+Last wipe => 上次清檔

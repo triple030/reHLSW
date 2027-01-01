@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Nederlands
-@version = 72
+@version = 73
 Create => Maken
 Connect => Verbinden
 Exit reHLSW => reHLSW afsluiten
@@ -1259,3 +1259,6 @@ Fake players hidden => Nepspelers verborgen
 Fake players detected => Nepspelers gedetecteerd
 1 fake player detected => 1 nepspeler gedetecteerd
 {n} fake players detected => {n} nepspelers gedetecteerd
+PvP => PvP
+Whitelist => Whitelist
+Last wipe => Laatste wipe

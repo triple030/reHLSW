@@ -257,6 +257,43 @@ void main() {
         raw: {'keywords': 'mp100,cp50'},
       );
       expect(rustRec.toCacheJson().containsKey('keywords'), isFalse);
+
+      // Project Zomboid falls back to A2S_RULES.version when keywords omit or truncate VERSION:.
+      expect(
+        effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';modded;pvp', ruleVersion: '42.23.0'),
+        '42.23.0',
+      );
+      expect(
+        effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';modded;VERSION:42.', ruleVersion: '42.23.0'),
+        '42.23.0',
+      );
+      expect(
+        effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';modded;VERSION:42.23.0', ruleVersion: '1.0.0.0'),
+        '42.23.0',
+      );
+      expect(
+        effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';modded', ruleVersion: '1.0.0.0'),
+        '',
+      );
+      expect(
+        effectiveServerVersion('projectzomboid', '', ruleVersion: '42.23.0'),
+        '42.23.0',
+      );
+      const pzNoKwVer = ServerRecord(
+        name: 'PZ Truncated Keywords',
+        game: 'Project Zomboid',
+        players: 5,
+        max: 64,
+        map: 'Muldraugh, KY',
+        pingMs: 22,
+        host: '198.51.100.58',
+        port: 16261,
+        appId: 108600,
+        version: '1.0.0.0',
+        raw: {'keywords': ';modded;pvp'},
+      );
+      expect(effectiveRecordVersion(pzNoKwVer, ruleVersion: '42.23.0'), '42.23.0');
+      expect(pzNoKwVer.version, '1.0.0.0');
     });
   });
 }

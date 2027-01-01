@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Polski
-@version = 72
+@version = 73
 Create => Utwórz
 Connect => Połącz
 Exit reHLSW => Zamknij reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Fałszywi gracze ukryci
 Fake players detected => Wykryto fałszywych graczy
 1 fake player detected => Wykryto 1 fałszywego gracza
 {n} fake players detected => Wykryto {n} fałszywych graczy
+PvP => PvP
+Whitelist => Biała lista
+Last wipe => Ostatni wipe

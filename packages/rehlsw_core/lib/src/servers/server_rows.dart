@@ -991,6 +991,8 @@ String _steamDummyGameKey(String gameKey, String game, int appId) {
   };
 }
 
+final RegExp _pzRuleVerDigitRx = RegExp(r'\d');
+
 /// Resolves real game versions for Steamworks titles that hardcode dummy A2S/Steam versions (`1.0.0.0`, V Rising `0.0.0.1`,
 /// or Hell Let Loose `0.1.1.0`), returning the recovered bare version (capped to [TextLimits.version]), `''` when no real
 /// version exists, or [version] unchanged for non-dummy versions and all other games.
@@ -1001,9 +1003,18 @@ String effectiveServerVersion(
   int appId = 0,
   String keywords = '',
   String name = '',
+  String ruleVersion = '',
 }) {
-  if (version.isEmpty) return '';
   final target = _steamDummyGameKey(gameKey, game, appId);
+  if (version.isEmpty) {
+    if (target == 'projectzomboid') {
+      final rv = ruleVersion.trim();
+      if (rv.isNotEmpty && rv != '1.0.0.0' && _pzRuleVerDigitRx.hasMatch(rv)) {
+        return TextSafe.clean(rv, TextLimits.version);
+      }
+    }
+    return '';
+  }
   if (target.isEmpty) return version;
   final trimmed = version.trim();
   final bare = trimmed.endsWith(')') ? trimmed.replaceFirst(_dummyVerProtoTailRx, '').trim() : trimmed;
@@ -1023,8 +1034,17 @@ String effectiveServerVersion(
             _valheimKwBareRx.firstMatch(keywords.trim())?.group(1);
       }
     case 'projectzomboid':
-      if (keywords.isNotEmpty) {
-        extracted = _pzKwVerRx.firstMatch(keywords)?.group(1);
+      final kwVer = keywords.isNotEmpty ? (_pzKwVerRx.firstMatch(keywords)?.group(1)?.trim() ?? '') : '';
+      final rawRv = ruleVersion.trim();
+      final ruleVer = (rawRv.isNotEmpty && rawRv != '1.0.0.0' && _pzRuleVerDigitRx.hasMatch(rawRv)) ? rawRv : '';
+      if (kwVer.isEmpty) {
+        extracted = ruleVer;
+      } else if (ruleVer.isNotEmpty &&
+          ruleVer.length > kwVer.length &&
+          ruleVer.toLowerCase().startsWith(kwVer.toLowerCase())) {
+        extracted = ruleVer;
+      } else {
+        extracted = kwVer;
       }
     case 'natselection2':
       if (keywords.isNotEmpty) {
@@ -1049,13 +1069,14 @@ bool recordUsesKeywordsForVersion(ServerRecord f) {
 }
 
 /// Resolves [effectiveServerVersion] from a [ServerRecord] without mutating raw [ServerRecord.version].
-String effectiveRecordVersion(ServerRecord f) => effectiveServerVersion(
+String effectiveRecordVersion(ServerRecord f, {String ruleVersion = ''}) => effectiveServerVersion(
   f.gameKey,
   f.version,
   game: f.game,
   appId: f.appId,
   keywords: f.raw?['keywords'] ?? '',
   name: f.name,
+  ruleVersion: ruleVersion,
 );
 
 bool _isQuake2Game(String game) {

@@ -401,6 +401,94 @@ void main() {
     expect(body2003.playerRows.map((r) => r.$3).toList(), <String>['3:47:52', '1:24:35']);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Project Zomboid ServerInfoWindow shows PvP, Whitelist, Last wipe, cleaned map, and merged description', (t) async {
+    const pzRec = ServerRecord(
+      name: 'PZ Test Server',
+      game: 'Project Zomboid',
+      players: 12,
+      max: 64,
+      map: 'Schniedelville MP;Schniedelvill',
+      pingMs: 32,
+      host: '198.51.100.88',
+      port: 16261,
+      appId: 108600,
+      proto: 17,
+      version: '1.0.0.0 (P17)',
+      raw: {'keywords': ';modded;pvp;closed'},
+    );
+    final net = _LiveRulesFakeNet(
+      internet: <String, List<ServerRecord>>{'Project Zomboid': <ServerRecord>[pzRec]},
+      liveInfo: pzRec,
+      liveRules: const <(String, String)>[
+        ('pvp', '1'),
+        ('open', '0'),
+        ('lastWipe', '1797264129'),
+        ('modCount', '69'),
+        ('mods', r'\StarlitLibrary;12345\BF_Monitor;storm-core'),
+        ('version', '42.23.0'),
+        ('description:2/2', 'Survival<LINE>Server'),
+        ('description:1/2', '<H1><RGB:1,1,1>PZ '),
+      ],
+    );
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    m.chooseGame('Project Zomboid');
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    final ui = UiSettings(m.settings);
+    t.view
+      ..physicalSize = const Size(960, 640)
+      ..devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: 920,
+          height: 600,
+          child: ServerInfoWindow(model: m, ui: ui, row: m.view.first, onClose: () {}),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+
+    expect(find.descendant(of: key('info-field:Map'), matching: find.text('Schniedelville MP')), findsOneWidget);
+    expect(find.text('Friendly Fire:'), findsNothing);
+    expect(find.text('PvP:'), findsOneWidget);
+    expect(find.text('Whitelist:'), findsOneWidget);
+    expect(find.text('Last wipe:'), findsOneWidget);
+    expect(find.text('2026-12-14'), findsOneWidget);
+    expect(find.text('StarlitLibrary, BF_Monitor, storm-core (+66 more)'), findsOneWidget);
+
+    await t.tap(key('info:cvars'));
+    await t.pump();
+    final cvars = key('table:info-cvars');
+    expect(find.descendant(of: cvars, matching: find.text('description')), findsOneWidget);
+    expect(find.descendant(of: cvars, matching: find.text('PZ Survival Server')), findsOneWidget);
+    expect(find.descendant(of: cvars, matching: find.text('description:1/2')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+}
+
+class _LiveRulesFakeNet extends FakeNet {
+  _LiveRulesFakeNet({super.internet, required this.liveInfo, required this.liveRules});
+
+  final ServerRecord liveInfo;
+  final List<(String, String)> liveRules;
+
+  @override
+  Future<LiveResult> live(GameDef d, String host, int port, int qport) async {
+    final res = await super.live(d, host, port, qport);
+    res
+      ..info = liveInfo
+      ..protocol = liveInfo.proto
+      ..os = 'Linux'
+      ..type = 'Dedicated'
+      ..rules = liveRules;
+    return res;
+  }
 }
 
 class _LivePlayersFakeNet extends FakeNet {

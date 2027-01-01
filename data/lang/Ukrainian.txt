@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Українська
-@version = 72
+@version = 73
 Create => Створити
 Connect => Підключити
 Exit reHLSW => Вийти з reHLSW
@@ -1259,3 +1259,6 @@ Fake players hidden => Фейкових гравців приховано
 Fake players detected => Виявлено фейкових гравців
 1 fake player detected => Виявлено 1 фейкового гравця
 {n} fake players detected => Виявлено {n} фейкових гравців
+PvP => PvP
+Whitelist => Білий список
+Last wipe => Останній вайп

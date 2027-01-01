@@ -233,7 +233,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
             listedExcludesBots: hasClassifiedNonHumans,
           );
     final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
-    final cvars = cvarRows(family, live?.rules ?? const <(String, String)>[]);
+    final cvars = cvarRows(family, live?.rules ?? const <(String, String)>[], gameKey: gameKeyId);
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
     final withScore = !namesOnlyPlayers(d);
@@ -486,7 +486,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       ('Players', r.row.playersWithQueue),
       if (f.map.isNotEmpty) ('Map', detailMapName(f.game, f.map)),
       if (addrText.isNotEmpty) (wardogs ? 'Join Code' : (directEndpoint ? 'IP address' : 'Address'), addrText),
-      for (final k in const <String>['Difficulty', 'Server', 'Limits', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat'])
+      for (final k in const <String>['Difficulty', 'Server', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat'])
         if (detail(k) ?? (k == 'Version' ? detail('Server version') : null) case final String v)
           if (v.isNotEmpty) (k, trValue(v)),
     ];

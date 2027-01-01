@@ -792,7 +792,11 @@ void main() {
       expect(cleanProjectZomboidMap('/media/maps/Riverside, KY'), 'Riverside, KY');
       expect(cleanProjectZomboidMap(r';media\maps\'), '');
       expect(displayMapName('Project Zomboid', 'Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY');
-      expect(detailMapName('Project Zomboid', 'Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY;media/maps/West P');
+      expect(detailMapName('Project Zomboid', 'Muldraugh, KY;media/maps/West P'), 'Muldraugh, KY');
+      expect(detailMapName('Project Zomboid', 'Schniedelville MP;Schniedelvill'), 'Schniedelville MP');
+      expect(detailMapName('Project Zomboid', 'Willowbrook Bastion!;SafeZone, '), 'Willowbrook Bastion!');
+      expect(detailMapName('projectzomboid', r';media\maps\West Point'), 'West Point');
+      expect(detailMapName('Project Zomboid', r';media\maps\'), r';media\maps\');
 
       final pzRow = ServerRow(
         name: 'PZ Coop',

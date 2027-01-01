@@ -1062,6 +1062,7 @@ class AppLibrary {
       if (skippedDismissed != null) skippedDismissed[0]++;
     }
     yield null;
+    var upgraded = false;
     final clearedDismissed = !respectDismissed && lib.dismissed.isNotEmpty;
     if (clearedDismissed) {
       lib.clearDismissed();
@@ -1185,10 +1186,34 @@ class AppLibrary {
             continue;
           }
         }
+        if (d.key == 'projectzomboid' &&
+            steam.windows &&
+            d.steamExe != null &&
+            d.steamExe!.isNotEmpty &&
+            existingStub != null &&
+            existingStub.gameKey == d.key &&
+            _isUntouchedSteamStub(existingStub)) {
+          final pzExe = steam.appExecutable(app, d.steamExe!);
+          if (pzExe != null && !lib.hasProgram(pzExe)) {
+            if (respectDismissed && lib.isDismissedExe(pzExe)) {
+              noteSkipped();
+              continue;
+            }
+            lib.undismissExe(pzExe);
+            clearDismissedModsForExe(pzExe);
+            existingStub
+              ..exePath = pzExe
+              ..path = pdir(pzExe)
+              ..joinLauncher = ''
+              ..launchOptions = _templates.defaultOptions(d);
+            upgraded = true;
+            continue;
+          }
+        }
         if (hasSteamEntry) {
           continue;
         }
-        if (d.steamExe != null && d.steamExe!.isNotEmpty) {
+        if (d.steamExe != null && d.steamExe!.isNotEmpty && (d.key != 'projectzomboid' || steam.windows)) {
           final mpExe = steam.appExecutable(app, d.steamExe!);
           if (mpExe != null) {
             if (lib.hasProgram(mpExe)) {
@@ -1200,18 +1225,20 @@ class AppLibrary {
             }
             lib.undismissExe(mpExe);
             clearDismissedModsForExe(mpExe);
-            lib.entries.add(
-              LibraryEntry(id: _id(d.key))
-                ..title = d.name
-                ..gameKey = d.key
-                ..exePath = mpExe
-                ..path = pdir(mpExe)
-                ..steamAppId = app.id
+            final entry = LibraryEntry(id: _id(d.key))
+              ..title = d.name
+              ..gameKey = d.key
+              ..exePath = mpExe
+              ..path = pdir(mpExe)
+              ..steamAppId = app.id
+              ..joinLauncher = ''
+              ..launchOptions = _templates.defaultOptions(d);
+            if (d.key != 'projectzomboid') {
+              entry
                 ..useSteam = false
-                ..launcher = ''
-                ..joinLauncher = ''
-                ..launchOptions = _templates.defaultOptions(d),
-            );
+                ..launcher = '';
+            }
+            lib.entries.add(entry);
             noteAdded(d.key);
             found.n++;
             continue;
@@ -1299,7 +1326,7 @@ class AppLibrary {
     } on Object {
       // non-Steam launchers unavailable
     }
-    if (found.n > 0) {
+    if (found.n > 0 || upgraded) {
       detectVersions();
       lib.save();
       touched();
@@ -1307,6 +1334,29 @@ class AppLibrary {
       lib.save();
     }
   }
+
+  bool _isUntouchedSteamStub(LibraryEntry e) =>
+      e.exePath.isEmpty &&
+      !e.manual &&
+      !lib.isRenamed(e.id) &&
+      e.launchOptions.trim().isEmpty &&
+      e.iconFile.isEmpty &&
+      !e.iconCustom &&
+      e.customVersion.isEmpty &&
+      e.goldVersion.isEmpty &&
+      e.showVersion == null &&
+      e.listed == null &&
+      e.listMods == null &&
+      e.useSteam == null &&
+      (e.launcher == null || e.launcher!.isEmpty) &&
+      (e.joinLauncher == null || e.joinLauncher!.isEmpty) &&
+      (e.launchIds == null || e.launchIds!.isEmpty) &&
+      (e.joinParams == null || e.joinParams!.isEmpty) &&
+      e.joinExtra.trim().isEmpty &&
+      e.connectArgs.trim().isEmpty &&
+      e.workingDirectory.trim().isEmpty &&
+      e.playerName.trim().isEmpty &&
+      e.configPath.trim().isEmpty;
 
   /// The game of a program file (G16), null when not recognised.
   GameDef? recognize(String exe) {
@@ -1515,30 +1565,7 @@ class AppLibrary {
     // Remove clean unedited exe-less Steam stub duplicates (e.g. SteamAppId 225840 alongside svencoop.exe)
     // directly from lib.entries so they are never recorded in dismissed.
     final beforeStubs = lib.entries.length;
-    lib.entries.removeWhere(
-      (e) =>
-          lib.sameSteamInstall(e) &&
-          !e.manual &&
-          !lib.isRenamed(e.id) &&
-          e.launchOptions.trim().isEmpty &&
-          e.iconFile.isEmpty &&
-          !e.iconCustom &&
-          e.customVersion.isEmpty &&
-          e.goldVersion.isEmpty &&
-          e.showVersion == null &&
-          e.listed == null &&
-          e.listMods == null &&
-          e.useSteam == null &&
-          (e.launcher == null || e.launcher!.isEmpty) &&
-          (e.joinLauncher == null || e.joinLauncher!.isEmpty) &&
-          (e.launchIds == null || e.launchIds!.isEmpty) &&
-          (e.joinParams == null || e.joinParams!.isEmpty) &&
-          e.joinExtra.trim().isEmpty &&
-          e.connectArgs.trim().isEmpty &&
-          e.workingDirectory.trim().isEmpty &&
-          e.playerName.trim().isEmpty &&
-          e.configPath.trim().isEmpty,
-    );
+    lib.entries.removeWhere((e) => lib.sameSteamInstall(e) && _isUntouchedSteamStub(e));
     if (lib.entries.length != beforeStubs) {
       noteRepair('dupSteamStubs:${beforeStubs - lib.entries.length}');
       changed = true;

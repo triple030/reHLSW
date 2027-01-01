@@ -1562,6 +1562,9 @@ class _ServerRow extends StatelessWidget {
             ),
           );
         case 'Map':
+          if (e.row.isProjectZomboidRow) {
+            return textCell(w, e.row.displayMap);
+          }
           if (e.row.displayMap != f.map) {
             return HoverTip(
               message: () {
