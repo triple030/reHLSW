@@ -77,7 +77,7 @@ Self-builds do not include official feed credentials, so the built-in Steam serv
 
 reHLSW is a new, independent open-source program written in Flutter and Dart, inspired by the original HLSW. Thanks to Timo Stripf for creating the original HLSW. Public community master servers and APIs are listed in [docs/reference/DATA-ORIGINS.md](docs/reference/DATA-ORIGINS.md). Offline country flags use [DB-IP Country Lite](https://db-ip.com) (CC BY 4.0) and [Country Flags](https://github.com/hampusborgos/country-flags) (Public Domain).
 
-Licensed under `AGPL-3.0-or-later` ([LICENSE.txt](LICENSE.txt), [LICENSES/THIRD-PARTY-NOTICES.md](LICENSES/THIRD-PARTY-NOTICES.md)). Branding and trademark terms are in [TRADEMARKS.md](TRADEMARKS.md).
+Licensed under `AGPL-3.0-or-later` ([LICENSE.txt](LICENSE.txt), [LICENSES/THIRD-PARTY-NOTICES.md](LICENSES/THIRD-PARTY-NOTICES.md)). Name and icon rules are in [TRADEMARKS.md](TRADEMARKS.md).
 
 See [PRIVACY.md](PRIVACY.md) for network and storage details and [SECURITY.md](SECURITY.md) for security reporting and release verification.
 

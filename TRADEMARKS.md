@@ -1,43 +1,24 @@
-# Trademarks and Branding
+# Name and Icons
 
-This policy covers the `reHLSW` name and the official first-party `reHLSW` app icon, logo, and wordmark files in this repository:
+The code in this repository is licensed under GNU AGPL-3.0-or-later ([LICENSE.txt](LICENSE.txt)), so you are free to use, modify, and share it. The official app icons and logos are also licensed under AGPL-3.0-or-later, but that license does not give you trademark rights to use them or the `reHLSW` name as your own product branding.
 
-- `app/windows/runner/resources/app_icon.ico`
-- `app/linux/runner/rehlsw.png`
-- `assets/icons/app-icon-*.png` and `assets/icons/logo.svg`
-- `app/web/favicon.png` and `app/web/icons/`
-- `app/pixel/`
-- `site/assets/favicon.png`, `site/assets/logo-mark.svg`, and `site/assets/readme-logo-*.svg`
+The `reHLSW` name and the official app icons and logos (`app/windows/runner/resources/app_icon.ico`, `app/linux/runner/rehlsw.png`, `assets/icons/app-icon-*.png`, `assets/icons/logo.svg`, `app/web/favicon.png`, `app/web/icons/`, `app/pixel/`, `site/assets/favicon.png`, `site/assets/logo-mark.svg`, and `site/assets/readme-logo-*.svg`) belong to `triple`. Third-party game icons and country flags are separate and listed in [LICENSES/THIRD-PARTY-NOTICES.md](LICENSES/THIRD-PARTY-NOTICES.md).
 
-Third-party game icons under `assets/icons/games/` and public-domain flags (`assets/icons/flags_atlas.png`, `assets/icons/flags_atlas.json`) are outside this policy and are documented in [LICENSES/THIRD-PARTY-NOTICES.md](LICENSES/THIRD-PARTY-NOTICES.md).
+## What you can do
 
-## Separation of copyright and trademark
+- Share unmodified official releases or unmodified builds compiled from this repository under the `reHLSW` name.
+- Package official releases for Linux distros or package managers with normal packaging patches (build, path, or dependency fixes that do not change behavior or defaults), labeled as packaged for that distro.
+- Mention reHLSW factually, like "Based on reHLSW", "Fork of reHLSW", or "Compatible with reHLSW", without suggesting official endorsement.
 
-All first-party source code and first-party icon and logo files in this repository are licensed under the GNU Affero General Public License v3.0 or later ([LICENSE.txt](LICENSE.txt)). Prior copyright grants on released versions (including `v1.0.0` and `v1.1.0`) remain unchanged.
+## Modified forks and public hosted builds
 
-In accordance with Section 7(e) of the GNU AGPL-3.0, the copyright license does not grant any rights under trademark law to use the `reHLSW` name, app icons, logos, or wordmarks as product branding. All trademark and official branding rights in the `reHLSW` name and visual identity are reserved by the project maintainer (`triple`).
+If you publish a modified fork or run your own public hosted version of reHLSW Web:
 
-## Permitted uses
+- Pick your own product name and replace the official `reHLSW` app icons and logos so users can tell it apart from official releases.
+- Keep the original copyright and license notices intact (`LICENSE.txt` and `LICENSES/THIRD-PARTY-NOTICES.md`).
 
-You may use the `reHLSW` name and official branding without separate permission in the following cases:
-
-- Distributing unmodified official reHLSW release binaries.
-- Distributing unmodified builds compiled directly from official reHLSW source code.
-- Packaging official releases for Linux distributions or package managers with standard packaging patches (such as build, path, or dependency fixes that do not alter user-facing functionality, default endpoints, or security behavior), provided the package is clearly labeled as packaged for that distribution.
-- Making truthful, factual references to the project, such as stating "Based on reHLSW", "Fork of reHLSW", or "Compatible with reHLSW", provided you do not imply official status, endorsement, or affiliation.
-
-## Forks, modified builds, and third-party hosted instances
-
-In accordance with trademark law and Section 7(c) of the GNU AGPL-3.0 (prohibiting misrepresentation of origin), if you publicly distribute a modified fork of reHLSW or operate a third-party modified hosted web instance of reHLSW Web, you must:
-
-- Use a distinct public-facing product name that does not use `reHLSW` as the product name and is not confusingly similar to `reHLSW`.
-- Replace the official public-facing `reHLSW` app icons, logos, and wordmarks so users are not misled into thinking your build or hosted service is an official reHLSW release.
-- Keep all required copyright, license, and attribution notices intact in accordance with `LICENSE.txt` and `LICENSES/THIRD-PARTY-NOTICES.md`.
-
-This requirement applies to public-facing product names and branding only. It does not restrict private or internal builds, nor does it require renaming internal source code, Dart package names, or internal code identifiers.
-
-You may still state factually in documentation or an About notice that your project is "Based on reHLSW" or a "Fork of reHLSW".
+This only applies to public product names and icons. Private or internal builds are unaffected, and you do not need to rename internal code or packages.
 
 ## Contact
 
-Questions or branding permission requests: `rehlsw@proton.me`
+Questions: `rehlsw@proton.me`

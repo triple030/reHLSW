@@ -6,6 +6,6 @@
 
 - Describe how you tested the change locally.
 
-## Contribution terms
+## License
 
-- [ ] I have read and agree to the contribution licensing terms in [CONTRIBUTING.md](https://github.com/triple030/reHLSW/blob/main/CONTRIBUTING.md).
+- [ ] I agree to the licensing note in [CONTRIBUTING.md](https://github.com/triple030/reHLSW/blob/main/CONTRIBUTING.md).
