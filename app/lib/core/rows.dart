@@ -2,6 +2,21 @@ import 'dart:math' as math;
 
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+typedef _LiveOverlayVote = ({
+  int hidden,
+  int humansAtCommit,
+  int declaredBotsAtCommit,
+  int rawAtCommit,
+  Duration mono,
+  int seq,
+  Duration? bridgeUntilMono,
+  String map,
+  String displayMap,
+  int maxSlots,
+  bool variableTail,
+  bool exemptMapClear,
+});
+
 /// One server of a list as the window holds it: the last record, the address it is asked on, its fake reason.
 class ListRow {
   ListRow(
@@ -45,6 +60,7 @@ class ListRow {
   }
 
   static final Stopwatch _monoFallback = Stopwatch()..start();
+  static int _liveOverlaySeq = 0;
   int _feedExtraBots = 0;
   int _feedBaselinePlayers = 0;
   int _feedBaselineBots = 0;
@@ -52,16 +68,37 @@ class ListRow {
   Duration? _feedExtraBotsMono;
   DateTime? _feedSnapshotStamp;
   int _liveHiddenFakes = 0;
+  int _liveHumansAtCommit = -1;
+  int _liveDeclaredBotsAtCommit = 0;
+  bool _liveVariableTail = false;
+  String _liveAcceptedMap = '';
   Duration? _liveHiddenFakesMono;
   Duration? _liveHiddenFakesExpiryMono;
   String _liveHiddenFakesMap = '';
   int _liveHiddenFakesMaxSlots = 0;
   bool _liveHiddenFakesExemptMapClear = false;
-  Map<
-    Object,
-    ({int hidden, Duration mono, Duration? bridgeUntilMono, String map, int maxSlots, bool exemptMapClear})
-  >? _liveOverlayVotes;
+  Map<Object, _LiveOverlayVote>? _liveOverlayVotes;
   int _rowGen = -1;
+  int _displayRevision = 0;
+
+  /// Monotonic per-row revision bumped whenever cached [row] occupancy, map, ping, or metadata changes.
+  int get displayRevision => _displayRevision;
+
+  void _invalidateRow({bool bumpDisplay = true}) {
+    _row = null;
+    if (bumpDisplay) {
+      _displayRevision++;
+    }
+  }
+
+  /// Effective map displayed for this row (preserves verified map across spoofed info-only flickers while unexpired).
+  String get displayMap =>
+      (_hideFakePlayersGlobal && _liveHiddenFakes > 0 && _liveVariableTail && _liveAcceptedMap.isNotEmpty)
+          ? _liveAcceptedMap
+          : _rec.map;
+
+  /// True when an unexpired variable-tail live projection is currently active on this row.
+  bool get hasVariableTailOverlay => _liveHiddenFakes > 0 && _liveVariableTail;
 
   /// Last live fake-player hidden count overlaid on this row (0 when none).
   int get liveHiddenFakes => _liveHiddenFakes;
@@ -85,15 +122,16 @@ class ListRow {
     return _liveHiddenFakes;
   }
 
-  static Duration _voteExpiry(
-    ({int hidden, Duration mono, Duration? bridgeUntilMono, String map, int maxSlots, bool exemptMapClear}) v,
-  ) =>
-      v.bridgeUntilMono ?? (v.mono + liveHiddenFakesTtl);
+  static Duration _voteExpiry(_LiveOverlayVote v) => v.bridgeUntilMono ?? (v.mono + liveHiddenFakesTtl);
 
   void _recomputeLiveOverlay({Duration? nowMono}) {
     final votes = _liveOverlayVotes;
     if (votes == null || votes.isEmpty) {
       _liveHiddenFakes = 0;
+      _liveHumansAtCommit = -1;
+      _liveDeclaredBotsAtCommit = 0;
+      _liveVariableTail = false;
+      _liveAcceptedMap = '';
       _liveHiddenFakesMono = null;
       _liveHiddenFakesExpiryMono = null;
       _liveHiddenFakesMap = '';
@@ -114,6 +152,10 @@ class ListRow {
     if (votes.isEmpty) {
       _liveOverlayVotes = null;
       _liveHiddenFakes = 0;
+      _liveHumansAtCommit = -1;
+      _liveDeclaredBotsAtCommit = 0;
+      _liveVariableTail = false;
+      _liveAcceptedMap = '';
       _liveHiddenFakesMono = null;
       _liveHiddenFakesExpiryMono = null;
       _liveHiddenFakesMap = '';
@@ -121,49 +163,105 @@ class ListRow {
       _liveHiddenFakesExemptMapClear = false;
       return;
     }
-    var bestHidden = 0;
-    Duration? bestMono;
+    _LiveOverlayVote? bestCoherent;
+    _LiveOverlayVote? bestLegacy;
     Duration? soonestExpiry;
-    var bestMap = '';
-    var bestMaxSlots = 0;
     var anyExempt = false;
+    var anyVariableTail = false;
     for (final v in votes.values) {
       if (v.exemptMapClear) anyExempt = true;
+      if (v.variableTail) anyVariableTail = true;
       final exp = _voteExpiry(v);
       if (soonestExpiry == null || exp < soonestExpiry) {
         soonestExpiry = exp;
       }
-      if (v.hidden > bestHidden || (v.hidden == bestHidden && (bestMono == null || v.mono > bestMono))) {
-        bestHidden = v.hidden;
-        bestMono = v.mono;
-        bestMap = v.map;
-        bestMaxSlots = v.maxSlots;
+      if (v.humansAtCommit >= 0) {
+        if (bestCoherent == null ||
+            v.mono > bestCoherent.mono ||
+            (v.mono == bestCoherent.mono && v.seq > bestCoherent.seq)) {
+          bestCoherent = v;
+        }
+      } else {
+        if (bestLegacy == null ||
+            v.hidden > bestLegacy.hidden ||
+            (v.hidden == bestLegacy.hidden &&
+                (v.mono > bestLegacy.mono || (v.mono == bestLegacy.mono && v.seq > bestLegacy.seq)))) {
+          bestLegacy = v;
+        }
       }
     }
-    _liveHiddenFakes = bestHidden;
-    _liveHiddenFakesMono = bestMono;
+    final picked = bestCoherent ?? bestLegacy!;
+    _liveHiddenFakes = picked.hidden;
+    _liveHumansAtCommit = picked.humansAtCommit;
+    _liveDeclaredBotsAtCommit = picked.declaredBotsAtCommit;
+    _liveVariableTail = bestCoherent != null ? picked.variableTail : (anyVariableTail || picked.variableTail);
+    _liveAcceptedMap = picked.displayMap;
+    _liveHiddenFakesMono = picked.mono;
     _liveHiddenFakesExpiryMono = soonestExpiry;
-    _liveHiddenFakesMap = bestMap;
-    _liveHiddenFakesMaxSlots = bestMaxSlots;
-    _liveHiddenFakesExemptMapClear = anyExempt;
+    _liveHiddenFakesMap = picked.map;
+    _liveHiddenFakesMaxSlots = picked.maxSlots;
+    _liveHiddenFakesExemptMapClear = bestCoherent != null ? picked.exemptMapClear : anyExempt;
   }
 
   bool _clearLiveOverlayFields() {
     if (_liveHiddenFakes == 0 && _liveHiddenFakesMono == null && (_liveOverlayVotes?.isEmpty ?? true)) return false;
     _liveOverlayVotes = null;
     _liveHiddenFakes = 0;
+    _liveHumansAtCommit = -1;
+    _liveDeclaredBotsAtCommit = 0;
+    _liveVariableTail = false;
+    _liveAcceptedMap = '';
     _liveHiddenFakesMono = null;
     _liveHiddenFakesExpiryMono = null;
     _liveHiddenFakesMap = '';
     _liveHiddenFakesMaxSlots = 0;
     _liveHiddenFakesExemptMapClear = false;
-    _row = null;
+    _invalidateRow();
     return true;
   }
 
+  /// Shifts active live-overlay monotonic timestamps forward by [delta] (used to freeze overlay TTL while playing).
+  /// When [pauseStartedMono] and [nowMono] are provided, votes recorded after pause started (e.g. while alt-tabbed
+  /// on another server) are NOT shifted into the future.
+  void shiftLiveOverlayMono(Duration delta, {Duration? pauseStartedMono, Duration? nowMono}) {
+    if (delta <= Duration.zero) return;
+    final votes = _liveOverlayVotes;
+    if (votes == null || votes.isEmpty) return;
+    var shiftedAny = false;
+    for (final k in votes.keys.toList()) {
+      final v = votes[k]!;
+      if (pauseStartedMono != null && v.mono > pauseStartedMono) {
+        continue;
+      }
+      final shift = (nowMono != null && v.mono + delta > nowMono)
+          ? (nowMono > v.mono ? nowMono - v.mono : Duration.zero)
+          : delta;
+      if (shift <= Duration.zero) continue;
+      shiftedAny = true;
+      votes[k] = (
+        hidden: v.hidden,
+        humansAtCommit: v.humansAtCommit,
+        declaredBotsAtCommit: v.declaredBotsAtCommit,
+        rawAtCommit: v.rawAtCommit,
+        mono: v.mono + shift,
+        seq: v.seq,
+        bridgeUntilMono: v.bridgeUntilMono == null ? null : v.bridgeUntilMono! + shift,
+        map: v.map,
+        displayMap: v.displayMap,
+        maxSlots: v.maxSlots,
+        variableTail: v.variableTail,
+        exemptMapClear: v.exemptMapClear,
+      );
+    }
+    if (shiftedAny) {
+      _recomputeLiveOverlay();
+    }
+  }
+
   /// Sets or updates the transient live fake-player overlay on this row without mutating [rec].
-  /// Keeps one vote per active controller [source] and projects their maximum so a newly opened
-  /// window cannot downgrade a converged count. Returns true when displayed occupancy changed.
+  /// Keeps one vote per active controller [source]; coherent commits (`humansAtCommit >= 0`) select
+  /// the newest coherent commit by `(mono, seq)` so sibling controllers never cross-subtract counts.
+  /// Returns true when displayed occupancy or accepted map changed.
   bool setLiveHiddenFakes(
     int hidden, {
     required Duration mono,
@@ -172,56 +270,73 @@ class ListRow {
     int maxSlots = 0,
     bool exemptMapClear = false,
     Duration? bridgeUntilMono,
+    int humansAtCommit = -1,
+    int declaredBotsAtCommit = 0,
+    int rawAtCommit = -1,
+    bool variableTail = false,
   }) {
     final next = hidden > 0 ? hidden : 0;
     if (next == 0) {
       return clearLiveHiddenFakes(source: source ?? this, nowMono: mono);
     }
     final before = _effectiveOccupancy();
-    final votes = _liveOverlayVotes ??= Map<
-      Object,
-      ({int hidden, Duration mono, Duration? bridgeUntilMono, String map, int maxSlots, bool exemptMapClear})
-    >.identity();
+    final beforeMap = displayMap;
+    final votes = _liveOverlayVotes ??= Map<Object, _LiveOverlayVote>.identity();
+    final trimmedMap = map.trim();
     votes[source ?? this] = (
       hidden: next,
+      humansAtCommit: humansAtCommit,
+      declaredBotsAtCommit: declaredBotsAtCommit,
+      rawAtCommit: rawAtCommit,
       mono: mono,
+      seq: ++_liveOverlaySeq,
       bridgeUntilMono: bridgeUntilMono,
-      map: map.trim().toLowerCase(),
+      map: trimmedMap.toLowerCase(),
+      displayMap: trimmedMap,
       maxSlots: maxSlots,
+      variableTail: variableTail,
       exemptMapClear: exemptMapClear,
     );
     _recomputeLiveOverlay(nowMono: mono);
     final after = _effectiveOccupancy();
-    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
     if (changed) {
-      _row = null;
+      _invalidateRow();
     }
     return changed;
   }
 
-  /// Prunes only expired live-overlay votes at [nowMono], recomputing the surviving maximum.
-  /// Returns true when effective occupancy changed.
+  /// Prunes only expired live-overlay votes at [nowMono], recomputing the surviving overlay.
+  /// Returns true when effective occupancy or displayed map changed.
   bool pruneExpiredLiveOverlay(Duration nowMono) {
     if (_liveHiddenFakes == 0 && _liveHiddenFakesMono == null && (_liveOverlayVotes?.isEmpty ?? true)) {
       return false;
     }
     final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
     _recomputeLiveOverlay(nowMono: nowMono);
     final after = _effectiveOccupancy();
-    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
     if (changed) {
-      _row = null;
+      _invalidateRow();
     }
     return changed;
   }
 
   /// Clears any transient live fake-player overlay on this row (or only [source]'s vote when provided).
-  /// Returns true when effective occupancy changed.
+  /// Returns true when effective occupancy or displayed map changed.
   bool clearLiveHiddenFakes({Object? source, Duration? nowMono}) {
     if (_liveHiddenFakes == 0 && _liveHiddenFakesMono == null && (_liveOverlayVotes?.isEmpty ?? true)) {
       return false;
     }
     final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
     if (source == null) {
       _clearLiveOverlayFields();
     } else {
@@ -229,9 +344,12 @@ class ListRow {
       _recomputeLiveOverlay(nowMono: nowMono);
     }
     final after = _effectiveOccupancy();
-    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
     if (changed) {
-      _row = null;
+      _invalidateRow();
     }
     return changed;
   }
@@ -295,7 +413,7 @@ class ListRow {
   set no(int v) {
     if (_no != v) {
       _no = v;
-      _row = null;
+      _invalidateRow();
     }
   }
 
@@ -312,7 +430,7 @@ class ListRow {
   set pending(bool v) {
     if (_pending != v) {
       _pending = v;
-      _row = null;
+      _invalidateRow();
     }
   }
 
@@ -337,7 +455,7 @@ class ListRow {
       return;
     }
     playerNames = names;
-    _row = null;
+    _invalidateRow();
   }
 
   /// Answers of this session, newest last (latency graph, tooltip): 0 = no answer.
@@ -392,7 +510,7 @@ class ListRow {
       _address = null;
     }
     _rec = r;
-    _row = null;
+    _invalidateRow();
     _fakeItem = null;
     _fakeItemFamily = null;
   }
@@ -429,11 +547,21 @@ class ListRow {
     final hide = hideFakePlayers ?? _hideFakePlayersGlobal;
     final base = serverOccupancy(_rec, online: online);
     final declaredBots = (base.bots - _rec.extraBots).clamp(0, base.bots);
-    final liveHidden = _liveHiddenFakes > 0 ? _liveHiddenFakes : 0;
-    final maxFake = (base.total - declaredBots).clamp(0, base.total);
-    final hiddenFake = hide ? math.max(_rec.extraBots, liveHidden).clamp(0, maxFake) : 0;
-    final effectiveBots = declaredBots;
-    final effectiveHumans = (base.total - declaredBots - hiddenFake).clamp(0, base.total);
+    final int effectiveHumans;
+    final int effectiveBots;
+    if (hide && _liveHiddenFakes > 0 && _liveHumansAtCommit >= 0 && (_liveVariableTail || _liveDeclaredBotsAtCommit == declaredBots)) {
+      final maxHumans = math.max(0, base.total - declaredBots);
+      effectiveHumans = _liveVariableTail
+          ? _liveHumansAtCommit.clamp(0, maxHumans)
+          : (base.total - declaredBots - math.max(_rec.extraBots, _liveHiddenFakes).clamp(0, maxHumans)).clamp(0, base.total);
+      effectiveBots = declaredBots;
+    } else {
+      final liveHidden = _liveHiddenFakes > 0 ? _liveHiddenFakes : 0;
+      final maxFake = (base.total - declaredBots).clamp(0, base.total);
+      final hiddenFake = hide ? math.max(_rec.extraBots, liveHidden).clamp(0, maxFake) : 0;
+      effectiveBots = declaredBots;
+      effectiveHumans = (base.total - declaredBots - hiddenFake).clamp(0, base.total);
+    }
     final effectiveTotal = effectiveHumans + effectiveBots;
     final mx = _rec.max < 0 ? 0 : _rec.max;
     final hasBots = effectiveBots > 0;
@@ -478,7 +606,7 @@ class ListRow {
       name: _rec.name.isEmpty ? address : _rec.name,
       game: _rec.game,
       players: asked ? playersStr : '?',
-      map: _rec.map,
+      map: displayMap,
       latency: effectivePing > 0 ? '$effectivePing' : '',
       online: online,
       pending: _pending,
@@ -562,7 +690,7 @@ class ListRow {
     }
     _shownPingLen = n;
     if (shownPing != prevShown) {
-      _row = null;
+      _invalidateRow();
     }
   }
 
@@ -580,6 +708,8 @@ class ListRow {
   }
 
   /// A new answer: keeps the shown fields of L26 (map and mode only when sent, ping only above 0).
+  /// When [infoOnly] is true (single-packet viewport/quick refresh), unexpired variable-tail overlays and
+  /// verified maps stay protected from spoofed raw swings without extending the overlay TTL.
   void answer(
     ServerRecord f, {
     DateTime? at,
@@ -589,6 +719,7 @@ class ListRow {
     bool? fromFeed,
     Duration? feedExtraBotsMono,
     DateTime? feedSnapshotStamp,
+    bool infoOnly = false,
   }) {
     if (recordPing && f.pingMs > 0) {
       _recordPing(f.pingMs);
@@ -598,20 +729,7 @@ class ListRow {
     // (UT2004: "The server did not answer"). An answered row keeps its address.
     // Also a row kept in the cache whose address is the very query port the answer names.
     final byQuery = allowPortRebind && f.port > 0 && f.port != _rec.port && (f.queryPort == _rec.port || (pending && query.port == _rec.port));
-    final strippedNew = stripRehldsWonVersion(f.version).trim();
-    final strippedCur = stripRehldsWonVersion(_rec.version).trim();
-    final degradedProto = strippedNew.isEmpty || _bareProtoRx.hasMatch(strippedNew);
-    final isP0 = strippedNew == 'P0' || strippedNew == '(P0)';
-    final curIsP0 = strippedCur == 'P0' || strippedCur == '(P0)';
-    final hasRealVer = strippedCur.isNotEmpty && !_bareProtoRx.hasMatch(strippedCur);
-    final keepCurVer = f.version.isEmpty ||
-        (degradedProto && hasRealVer) ||
-        (f.proto == 0 && isP0 && strippedCur.isNotEmpty && !curIsP0);
-    final nextVer = keepCurVer
-        ? _rec.version
-        : (isRehldsWonVersion(_rec.version) && !isRehldsWonVersion(f.version) && (f.proto == 0 || f.proto == _rec.proto)
-            ? markRehldsWonVersion(f.version)
-            : f.version);
+    final nextVer = _resolveAnswerVersion(f, _rec);
     final sameForListed = f.players >= fakePlayerClaim &&
         f.players == _rec.players &&
         (f.map.isEmpty || _rec.map.isEmpty || f.map == _rec.map);
@@ -669,34 +787,43 @@ class ListRow {
         }
       }
     }
+    var preserveVerifiedMap = false;
+    if (_liveHiddenFakes > 0) {
+      final exp = _liveHiddenFakesExpiryMono;
+      final expired = exp != null
+          ? nowMono >= exp
+          : (_liveHiddenFakesMono == null || nowMono < _liveHiddenFakesMono! || (nowMono - _liveHiddenFakesMono!) >= liveHiddenFakesTtl);
+      if (expired) {
+        _recomputeLiveOverlay(nowMono: nowMono);
+      }
+    }
     if (_liveHiddenFakes > 0) {
       final incomingMap = f.map.trim().toLowerCase();
-      final mapChanged = !_liveHiddenFakesExemptMapClear &&
-          incomingMap.isNotEmpty &&
-          _liveHiddenFakesMap.isNotEmpty &&
-          incomingMap != _liveHiddenFakesMap;
-      final maxChanged = !_liveHiddenFakesExemptMapClear &&
-          f.max > 0 &&
+      final maxChanged = f.max > 0 &&
           _liveHiddenFakesMaxSlots > 0 &&
           f.max != _liveHiddenFakesMaxSlots;
       if (f.players == 0 || maxChanged) {
         _clearLiveOverlayFields();
-      } else if (mapChanged) {
-        // Clear non-bridge votes on map change and keep bounded bridge votes until their deadline.
-        _liveOverlayVotes?.removeWhere((_, v) => !v.exemptMapClear && v.bridgeUntilMono == null);
-        _recomputeLiveOverlay(nowMono: nowMono);
+      } else if (infoOnly && _liveVariableTail) {
+        // Unexpired variable-tail overlay: single-packet INFO probe must not wipe the overlay on
+        // spoofed decoy maps or extend its 60s TTL; preserve verified map for display.
+        preserveVerifiedMap = _liveAcceptedMap.isNotEmpty;
       } else {
-        final exp = _liveHiddenFakesExpiryMono;
-        final expired = exp != null
-            ? nowMono >= exp
-            : (_liveHiddenFakesMono == null || nowMono < _liveHiddenFakesMono! || (nowMono - _liveHiddenFakesMono!) >= liveHiddenFakesTtl);
-        if (expired) {
+        final mapChanged = !_liveHiddenFakesExemptMapClear &&
+            incomingMap.isNotEmpty &&
+            _liveHiddenFakesMap.isNotEmpty &&
+            incomingMap != _liveHiddenFakesMap;
+        if (mapChanged) {
+          // Clear non-bridge votes on map change and keep bounded bridge votes until their deadline.
+          _liveOverlayVotes?.removeWhere((_, v) => v.bridgeUntilMono == null);
           _recomputeLiveOverlay(nowMono: nowMono);
         }
       }
     }
     final mtaNoneMap = f.map.isEmpty && (f.raw?['map']?.trim().toLowerCase() == 'none');
-    final nextMap = mtaNoneMap ? '' : (f.map.isEmpty ? _rec.map : f.map);
+    final nextMap = preserveVerifiedMap
+        ? _liveAcceptedMap
+        : (mtaNoneMap ? '' : (f.map.isEmpty ? _rec.map : f.map));
     rec = f.copyWith(
       host: _rec.host,
       port: byQuery ? f.port : _rec.port,
@@ -733,6 +860,81 @@ class ListRow {
     answeredMono = mono ?? answeredMono;
   }
 
+  static String _resolveAnswerVersion(ServerRecord f, ServerRecord cur) {
+    final strippedNew = stripRehldsWonVersion(f.version).trim();
+    final strippedCur = stripRehldsWonVersion(cur.version).trim();
+    final degradedProto = strippedNew.isEmpty || _bareProtoRx.hasMatch(strippedNew);
+    final isP0 = strippedNew == 'P0' || strippedNew == '(P0)';
+    final curIsP0 = strippedCur == 'P0' || strippedCur == '(P0)';
+    final hasRealVer = strippedCur.isNotEmpty && !_bareProtoRx.hasMatch(strippedCur);
+    final keepCurVer = f.version.isEmpty ||
+        (degradedProto && hasRealVer) ||
+        (f.proto == 0 && isP0 && strippedCur.isNotEmpty && !curIsP0);
+    return keepCurVer
+        ? cur.version
+        : (isRehldsWonVersion(cur.version) && !isRehldsWonVersion(f.version) && (f.proto == 0 || f.proto == cur.proto)
+            ? markRehldsWonVersion(f.version)
+            : f.version);
+  }
+
+  /// Updates ping and non-occupancy metadata from an in-flight A2S_INFO partial or trailing A2S_RULES
+  /// completion without mutating committed player counts, verified map, or live-overlay votes.
+  void answerLiveMetadata(
+    ServerRecord f, {
+    DateTime? at,
+    Duration? mono,
+    bool recordPing = true,
+    bool preserveMap = true,
+  }) {
+    if (recordPing && f.pingMs > 0) {
+      _recordPing(f.pingMs);
+    }
+    final nextPing = f.pingMs > 0 ? f.pingMs : _rec.pingMs;
+    final nextMap = preserveMap ? _rec.map : (f.map.isEmpty ? _rec.map : f.map);
+    final nextName = f.name.isEmpty ? _rec.name : f.name;
+    final nextMode = _resolveAnswerMode(f, _rec);
+    final nextVer = _resolveAnswerVersion(f, _rec);
+    final nextDesc = f.desc.isEmpty ? _rec.desc : f.desc;
+    final nextFolder = f.folder.isEmpty ? _rec.folder : f.folder;
+    final nextRaw = (f.raw != null && f.raw!.isNotEmpty) ? f.raw : _rec.raw;
+    final nextRehldsWon = f.rehldsWon ?? _rec.rehldsWon;
+    final changed = nextPing != _rec.pingMs ||
+        nextMap != _rec.map ||
+        nextName != _rec.name ||
+        nextMode != _rec.mode ||
+        nextVer != _rec.version ||
+        nextDesc != _rec.desc ||
+        nextFolder != _rec.folder ||
+        !identical(nextRaw, _rec.raw) ||
+        nextRehldsWon != _rec.rehldsWon ||
+        f.password != _rec.password ||
+        !asked ||
+        !online ||
+        pending;
+    if (changed) {
+      rec = _rec.copyWith(
+        name: nextName,
+        map: nextMap,
+        mode: nextMode,
+        version: nextVer,
+        desc: nextDesc,
+        folder: nextFolder,
+        raw: nextRaw,
+        password: f.password,
+        pingMs: nextPing,
+        rehldsWon: nextRehldsWon,
+      );
+    }
+    asked = true;
+    online = true;
+    pending = false;
+    consecutiveSilent = 0;
+    askedAt = at ?? askedAt;
+    answeredAt = at ?? answeredAt;
+    askedMono = mono ?? askedMono;
+    answeredMono = mono ?? answeredMono;
+  }
+
   /// First viewport miss keeps the row online without pushing a 0-ping bar; a second miss marks it silent.
   void viewportMiss({DateTime? at, Duration? mono}) {
     if (online && consecutiveSilent == 0) {
@@ -753,7 +955,7 @@ class ListRow {
     askedAt = at ?? askedAt;
     askedMono = mono ?? askedMono;
     _clearLiveOverlayFields();
-    _row = null;
+    _invalidateRow();
   }
 }
 

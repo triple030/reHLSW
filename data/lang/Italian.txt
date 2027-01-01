@@ -1262,3 +1262,4 @@ Fake players detected => Giocatori falsi rilevati
 PvP => PvP
 Whitelist => Whitelist
 Last wipe => Ultimo wipe
+Paused => In pausa

@@ -1979,7 +1979,7 @@ mixin _ServersModelScan on _ServersModelBase {
             }
           }
         }
-        r.answer(shaped, at: at, mono: monoAt, allowPortRebind: canRebind);
+        r.answer(shaped, at: at, mono: monoAt, allowPortRebind: canRebind, infoOnly: true);
         final keyChanged = _sortKeyChanged(beforeRow, r.row);
         if (keyChanged) {
           sortDirty = true;
@@ -2054,7 +2054,7 @@ mixin _ServersModelScan on _ServersModelBase {
                 }
               }
             }
-            r.answer(shaped, at: at, mono: monoAt, allowPortRebind: canRebind);
+            r.answer(shaped, at: at, mono: monoAt, allowPortRebind: canRebind, infoOnly: true);
             answeredRows.add(r);
             answeredEps.add(r.query);
             _syncRowVisibleStats(r);
@@ -2364,7 +2364,7 @@ mixin _ServersModelScan on _ServersModelBase {
           }
         }
       }
-      r.answer(f.game == d.name ? f : f.copyWith(game: d.name), at: at, mono: monoAt, allowPortRebind: canRebind);
+      r.answer(f.game == d.name ? f : f.copyWith(game: d.name), at: at, mono: monoAt, allowPortRebind: canRebind, infoOnly: true);
       if (r.key != prevKey) {
         if (identical(byGameRow[prevKey], r)) {
           byGameRow.remove(prevKey);
@@ -2451,7 +2451,7 @@ mixin _ServersModelScan on _ServersModelBase {
         final r = byGameRow[rowKey(f.host, f.port)] ?? byQuery[ep];
         if (r != null && !answeredRows.contains(r)) {
           final beforeRow = r.row;
-          r.answer(f.game == d.name ? f : f.copyWith(game: d.name), at: at, mono: monoAt);
+          r.answer(f.game == d.name ? f : f.copyWith(game: d.name), at: at, mono: monoAt, infoOnly: true);
           final keyChanged = _sortKeyChanged(beforeRow, r.row);
           if (keyChanged) {
             sortDirty = true;

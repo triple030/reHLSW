@@ -468,4 +468,41 @@ void main() {
 
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('ServerList invalidates cached _ServerRow immediately when only liveHiddenFakes changes on same rec', (t) async {
+    const cs16 = 'Counter-Strike 1.6';
+    final net = FakeNet(
+      internet: <String, List<ServerRecord>>{
+        cs16: <ServerRecord>[
+          rec('Overlay Cache Test', '198.51.100.70', 27015, game: cs16, players: 31, max: 32, ping: 15),
+        ],
+      },
+    );
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    await pumpApp(t, m, ui: UiSettings(m.settings)..setInfo(false));
+    m.chooseGame(cs16);
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump();
+
+    final row = m.internetList!.rows.single;
+    expect(find.text('31 / 32'), findsOneWidget);
+
+    // Mutate only liveHiddenFakes without changing row.rec -> displayRevision bumps and row repaints 12 / 32!
+    final revBefore = row.displayRevision;
+    row.setLiveHiddenFakes(19, mono: m.mono(), map: row.rec.map, maxSlots: 32);
+    expect(row.displayRevision, greaterThan(revBefore));
+    m.rowTouched(row, occupancyChanged: true);
+    await t.pump();
+    expect(find.text('12 / 32'), findsOneWidget);
+    expect(find.text('31 / 32'), findsNothing);
+
+    // Expiring the overlay (same row.rec) repaints 31 / 32 immediately!
+    row.clearLiveHiddenFakes();
+    m.rowTouched(row, occupancyChanged: true);
+    await t.pump();
+    expect(find.text('31 / 32'), findsOneWidget);
+
+    await t.pumpWidget(const SizedBox());
+  });
 }

@@ -172,6 +172,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (!validPacket) {
       return FilteredPlayers(res.players);
     }
+    _lastCommitPacketValid = true;
 
     // Duplicate-commit and non-increasing timestamp guards must run before any destructive resets.
     if (identical(res, _lastCommitted)) {
@@ -191,9 +192,12 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       if (_initialized && !_aEmptyGraceUsed) {
         _aEmptyGraceUsed = true;
         _lastCommitted = res;
+        _lastCommitAccepted = true;
         return _projectA2s(res.players, nowMs);
       }
       reset();
+      _lastCommitPacketValid = true;
+      _lastCommitAccepted = true;
       return FilteredPlayers(res.players);
     }
     _aEmptyGraceUsed = false;
@@ -240,6 +244,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
 
@@ -275,6 +280,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (allIdentical && _aIdenticalSkips < 3) {
       _aIdenticalSkips++;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
     if (!allIdentical) {
@@ -296,6 +302,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         _aBounceSkips++;
         if (_aBounceSkips <= 3) {
           _lastCommitted = res;
+          _lastCommitAccepted = true;
           return _projectA2s(res.players, nowMs);
         }
         _aBounceSkips = 0;
@@ -310,6 +317,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
           ..add((nowMs, curTimed));
         _lastCommitMs = nowMs;
         _lastCommitted = res;
+        _lastCommitAccepted = true;
         return _projectA2s(res.players, nowMs);
       }
       _aBounceSkips = 0;
@@ -340,11 +348,16 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       _aAnchors.add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitPacketValid = true;
+      _lastCommitAccepted = true;
       return FilteredPlayers(res.players);
     }
     if (curMap != _map) {
       // Single-tick map flicker: preserve existing proof, rebaseline cleanly, and skip learning new spoof evidence.
+      final minLen = math.min(curTimed.length, _aPrevTimed.length);
+      final continuousRoster = surviving >= 4 && minLen > 0 && surviving * 4 >= minLen * 3;
       _aPendingMap = curMap;
+      _lastCommitMapPending = continuousRoster;
       _aPrevTimed = curTimed;
       _aPrevInvalidNames = curInvalidNames;
       _aPrevAllDurs = curAllDurs;
@@ -355,6 +368,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
     _aPendingMap = null;
@@ -374,6 +388,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
 
@@ -390,6 +405,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
     final backwardRegression = (surviving >= 3 && regShifts.length >= 2) ||
@@ -406,6 +422,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs);
     }
 
@@ -664,6 +681,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     _aPrevListed = listed;
     _lastCommitMs = nowMs;
     _lastCommitted = res;
+    _lastCommitAccepted = true;
     return _projectA2s(res.players, nowMs);
   }
 

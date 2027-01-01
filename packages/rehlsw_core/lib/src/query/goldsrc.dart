@@ -1436,6 +1436,7 @@ class GoldsrcFamily extends QueryFamily {
 
           // Step 3: A2S_RULES (0x56), only when requested.
           if (c.rules && !c.isCancelled) {
+            final rulesFirstMs = ping > 0 ? (ping * 4 + 250).clamp(400, 1200) : 1200;
             final rulesReq = activeChal != null
                 ? concatBytes([ff4, [0x56], activeChal!])
                 : concatBytes([ff4, [0x56, 0xFF, 0xFF, 0xFF, 0xFF]]);
@@ -1444,7 +1445,7 @@ class GoldsrcFamily extends QueryFamily {
             final ruPkts = await collect(
               udp,
               700,
-              firstMs: 1200,
+              firstMs: rulesFirstMs,
               cancel: c.cancel,
               isLast: (b) {
                 recordRxType(b);
@@ -1469,7 +1470,7 @@ class GoldsrcFamily extends QueryFamily {
                     final ruFresh = await collect(
                       udp,
                       700,
-                      firstMs: 1200,
+                      firstMs: rulesFirstMs,
                       cancel: c.cancel,
                       isLast: (b) {
                         recordRxType(b);
@@ -1486,7 +1487,7 @@ class GoldsrcFamily extends QueryFamily {
                         final ruRetry = await collect(
                           udp,
                           700,
-                          firstMs: 1200,
+                          firstMs: rulesFirstMs,
                           cancel: c.cancel,
                           isLast: (b) {
                             recordRxType(b);
@@ -1503,7 +1504,7 @@ class GoldsrcFamily extends QueryFamily {
                     final ruRetry = await collect(
                       udp,
                       700,
-                      firstMs: 1200,
+                      firstMs: rulesFirstMs,
                       cancel: c.cancel,
                       isLast: (b) {
                         recordRxType(b);
@@ -1520,7 +1521,7 @@ class GoldsrcFamily extends QueryFamily {
                 final ruOld = await collect(
                   udp,
                   700,
-                  firstMs: 1200,
+                  firstMs: rulesFirstMs,
                   cancel: c.cancel,
                   isLast: (b) {
                     recordRxType(b);

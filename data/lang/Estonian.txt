@@ -1262,3 +1262,4 @@ Fake players detected => Võltsmängijad tuvastatud
 PvP => PvP
 Whitelist => Valge nimekiri
 Last wipe => Viimane wipe
+Paused => Peatatud

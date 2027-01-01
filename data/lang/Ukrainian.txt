@@ -1262,3 +1262,4 @@ Fake players detected => Виявлено фейкових гравців
 PvP => PvP
 Whitelist => Білий список
 Last wipe => Останній вайп
+Paused => На паузі

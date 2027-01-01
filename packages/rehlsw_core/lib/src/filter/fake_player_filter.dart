@@ -111,6 +111,9 @@ class FakePlayerFilter {
   LiveResult? _lastCommitted;
   int? _lastCommitMs;
   FakeFilterResetReason _lastCommitResetReason = FakeFilterResetReason.none;
+  bool _lastCommitAccepted = false;
+  bool _lastCommitPacketValid = false;
+  bool _lastCommitMapPending = false;
 
   // Algorithm A (GoldSrc / Source A2S) state.
   String? _aPendingMap;
@@ -170,6 +173,21 @@ class FakePlayerFilter {
   /// True when the active Q3 server is proven in rapid map-rotation mode (so map changes should not clear row overlays).
   bool get rapidMapMode => _family == 'q3' && _bHiServerProven;
 
+  /// True when the active A2S server has active corroborated split-clock detection.
+  bool get a2sSplitClockActive => _family == 'a2s' && _aSplitConfirmCount > 0;
+
+  /// Authoritative normalized map currently accepted by the filter.
+  String get acceptedMap => _map;
+
+  /// True when the most recent `apply(..., commit: true)` call accepted and committed a valid non-duplicate tick.
+  bool get lastCommitAccepted => _lastCommitAccepted;
+
+  /// True when the most recent `apply(..., commit: true)` call passed detector packet-validity checks (TV, privacy, >32 guard).
+  bool get lastCommitPacketValid => _lastCommitPacketValid;
+
+  /// True when the most recent committed tick saw a map change on a continuous roster (likely spoofed map flicker).
+  bool get lastCommitMapPending => _lastCommitMapPending;
+
   /// Reason the most recent committed tick reset previously proven state, if any.
   FakeFilterResetReason get lastCommitResetReason => _lastCommitResetReason;
 
@@ -200,6 +218,9 @@ class FakePlayerFilter {
     _lastCommitted = null;
     _lastCommitMs = null;
     _lastCommitResetReason = FakeFilterResetReason.none;
+    _lastCommitAccepted = false;
+    _lastCommitPacketValid = false;
+    _lastCommitMapPending = false;
 
     _aPendingMap = null;
     _aPrevTimed = <String, (double, bool)>{};
@@ -270,6 +291,11 @@ class FakePlayerFilter {
     required bool tv,
     required bool commit,
   }) {
+    if (commit) {
+      _lastCommitAccepted = false;
+      _lastCommitPacketValid = false;
+      _lastCommitMapPending = false;
+    }
     final gk = gameKey.trim().toLowerCase();
     if (supportsA2s(family, gk)) {
       return _applyA2s(res, gameKey: gk, nowMs: nowMs, tv: tv, commit: commit);

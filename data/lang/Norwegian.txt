@@ -1262,3 +1262,4 @@ Fake players detected => Falske spillere oppdaget
 PvP => PvP
 Whitelist => Hviteliste
 Last wipe => Siste wipe
+Paused => Satt på pause

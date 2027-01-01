@@ -90,4 +90,120 @@ void main() {
     expect(sys.job.closed, isTrue);
     m.dispose();
   });
+
+  test('GameWatchTimes.jobPollMs is 400ms and confirmed exit clears only its own quiet lease and notifies tracking policy', () async {
+    expect(GameWatchTimes.jobPollMs, 400);
+    final hl = '${dir.path}${Platform.pathSeparator}hl.exe';
+    File(hl).writeAsStringSync('MZ');
+    final clock = FakeClock();
+    final jobs = <FakeJob>[];
+    final sys = _MultiJobSystem(jobs)..names = <String>{'hl'};
+    var monoMs = 1000;
+    final m = model(mono: () => Duration(milliseconds: monoMs));
+    var policyTicks = 0;
+    m.trackingPolicyTick.addListener(() => policyTicks++);
+    final jc = JoinController(
+      model: m,
+      ui: ScriptUi(),
+      launcher: FakeLauncher(),
+      store: MemStore(),
+      system: sys,
+      clock: clock,
+      entries: [
+        JoinEntry(id: 'a', title: 'Counter-Strike 1.6', exe: hl, gameKey: 'halflife_steam', launchOptions: '-game cstrike'),
+      ],
+    );
+    await clock.run(() async {
+      final row = ListRow(
+        rec('Test CS', '198.51.100.21', 27015, game: 'Half-Life (Steam)', map: 'de_dust2').copyWith(folder: 'cstrike', proto: 48),
+        query: const Endpoint('198.51.100.21', 27015),
+      );
+      expect((await jc.connect(row)).kind, 'started');
+      expect(jc.quiet(row), isTrue);
+      expect(policyTicks, greaterThan(0));
+
+      // Simulate 14s gameplay, then game exits cleanly: quiet lease must clear immediately (no 46s blackhole!).
+      monoMs += 14000;
+      jobs.last.active = 0;
+      sys.names = <String>{};
+      final ticksBeforeExit = policyTicks;
+      await clock.delay(600);
+      expect(m.playing, '');
+      expect(jc.playingKey, '');
+      expect(jc.quiet(row), isFalse, reason: 'confirmed exit must clear its own 60s quiet lease immediately');
+      expect(policyTicks, greaterThan(ticksBeforeExit));
+
+      // Older watcher exiting after a newer launch on the same server must NOT clear the newer launch's lease or playing state.
+      sys.names = <String>{'hl'};
+      expect((await jc.connect(row)).kind, 'started');
+      final firstJob = jobs.last;
+      monoMs += 2000;
+      expect((await jc.connect(row)).kind, 'started');
+      final secondJob = jobs.last;
+      firstJob.active = 0;
+      await clock.delay(600);
+      expect(jc.quiet(row), isTrue, reason: 'newer launch lease must survive older watcher exit');
+      expect(jc.playingKey, row.key, reason: 'older same-server watcher must not clear playingKey');
+      expect(m.playing, isNotEmpty, reason: 'older same-server watcher must not clear model.playing');
+
+      // Now exit the second launch: playing and quiet clear cleanly.
+      secondJob.active = 0;
+      sys.names = <String>{};
+      await clock.delay(600);
+      expect(jc.playingKey, '');
+      expect(m.playing, '');
+      expect(jc.quiet(row), isFalse);
+    });
+    jc.dispose();
+    m.dispose();
+  });
+
+  test('Native launch whose process never appears preserves 60s quiet lease on timeout exit', () async {
+    final hl = '${dir.path}${Platform.pathSeparator}hl.exe';
+    File(hl).writeAsStringSync('MZ');
+    final clock = FakeClock();
+    final sys = FakeSystem()
+      ..withJob = false
+      ..names = <String>{};
+    var monoMs = 1000;
+    final m = model(mono: () => Duration(milliseconds: monoMs));
+    final jc = JoinController(
+      model: m,
+      ui: ScriptUi(),
+      launcher: FakeLauncher(),
+      store: MemStore(),
+      system: sys,
+      clock: clock,
+      entries: [
+        JoinEntry(id: 'a', title: 'Counter-Strike 1.6', exe: hl, gameKey: 'halflife_steam', launchOptions: '-game cstrike'),
+      ],
+    );
+    await clock.run(() async {
+      final row = ListRow(
+        rec('Unseen Native', '198.51.100.22', 27015, game: 'Half-Life (Steam)', map: 'de_dust2').copyWith(folder: 'cstrike', proto: 48),
+        query: const Endpoint('198.51.100.22', 27015),
+      );
+      expect((await jc.connect(row)).kind, 'started');
+      expect(jc.quiet(row), isTrue);
+      // Advance past appearTimeoutMs without hl.exe ever appearing in sys.names (e.g. launcher wrapper).
+      monoMs += 20000;
+      await clock.delay(25000);
+      expect(m.playing, '');
+      expect(jc.quiet(row), isTrue, reason: 'unconfirmed exit (process never observed) must keep the 60s quiet lease');
+    });
+    jc.dispose();
+    m.dispose();
+  });
+}
+
+class _MultiJobSystem extends FakeSystem {
+  _MultiJobSystem(this.jobs);
+  final List<FakeJob> jobs;
+
+  @override
+  JobObject? jobFor(int pid) {
+    final j = FakeJob();
+    jobs.add(j);
+    return j;
+  }
 }

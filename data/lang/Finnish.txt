@@ -1262,3 +1262,4 @@ Fake players detected => Valepelaajia havaittu
 PvP => PvP
 Whitelist => Valkolista
 Last wipe => Viime nollaus
+Paused => Keskeytetty

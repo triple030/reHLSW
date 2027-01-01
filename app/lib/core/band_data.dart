@@ -54,12 +54,13 @@ enum FakePlayerStatusKind { none, checking, hidden, detected }
 }) {
   final base = serverOccupancy(rec);
   final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
+  final inferredFeed = hideFakePlayers ? rec.extraBots : 0;
   final inferredTotal = hideFakePlayers ? math.max(rec.extraBots, validLiveHidden) : 0;
   final effectiveHidden = hideFakePlayers ? hiddenFake : 0;
-  final remainingInferred = math.max(0, inferredTotal - effectiveHidden);
   if (effectiveHidden > 0) {
+    final remainingFeedExtra = math.max(0, inferredFeed - effectiveHidden);
     final subtractDeclared = (classifiedBotRows > 0 || rec.playersExcludeBots) ? 0 : declaredBots;
-    final shownHumans = math.max(0, listedHumans - subtractDeclared - remainingInferred);
+    final shownHumans = math.max(0, listedHumans - subtractDeclared - remainingFeedExtra);
     return (shownHumans: shownHumans, nonHiddenBots: declaredBots, hiddenFake: effectiveHidden);
   }
   final shownHumans = (inferredTotal == 0 && rowBots == 0 && classifiedBotRows == 0 && listedHumans > rowHumans)

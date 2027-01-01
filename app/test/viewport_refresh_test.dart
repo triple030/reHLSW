@@ -1013,4 +1013,52 @@ void main() {
       });
     }
   });
+
+  test('refreshViewport protects unexpired variable-tail overlays from spoofed counts/maps without extending TTL', () async {
+    var clock = DateTime(2026, 12, 27, 12, 0, 0);
+    const cs16 = 'Counter-Strike 1.6';
+    final protectedSrv = rec('Protected Tail', '198.51.100.81', 27021, game: cs16, map: 'aim_qpad_2007', players: 31, max: 32, ping: 25);
+    final cleanSrv = rec('Clean CS', '198.51.100.82', 27015, game: cs16, map: 'de_dust2', players: 6, max: 32, ping: 20);
+    final answers = <String, ServerRecord>{
+      '198.51.100.81:27021': protectedSrv.copyWith(players: 14, map: 'fy_snow', pingMs: 28),
+      '198.51.100.82:27015': cleanSrv.copyWith(players: 9, map: 'de_inferno', pingMs: 22),
+    };
+    final net = FakeNet(internet: {cs16: <ServerRecord>[protectedSrv, cleanSrv]}, answers: answers);
+    final m = model(net: net, now: () => clock);
+    addTearDown(m.dispose);
+    m.chooseGame(cs16);
+    await pumpEventQueue();
+
+    final protRow = m.internetList!.rows.firstWhere((r) => r.rec.port == 27021);
+    final cleanRow = m.internetList!.rows.firstWhere((r) => r.rec.port == 27015);
+    final overlayMono = m.mono() + const Duration(seconds: 40);
+    protRow.setLiveHiddenFakes(
+      25,
+      mono: overlayMono,
+      map: 'aim_qpad_2007',
+      maxSlots: 32,
+      humansAtCommit: 6,
+      declaredBotsAtCommit: 0,
+      rawAtCommit: 31,
+      variableTail: true,
+    );
+    expect((protRow.humans, protRow.row.map), (6, 'aim_qpad_2007'));
+
+    // At +70s from scan (30s after overlay commit -> still within 60s TTL): refreshViewport returns spoofed 14/32 + fy_snow.
+    clock = clock.add(const Duration(seconds: 70));
+    await m.refreshViewport(trigger: 'resume');
+    // Protected row keeps 6/32 and verified map aim_qpad_2007, updates ping, and does NOT extend overlayMono!
+    expect((protRow.humans, protRow.row.map, protRow.rec.pingMs), (6, 'aim_qpad_2007', 28));
+    expect(protRow.liveHiddenFakesMono, overlayMono);
+    // Clean row updates immediately!
+    expect((cleanRow.humans, cleanRow.row.map, cleanRow.rec.pingMs), (9, 'de_inferno', 22));
+
+    // When protected server empties to 0 players, overlay clears immediately even within TTL.
+    answers['198.51.100.81:27021'] = protectedSrv.copyWith(players: 0, map: 'aim_qpad_2007');
+    clock = clock.add(const Duration(seconds: 15));
+    protRow.askedMono = m.mono() - const Duration(seconds: 70);
+    protRow.answeredMono = m.mono() - const Duration(seconds: 70);
+    await m.refreshViewport(trigger: 'resume');
+    expect((protRow.humans, protRow.liveHiddenFakes), (0, 0));
+  });
 }

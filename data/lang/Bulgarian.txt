@@ -1262,3 +1262,4 @@ Fake players detected => Открити фалшиви играчи
 PvP => PvP
 Whitelist => Бял списък
 Last wipe => Последен ресет
+Paused => На пауза

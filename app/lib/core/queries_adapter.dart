@@ -290,10 +290,16 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
   /// Minimum poll interval (ms) for HTTPS-only live trackers (above core's 8000 ms cache TTL).
   static const int httpsLiveMinWaitMs = 10000;
 
+  /// Minimum quiet gap (ms) between consecutive GoldSrc live bursts to respect ReHLDS sv_max_queries_sec.
+  static const int minLiveBurstGapMs = 700;
+
   bool _running = false;
   int _gen = 0;
+  int _tickSeq = 0;
   bool _rebindUdp = false;
   int? _rulesAt;
+  int? _nextRulesDueMs;
+  int _rulesMissStreak = 0;
   Endpoint? _ep;
   UdpLink? _udp;
   _LiveLogTracker? _liveLog;
@@ -331,6 +337,9 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
       return;
     }
     _ep = ep;
+    _rulesAt = null;
+    _nextRulesDueMs = null;
+    _rulesMissStreak = 0;
     resetPlayerCarry();
     _liveLog = _LiveLogTracker(d.key, ep.host, port, goldsrc: true);
     if (DebugLog.enabled) {
@@ -372,6 +381,8 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
   @override
   void now() {
     _rulesAt = null;
+    _nextRulesDueMs = null;
+    _rulesMissStreak = 0;
     if (_tickCancel == null) {
       _closeUdp();
     } else {
@@ -430,7 +441,9 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
         continue;
       }
       final at = _clock.nowMs();
-      final rules = trackRulesDue(_rulesAt, at);
+      final tickSeq = ++_tickSeq;
+      final rules = _rulesAt == null ||
+          (_nextRulesDueMs != null ? at >= _nextRulesDueMs! : trackRulesDue(_rulesAt, at));
       final tickCancel = CancelToken();
       _tickCancel = tickCancel;
       final udp = await _prepareUdp(gen);
@@ -461,6 +474,9 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
                   if (!_running || gen != _gen || tickCancel.isCancelled) return;
                   final cb = onPartial;
                   if (cb == null) return;
+                  partial
+                    ..liveTrackerGen = gen
+                    ..liveTickSeq = tickSeq;
                   if (partial.rules.isEmpty && last != null && last!.rules.isNotEmpty) {
                     partial.rules = last!.rules;
                   }
@@ -483,6 +499,9 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
       if (!_running || gen != _gen || tickCancel.isCancelled) {
         return;
       }
+      res
+        ..liveTrackerGen = gen
+        ..liveTickSeq = tickSeq;
       final ep = _ep;
       if (ep != null) {
         q.env.gate.tracking(ep.host, ep.port, _clock.nowMs(), res);
@@ -493,6 +512,19 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
         silentInRow = 0;
         if (rules) {
           _rulesAt = at;
+          if (res.rules.isNotEmpty) {
+            _rulesMissStreak = 0;
+            _nextRulesDueMs = at + trackRulesEveryMs;
+          } else {
+            if (last != null && last!.rules.isNotEmpty) {
+              res.rules = last!.rules;
+            }
+            _rulesMissStreak++;
+            final backoffMs = _rulesMissStreak == 1
+                ? 60000
+                : (_rulesMissStreak == 2 ? 120000 : 240000);
+            _nextRulesDueMs = at + backoffMs;
+          }
         } else if (res.rules.isEmpty && last != null) {
           res.rules = last!.rules;
         }
@@ -510,7 +542,12 @@ class AdaptiveGoldsrcTracker extends ServerTracker {
       if (!_running || gen != _gen) {
         return;
       }
-      await _sleep(_lastPollMs);
+      final elapsed = _clock.nowMs() - at;
+      final elapsedPos = elapsed > 0 ? elapsed : 0;
+      final remaining = _lastPollMs - elapsedPos;
+      final minGap = elapsedPos >= minLiveBurstGapMs ? 250 : (minLiveBurstGapMs - elapsedPos);
+      final sleepMs = ok ? (remaining < minGap ? minGap : remaining) : _lastPollMs;
+      await _sleep(sleepMs);
     }
   }
 

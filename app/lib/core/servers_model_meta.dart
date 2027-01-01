@@ -287,10 +287,14 @@ mixin _ServersModelMeta on _ServersModelBase {
     }
   }
 
+  @override
   void _scheduleLiveOverlayExpiry() {
     _liveOverlayTimer?.cancel();
     _liveOverlayTimer = null;
     if (_disposed || _liveOverlayRows.isEmpty) {
+      return;
+    }
+    if (playing.isNotEmpty || isTrafficPaused) {
       return;
     }
     final now = _mono();

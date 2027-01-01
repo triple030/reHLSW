@@ -54,6 +54,17 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     return catalog.byName(real)?.key ?? real;
   }
 
+  void _syncOverlayPauseState({required bool wasFrozen}) {
+    final nowFrozen = playing.isNotEmpty || isTrafficPaused;
+    if (nowFrozen && !wasFrozen) {
+      _overlayPauseStartedMono ??= _mono();
+      _liveOverlayTimer?.cancel();
+      _liveOverlayTimer = null;
+    } else if (!nowFrozen && wasFrozen) {
+      _resumeLiveOverlayExpiryAfterPause();
+    }
+  }
+
   /// Updates OS window lifecycle state (hidden/paused/inactive/resumed) for background refresh pausing.
   void setAppLifecycle({required bool hidden, required bool inactive, String stateName = ''}) {
     if (_disposed) {
@@ -61,6 +72,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     }
     final prevHidden = _appHidden;
     final prevPaused = isTrafficPaused;
+    final prevFrozen = playing.isNotEmpty || prevPaused;
     if (hidden) {
       _unfocusPauseTimer?.cancel();
       _unfocusPauseTimer = null;
@@ -76,6 +88,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         _cancelViewportRefresh();
         stopAllRefreshes();
       }
+      _syncOverlayPauseState(wasFrozen: prevFrozen);
       if (DebugLog.enabled && (!prevHidden || prevPaused != isTrafficPaused)) {
         DebugLog.log(
           'app',
@@ -83,6 +96,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         );
       }
       if (prevPaused != isTrafficPaused) {
+        notifyTrackingPolicyChanged();
         _changed(view: false);
       }
       return;
@@ -99,6 +113,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         _cancelViewportRefresh();
         stopAllRefreshes();
       }
+      _syncOverlayPauseState(wasFrozen: prevFrozen);
       if (!_unfocusedPaused && _unfocusPauseTimer == null) {
         _unfocusPauseTimer = Timer(_ServersModelBase.unfocusPauseDelay, () {
           _unfocusPauseTimer = null;
@@ -120,6 +135,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         );
       }
       if (prevPaused != isTrafficPaused) {
+        notifyTrackingPolicyChanged();
         _changed(view: false);
       }
       return;
@@ -138,6 +154,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         _noteAt = null;
       }
     }
+    _syncOverlayPauseState(wasFrozen: prevFrozen);
     if (!isTrafficPaused && _autoRefreshWanted && !_disposed) {
       _auto ??= Timer.periodic(const Duration(seconds: refreshCheckSeconds), (_) => unawaited(refreshEntries()));
     }
@@ -161,6 +178,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       }
     }
     if (prevPaused != isTrafficPaused) {
+      notifyTrackingPolicyChanged();
       _changed(view: false);
     }
   }
@@ -396,6 +414,9 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     }
     _minimizedNoTraffic = paused;
     if (paused) {
+      _overlayPauseStartedMono ??= _mono();
+      _liveOverlayTimer?.cancel();
+      _liveOverlayTimer = null;
       if (_auto != null) {
         _autoRefreshWanted = true;
         _auto?.cancel();
@@ -407,6 +428,9 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       if (_note == 'Minimized (no traffic).') {
         _note = '';
         _noteAt = null;
+      }
+      if (!isTrafficPaused && playing.isEmpty) {
+        _resumeLiveOverlayExpiryAfterPause();
       }
       if (!isTrafficPaused && _autoRefreshWanted && !_disposed) {
         _auto ??= Timer.periodic(const Duration(seconds: refreshCheckSeconds), (_) => unawaited(refreshEntries()));
@@ -422,7 +446,25 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         'lifecycle state=${paused ? 'minimized_no_traffic' : 'restored_traffic'} trafficPaused=$isTrafficPaused viewportPaused=$isViewportRefreshPaused',
       );
     }
+    notifyTrackingPolicyChanged();
     _changed(view: false);
+  }
+
+  void _resumeLiveOverlayExpiryAfterPause() {
+    final started = _overlayPauseStartedMono;
+    _overlayPauseStartedMono = null;
+    if (started != null) {
+      final now = _mono();
+      final delta = now - started;
+      if (delta > Duration.zero) {
+        for (final r in _liveOverlayRows) {
+          r.shiftLiveOverlayMono(delta, pauseStartedMono: started, nowMono: now);
+        }
+      }
+    }
+    if (_liveOverlayRows.isNotEmpty) {
+      _scheduleLiveOverlayExpiry();
+    }
   }
 
   void setPlaying(String v) {
@@ -431,6 +473,15 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     playing = v;
     final nowPlaying = v.isNotEmpty;
     final nowPaused = isTrafficPaused;
+    final freezeOverlayNow = nowPlaying || nowPaused;
+    final wasFrozen = wasPlaying || wasPaused;
+    if (freezeOverlayNow && !wasFrozen) {
+      _overlayPauseStartedMono ??= _mono();
+      _liveOverlayTimer?.cancel();
+      _liveOverlayTimer = null;
+    } else if (!freezeOverlayNow && wasFrozen) {
+      _resumeLiveOverlayExpiryAfterPause();
+    }
     if (nowPaused && !wasPaused) {
       if (_auto != null) {
         _autoRefreshWanted = true;
@@ -453,6 +504,9 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         'app',
         'lifecycle state=${nowPlaying ? 'playing' : 'stopped_playing'} trafficPaused=$isTrafficPaused viewportPaused=$isViewportRefreshPaused',
       );
+    }
+    if (wasPlaying != nowPlaying || wasPaused != nowPaused) {
+      notifyTrackingPolicyChanged();
     }
     _changed(view: false);
   }

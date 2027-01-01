@@ -66,6 +66,8 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     _recordSnapshot(snapSig);
     _lastCommitMs = nowMs;
     _lastCommitted = res;
+    _lastCommitPacketValid = true;
+    _lastCommitAccepted = true;
   }
 
   void _recordSnapshot(String sig) {
@@ -176,6 +178,7 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     if (!validPacket) {
       return FilteredPlayers(res.players);
     }
+    _lastCommitPacketValid = true;
 
     // Duplicate-commit and non-increasing timestamp guards must run before any destructive resets.
     if (identical(res, _lastCommitted)) {

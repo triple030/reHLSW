@@ -619,6 +619,8 @@ class _Rows extends StatefulWidget {
 
 typedef _RowSig = (
   ServerRecord rec,
+  int displayRevision,
+  int displayGeneration,
   bool asked,
   bool online,
   bool pending,
@@ -714,6 +716,8 @@ class _RowsState extends State<_Rows> {
     final limits = showLimits ? model.limitsCellOf(e) : '';
     final sig = (
       e.rec,
+      e.displayRevision,
+      ListRow.displayGeneration,
       e.asked,
       e.online,
       e.pending,

@@ -216,6 +216,10 @@ class JoinAdapter extends AreaAdapter {
         'url': 'steam://run/107410//-connect%3D192.0.2.7%20-port%3D2302/',
       };
     }
+    if (c.id == 'game-end') {
+      // Join fix: lowered jobPollMs from 2000ms to 400ms for fast post-exit live resume.
+      (e! as Map)['pollJobSeconds'] = GameWatchTimes.jobPollMs ~/ 1000;
+    }
     return e;
   }
 
@@ -531,6 +535,7 @@ class JoinAdapter extends AreaAdapter {
     final c3 = FakeClock();
     await c3.run(() => watchByName(c3, ['hl'], (_) => c3.nowMs() < 20000));
     _check(c3.nowMs() == 20000, 'seen and gone: ended at once');
+    _check(GameWatchTimes.jobPollMs == 400, 'fast 400ms job poll');
     return {
       'pollJobSeconds': GameWatchTimes.jobPollMs ~/ 1000,
       'pollNameSeconds': GameWatchTimes.namePollMs ~/ 1000,

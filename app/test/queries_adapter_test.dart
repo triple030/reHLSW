@@ -1058,6 +1058,70 @@ void main() {
     expect(results[2].players, hasLength(2));
     expect(results[3].players, isEmpty, reason: 'stale players must expire after maxPlayerCarryTicks');
   });
+
+  test('AdaptiveGoldsrcTracker emits tagged INFO+PLAYER partial before dead A2S_RULES timeout and backs off cvars=0 rules', () async {
+    final clock = FakeClock();
+    final net = _CountingUdpNetwork(clock);
+    final env = QueryEnv(net: net, clock: clock, catalog: catalog);
+    final adapter = GoldsrcQueryAdapter();
+    final queries = Queries(env, challengeCache: adapter.challengeCache);
+    final cs = catalog.byKey('halflife_steam')!;
+    const infoReq = <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x54, ...[83, 111, 117, 114, 99, 101, 32, 69, 110, 103, 105, 110, 101, 32, 81, 117, 101, 114, 121, 0]];
+    const playerReq = <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x55, 0xFF, 0xFF, 0xFF, 0xFF];
+    const chalPkt = <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x41, 1, 2, 3, 4];
+    const playerChalReq = <int>[0xFF, 0xFF, 0xFF, 0xFF, 0x55, 1, 2, 3, 4];
+
+    // Server answers A2S_INFO and A2S_PLAYER cleanly, but NEVER answers A2S_RULES (0x56).
+    net.udpServer('198.51.100.55', 27015)
+      ..on(infoReq, [_a2sInfoPkt(name: 'NoRules Pub', map: 'de_dust2', players: 1, max: 16)])
+      ..on(playerReq, [chalPkt])
+      ..on(playerChalReq, [_a2sPlayersPkt(const <(String, int, double)>[('Alice', 10, 120.0)])]);
+
+    final partialPlayersAt = <int>[];
+    final answerTimes = <int>[];
+    final partialSeqs = <(int, int)>[];
+    final answerSeqs = <(int, int)>[];
+    final tracker = AdaptiveGoldsrcTracker(
+      queries,
+      cs,
+      '198.51.100.55',
+      27015,
+      adapter: adapter,
+      onPartial: (p) {
+        if (p.playersReceived) {
+          partialPlayersAt.add(clock.nowMs());
+          partialSeqs.add((p.liveTrackerGen, p.liveTickSeq));
+        }
+      },
+      onAnswer: (res, ok) {
+        if (ok) {
+          answerTimes.add(clock.nowMs());
+          answerSeqs.add((res.liveTrackerGen, res.liveTickSeq));
+        }
+      },
+    );
+
+    await clock.run(() async {
+      await tracker.start();
+      // Tick 1 PLAYER partial arrives well before the A2S_RULES timeout completes!
+      await clock.delay(250);
+      expect(partialPlayersAt, hasLength(1));
+      expect(partialSeqs.first.$2, 1);
+
+      // Run past 35s: because cvars=0 backed off to 60s, tick at 30s must NOT re-stall on A2S_RULES!
+      await clock.delay(35000);
+      tracker.stop();
+    });
+
+    expect(answerSeqs.first, partialSeqs.first, reason: 'final answer shares exact (gen, tickSeq) with its PLAYER partial');
+    // Check that consecutive ticks after tick 1 maintain >= minLiveBurstGapMs spacing without 30s rules stall.
+    expect(answerTimes.length, greaterThanOrEqualTo(30));
+    for (var i = 2; i < answerTimes.length; i++) {
+      final gap = answerTimes[i] - answerTimes[i - 1];
+      expect(gap, greaterThanOrEqualTo(AdaptiveGoldsrcTracker.minLiveBurstGapMs));
+      expect(gap, lessThan(1300), reason: '30s tick must not stall on dead A2S_RULES during 60s backoff');
+    }
+  });
 }
 
 class _AsyncUrlFakeNetwork extends FakeNetwork {

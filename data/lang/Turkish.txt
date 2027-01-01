@@ -1262,3 +1262,4 @@ Fake players detected => Sahte oyuncular algılandı
 PvP => PvP
 Whitelist => Beyaz liste
 Last wipe => Son wipe
+Paused => Duraklatıldı

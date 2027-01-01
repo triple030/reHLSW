@@ -3221,6 +3221,247 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('DetailsBand never shows green Live badge when tracking is paused and updates on trackingPolicyTick', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Honest Live Badge',
+      game: cs,
+      players: 4,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.240',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    var isPaused = false;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ctl = DetailsController(m, tick: const Duration(hours: 1), paused: (_) => isPaused);
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await tester.pumpWidget(
+      RehlswHost(
+        child: DetailsBand(
+          controller: ctl,
+          ui: ui,
+          height: 260,
+          onResize: (_) {},
+          onCollapse: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    net.trackers.last.emitAnswer(
+      LiveResult()
+        ..info = srv
+        ..playersReceived = true
+        ..players = const <PlayerInfo>[PlayerInfo('Alice', 5, '5:00')],
+      true,
+    );
+    await tester.pump();
+    final c = RehlswColors.dark;
+    expect(tester.widget<StatusDot>(find.byKey(const ValueKey<String>('details:live'))).color, c.pingGood);
+    expect(find.text('Live'), findsOneWidget);
+
+    // Pause tracking (e.g. game running / quiet lease) -> dot turns neutral and label says Paused, never green Live.
+    isPaused = true;
+    m.notifyTrackingPolicyChanged();
+    await tester.pump();
+    expect(tester.widget<StatusDot>(find.byKey(const ValueKey<String>('details:live'))).color, c.offline);
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('Live'), findsNothing);
+
+    // Resume tracking -> immediately restarts tracker and returns to green Live.
+    isPaused = false;
+    m.notifyTrackingPolicyChanged();
+    await tester.pump();
+    expect(tester.widget<StatusDot>(find.byKey(const ValueKey<String>('details:live'))).color, c.pingGood);
+    expect(find.text('Live'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Atomic partial guard blocks 0/32 and 8/32 flashes, untagged PLAYER partials, cached raw dumps, and freezes timers while playing', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Variable Tail Server',
+      game: cs,
+      players: 32,
+      max: 32,
+      map: 'aim_qpad_2007',
+      pingMs: 25,
+      host: '198.51.100.241',
+      port: 27021,
+      proto: 48,
+      appId: 10,
+    );
+    final srv2 = ServerRecord(
+      name: 'Clean Other Server',
+      game: cs,
+      players: 4,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 20,
+      host: '198.51.100.242',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    var isPaused = false;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv, srv2]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.firstWhere((r) => r.rec.port == 27021);
+    final row2 = m.internetList!.rows.firstWhere((r) => r.rec.port == 27015);
+    m.select(row);
+
+    LiveResult fakeWave(String prefix, int fakeCount, double realDur, double fakeBase, {int tickSeq = 0}) => LiveResult()
+      ..info = srv.copyWith(players: 6 + fakeCount)
+      ..protocol = 48
+      ..playersReceived = true
+      ..liveTrackerGen = tickSeq > 0 ? 1 : 0
+      ..liveTickSeq = tickSeq
+      ..players = <PlayerInfo>[
+        for (var i = 0; i < 6; i++) PlayerInfo('Real_$i', 10 - i, '5:00', durationSec: realDur + i * 10),
+        for (var i = 0; i < fakeCount; i++) PlayerInfo('${prefix}_$i', i, '10:00', durationSec: fakeBase + i * 17),
+      ];
+
+    final ctl = DetailsController(m, tick: const Duration(hours: 1), paused: (_) => isPaused);
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final tracker = net.trackers.last;
+
+    // Converge on variable-tail split-clock server: 6 real humans + rotating fake tail (23..26 fakes).
+    tracker.emitAnswer(fakeWave('GhostA', 26, 300.0, 500.0), true);
+    monoMs += 2000;
+    tracker.emitAnswer(fakeWave('GhostB', 20, 300.0, 900.0), true);
+    monoMs += 2000;
+    tracker.emitAnswer(fakeWave('GhostA', 26, 305.0, 504.0), true);
+    expect((row.humans, row.row.players, ctl.filteredPlayers.visible.length), (6, '6 / 32', 6));
+
+    // Step 1: INFO-only partial drops raw players 32 -> 18 (old bug: (18 - 26).clamp = 0/32!).
+    monoMs += 1000;
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(players: 18, pingMs: 28));
+    expect((row.humans, row.row.players, ctl.filteredPlayers.visible.length), (6, '6 / 32', 6));
+
+    // Step 2: INFO-only partial spikes raw players 29 -> 31 then tracker stops on game launch (old bug: stuck 8/32!).
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(players: 31, pingMs: 26));
+    expect((row.humans, row.total, row.row.players), (6, 6, '6 / 32'));
+
+    // Step 3: Untagged PLAYER-before-RULES partial with new unclassified fake names must NOT flash or corrupt state.
+    tracker.emitPartial(fakeWave('GhostC', 15, 305.0, 1200.0, tickSeq: 0));
+    expect((row.humans, ctl.filteredPlayers.visible.length), (6, 6));
+    expect(ctl.filteredPlayers.visible.any((p) => p.name.startsWith('GhostC_')), isFalse);
+
+    // Step 4: Tagged A2S_INFO + A2S_PLAYER partial commits immediately, trailing A2S_RULES merges cvars without double-commit.
+    monoMs += 1500;
+    tracker.emitPartial(fakeWave('GhostA', 22, 305.0, 506.5, tickSeq: 42));
+    expect((row.humans, ctl.filteredPlayers.visible.length), (6, 6));
+    final trailing = fakeWave('GhostA', 22, 305.0, 506.5, tickSeq: 42)
+      ..rules = const <(String, String)>[('mp_timelimit', '20')];
+    tracker.emitAnswer(trailing, true);
+    expect(ctl.live!.rule('mp_timelimit'), '20');
+    expect((row.humans, ctl.filteredPlayers.visible.length), (6, 6));
+
+    // Step 5: Gameplay pause freezes overlay TTL so a 70s match does not expire the 60s overlay mid-game.
+    isPaused = true;
+    m.setPlaying('Counter-Strike 1.6 on 198.51.100.241:27021');
+    monoMs += 70000;
+    await tester.pump(const Duration(seconds: 70));
+    expect(row.humans, 6, reason: 'overlay TTL must stay frozen while playing');
+    m.setPlaying('');
+    expect(row.humans, 6, reason: 'unpausing shifts overlay TTL forward by pause duration');
+
+    // Step 6: Switching away and back while paused restores cached filtered projection (6 visible, NOT 28 raw!).
+    m.select(row2);
+    ctl.follow(true);
+    m.select(row);
+    ctl.follow(true);
+    expect(ctl.filteredPlayers.visible.length, 6);
+    expect(ctl.filteredPlayers.visible.every((p) => p.name.startsWith('Real_')), isTrue);
+  });
+
+  test('Coherent multi-controller overlay votes and playersHeaderSummary never cross-subtract, and maxChanged ignores exemptMapClear', () {
+    const srv = ServerRecord(
+      name: 'Sibling Sync Server',
+      game: 'Counter-Strike 1.6',
+      players: 14,
+      max: 32,
+      map: 'aim_qpad_2007',
+      pingMs: 25,
+      host: '198.51.100.243',
+      port: 27021,
+      proto: 48,
+      appId: 10,
+    );
+    final row = ListRow(srv, query: const Endpoint('198.51.100.243', 27021));
+    final previewCtl = Object();
+    final infoCtl = Object();
+
+    // Preview observed raw=31, hidden=25, humans=6; Info window newer observed raw=14, hidden=8, humans=6.
+    row.setLiveHiddenFakes(
+      25,
+      mono: const Duration(seconds: 10),
+      source: previewCtl,
+      map: 'aim_qpad_2007',
+      maxSlots: 32,
+      humansAtCommit: 6,
+      declaredBotsAtCommit: 0,
+      rawAtCommit: 31,
+      variableTail: true,
+    );
+    row.setLiveHiddenFakes(
+      8,
+      mono: const Duration(seconds: 11),
+      source: infoCtl,
+      map: 'aim_qpad_2007',
+      maxSlots: 32,
+      humansAtCommit: 6,
+      declaredBotsAtCommit: 0,
+      rawAtCommit: 14,
+      variableTail: true,
+    );
+    // Must pick newest coherent vote (6 humans, hidden=8), NEVER max(25,8)=25 against raw=14 -> 0!
+    expect((row.humans, row.liveHiddenFakes), (6, 8));
+
+    // playersHeaderSummary must not subtract stale validLiveHidden - effectiveHidden from listedHumans.
+    final summary = playersHeaderSummary(
+      rec: srv,
+      rowHumans: 6,
+      rowBots: 0,
+      listedHumans: 6,
+      classifiedBotRows: 0,
+      hiddenFake: 8,
+      validLiveHidden: 25,
+      hideFakePlayers: true,
+    );
+    expect(summary.shownHumans, 6);
+
+    // maxChanged must invalidate overlay even when exemptMapClear is true.
+    row.setLiveHiddenFakes(
+      8,
+      mono: const Duration(seconds: 12),
+      source: infoCtl,
+      map: 'mp_map1',
+      maxSlots: 32,
+      exemptMapClear: true,
+    );
+    row.answer(srv.copyWith(max: 24, players: 10), mono: const Duration(seconds: 13));
+    expect(row.liveHiddenFakes, 0);
+  });
 }
 
 class _ThrowingLiveFakeNet extends FakeNet {

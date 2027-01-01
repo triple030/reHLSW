@@ -1262,3 +1262,4 @@ Fake players detected => Nepspelers gedetecteerd
 PvP => PvP
 Whitelist => Whitelist
 Last wipe => Laatste wipe
+Paused => Gepauzeerd

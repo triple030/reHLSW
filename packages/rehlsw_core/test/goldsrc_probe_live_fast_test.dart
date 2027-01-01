@@ -294,7 +294,8 @@ void main() {
     expect(partials, isNotEmpty);
     expect(partials.any((e) => e.$1 < 120 && e.$3 == 'Silent Rules'), isTrue);
     expect(partials.any((e) => e.$1 < 120 && e.$2 == 2), isTrue);
-    expect(totalMs, greaterThanOrEqualTo(700));
+    expect(totalMs, greaterThanOrEqualTo(400));
+    expect(totalMs, lessThan(800));
     expect(live.players.length, 2);
     expect(live.rules, isEmpty);
   });

@@ -346,6 +346,10 @@ class LiveResult {
   /// Optional companion `getinfo` key-values fetched alongside Q3 `getstatus` (not serialized).
   Map<String, String>? q3InfoKv;
 
+  /// Live tracker generation and per-tick sequence number (0 when untagged; not serialized).
+  int liveTrackerGen = 0;
+  int liveTickSeq = 0;
+
   Map<String, String>? _ruleIndex;
   int _ruleIndexLen = -1;
   List<(String, String)>? _ruleIndexList;

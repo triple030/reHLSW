@@ -885,19 +885,24 @@ class JoinController {
 
   /// Joined server whose game runs: no background queries to it (06 S13).
   String playingKey = '';
+  int? _activePlayingLaunchId;
 
   /// A started join keeps the background queries off its server this long (07 J16): the game connects alone.
   static const int quietAfterJoinSeconds = 60;
-  // in running time (05 L32a)
-  final Map<String, Duration> _quietUntil = {};
+  int _launchSeq = 0;
+  // in running time (05 L32a), launch-owned so confirmed game exit clears only its own lease.
+  final Map<String, ({int launchId, Duration deadline})> _quietUntil = {};
+
+  /// Called whenever quiet leases or active game-playing tracking state changes.
+  void Function()? onQuietChanged;
 
   /// No background query (details band) to this row now: Auto-retry asks it, its game runs, or it was just joined.
   bool quiet(ListRow r) {
     if (identical(retrying, r) || (playingKey.isNotEmpty && r.key == playingKey)) {
       return true;
     }
-    final t = _quietUntil[r.key];
-    return t != null && model.mono() < t;
+    final lease = _quietUntil[r.key];
+    return lease != null && model.mono() < lease.deadline;
   }
 
   Timer? _retry;
@@ -1118,10 +1123,35 @@ class JoinController {
       autoRetry = true;
       _watch(r, chosenEntry: chosenEntry);
     }
+    // 07 J16c: Steam store and install pages are not game starts
+    final handedOver = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out);
+    int? launchId;
+    if (handedOver) {
+      launchId = ++_launchSeq;
+      _quietUntil[r.key] = (
+        launchId: launchId,
+        deadline: model.mono() + const Duration(seconds: quietAfterJoinSeconds),
+      );
+      if (_quietUntil.length > 50) {
+        _quietUntil.removeWhere((_, lease) => lease.deadline < model.mono());
+      }
+    }
     if (out.kind == 'started') {
-      _follow(r, out.detail, startedExe: out.exe, entryId: out.entryId.isNotEmpty ? out.entryId : (chosenEntry?.id ?? ''));
+      _follow(
+        r,
+        out.detail,
+        startedExe: out.exe,
+        entryId: out.entryId.isNotEmpty ? out.entryId : (chosenEntry?.id ?? ''),
+        launchId: launchId,
+      );
     } else if (out.kind == 'steam' && out.exe.isNotEmpty && !_isSteamNonLaunch(out)) {
-      _follow(r, '', steamExe: out.exe, entryId: out.entryId.isNotEmpty ? out.entryId : (chosenEntry?.id ?? ''));
+      _follow(
+        r,
+        '',
+        steamExe: out.exe,
+        entryId: out.entryId.isNotEmpty ? out.entryId : (chosenEntry?.id ?? ''),
+        launchId: launchId,
+      );
     }
     if (out.kind == 'steam' && (out.detail == 'install' || out.detail.startsWith('steam://install'))) {
       final d = model.catalog.byName(r.rec.game);
@@ -1131,12 +1161,9 @@ class JoinController {
         library?.steamInstalled.clear();
       }
     }
-    // 07 J16c: Steam store and install pages are not game starts
-    if (_handedOver.contains(out.kind) && !_isSteamNonLaunch(out)) {
-      _quietUntil[r.key] = model.mono() + const Duration(seconds: quietAfterJoinSeconds);
-      if (_quietUntil.length > 50) {
-        _quietUntil.removeWhere((_, t) => t < model.mono());
-      }
+    if (handedOver) {
+      onQuietChanged?.call();
+      model.notifyTrackingPolicyChanged();
       model.saveHistory();
       model.used(r.rec.game);
       model.settingsChanged();
@@ -1165,6 +1192,7 @@ class JoinController {
     }
     onAutoRetryStart?.call(r);
     onRetryChanged?.call();
+    model.notifyTrackingPolicyChanged();
     model.rowsTouched();
     _auto
       ..on = true
@@ -1261,7 +1289,14 @@ class JoinController {
   }
 
   /// J12: the started game is followed (job object, else by its program names); the window shows it while it runs.
-  void _follow(ListRow r, String title, {String steamExe = '', String startedExe = '', String entryId = ''}) {
+  void _follow(
+    ListRow r,
+    String title, {
+    String steamExe = '',
+    String startedExe = '',
+    String entryId = '',
+    int? launchId,
+  }) {
     if (_disposed) {
       return;
     }
@@ -1289,42 +1324,78 @@ class JoinController {
     bool running(String n) => system.runningNames().any((p) => matchesProcessName(p, n));
     final stop = _StopJob(job);
     _tracks.add(stop);
-    bool watched(String n) => !stop.stopped && running(n);
-    final track = job != null ? ProcessTrack.job(stop) : ProcessTrack.process(() => !stop.stopped && names.any(running));
+    var nativeSeen = false;
+    bool watched(String n) {
+      if (stop.stopped) return false;
+      final hit = running(n);
+      if (hit) nativeSeen = true;
+      return hit;
+    }
+
+    final track = job != null
+        ? ProcessTrack.job(_SeenJobObject(stop, () => nativeSeen = true))
+        : ProcessTrack.process(() {
+            if (stop.stopped) return false;
+            final snap = system.runningNames();
+            final hit = names.any((n) => snap.any((p) => matchesProcessName(p, n)));
+            if (hit) nativeSeen = true;
+            return hit;
+          });
     final gameName = r.rec.game.isEmpty ? (title.isEmpty ? r.address : title) : r.rec.game;
     // shown as the Game column names it (Counter-Strike 1.6, not Half-Life (Steam))
     final cell = model.gameCellOf(r);
     final shown = '${cell.isEmpty ? gameName : cell} on ${r.address}';
+    _activePlayingLaunchId = launchId;
     model.setPlaying(shown);
     playingKey = r.key;
     onPlayingChanged?.call(gameName, r.address, Q3Text.plain(r.rec.name));
-    void ended() {
+    void ended({bool confirmedExit = true}) {
       _tracks.remove(stop);
-      if (playingKey == r.key) {
+      if (!stop.stopped && confirmedExit && launchId != null) {
+        final lease = _quietUntil[r.key];
+        if (lease != null && lease.launchId == launchId) {
+          _quietUntil.remove(r.key);
+        }
+      }
+      final ownsPlaying = launchId == null || _activePlayingLaunchId == launchId;
+      if (ownsPlaying && playingKey == r.key) {
         playingKey = '';
+        if (_activePlayingLaunchId == launchId) {
+          _activePlayingLaunchId = null;
+        }
         if (!stop.stopped) {
           onPlayingChanged?.call('', '', '');
         }
       }
       // 07 J12b: only the game that holds the status clears it
-      if (!stop.stopped && model.playing == shown) {
+      if (ownsPlaying && !stop.stopped && model.playing == shown) {
         model.setPlaying('');
+      }
+      if (!stop.stopped) {
+        onQuietChanged?.call();
+        model.notifyTrackingPolicyChanged();
       }
     }
 
     if (bySteam) {
-      unawaited(_watchSteamByName(names, running, stop).then((_) => ended(), onError: (Object _) => ended()));
+      unawaited(
+        _watchSteamByName(names, running, stop).then(
+          (seen) => ended(confirmedExit: seen),
+          onError: (Object _) => ended(confirmedExit: false),
+        ),
+      );
       return;
     }
-    unawaited(followGame(clock, track, names, watched, ended, wait: (ms) => _wait(ms, stop)));
+    unawaited(followGame(clock, track, names, watched, () => ended(confirmedExit: nativeSeen), wait: (ms) => _wait(ms, stop)));
   }
 
   /// Watches a Steam-launched game by process name with a 90 s appearance timeout so cancelled Steam dialogs do not pin playing.
-  Future<void> _watchSteamByName(
+  /// Returns true when the game process was observed running and subsequently exited.
+  Future<bool> _watchSteamByName(
     List<String> names,
     bool Function(String name) running,
     _StopJob stop,
-  ) {
+  ) async {
     var seen = false;
     final start = clock.nowMs();
     bool checkRunning(String n) {
@@ -1335,13 +1406,14 @@ class JoinController {
       return false;
     }
 
-    return watchByName(
+    await watchByName(
       clock,
       names,
       checkRunning,
       cancelled: () => stop.stopped || (!seen && clock.nowMs() - start >= steamAppearTimeoutMs),
       wait: (ms) => _wait(ms, stop),
     );
+    return seen;
   }
 
   /// 07 J12a: a game started by Launch is followed like a joined one: the window shows [title] while it runs. [exe] its
@@ -1360,13 +1432,18 @@ class JoinController {
     final stop = _StopJob(pid == null ? null : system.jobFor(pid));
     _tracks.add(stop);
     // a joined server's game is no longer the one that runs: its server is asked again
+    _activePlayingLaunchId = null;
     playingKey = '';
     model.setPlaying(title);
+    model.notifyTrackingPolicyChanged();
     void ended() {
       _tracks.remove(stop);
       // only when the status is still this game's (a game started later keeps its own)
       if (!stop.stopped && model.playing == title) {
         model.setPlaying('');
+      }
+      if (!stop.stopped) {
+        model.notifyTrackingPolicyChanged();
       }
     }
 
@@ -1792,6 +1869,7 @@ class JoinController {
     if (had) {
       model.rowsTouched();
       onRetryChanged?.call();
+      model.notifyTrackingPolicyChanged();
     }
   }
 
@@ -1902,4 +1980,21 @@ class _StopJob implements JobObject {
     _closed = true;
     job?.close();
   }
+}
+
+/// Wrapper around a [JobObject] that records when at least one child process was observed live.
+class _SeenJobObject implements JobObject {
+  _SeenJobObject(this._inner, this._onSeen);
+  final JobObject _inner;
+  final void Function() _onSeen;
+
+  @override
+  int activeProcesses() {
+    final n = _inner.activeProcesses();
+    if (n > 0) _onSeen();
+    return n;
+  }
+
+  @override
+  void close() => _inner.close();
 }

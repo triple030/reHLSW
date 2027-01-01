@@ -1263,3 +1263,4 @@ Fake players detected =>
 PvP => 
 Whitelist => 
 Last wipe => 
+Paused => 

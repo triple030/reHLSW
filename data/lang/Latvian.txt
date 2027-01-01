@@ -1262,3 +1262,4 @@ Fake players detected => Atrasti viltus spēlētāji
 PvP => PvP
 Whitelist => Baltais saraksts
 Last wipe => Pēdējais wipe
+Paused => Pauzēts

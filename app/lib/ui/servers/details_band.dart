@@ -213,11 +213,23 @@ class _DetailsBandState extends State<DetailsBand> {
           // rows out of a feed are minutes old
           if (live) ...<Widget>[
             StatusDot(
-              controller.answered ? c.pingGood : (controller.tried ? c.pingBad : c.offline),
+              !controller.trackingWanted
+                  ? c.offline
+                  : (controller.answered ? c.pingGood : (controller.tried ? c.pingBad : c.offline)),
               key: const ValueKey<String>('details:live'),
             ),
             SizedBox(width: m.px(4)),
-            if (controller.tried && !controller.answered)
+            if (!controller.trackingWanted)
+              Flexible(
+                child: Label(
+                  'Paused',
+                  key: const ValueKey<String>('details:paused'),
+                  style: t.secondary,
+                  color: c.textMuted,
+                  ellipsis: true,
+                ),
+              )
+            else if (controller.tried && !controller.answered)
               Flexible(child: Label('No answer', style: t.secondary, color: c.textMuted, ellipsis: true))
             else if (!controller.tried && !controller.answered)
               Flexible(

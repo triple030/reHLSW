@@ -1262,3 +1262,4 @@ Fake players detected => Zjištěni falešní hráči
 PvP => PvP
 Whitelist => Whitelist
 Last wipe => Poslední wipe
+Paused => Pozastaveno

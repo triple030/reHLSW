@@ -311,8 +311,19 @@ abstract class _ServersModelBase extends ChangeNotifier {
   /// Narrow tick fired when [hideFakePlayers] changes so DetailsController and open info windows rebuild immediately.
   final ValueNotifier<int> hideFakePlayersTick = ValueNotifier<int>(0);
 
+  /// Narrow tick fired when live-tracking pause policy changes (game start/exit, quiet lease, auto-retry, traffic pause).
+  final ValueNotifier<int> trackingPolicyTick = ValueNotifier<int>(0);
+
+  /// Notifies all active detail controllers to re-evaluate live tracking and timer-freeze policy immediately.
+  void notifyTrackingPolicyChanged() {
+    if (!_disposed) {
+      trackingPolicyTick.value++;
+    }
+  }
+
   final Set<ListRow> _liveOverlayRows = Set<ListRow>.identity();
   Timer? _liveOverlayTimer;
+  Duration? _overlayPauseStartedMono;
   String? _anchoredOccupancyKey;
 
   /// Setting key controlling whether switching games resets all filters back to defaults (`0` off by default).
@@ -669,7 +680,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
     r
       ..statsEpoch = epoch
       ..countedLive = !r.pending
-      ..countedPlayers = r.rec.players
+      ..countedPlayers = r.liveHiddenFakes > 0 ? r.total : r.rec.players
       ..countedQueued = r.rec.queue > 0;
   }
 
@@ -679,7 +690,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
       return;
     }
     final nextLive = !r.pending;
-    final nextPlayers = r.rec.players;
+    final nextPlayers = r.liveHiddenFakes > 0 ? r.total : r.rec.players;
     final nextQueued = r.rec.queue > 0;
     if (nextLive != r.countedLive) {
       _visibleLiveCount += nextLive ? 1 : -1;
@@ -703,7 +714,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
     for (var i = 0; i < _view.length; i++) {
       final r = _view[i];
       if (!r.pending) live++;
-      players += r.rec.players;
+      players += r.liveHiddenFakes > 0 ? r.total : r.rec.players;
       if (r.rec.queue > 0) queued++;
       _stampRowStats(r, epoch);
     }
@@ -834,6 +845,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
   void _triggerGeoFilterViewportRefresh();
   void syncHideFakePlayers({bool persist = false});
   void syncGeoSettings({bool persist = true});
+  void _scheduleLiveOverlayExpiry();
 
   Uint8List? _readBytes(String name, int max);
   bool _writeBytes(String name, List<int> bytes);
@@ -1185,7 +1197,9 @@ abstract class _ServersModelBase extends ChangeNotifier {
     }
     _liveOverlayTimer?.cancel();
     _liveOverlayTimer = null;
+    _overlayPauseStartedMono = null;
     _liveOverlayRows.clear();
+    trackingPolicyTick.dispose();
     hideFakePlayersTick.dispose();
     rowsTick.dispose();
     progressTick.dispose();

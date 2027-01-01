@@ -107,7 +107,7 @@ class ProcessTrack {
 
 /// Watch times (J12).
 abstract final class GameWatchTimes {
-  static const int jobPollMs = 2000, namePollMs = 5000, nameLoops = 50000, launcherAppearMs = 180000;
+  static const int jobPollMs = 400, namePollMs = 5000, nameLoops = 50000, launcherAppearMs = 180000;
 }
 
 /// Program names of a game: file names without extension, no doubles (case blind).

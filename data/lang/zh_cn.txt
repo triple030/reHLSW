@@ -1262,3 +1262,4 @@ Fake players detected => 检测到虚假玩家
 PvP => PvP
 Whitelist => 白名单
 Last wipe => 上次清档
+Paused => 已暂停
