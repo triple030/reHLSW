@@ -707,7 +707,7 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     final hiActive = _isQ3RapidProvenActive(nowMs);
     final active = ordActive || hiActive;
     if (!active || players.isEmpty) {
-      return FilteredPlayers(players, filtering: active, mapSpoofing: hiActive);
+      return FilteredPlayers(players, filtering: active, mapSpoofing: hiActive, rotatingMaps: hiActive);
     }
 
     final groups = <String, List<(int, int)>>{};
@@ -791,7 +791,7 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     });
 
     if (hidden.isEmpty) {
-      return FilteredPlayers(players, filtering: true, mapSpoofing: hiActive);
+      return FilteredPlayers(players, filtering: true, mapSpoofing: hiActive, rotatingMaps: hiActive);
     }
     final visible = <PlayerInfo>[
       for (var i = 0; i < players.length; i++)
@@ -804,6 +804,7 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
       filtering: true,
       detected: hidden.length,
       mapSpoofing: hiActive,
+      rotatingMaps: hiActive,
     );
   }
 }

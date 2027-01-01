@@ -54,6 +54,8 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
   double _dragDy = 0;
   Timer? _noteWake;
   final GlobalKey _addToListKey = GlobalKey();
+  String _preProofOrderRowKey = '';
+  Map<String, int> _preProofOrder = const <String, int>{};
   late final FakePlayerFadeTracker _fadeTracker = FakePlayerFadeTracker(
     vsync: this,
     onTick: () {
@@ -198,13 +200,26 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final filtered = sameRow ? ctl.filteredPlayers : const FilteredPlayers(<PlayerInfo>[]);
     final players = filtered.visible;
     final gameKeyId = d?.key ?? f.gameKey;
-    final cells = playerCells(
+    final rawCells = playerCells(
       family,
       players,
       times: ctl.times,
       gameKey: gameKeyId,
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
+    final List<PlayerCells> cells;
+    if (hideFakes && filtered.checking && !filtered.bridging) {
+      if (_preProofOrderRowKey != r.key) {
+        _preProofOrderRowKey = r.key;
+        _preProofOrder = const <String, int>{};
+      }
+      cells = stabilizePreProofOrder(rawCells, _preProofOrder);
+      _preProofOrder = <String, int>{for (var i = 0; i < cells.length; i++) cells[i].stableKey: i};
+    } else {
+      _preProofOrderRowKey = r.key;
+      _preProofOrder = const <String, int>{};
+      cells = rawCells;
+    }
     final serverOffline = !r.online || (ctl.tried && !ctl.answered);
     final canFade = _tab == 1 && FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline;
     final animateFade = canFade && !filtered.bridging;
@@ -217,6 +232,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? ctl.knownGhostNames : const <String>{},
+      allowNeutralExits: animateFade && filtered.hidden > 0,
       preserveExiting: canFade && filtered.bridging,
     );
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
@@ -226,7 +242,14 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
         filtered.detected > 0 ||
         filtered.bridging ||
         (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
-    final connecting = (rawPlayers.isEmpty || hasFakeDeduction)
+    final fakeStatus = serverOffline
+        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
+        : fakePlayerHeaderStatus(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            fading: _fadeTracker.isFiltering,
+          );
+    final connecting = (rawPlayers.isEmpty || hasFakeDeduction || fakeStatus.spinning)
         ? ''
         : connectingText(
             f.players,
@@ -234,13 +257,6 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
             listedHumans,
             playersExcludeBots: f.playersExcludeBots,
             listedExcludesBots: hasClassifiedNonHumans,
-          );
-    final fakeStatus = serverOffline
-        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
-        : fakePlayerHeaderStatus(
-            filtered: filtered,
-            hideFakePlayers: hideFakes,
-            fading: _fadeTracker.isAnimating,
           );
     final fakeFooter = serverOffline
         ? const (label: '', tooltip: '')
@@ -254,7 +270,10 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
     final withScore = !namesOnlyPlayers(d);
-    final playersTabLabel = cells.isNotEmpty
+    final heldCount = sameRow && !serverOffline ? ctl.preProofHeldCount : null;
+    final playersTabLabel = heldCount != null
+        ? '${tr('Players')} ($heldCount)'
+        : cells.isNotEmpty
         ? '${tr('Players')} (${cells.length})'
         : ((filtered.hidden > 0 || filtered.bridging)
             ? '${tr('Players')} (0)'
@@ -504,7 +523,12 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final mapShown = detailMapName(f.game, r.displayMap, folder: f.folder, name: f.name);
     final infoRows = <(String, String)>[
       ('Game', gameText),
-      ('Players', r.row.playersWithQueue),
+      (
+        'Players',
+        widget.controller.row?.key == r.key && widget.controller.preProofHeldCount != null && f.max > 0
+            ? '${widget.controller.preProofHeldCount} / ${f.max}'
+            : r.row.playersWithQueue,
+      ),
       if (mapShown.isNotEmpty) ('Map', mapShown),
       if (addrText.isNotEmpty) (wardogs ? 'Join Code' : (directEndpoint ? 'IP address' : 'Address'), addrText),
       for (final k in const <String>['Difficulty', 'Server', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat'])
@@ -590,7 +614,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
             ),
             child: Row(
               children: <Widget>[
-                if (statusSpinning) ...<Widget>[
+                if (statusSpinning && FakePlayerFadeTracker.canAnimate(context)) ...<Widget>[
                   InlineSpinner(
                     key: const ValueKey<String>('mobile:players-spinner'),
                     size: 11,

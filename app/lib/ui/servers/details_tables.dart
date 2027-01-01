@@ -144,18 +144,104 @@ class BandTableState extends State<BandTable> {
   List<int>? _sortedOrder;
   Object? _sortedOf;
   (int, bool)? _sortedBy;
+  List<String> _lastNonExitKeys = const <String>[];
+  Object? _lastNonExitRowsRef;
+  Object? _lastNonExitRowKeysRef;
+  List<int>? _lastNonExitOrderRef;
+  Map<String, int>? _frozenExitOrder;
+  List<String>? _cachedKeys;
+  Object? _cachedKeysRowsRef;
+  Object? _cachedKeysExplicitRef;
+  List<int>? _cachedKeysOrderRef;
+  bool _exitLayoutFrozen = false;
+  double? _frozenExitW;
+  double? _frozenExitH;
+  double _frozenExitLane = 0.0;
+  double _lastNonExitLane = 0.0;
+  final Map<int, double> _frozenFitLongest = <int, double>{};
+
+  List<String> _rawKeyList(List<List<(String, bool, bool)>> given, List<int>? order) {
+    final explicit = widget.rowKeys;
+    final n = <String, int>{};
+    final len = order?.length ?? given.length;
+    return <String>[
+      for (var i = 0; i < len; i++)
+        () {
+          final orig = order == null ? i : order[i];
+          final k = explicit != null && orig < explicit.length
+              ? explicit[orig]
+              : (given[orig].isEmpty ? '' : given[orig].first.$1);
+          final c = (n[k] ?? 0) + 1;
+          n[k] = c;
+          return c == 1 ? k : '$k\u0000$c';
+        }(),
+    ];
+  }
 
   void _ensureSorted() {
     final given = widget.rows;
     _keepSort();
+    if (widget.rowExits != null) {
+      if (_frozenExitOrder == null && _lastNonExitKeys.isNotEmpty) {
+        _frozenExitOrder = <String, int>{
+          for (var i = 0; i < _lastNonExitKeys.length; i++) _lastNonExitKeys[i]: i,
+        };
+      }
+      final frozen = _frozenExitOrder;
+      if (frozen != null && frozen.isNotEmpty) {
+        if (_sorted != null && identical(_sortedOf, given) && _sortedBy == (-2, _asc)) {
+          return;
+        }
+        final origKeys = _rawKeyList(given, null);
+        final order = List<int>.generate(given.length, (i) => i)
+          ..sort((a, b) {
+            final pa = frozen[origKeys[a]] ?? (1000000 + a);
+            final pb = frozen[origKeys[b]] ?? (1000000 + b);
+            final cmp = pa.compareTo(pb);
+            return cmp != 0 ? cmp : a.compareTo(b);
+          });
+        _sortedOrder = order;
+        _sorted = <List<(String, bool, bool)>>[for (final i in order) given[i]];
+        _sortedOf = given;
+        _sortedBy = (-2, _asc);
+        _frozenExitOrder = <String, int>{
+          for (var i = 0; i < order.length; i++) origKeys[order[i]]: i,
+        };
+        return;
+      }
+    } else {
+      _frozenExitOrder = null;
+    }
     if (_sortCol < 0) {
       _sorted = null;
       _sortedOrder = null;
       _sortedOf = null;
       _sortedBy = null;
+      if (widget.rowExits == null) {
+        if (!identical(_lastNonExitRowsRef, given) ||
+            !identical(_lastNonExitRowKeysRef, widget.rowKeys) ||
+            _lastNonExitOrderRef != null) {
+          _lastNonExitKeys = _rawKeyList(given, null);
+          _lastNonExitRowsRef = given;
+          _lastNonExitRowKeysRef = widget.rowKeys;
+          _lastNonExitOrderRef = null;
+        }
+      } else {
+        final origKeys = _rawKeyList(given, null);
+        _frozenExitOrder = <String, int>{for (var i = 0; i < origKeys.length; i++) origKeys[i]: i};
+      }
       return;
     }
     if (_sorted != null && identical(_sortedOf, given) && _sortedBy == (_sortCol, _asc)) {
+      if (widget.rowExits == null &&
+          (!identical(_lastNonExitRowsRef, given) ||
+              !identical(_lastNonExitRowKeysRef, widget.rowKeys) ||
+              !identical(_lastNonExitOrderRef, _sortedOrder))) {
+        _lastNonExitKeys = _rawKeyList(given, _sortedOrder);
+        _lastNonExitRowsRef = given;
+        _lastNonExitRowKeysRef = widget.rowKeys;
+        _lastNonExitOrderRef = _sortedOrder;
+      }
       return;
     }
     final k = _sortCol;
@@ -173,6 +259,15 @@ class BandTableState extends State<BandTable> {
     _sorted = <List<(String, bool, bool)>>[for (final i in order) given[i]];
     _sortedOf = given;
     _sortedBy = (_sortCol, _asc);
+    if (widget.rowExits == null) {
+      _lastNonExitKeys = _rawKeyList(given, order);
+      _lastNonExitRowsRef = given;
+      _lastNonExitRowKeysRef = widget.rowKeys;
+      _lastNonExitOrderRef = order;
+    } else {
+      final keysNow = _rawKeyList(given, order);
+      _frozenExitOrder = <String, int>{for (var i = 0; i < keysNow.length; i++) keysNow[i]: i};
+    }
   }
 
   /// The rows as shown: the given ones, or sorted by the chosen title.
@@ -216,6 +311,8 @@ class BandTableState extends State<BandTable> {
     }
     _first = 0;
     _exitingKeysAboveFirst.clear();
+    _frozenExitOrder = null;
+    _lastNonExitKeys = const <String>[];
   });
 
   /// Where the header's last press went down (a click sorts, a drag on a column edge sizes).
@@ -297,36 +394,38 @@ class BandTableState extends State<BandTable> {
   List<String> get _keys {
     final rows = _rows;
     final explicit = widget.rowKeys;
-    final n = <String, int>{};
-    return <String>[
-      for (var i = 0; i < rows.length; i++)
-        () {
-          final orig = _origIndex(i);
-          final k = explicit != null && orig < explicit.length
-              ? explicit[orig]
-              : (rows[i].isEmpty ? '' : rows[i].first.$1);
-          final c = (n[k] ?? 0) + 1;
-          n[k] = c;
-          return c == 1 ? k : '$k\u0000$c';
-        }(),
-    ];
+    final order = _sortedOrder;
+    if (_cachedKeys != null &&
+        identical(_cachedKeysRowsRef, rows) &&
+        identical(_cachedKeysExplicitRef, explicit) &&
+        identical(_cachedKeysOrderRef, order)) {
+      return _cachedKeys!;
+    }
+    final built = _rawKeyList(widget.rows, order);
+    _cachedKeys = built;
+    _cachedKeysRowsRef = rows;
+    _cachedKeysExplicitRef = explicit;
+    _cachedKeysOrderRef = order;
+    return built;
   }
 
   /// The cells of the selected rows in the order shown, colour codes taken out.
   List<List<String>> get _selected {
+    final rows = _rows;
     final keys = _keys;
     return [
-      for (var i = 0; i < _rows.length; i++)
-        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in _rows[i]) Q3Text.plain(c.$1)],
+      for (var i = 0; i < rows.length; i++)
+        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in rows[i]) Q3Text.plain(c.$1)],
     ];
   }
 
   /// The raw cells of the selected rows preserving game colour codes (used by inline CVAR editing).
   List<List<String>> get _selectedRaw {
+    final rows = _rows;
     final keys = _keys;
     return [
-      for (var i = 0; i < _rows.length; i++)
-        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in _rows[i]) c.$1],
+      for (var i = 0; i < rows.length; i++)
+        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in rows[i]) c.$1],
     ];
   }
 
@@ -559,35 +658,43 @@ class BandTableState extends State<BandTable> {
       <int, ({Object rowsRef, Object? exitsRef, TextStyle style, bool smooth, double width})>{};
 
   double _longestWidth(int colIndex, TextStyle body) {
-    final rows = _rows;
     final exits = widget.rowExits;
+    if (exits != null && _exitLayoutFrozen) {
+      final frozen = _frozenFitLongest[colIndex];
+      if (frozen != null) {
+        return frozen;
+      }
+    }
+    final rows = _rows;
     final smooth = PixelFont.smooth;
     final hit = _fitLongestCache[colIndex];
     if (hit != null && identical(hit.rowsRef, rows) && identical(hit.exitsRef, exits) && hit.style == body && hit.smooth == smooth) {
+      if (exits != null && _exitLayoutFrozen) {
+        _frozenFitLongest[colIndex] = hit.width;
+      }
       return hit.width;
     }
-    var realLongest = 0.0;
-    var exitBlended = 0.0;
+    var longest = 0.0;
     final limit = math.min(rows.length, 300);
     for (var ri = 0; ri < limit; ri++) {
       final r = rows[ri];
       if (colIndex < r.length) {
         final orig = _origIndex(ri);
-        final suffix = colIndex == widget.suffixColumn && widget.rowSuffixes != null && orig < widget.rowSuffixes!.length
+        final exit = exits != null && orig < exits.length ? exits[orig] : null;
+        final suffix = exit == null &&
+                colIndex == widget.suffixColumn &&
+                widget.rowSuffixes != null &&
+                orig < widget.rowSuffixes!.length
             ? (widget.rowSuffixes![orig] ?? '')
             : '';
         final text = suffix.isEmpty ? Q3Text.plain(r[colIndex].$1) : '${Q3Text.plain(r[colIndex].$1)}$suffix';
-        final tw = _textWidth(text, body);
-        final exit = exits != null && orig < exits.length ? exits[orig] : null;
-        if (exit == null) {
-          realLongest = math.max(realLongest, tw);
-        } else {
-          exitBlended = math.max(exitBlended, tw * exit.heightFactor.clamp(0.0, 1.0));
-        }
+        longest = math.max(longest, _textWidth(text, body));
       }
     }
-    final longest = math.max(realLongest, exitBlended);
     _fitLongestCache[colIndex] = (rowsRef: rows, exitsRef: exits, style: body, smooth: smooth, width: longest);
+    if (exits != null && _exitLayoutFrozen) {
+      _frozenFitLongest[colIndex] = longest;
+    }
     return longest;
   }
 
@@ -660,6 +767,20 @@ class BandTableState extends State<BandTable> {
           }
         }
         final rowsFit = math.max(0, ((box.maxHeight - m.rowHeader) / rowH).floor());
+        if (!hasExits) {
+          _exitLayoutFrozen = false;
+          _frozenFitLongest.clear();
+          _frozenExitW = null;
+          _frozenExitH = null;
+          _frozenExitLane = 0.0;
+        } else if (!_exitLayoutFrozen || _frozenExitW != w || _frozenExitH != box.maxHeight) {
+          _exitLayoutFrozen = true;
+          _frozenExitW = w;
+          _frozenExitH = box.maxHeight;
+          _frozenFitLongest.clear();
+          _frozenExitLane = (_lastNonExitLane > 0 || effectiveUnits > rowsFit + 1e-6) ? l0 : 0.0;
+        }
+        final reserveLane = hasExits ? _frozenExitLane : (effectiveUnits > rowsFit + 1e-6 ? l0 : 0.0);
         final cols = _layout(
           w,
           t.list,
@@ -668,7 +789,7 @@ class BandTableState extends State<BandTable> {
           m.spaceCellPad,
           edge,
           m.px(20),
-          effectiveUnits > rowsFit + 1e-6 ? l0 : 0,
+          reserveLane,
         );
         final total = cols.fold<double>(0, (a, b) => a + b.$3);
         // 05 L34 / L25: each bar has its own lane while its side overflows: rows at the right, columns at the bottom
@@ -676,7 +797,11 @@ class BandTableState extends State<BandTable> {
         var fit = math.max(0, ((box.maxHeight - m.rowHeader - hLane) / rowH).floor());
         var maxFirst = math.max(0, rows.length - fit);
         var maxScrollUnits = math.max(0.0, effectiveUnits - fit);
-        final lane = (hasExits ? maxScrollUnits > 1e-6 : maxFirst > 0) ? l0 : 0.0;
+        final needScrollBar = hasExits ? maxScrollUnits > 1e-6 : maxFirst > 0;
+        final lane = hasExits ? _frozenExitLane : (needScrollBar ? l0 : 0.0);
+        if (!hasExits) {
+          _lastNonExitLane = lane;
+        }
         if (hLane == 0 && total > w - lane) {
           hLane = l0;
           fit = math.max(0, ((box.maxHeight - m.rowHeader - hLane) / rowH).floor());
@@ -1113,7 +1238,7 @@ class BandTableState extends State<BandTable> {
                         onTo: (v) => setState(() => _x = v.roundToDouble().clamp(0.0, maxX)),
                       ),
                     ),
-                  if (lane > 0)
+                  if (lane > 0 && (!hasExits || maxScrollUnits > 1e-6))
                     Positioned(
                       right: 0,
                       width: lane,

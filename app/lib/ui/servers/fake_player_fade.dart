@@ -6,7 +6,6 @@ import 'package:rehlsw_core/rehlsw_core.dart' show PlayerInfo;
 
 import '../../core/band_data.dart';
 import '../../core/lang.dart' show tr;
-import '../../core/ui_settings.dart';
 import '../widgets/controls.dart' show Label;
 import '../widgets/menus.dart' show HoverTip;
 
@@ -25,9 +24,9 @@ typedef FakeFadeRow = ({PlayerCells cell, double opacity, double heightFactor, b
 class FakePlayerFadeTracker {
   FakePlayerFadeTracker({required this.vsync, required this.onTick});
 
-  static const Duration holdDuration = Duration(milliseconds: 120);
-  static const Duration fadeDuration = Duration(milliseconds: 280);
-  static const Duration totalDuration = Duration(milliseconds: 400);
+  static const Duration holdDuration = Duration(milliseconds: 260);
+  static const Duration fadeDuration = Duration(milliseconds: 460);
+  static const Duration totalDuration = Duration(milliseconds: 720);
 
   final TickerProvider vsync;
   final VoidCallback onTick;
@@ -37,21 +36,22 @@ class FakePlayerFadeTracker {
   String _serverKey = '';
   Map<String, PlayerCells> _prevVisibleCells = const <String, PlayerCells>{};
   Map<String, int> _lastRenderedOrder = const <String, int>{};
-  final Map<String, ({PlayerCells cell, Duration start})> _exiting =
-      <String, ({PlayerCells cell, Duration start})>{};
+  bool _prevAllowedNeutral = false;
+  final Map<String, ({PlayerCells cell, Duration start, bool proofExit})> _exiting =
+      <String, ({PlayerCells cell, Duration start, bool proofExit})>{};
 
-  /// True while at least one exiting fake row is still holding or collapsing.
+  /// True while at least one exiting row is still holding or collapsing.
   bool get isAnimating => _exiting.isNotEmpty;
 
-  /// True when explicit reduced-motion settings allow fake-player fade/collapse.
-  /// Intentionally does not block on Windows `MinAnimate=0` (`MediaQuery.disableAnimations`) so turning off
-  /// taskbar window minimize animations does not silently disable local fake-player fade-out.
-  static bool canAnimate(BuildContext context) {
-    final reduced = MediaQuery.maybeReduceMotionOf(context) ?? false;
-    return !reduced && !UiSettings.reduceMotion;
-  }
+  /// True while confirmed fake exits (or neutral exits accompanying a proof transition) are actively collapsing.
+  bool get isFiltering => _exiting.values.any((e) => e.proofExit);
 
-  /// Opacity curve (`1.0` during hold, strictly monotonic `1 - easeOutCubic` over collapse).
+  /// True when explicit Flutter accessibility reduced-motion settings allow fake-player fade/collapse and spinner motion.
+  /// Intentionally does not block on Windows `SPI_GETCLIENTAREAANIMATION=0` or `MinAnimate=0`.
+  static bool canAnimate(BuildContext context) =>
+      !(MediaQuery.maybeReduceMotionOf(context) ?? false);
+
+  /// Opacity curve (`1.0` during hold, strictly monotonic quadratic `(1 - t)^2` over collapse).
   static double opacityFor(Duration age) {
     if (age <= holdDuration) {
       return 1.0;
@@ -61,7 +61,7 @@ class FakePlayerFadeTracker {
     }
     final t = ((age - holdDuration).inMicroseconds / fadeDuration.inMicroseconds).clamp(0.0, 1.0);
     final u = 1.0 - t;
-    return (u * u * u).clamp(0.0, 1.0);
+    return (u * u).clamp(0.0, 1.0);
   }
 
   /// Height collapse curve (`1.0` during hold, strictly monotonic `1 - easeInOutCubic` over collapse).
@@ -120,6 +120,7 @@ class FakePlayerFadeTracker {
     _elapsed = Duration.zero;
     _prevVisibleCells = const <String, PlayerCells>{};
     _lastRenderedOrder = const <String, int>{};
+    _prevAllowedNeutral = false;
     _serverKey = '';
   }
 
@@ -149,14 +150,17 @@ class FakePlayerFadeTracker {
   /// with per-row opacity, collapse height factor, and exiting state.
   ///
   /// When [knownGhostNames] is provided, previously visible proven ghosts that vanished off a variable
-  /// tail on the same tick also fade out cleanly instead of snapping away. When [preserveExiting] is
-  /// true while [animate] is false (e.g. transient map-change bridge), in-flight fades finish smoothly.
+  /// tail on the same tick also fade out cleanly instead of snapping away. When [allowNeutralExits] is
+  /// true during a proof transition, remaining missing rows fade neutrally without `(fake)` so departing
+  /// real players are never mislabeled fake. When [preserveExiting] is true while [animate] is false
+  /// (e.g. transient map-change bridge), in-flight fades finish smoothly.
   List<FakeFadeRow> sync({
     required String serverKey,
     required bool animate,
     required List<PlayerCells> visibleCells,
     required List<PlayerCells> hiddenCells,
     Set<String> knownGhostNames = const <String>{},
+    bool allowNeutralExits = false,
     bool preserveExiting = false,
   }) {
     final visibleByKey = <String, PlayerCells>{for (final c in visibleCells) c.stableKey: c};
@@ -165,6 +169,7 @@ class FakePlayerFadeTracker {
       clear();
       _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
+      _prevAllowedNeutral = animate && allowNeutralExits;
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
@@ -173,6 +178,7 @@ class FakePlayerFadeTracker {
       clear();
       _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
+      _prevAllowedNeutral = false;
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
@@ -185,18 +191,21 @@ class FakePlayerFadeTracker {
       // Skip fading ambiguous duplicate names when one copy stays visible while another is hidden.
       final visibleNames = <String>{for (final c in visibleCells) c.name};
       final startAt = (_ticker != null && _ticker!.isActive) ? _elapsed : Duration.zero;
+      var addedFakeExits = 0;
       for (final hc in hiddenCells) {
         final key = hc.stableKey;
         if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
           continue;
         }
-        if (!_prevVisibleCells.containsKey(key)) {
+        final prevCell = _prevVisibleCells[key];
+        if (prevCell == null) {
           continue;
         }
         if (visibleNames.contains(hc.name)) {
           continue;
         }
-        _exiting[key] = (cell: hc.asFake(), start: startAt);
+        _exiting[key] = (cell: prevCell.asFake(), start: startAt, proofExit: true);
+        addedFakeExits++;
       }
       if (knownGhostNames.isNotEmpty) {
         for (final entry in _prevVisibleCells.entries) {
@@ -209,14 +218,30 @@ class FakePlayerFadeTracker {
             continue;
           }
           if (knownGhostNames.contains(prevCell.name.trim())) {
-            _exiting[key] = (cell: prevCell.asFake(), start: startAt);
+            _exiting[key] = (cell: prevCell.asFake(), start: startAt, proofExit: true);
+            addedFakeExits++;
           }
+        }
+      }
+      final proofTransition = allowNeutralExits && (!_prevAllowedNeutral || addedFakeExits > 0);
+      if (proofTransition) {
+        for (final entry in _prevVisibleCells.entries) {
+          final key = entry.key;
+          if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
+            continue;
+          }
+          final prevCell = entry.value;
+          if (visibleNames.contains(prevCell.name)) {
+            continue;
+          }
+          _exiting[key] = (cell: prevCell, start: startAt, proofExit: true);
         }
       }
     }
 
     if (animate) {
       _prevVisibleCells = visibleByKey;
+      _prevAllowedNeutral = allowNeutralExits;
     }
 
     if (_exiting.isNotEmpty) {
@@ -258,16 +283,7 @@ class FakePlayerFadeTracker {
           );
         }(),
     ];
-    merged.sort((a, b) {
-      final ak = a.cell.kind.index;
-      final bk = b.cell.kind.index;
-      if (ak != bk) return ak.compareTo(bk);
-      if (a.cell.unnamed != b.cell.unnamed) return a.cell.unnamed ? 1 : -1;
-      final as = int.tryParse(a.cell.score) ?? -10000;
-      final bs = int.tryParse(b.cell.score) ?? -10000;
-      if (as != bs) return bs.compareTo(as);
-      return a.order.compareTo(b.order);
-    });
+    merged.sort((a, b) => a.order.compareTo(b.order));
     _lastRenderedOrder = <String, int>{
       for (var i = 0; i < merged.length; i++) merged[i].cell.stableKey: i,
     };
@@ -332,6 +348,9 @@ class _InlineSpinnerState extends State<InlineSpinner> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     _syncAnimation();
+    if (!_animating) {
+      return const SizedBox.shrink();
+    }
     return RepaintBoundary(
       child: SizedBox(
         width: widget.size,
@@ -340,7 +359,7 @@ class _InlineSpinnerState extends State<InlineSpinner> with SingleTickerProvider
           painter: _InlineSpinnerPainter(
             color: widget.color,
             strokeWidth: widget.strokeWidth,
-            turns: _animating ? _ctrl : null,
+            turns: _ctrl,
           ),
         ),
       ),

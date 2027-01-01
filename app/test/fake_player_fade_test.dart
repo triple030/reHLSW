@@ -23,12 +23,12 @@ void main() {
   tearDown(() => UiSettings.reduceMotion = false);
 
   group('FakePlayerFadeTracker curves and state machine', () {
-    test('holdDuration is 120ms, collapse is 280ms, total is 400ms, and curves shrink monotonically', () {
-      expect(FakePlayerFadeTracker.holdDuration, const Duration(milliseconds: 120));
-      expect(FakePlayerFadeTracker.fadeDuration, const Duration(milliseconds: 280));
-      expect(FakePlayerFadeTracker.totalDuration, const Duration(milliseconds: 400));
+    test('holdDuration is 260ms, collapse is 460ms, total is 720ms, and curves shrink monotonically', () {
+      expect(FakePlayerFadeTracker.holdDuration, const Duration(milliseconds: 260));
+      expect(FakePlayerFadeTracker.fadeDuration, const Duration(milliseconds: 460));
+      expect(FakePlayerFadeTracker.totalDuration, const Duration(milliseconds: 720));
 
-      for (final ms in const <int>[0, 50, 100, 119, 120]) {
+      for (final ms in const <int>[0, 100, 200, 259, 260]) {
         final age = Duration(milliseconds: ms);
         expect(FakePlayerFadeTracker.opacityFor(age), 1.0, reason: 'opacity at ${ms}ms');
         expect(FakePlayerFadeTracker.heightFactorFor(age), 1.0, reason: 'heightFactor at ${ms}ms');
@@ -36,7 +36,7 @@ void main() {
 
       var prevOp = 1.0;
       var prevHf = 1.0;
-      for (var ms = 130; ms <= 390; ms += 10) {
+      for (var ms = 270; ms <= 710; ms += 10) {
         final age = Duration(milliseconds: ms);
         final op = FakePlayerFadeTracker.opacityFor(age);
         final hf = FakePlayerFadeTracker.heightFactorFor(age);
@@ -48,28 +48,28 @@ void main() {
         prevHf = hf;
       }
 
-      // Opacity fades ahead of height so text does not visibly squish during tight collapse.
-      const mid = Duration(milliseconds: 260);
-      expect(FakePlayerFadeTracker.opacityFor(mid), lessThan(0.2));
+      // Opacity follows quadratic (1 - t)^2 ahead of cubic ease-in-out height collapse.
+      const mid = Duration(milliseconds: 490);
+      expect(FakePlayerFadeTracker.opacityFor(mid), closeTo(0.25, 0.01));
       expect(FakePlayerFadeTracker.heightFactorFor(mid), closeTo(0.5, 0.01));
 
-      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 400)), 0.0);
-      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 400)), 0.0);
-      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 800)), 0.0);
-      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 800)), 0.0);
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 720)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 720)), 0.0);
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 1000)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 1000)), 0.0);
     });
 
-    testWidgets('suppresses rebuilds during static hold, preserves equal-score order, and cancels cleanly', (tester) async {
+    testWidgets('suppresses rebuilds during static hold, preserves visual order across unequal scores, and cancels cleanly', (tester) async {
       var ticks = 0;
       final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () => ticks++);
       addTearDown(tracker.dispose);
 
-      final f1 = _cell('FakeA', 0);
-      final r1 = _cell('RealB', 0);
-      final f2 = _cell('FakeC', 0);
-      final r2 = _cell('RealD', 0);
+      final f1 = _cell('FakeA', 10);
+      final r1 = _cell('RealB', 50);
+      final f2 = _cell('FakeC', 99);
+      final r2 = _cell('RealD', 20);
 
-      // Initial visible roster with equal scores (0).
+      // Initial visible list in stabilized non-score order [FakeA(10), RealB(50), FakeC(99), RealD(20)].
       final init = tracker.sync(
         serverKey: 'srv1',
         animate: true,
@@ -79,7 +79,7 @@ void main() {
       expect(init.map((e) => e.cell.name).toList(), <String>['FakeA', 'RealB', 'FakeC', 'RealD']);
       expect(tracker.isAnimating, isFalse);
 
-      // FakeA and FakeC become hidden: order on score ties stays [FakeA, RealB, FakeC, RealD] with exiting=true.
+      // FakeA and FakeC become hidden: visual order stays [FakeA, RealB, FakeC, RealD] with ZERO vertical teleport!
       final atStart = tracker.sync(
         serverKey: 'srv1',
         animate: true,
@@ -87,19 +87,20 @@ void main() {
         hiddenCells: <PlayerCells>[f1, f2],
       );
       expect(tracker.isAnimating, isTrue);
+      expect(tracker.isFiltering, isTrue);
       expect(atStart.map((e) => e.cell.name).toList(), <String>['FakeA', 'RealB', 'FakeC', 'RealD']);
       expect(atStart.map((e) => e.exiting).toList(), <bool>[true, false, true, false]);
       expect(atStart[0].opacity, 1.0);
       expect(atStart[0].heightFactor, 1.0);
 
-      // Establish t=0 frame for the newly started ticker, then verify 0 rebuilds during 100ms static hold.
+      // Establish t=0 frame for the newly started ticker, then verify 0 rebuilds during 240ms static hold.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 120));
       expect(ticks, 0);
 
-      // Past 120ms hold: collapse ticks fire and shrink both opacity and heightFactor.
-      await tester.pump(const Duration(milliseconds: 160)); // 260ms total
+      // Past 260ms hold: collapse ticks fire and shrink both opacity and heightFactor smoothly.
+      await tester.pump(const Duration(milliseconds: 250)); // 490ms total
       expect(ticks, greaterThan(0));
       final mid = tracker.sync(
         serverKey: 'srv1',
@@ -107,7 +108,7 @@ void main() {
         visibleCells: <PlayerCells>[r1, r2],
         hiddenCells: <PlayerCells>[f1, f2],
       );
-      expect(mid[0].opacity, lessThan(0.2));
+      expect(mid[0].opacity, closeTo(0.25, 0.08));
       expect(mid[0].heightFactor, closeTo(0.5, 0.08));
 
       // Re-enabling / toggle OFF (animate: false) cancels immediately.
@@ -138,11 +139,11 @@ void main() {
       expect(switched.map((e) => e.cell.name).toList(), <String>['RealB']);
     });
 
-    testWidgets('canAnimate works under Windows MinAnimate=0 (disableAnimations: true) while honoring reduceMotion and UiSettings.reduceMotion', (tester) async {
+    testWidgets('canAnimate works under Windows SPI_GETCLIENTAREAANIMATION=0 (UiSettings.reduceMotion=true) and MinAnimate=0 while honoring Flutter MediaQuery.reduceMotion', (tester) async {
       bool? canDefault;
       bool? canDisabled;
       bool? canMediaReduce;
-      bool? canReduceMotion;
+      bool? canWin32AnimOff;
 
       await tester.pumpWidget(
         Directionality(
@@ -174,6 +175,25 @@ void main() {
       );
       expect(canDisabled, isTrue);
 
+      // Windows SPI_GETCLIENTAREAANIMATION=0 sets UiSettings.reduceMotion = true; local fade & spinner MUST still run!
+      UiSettings.reduceMotion = true;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: false, reduceMotion: false),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (ctx) {
+                canWin32AnimOff = FakePlayerFadeTracker.canAnimate(ctx);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(canWin32AnimOff, isTrue);
+
+      // Explicit Flutter accessibility reduceMotion=true disables animation cleanly.
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(reduceMotion: true),
@@ -189,23 +209,41 @@ void main() {
         ),
       );
       expect(canMediaReduce, isFalse);
+    });
 
-      UiSettings.reduceMotion = true;
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: false, reduceMotion: false),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Builder(
-              builder: (ctx) {
-                canReduceMotion = FakePlayerFadeTracker.canAnimate(ctx);
-                return const SizedBox();
-              },
-            ),
-          ),
-        ),
+    testWidgets('uses neutral exits (no (fake) suffix) for unverified missing rows at proof while labeling confirmed ghosts (fake)', (tester) async {
+      final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () {});
+      addTearDown(tracker.dispose);
+
+      final tailGhost = _cell('TailGhost', 25);
+      final realLeaving = _cell('RealDeparting', 15);
+      final realStay = _cell('RealStay', 10);
+
+      tracker.sync(
+        serverKey: 'srv-neutral',
+        animate: true,
+        visibleCells: <PlayerCells>[tailGhost, realLeaving, realStay],
+        hiddenCells: const <PlayerCells>[],
       );
-      expect(canReduceMotion, isFalse);
+
+      // On proof transition (allowNeutralExits: true): TailGhost exits as fake (isFake=true),
+      // while RealDeparting exits neutrally (exiting=true, isFake=false -> NO "(fake)" suffix!).
+      final after = tracker.sync(
+        serverKey: 'srv-neutral',
+        animate: true,
+        visibleCells: <PlayerCells>[realStay],
+        hiddenCells: const <PlayerCells>[],
+        knownGhostNames: const <String>{'TailGhost'},
+        allowNeutralExits: true,
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(tracker.isFiltering, isTrue);
+      final exiting = after.where((r) => r.exiting).toList();
+      expect(exiting.map((r) => (r.cell.name, r.cell.isFake)).toList(), <(String, bool)>[
+        ('TailGhost', true),
+        ('RealDeparting', false),
+      ]);
+      tracker.clear();
     });
 
     testWidgets('fades proven ghosts that vanish on a variable tail without marking departing real players as fake, and preserves fades across bridge', (tester) async {
@@ -489,6 +527,94 @@ void main() {
       expect(find.text('Real_2'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Real_2')).dy, equals(real2DyBefore));
     });
+
+    testWidgets('freezes user-sorted order, auto-fit column widths, and scrollbar reserve with zero horizontal shift during fade-out', (tester) async {
+      final ui = UiSettings.memory();
+      addTearDown(ui.dispose);
+      const cols = <BandColumn>[
+        BandColumn('Name', 120, fitMax: 240),
+        BandColumn('Score', 60, right: true, sorted: true),
+      ];
+      final initialRows = <List<(String, bool, bool)>>[
+        const <(String, bool, bool)>[('WideExitingGhostPlayerName', false, false), ('10', false, false)],
+        for (var i = 0; i < 8; i++) <(String, bool, bool)>[('Ghost_$i', false, false), ('${20 + i}', false, false)],
+        const <(String, bool, bool)>[('Alpha', false, false), ('5', false, false)],
+        const <(String, bool, bool)>[('Zeta', false, false), ('15', false, false)],
+      ];
+      final initialKeys = <String>[
+        'WideExitingGhostPlayerName',
+        for (var i = 0; i < 8; i++) 'Ghost_$i',
+        'Alpha',
+        'Zeta',
+      ];
+      await tester.pumpWidget(
+        wrapTable(
+          BandTable(
+            key: const ValueKey<String>('t:freeze'),
+            id: 'freeze',
+            ui: ui,
+            columns: cols,
+            rows: initialRows,
+            rowKeys: initialKeys,
+          ),
+          width: 300,
+          height: 120, // 11 rows overflow vertically -> scrollbar lane active
+        ),
+      );
+      await tester.pump();
+
+      // Sort by Name column so Alpha is near top and WideExitingGhostPlayerName is below.
+      final tableState = tester.state<BandTableState>(find.byKey(const ValueKey<String>('t:freeze')));
+      tableState.sortBy(0);
+      await tester.pump();
+
+      final scoreHeaderXBefore = tester.getTopLeft(find.text('Score')).dx;
+      final alphaDyBefore = tester.getTopLeft(find.text('Alpha')).dy;
+
+      // Start exit batch with (fake) suffix on the widest exiting name AND cross scrollbar threshold during collapse!
+      for (final hf in const <double>[1.0, 0.5, 0.1]) {
+        await tester.pumpWidget(
+          wrapTable(
+            BandTable(
+              key: const ValueKey<String>('t:freeze'),
+              id: 'freeze',
+              ui: ui,
+              columns: cols,
+              rows: <List<(String, bool, bool)>>[
+                const <(String, bool, bool)>[('WideExitingGhostPlayerName', true, false), ('10', true, false)],
+                for (var i = 0; i < 8; i++) <(String, bool, bool)>[('Ghost_$i', true, false), ('${20 + i}', true, false)],
+                const <(String, bool, bool)>[('Alpha', false, false), ('999', false, false)],
+                const <(String, bool, bool)>[('Zeta', false, false), ('1', false, false)],
+              ],
+              rowKeys: initialKeys,
+              rowSuffixes: <String?>[
+                fakePlayerSuffix,
+                for (var i = 0; i < 8; i++) fakePlayerSuffix,
+                null,
+                null,
+              ],
+              rowExits: <BandRowExit?>[
+                (opacity: hf * hf, heightFactor: hf),
+                for (var i = 0; i < 8; i++) (opacity: hf * hf, heightFactor: hf),
+                null,
+                null,
+              ],
+            ),
+            width: 300,
+            height: 120,
+          ),
+        );
+        await tester.pump();
+        expect(
+          tester.getTopLeft(find.text('Score')).dx,
+          equals(scoreHeaderXBefore),
+          reason: 'Score column must have 0.0px horizontal shift at hf=$hf despite (fake) suffix and scrollbar threshold crossing',
+        );
+        if (hf == 1.0) {
+          expect(tester.getTopLeft(find.text('Alpha')).dy, equals(alphaDyBefore));
+        }
+      }
+    });
   });
 
   group('PxList (2003 Original) smooth collapse and hit-testing', () {
@@ -593,11 +719,12 @@ void main() {
   });
 
   group('InlineSpinner lifecycle and bottom summary footer wording', () {
-    testWidgets('InlineSpinner animates under Windows MinAnimate=0, stops on reduceMotion, and disposes with zero tickers', (tester) async {
-      // 1. Default & Windows MinAnimate=0 (disableAnimations: true): spinner rotates smoothly!
+    testWidgets('InlineSpinner animates under Windows SPI_GETCLIENTAREAANIMATION=0 and MinAnimate=0, hides cleanly on Flutter reduceMotion, and disposes with zero tickers', (tester) async {
+      // 1. Windows SPI_GETCLIENTAREAANIMATION=0 (UiSettings.reduceMotion=true) + MinAnimate=0 (disableAnimations=true): spinner rotates smoothly!
+      UiSettings.reduceMotion = true;
       await tester.pumpWidget(
         const MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
+          data: MediaQueryData(disableAnimations: true, reduceMotion: false),
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Center(
@@ -606,11 +733,12 @@ void main() {
           ),
         ),
       );
-      expect(tester.binding.transientCallbackCount, greaterThan(0), reason: 'spinner must rotate under Windows MinAnimate=0');
+      expect(tester.binding.transientCallbackCount, greaterThan(0), reason: 'spinner must rotate under Windows SPI_GETCLIENTAREAANIMATION=0 and MinAnimate=0');
+      expect(find.descendant(of: find.byType(InlineSpinner), matching: find.byType(CustomPaint)), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(InlineSpinner), findsOneWidget);
 
-      // 2. Explicit OS reduceMotion stops spinner with zero active tickers.
+      // 2. Explicit Flutter reduceMotion=true hides spinner cleanly (zero CustomPaint, zero active tickers).
       await tester.pumpWidget(
         const MediaQuery(
           data: MediaQueryData(reduceMotion: true),
@@ -623,7 +751,8 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(tester.binding.transientCallbackCount, 0, reason: 'reduceMotion must paint static arc with zero active tickers');
+      expect(tester.binding.transientCallbackCount, 0, reason: 'reduceMotion must stop spinner with zero active tickers');
+      expect(find.descendant(of: find.byType(InlineSpinner), matching: find.byType(CustomPaint)), findsNothing, reason: 'reduceMotion must hide spinner instead of painting a frozen arc');
 
       // 3. Re-enable and unmount: zero lingering tickers on dispose.
       await tester.pumpWidget(
@@ -642,7 +771,7 @@ void main() {
       expect(tester.binding.transientCallbackCount, 0, reason: 'unmounted InlineSpinner must leave zero active tickers');
     });
 
-    test('fakePlayerHeaderStatus and fakePlayerFooterSummary cover all 5 footer wording cases without banned terms', () {
+    test('fakePlayerHeaderStatus and fakePlayerFooterSummary cover steady, variable-tail Design A, rotating fake maps, and provisional empty gate', () {
       const samplePlayer = <PlayerInfo>[PlayerInfo('RealOne', 10, '5:00')];
 
       // Active checking / filtering states spin in header and suppress bottom footer.
@@ -671,7 +800,7 @@ void main() {
         (FakePlayerStatusKind.filtering, 'Fake players detected, filtering...', true),
       );
 
-      // Case 1: Remaining real players, no map spoofing (singular + plural).
+      // Steady exact-count cases (no map spoof / fake maps detected / rotating fake maps).
       expect(
         fakePlayerFooterSummary(
           filtered: const FilteredPlayers(samplePlayer, hidden: 1, filtering: true, phase: VerificationPhase.stable),
@@ -688,8 +817,6 @@ void main() {
         ).label,
         '12 fake players hidden (spoofed by server)',
       );
-
-      // Case 2: Empty server (0 real players), no map spoofing (singular + plural).
       expect(
         fakePlayerFooterSummary(
           filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 1, filtering: true, phase: VerificationPhase.stable),
@@ -706,16 +833,6 @@ void main() {
         ).label,
         'Server is actually empty - 12 fake players hidden',
       );
-
-      // Case 3: Remaining real players + mapSpoofing (singular + plural).
-      expect(
-        fakePlayerFooterSummary(
-          filtered: const FilteredPlayers(samplePlayer, hidden: 1, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
-          hideFakePlayers: true,
-          hasVisiblePlayers: true,
-        ).label,
-        '1 fake player hidden, fake maps detected (spoofed by server)',
-      );
       expect(
         fakePlayerFooterSummary(
           filtered: const FilteredPlayers(samplePlayer, hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
@@ -724,26 +841,93 @@ void main() {
         ).label,
         '12 fake players hidden, fake maps detected (spoofed by server)',
       );
-
-      // Case 4: Empty server + mapSpoofing (singular + plural).
       expect(
         fakePlayerFooterSummary(
-          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 1, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          filtered: const FilteredPlayers(samplePlayer, hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true, rotatingMaps: true),
           hideFakePlayers: true,
-          hasVisiblePlayers: false,
+          hasVisiblePlayers: true,
         ).label,
-        'Server is actually empty - 1 fake player hidden, fake maps detected',
+        '12 fake players hidden, rotating fake maps (spoofed by server)',
       );
       expect(
         fakePlayerFooterSummary(
-          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true, rotatingMaps: true),
           hideFakePlayers: true,
           hasVisiblePlayers: false,
         ).label,
-        'Server is actually empty - 12 fake players hidden, fake maps detected',
+        'Server is actually empty - 12 fake players hidden, rotating fake maps',
       );
 
-      // Case 5: Standalone mapSpoofing (hidden == 0 or Hide OFF).
+      // Variable-tail Design A: calm count-free footer + live count and recent range in tooltip!
+      final varRem = fakePlayerFooterSummary(
+        filtered: const FilteredPlayers(
+          samplePlayer,
+          hidden: 19,
+          filtering: true,
+          phase: VerificationPhase.stable,
+          variableFakeCount: true,
+          hiddenMin: 11,
+          hiddenMax: 26,
+        ),
+        hideFakePlayers: true,
+        hasVisiblePlayers: true,
+      );
+      expect(varRem.label, 'Fake players hidden (spoofed by server)');
+      expect(varRem.tooltip, '19 fake players hidden now (recent range: 11-26)');
+
+      final varRot = fakePlayerFooterSummary(
+        filtered: const FilteredPlayers(
+          samplePlayer,
+          hidden: 16,
+          filtering: true,
+          phase: VerificationPhase.stable,
+          mapSpoofing: true,
+          rotatingMaps: true,
+          variableFakeCount: true,
+          hiddenMin: 11,
+          hiddenMax: 26,
+        ),
+        hideFakePlayers: true,
+        hasVisiblePlayers: true,
+      );
+      expect(varRot.label, 'Fake players hidden, rotating fake maps (spoofed by server)');
+      expect(varRot.tooltip, '16 fake players hidden now (recent range: 11-26)');
+
+      final varEmpty = fakePlayerFooterSummary(
+        filtered: const FilteredPlayers(
+          <PlayerInfo>[],
+          hidden: 22,
+          filtering: true,
+          phase: VerificationPhase.stable,
+          variableFakeCount: true,
+          hiddenMin: 14,
+          hiddenMax: 25,
+        ),
+        hideFakePlayers: true,
+        hasVisiblePlayers: false,
+      );
+      expect(varEmpty.label, 'Server is actually empty - fake players hidden');
+      expect(varEmpty.tooltip, '22 fake players hidden now (recent range: 14-25)');
+
+      // Empty gate: provisionalHidden > 0 MUST NOT claim "Server is actually empty"!
+      final provisionalNotEmpty = fakePlayerFooterSummary(
+        filtered: const FilteredPlayers(
+          <PlayerInfo>[],
+          hidden: 18,
+          provisionalHidden: 2,
+          filtering: true,
+          phase: VerificationPhase.stable,
+          variableFakeCount: true,
+          hiddenMin: 14,
+          hiddenMax: 20,
+        ),
+        hideFakePlayers: true,
+        hasVisiblePlayers: false,
+      );
+      expect(provisionalNotEmpty.label, 'Fake players hidden (spoofed by server)');
+      expect(provisionalNotEmpty.label.toLowerCase(), isNot(contains('empty')));
+
+      // Standalone mapSpoofing vs rotatingMaps.
       expect(
         fakePlayerFooterSummary(
           filtered: const FilteredPlayers(samplePlayer, mapSpoofing: true),
@@ -754,11 +938,19 @@ void main() {
       );
       expect(
         fakePlayerFooterSummary(
-          filtered: const FilteredPlayers(samplePlayer, detected: 8, mapSpoofing: true),
+          filtered: const FilteredPlayers(samplePlayer, mapSpoofing: true, rotatingMaps: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        'Rotating fake maps detected (spoofed by server)',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, detected: 8, mapSpoofing: true, rotatingMaps: true),
           hideFakePlayers: false,
           hasVisiblePlayers: true,
         ).label,
-        'Fake maps detected (spoofed by server)',
+        'Rotating fake maps detected (spoofed by server)',
       );
     });
   });

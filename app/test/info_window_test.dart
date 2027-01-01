@@ -6,11 +6,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/theme/classic_skins.g.dart';
+import 'package:rehlsw/ui/servers/fake_player_fade.dart';
 import 'package:rehlsw/ui/servers/info_window.dart';
 import 'package:rehlsw/ui/servers/info_window_2003.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/window/window_views.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
+import 'package:rehlsw_core/testing.dart' show FakeClock, FakeNetwork;
 import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
 
 import 'model_test.dart' show q3, q3Net;
@@ -470,6 +472,149 @@ void main() {
     expect(find.descendant(of: cvars, matching: find.text('description:1/2')), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Server info animates spinner and fade under UiSettings.reduceMotion=true and hides spinner cleanly under MediaQuery.reduceMotion=true', (t) async {
+    const cs16 = 'Counter-Strike 1.6';
+    const csRow = ServerRecord(
+      name: 'Info Fade Server',
+      game: cs16,
+      players: 10,
+      max: 32,
+      map: 'de_nuke',
+      pingMs: 22,
+      host: '198.51.100.165',
+      port: 27015,
+      folder: 'cstrike',
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedInfoNet(internet: <String, List<ServerRecord>>{cs16: <ServerRecord>[csRow]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    addTearDown(() => UiSettings.reduceMotion = false);
+    m.chooseGame(cs16);
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    final ui = UiSettings(m.settings);
+    t.view.physicalSize = const Size(800, 700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    LiveResult wave(String prefix, int baseSec) => LiveResult()
+      ..info = csRow
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        const PlayerInfo('InfoReal1', 15, '10:00', durationSec: 600.0),
+        const PlayerInfo('InfoReal2', 12, '9:00', durationSec: 540.0),
+        for (var i = 0; i < 8; i++)
+          PlayerInfo(
+            '${prefix}_$i',
+            i,
+            '${(baseSec + i * 40) ~/ 60}:${'${(baseSec + i * 40) % 60}'.padLeft(2, '0')}',
+            durationSec: (baseSec + i * 40).toDouble(),
+          ),
+      ];
+
+    // 1. Windows SPI_GETCLIENTAREAANIMATION=0 (UiSettings.reduceMotion=true) with MediaQuery.reduceMotion=false:
+    // spinner MUST mount & rotate, and fade-out MUST visibly animate over 720ms!
+    UiSettings.reduceMotion = true;
+    await t.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(reduceMotion: false),
+        child: RehlswHost(
+          child: SizedBox(
+            width: 520,
+            height: 600,
+            child: ServerInfoWindow(model: m, ui: ui, row: m.view.first, onClose: () {}),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    final trk = net.trackers.last;
+    trk.emitAnswer(wave('IG1', 400), true);
+    await t.pump();
+    monoMs += 2000;
+    trk.emitAnswer(wave('IG2', 900), true);
+    await t.pump();
+    expect(find.byKey(const ValueKey<String>('info:players-spinner')), findsOneWidget);
+    expect(find.text('Checking players...'), findsOneWidget);
+
+    monoMs += 2000;
+    trk.emitAnswer(wave('IG1', 1400), true);
+    await t.pump();
+    expect(find.byKey(const ValueKey<String>('info:players-spinner')), findsOneWidget);
+    expect(find.text('Fake players detected, filtering...'), findsOneWidget);
+    expect(find.text('IG1_0 (fake)'), findsOneWidget);
+
+    await t.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey<String>('info:players-spinner')), findsNothing);
+    expect(find.text('IG1_0 (fake)'), findsNothing);
+    expect(find.text('8 fake players hidden (spoofed by server)'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+
+    // 2. Explicit Flutter MediaQuery.reduceMotion=true: spinner is omitted cleanly while status text stays visible.
+    await t.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(reduceMotion: true),
+        child: RehlswHost(
+          child: SizedBox(
+            width: 520,
+            height: 600,
+            child: ServerInfoWindow(model: m, ui: ui, row: m.view.first, onClose: () {}),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    final trk2 = net.trackers.last;
+    monoMs += 2000;
+    trk2.emitAnswer(wave('IG3', 400), true);
+    await t.pump();
+    monoMs += 2000;
+    trk2.emitAnswer(wave('IG4', 900), true);
+    await t.pump();
+    expect(find.text('Checking players...'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('info:players-spinner')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+}
+
+class _TrackedInfoTracker extends ServerTracker {
+  _TrackedInfoTracker(super.q, super.d, super.host, super.port, {super.queryPort, super.onPartial});
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  void now() {}
+
+  @override
+  void stop() {}
+
+  void emitAnswer(LiveResult res, bool ok) => onAnswer?.call(res, ok);
+}
+
+class _TrackedInfoNet extends FakeNet {
+  _TrackedInfoNet({super.internet});
+
+  final List<_TrackedInfoTracker> trackers = <_TrackedInfoTracker>[];
+  late final Queries _queries = Queries(QueryEnv(catalog: catalog, net: FakeNetwork(FakeClock()), clock: FakeClock()));
+
+  @override
+  ServerTracker? tracker(
+    GameDef d,
+    String host,
+    int port,
+    int qport, {
+    void Function(LiveResult partial)? onPartial,
+    String carrierHint = '',
+  }) {
+    final t = _TrackedInfoTracker(_queries, d, host, port, queryPort: qport, onPartial: onPartial);
+    trackers.add(t);
+    return t;
+  }
 }
 
 class _LiveRulesFakeNet extends FakeNet {

@@ -104,6 +104,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
 
   final FocusScopeNode _keys = FocusScopeNode(debugLabel: 'info window keys');
   String _named = '';
+  Map<String, int> _preProofOrder = const <String, int>{};
 
   /// This window's Cvars part (06 S0f): as the last choice was when it opened, then its own button's.
   late bool _cvarsOpen = widget.ui.infoCvars;
@@ -354,13 +355,21 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     final players = filtered.visible;
     final rawPlayers = live?.players ?? const <PlayerInfo>[];
     final gameKeyId = d?.key ?? f.gameKey;
-    final cells = playerCells(
+    final rawCells = playerCells(
       family,
       players,
       times: _details.times,
       gameKey: gameKeyId,
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
+    final List<PlayerCells> cells;
+    if (hideFakes && filtered.checking && !filtered.bridging) {
+      cells = stabilizePreProofOrder(rawCells, _preProofOrder);
+      _preProofOrder = <String, int>{for (var i = 0; i < cells.length; i++) cells[i].stableKey: i};
+    } else {
+      _preProofOrder = const <String, int>{};
+      cells = rawCells;
+    }
     final serverOffline = !r.online || (_details.tried && !_details.answered);
     final canFade = FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline;
     final animateFade = canFade && !filtered.bridging;
@@ -373,6 +382,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? _details.knownGhostNames : const <String>{},
+      allowNeutralExits: animateFade && filtered.hidden > 0,
       preserveExiting: canFade && filtered.bridging,
     );
     final fakeStatus = serverOffline
@@ -380,7 +390,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
         : fakePlayerHeaderStatus(
             filtered: filtered,
             hideFakePlayers: hideFakes,
-            fading: _fadeTracker.isAnimating,
+            fading: _fadeTracker.isFiltering,
           );
     final fakeFooter = serverOffline
         ? const (label: '', tooltip: '')
@@ -427,7 +437,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       game: data.gameLabel,
       address: r.address,
       map: detailMapName(f.game, r.displayMap, folder: f.folder, name: f.name),
-      players: r.asked ? r.row.players : '',
+      players: _details.preProofHeldCount != null && f.max > 0
+          ? '${_details.preProofHeldCount} / ${f.max}'
+          : (r.asked ? r.row.players : ''),
       latency: data.latency,
       locked: f.password,
       pings: data.showLatency ? r.pings : const <int>[],
@@ -558,7 +570,12 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
               SizedBox(
                 width: playersBoxW,
                 height: m.px(21),
-                child: fieldBox('Players', r.asked ? r.row.players : ''),
+                child: fieldBox(
+                  'Players',
+                  _details.preProofHeldCount != null && f.max > 0
+                      ? '${_details.preProofHeldCount} / ${f.max}'
+                      : (r.asked ? r.row.players : ''),
+                ),
               ),
               if (showLatency) ...<Widget>[
                 SizedBox(width: gapMid),
@@ -663,7 +680,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
                       Label('Players on this server:', style: t.body, color: c.textSecondary),
                       if (data.statusLabel.isNotEmpty) ...<Widget>[
                         SizedBox(width: m.px(6)),
-                        if (data.statusSpinning) ...<Widget>[
+                        if (data.statusSpinning && FakePlayerFadeTracker.canAnimate(context)) ...<Widget>[
                           InlineSpinner(
                             key: const ValueKey<String>('info:players-spinner'),
                             size: m.px(10),

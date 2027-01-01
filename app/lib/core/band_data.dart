@@ -12,21 +12,21 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
   bool fading = false,
 }) {
   if (hideFakePlayers) {
-    if (filtered.phase == VerificationPhase.filtering || fading) {
-      return (
-        kind: FakePlayerStatusKind.filtering,
-        label: 'Fake players detected, filtering...',
-        tooltip: '',
-        count: filtered.hidden,
-        spinning: true,
-      );
-    }
     if (filtered.bridging) {
       return (
         kind: FakePlayerStatusKind.checking,
         label: 'Checking players...',
         tooltip: '',
         count: 0,
+        spinning: true,
+      );
+    }
+    if (filtered.phase == VerificationPhase.filtering || fading) {
+      return (
+        kind: FakePlayerStatusKind.filtering,
+        label: 'Fake players detected, filtering...',
+        tooltip: '',
+        count: filtered.hidden,
         spinning: true,
       );
     }
@@ -74,11 +74,34 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
     return const (label: '', tooltip: '');
   }
   final mapSpoof = filtered.mapSpoofing;
+  final rotating = filtered.rotatingMaps;
   final hiddenCount = hideFakePlayers ? filtered.hidden : 0;
   if (hideFakePlayers && hiddenCount > 0) {
+    final isEmptyServer = !hasVisiblePlayers && filtered.provisionalHidden == 0;
+    final variable = filtered.variableFakeCount;
     final String label;
-    if (!hasVisiblePlayers) {
-      if (mapSpoof) {
+    if (variable) {
+      if (isEmptyServer) {
+        if (rotating) {
+          label = 'Server is actually empty - fake players hidden, rotating fake maps';
+        } else if (mapSpoof) {
+          label = 'Server is actually empty - fake players hidden, fake maps detected';
+        } else {
+          label = 'Server is actually empty - fake players hidden';
+        }
+      } else if (rotating) {
+        label = 'Fake players hidden, rotating fake maps (spoofed by server)';
+      } else if (mapSpoof) {
+        label = 'Fake players hidden, fake maps detected (spoofed by server)';
+      } else {
+        label = 'Fake players hidden (spoofed by server)';
+      }
+    } else if (isEmptyServer) {
+      if (rotating) {
+        label = hiddenCount == 1
+            ? 'Server is actually empty - 1 fake player hidden, rotating fake maps'
+            : 'Server is actually empty - $hiddenCount fake players hidden, rotating fake maps';
+      } else if (mapSpoof) {
         label = hiddenCount == 1
             ? 'Server is actually empty - 1 fake player hidden, fake maps detected'
             : 'Server is actually empty - $hiddenCount fake players hidden, fake maps detected';
@@ -87,6 +110,10 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
             ? 'Server is actually empty - 1 fake player hidden'
             : 'Server is actually empty - $hiddenCount fake players hidden';
       }
+    } else if (rotating) {
+      label = hiddenCount == 1
+          ? '1 fake player hidden, rotating fake maps (spoofed by server)'
+          : '$hiddenCount fake players hidden, rotating fake maps (spoofed by server)';
     } else if (mapSpoof) {
       label = hiddenCount == 1
           ? '1 fake player hidden, fake maps detected (spoofed by server)'
@@ -96,10 +123,29 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
           ? '1 fake player hidden (spoofed by server)'
           : '$hiddenCount fake players hidden (spoofed by server)';
     }
-    final tip = filtered.phase == VerificationPhase.inconclusive
-        ? 'Fake players hidden. Remaining players could not be verified.'
-        : label;
+    final String tip;
+    if (filtered.phase == VerificationPhase.inconclusive) {
+      tip = 'Fake players hidden. Remaining players could not be verified.';
+    } else if (variable) {
+      final lo = filtered.hiddenMin > 0 ? filtered.hiddenMin : hiddenCount;
+      final hi = filtered.hiddenMax > 0 ? filtered.hiddenMax : hiddenCount;
+      if (hi > lo) {
+        tip = hiddenCount == 1
+            ? '1 fake player hidden now (recent range: $lo-$hi)'
+            : '$hiddenCount fake players hidden now (recent range: $lo-$hi)';
+      } else {
+        tip = hiddenCount == 1
+            ? '1 fake player hidden (spoofed by server)'
+            : '$hiddenCount fake players hidden (spoofed by server)';
+      }
+    } else {
+      tip = label;
+    }
     return (label: label, tooltip: tip);
+  }
+  if (rotating) {
+    const label = 'Rotating fake maps detected (spoofed by server)';
+    return const (label: label, tooltip: label);
   }
   if (mapSpoof) {
     const label = 'Fake maps detected (spoofed by server)';

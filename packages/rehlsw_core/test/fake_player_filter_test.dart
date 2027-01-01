@@ -2501,6 +2501,284 @@ void main() {
       final q3Proven = fQ3.apply(q3Rapid('mp_c', const <int>[90, 12, 18, 80, 21, 11]), family: 'q3', gameKey: 'callofduty4', nowMs: 7000, tv: false, commit: true);
       expect(fQ3.rapidMapMode, isTrue);
       expect(q3Proven.mapSpoofing, isTrue);
+      expect(q3Proven.rotatingMaps, isTrue);
+      expect(q3Proven.variableFakeCount, isFalse);
+    });
+
+    test('A2S shifting-claim Loki phase-drift locks fast, non-blinking checking latch, clean omitted returns 0% FP, persistent proven mapSpoofing, and variableFakeCount hysteresis', () {
+      LiveResult mkClaimedTick(
+        int claimed,
+        List<PlayerInfo> players, {
+        String map = 'aim_map2',
+      }) =>
+          LiveResult()
+            ..info = ServerRecord(
+              name: 'Phase Drift Test',
+              game: 'Counter-Strike 1.6',
+              players: claimed,
+              max: 32,
+              map: map,
+              pingMs: 25,
+              host: '198.51.100.160',
+              port: 27015,
+              proto: 48,
+              appId: 10,
+            )
+            ..protocol = 48
+            ..playersReceived = true
+            ..players = players;
+
+      // 1. Clean 20->5->20 (constant claimed) and 20->5->21 (changing claimed with continuous omitted returns + 1 new real player): 0% FP!
+      final fCleanShift = FakePlayerFilter();
+      final clean20 = <PlayerInfo>[
+        for (var i = 0; i < 20; i++)
+          PlayerInfo('CleanP_$i', i, _fmtTime(400 + i * 20), durationSec: (400 + i * 20).toDouble()),
+      ];
+      fCleanShift.apply(mkClaimedTick(20, clean20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      // Tick 2: short list (claimed=20, listed=5) -> 15 players vanished with omittedGap=true, lastSeenMs=1000.
+      final short5 = <PlayerInfo>[
+        for (var i = 0; i < 5; i++)
+          PlayerInfo('CleanP_$i', i, _fmtTime(402 + i * 20), durationSec: (402 + i * 20).toDouble()),
+      ];
+      fCleanShift.apply(mkClaimedTick(20, short5), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      // Tick 3: claimed shifts 20 -> 21 as all 15 omitted players return continuously (+4s since t=1000) + 1 fresh join (dur=2s).
+      final recover21 = <PlayerInfo>[
+        for (var i = 0; i < 20; i++)
+          PlayerInfo('CleanP_$i', i, _fmtTime(404 + i * 20), durationSec: (404 + i * 20).toDouble()),
+        const PlayerInfo('BrandNewReal', 0, '0:02', durationSec: 2.0),
+      ];
+      final recRes = fCleanShift.apply(mkClaimedTick(21, recover21), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(recRes.hidden, 0, reason: 'continuous omitted returns with shifting claimed must stay 0% FP');
+      expect(fCleanShift.knownGhostNames, isEmpty);
+
+      // 2. Initial incomplete packet on Tick 1 (no prior omission history) -> Tick 2 recovery stays 0% FP.
+      final fInitIncomplete = FakePlayerFilter();
+      fInitIncomplete.apply(mkClaimedTick(20, short5), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      final initRec = fInitIncomplete.apply(mkClaimedTick(21, recover21), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(initRec.hidden, 0, reason: 'tick-2 recovery after incomplete initial packet must stay 0% FP');
+
+      // 2b. Clean progressive short-list refill while claimed shifts (20/5 -> 20/5 -> 21/9 -> 22/13 -> 23/17): 0% FP!
+      final fProg = FakePlayerFilter();
+      List<PlayerInfo> progSlice(int count, int stepSec) => <PlayerInfo>[
+            for (var i = 0; i < count; i++)
+              PlayerInfo('ProgReal_$i', i, _fmtTime(400 + i * 23 + stepSec), durationSec: (400 + i * 23 + stepSec).toDouble()),
+          ];
+      final progSeq = const <(int, int)>[(20, 5), (20, 5), (21, 9), (22, 13), (23, 17)];
+      for (var k = 0; k < progSeq.length; k++) {
+        final r = fProg.apply(
+          mkClaimedTick(progSeq[k].$1, progSlice(progSeq[k].$2, k)),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: 1000 + k * 1000,
+          tv: false,
+          commit: true,
+        );
+        expect(r.hidden, 0, reason: 'progressive short-list refill tick $k must hide 0 real players');
+      }
+      expect(fProg.knownGhostNames, isEmpty);
+
+      // 2c. Clean dip with 1 real departure on the dip tick (20/20 -> 19/5 -> 20/20 repeated 3x): 0% FP!
+      final fDipLeave = FakePlayerFilter();
+      var td = 1000;
+      for (var cycle = 0; cycle < 3; cycle++) {
+        final baseOff = cycle * 6;
+        final full20 = <PlayerInfo>[
+          for (var i = 0; i < 20; i++)
+            PlayerInfo('DipReal_$i', i, _fmtTime(500 + i * 21 + baseOff), durationSec: (500 + i * 21 + baseOff).toDouble()),
+        ];
+        final dip5 = <PlayerInfo>[
+          for (var i = 0; i < 5; i++)
+            PlayerInfo('DipReal_$i', i, _fmtTime(500 + i * 21 + baseOff + 2), durationSec: (500 + i * 21 + baseOff + 2).toDouble()),
+        ];
+        final full20Back = <PlayerInfo>[
+          for (var i = 0; i < 20; i++)
+            PlayerInfo('DipReal_$i', i, _fmtTime(500 + i * 21 + baseOff + 4), durationSec: (500 + i * 21 + baseOff + 4).toDouble()),
+        ];
+        fDipLeave.apply(mkClaimedTick(20, full20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: td, tv: false, commit: true);
+        td += 2000;
+        fDipLeave.apply(mkClaimedTick(19, dip5), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: td, tv: false, commit: true);
+        td += 2000;
+        final back = fDipLeave.apply(mkClaimedTick(20, full20Back), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: td, tv: false, commit: true);
+        expect(back.hidden, 0, reason: 'clean 20/20->19/5->20/20 cycle $cycle must stay 0% FP');
+        td += 2000;
+      }
+
+      // 3. Mixed tick: 1 continuous omitted return + 4 impossible fakes -> fakes caught, omitted return NEVER labeled ghost!
+      final fMixed = FakePlayerFilter();
+      final baseMixed = <PlayerInfo>[
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('RealM_$i', 10 + i, _fmtTime(500 + i * 25), durationSec: (500 + i * 25).toDouble()),
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('FakeM1_$i', i, _fmtTime(900 + i * 31), durationSec: (900 + i * 31).toDouble()),
+      ];
+      fMixed.apply(mkClaimedTick(12, baseMixed), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      // Tick 2: RealM_5 omitted (claimed=12, listed=11 -> deficit=1, vanished=1 -> omittedGap=true, lastSeenMs=1000).
+      final tick2Mixed = <PlayerInfo>[
+        for (var i = 0; i < 5; i++)
+          PlayerInfo('RealM_$i', 10 + i, _fmtTime(502 + i * 25), durationSec: (502 + i * 25).toDouble()),
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('FakeM1_$i', i, _fmtTime(902 + i * 31), durationSec: (902 + i * 31).toDouble()),
+      ];
+      fMixed.apply(mkClaimedTick(12, tick2Mixed), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      // Tick 3: claimed shifts 12 -> 15; RealM_5 returns continuously (+4s since t=1000 = 629s) + 4 impossible fakes arrive!
+      final tick3Mixed = <PlayerInfo>[
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('RealM_$i', 10 + i, _fmtTime(504 + i * 25), durationSec: (504 + i * 25).toDouble()),
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('FakeM1_$i', i, _fmtTime(904 + i * 31), durationSec: (904 + i * 31).toDouble()),
+        for (var i = 0; i < 4; i++)
+          PlayerInfo('FakeM2_$i', i, _fmtTime(1400 + i * 43), durationSec: (1400 + i * 43).toDouble()),
+      ];
+      fMixed.apply(mkClaimedTick(15, tick3Mixed), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      // Tick 4: second wave (event 2), Tick 5: third wave proves server; verify RealM_5 stays visible and never became a ghost!
+      final tick4Mixed = <PlayerInfo>[
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('RealM_$i', 10 + i, _fmtTime(506 + i * 25), durationSec: (506 + i * 25).toDouble()),
+        for (var i = 0; i < 4; i++)
+          PlayerInfo('FakeM3_$i', i, _fmtTime(1900 + i * 47), durationSec: (1900 + i * 47).toDouble()),
+        for (var i = 0; i < 4; i++)
+          PlayerInfo('FakeM2_$i', i, _fmtTime(1402 + i * 43), durationSec: (1402 + i * 43).toDouble()),
+      ];
+      fMixed.apply(mkClaimedTick(14, tick4Mixed), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      final tick5Mixed = <PlayerInfo>[
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('RealM_$i', 10 + i, _fmtTime(508 + i * 25), durationSec: (508 + i * 25).toDouble()),
+        for (var i = 0; i < 4; i++)
+          PlayerInfo('FakeM4_$i', i, _fmtTime(2300 + i * 53), durationSec: (2300 + i * 53).toDouble()),
+        for (var i = 0; i < 4; i++)
+          PlayerInfo('FakeM3_$i', i, _fmtTime(1902 + i * 47), durationSec: (1902 + i * 47).toDouble()),
+      ];
+      final mixedProven = fMixed.apply(mkClaimedTick(14, tick5Mixed), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 9000, tv: false, commit: true);
+      expect(mixedProven.visible.any((p) => p.name == 'RealM_5'), isTrue, reason: 'continuous omitted return must never be mislabeled ghost on mixed tick');
+      expect(mixedProven.hidden, greaterThanOrEqualTo(4));
+
+      // 4. Loki Aim phase-drift replay (29/29 -> 29/26 -> 26/27 -> 27/23 -> 23/23):
+      // Locks in <= 4 ticks (~3s instead of 9s) and Checking players never blinks off on claimed != listed!
+      final fAim = FakePlayerFilter();
+      List<PlayerInfo> aimPlayers(double realOff, double fakeOff, List<(String, double)> fakes) => <PlayerInfo>[
+            for (var i = 0; i < 6; i++)
+              PlayerInfo('AimReal_$i', 20 - i, _fmtTime((600 + i * 30 + realOff).round()), durationSec: 600.0 + i * 30 + realOff),
+            for (var i = 0; i < fakes.length; i++)
+              PlayerInfo(fakes[i].$1, i, _fmtTime((fakes[i].$2 + fakeOff).round()), durationSec: fakes[i].$2 + fakeOff),
+          ];
+      final surv = <(String, double)>[for (var i = 0; i < 12; i++) ('AimSurv_$i', 1000.0 + i * 37)];
+      final rotA = <(String, double)>[for (var i = 0; i < 11; i++) ('AimRotA_$i', 1600.0 + i * 41)];
+      final rotB = <(String, double)>[for (var i = 0; i < 9; i++) ('AimRotB_$i', 2400.0 + i * 53)];
+
+      // Tick 1 (t=1000): 29/29
+      fAim.apply(mkClaimedTick(29, aimPlayers(0.0, 0.0, [...surv, ...rotA])), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      // Tick 2 (t=2000): 29/26 (3 vanished, 0 arrived; phase drift deficit=3)
+      fAim.apply(mkClaimedTick(29, aimPlayers(0.0, 1.0, [...surv, ...rotA.take(8)])), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 2000, tv: false, commit: true);
+      // Tick 3 (t=3000): 26/27 (claimed shifts 29->26, 4 impossible AimRotB arrive + 3 rotA vanish -> NOT blocked by shortListRecovery!)
+      final aimT3 = fAim.apply(
+        mkClaimedTick(26, aimPlayers(0.0, 2.0, [...surv, ...rotA.take(5), ...rotB.take(4)])),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      expect(aimT3.checking || aimT3.filtering, isTrue, reason: 'Checking players must turn on by Tick 3 despite claimed != listed');
+      // Tick 4 (t=4000): 27/23 (claimed shifts 26->27, listed drops to 23 as rotA[5..7] return from Tick 3 + rotB[4..5] arrive -> PROVEN on Tick 4!)
+      final aimT4 = fAim.apply(
+        mkClaimedTick(27, aimPlayers(0.0, 3.0, [...surv, ...rotA.sublist(5, 8), ...rotB.sublist(4, 6)])),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      expect(aimT4.filtering, isTrue, reason: 'Loki phase-drift Aim replay must lock by Tick 4 (~3s)');
+      expect(aimT4.visible.map((p) => p.name).toList(), <String>[for (var i = 0; i < 6; i++) 'AimReal_$i']);
+
+      // 5. Variable hidden count tracking + 8-tick hysteresis back to exact count:
+      // Tick 4 had 17 hidden ghosts; Tick 5 drops 2 fakes -> 15 hidden -> variableFakeCount=true!
+      final aimT5 = fAim.apply(
+        mkClaimedTick(21, aimPlayers(0.0, 4.0, [...surv, ...rotA.sublist(5, 8)])),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(aimT5.hidden, lessThan(aimT4.hidden));
+      expect(aimT5.variableFakeCount, isTrue);
+      expect((aimT5.hiddenMin, aimT5.hiddenMax), (aimT5.hidden, aimT4.hidden));
+      // 7 more consecutive ticks with identical hidden count (8 total consecutive) -> returns to exact count!
+      final targetHidden = aimT5.hidden;
+      FilteredPlayers lastSteady = aimT5;
+      for (var k = 1; k <= 7; k++) {
+        lastSteady = fAim.apply(
+          mkClaimedTick(21, aimPlayers(5.0 + k, 4.0 + k, [...surv, ...rotA.sublist(5, 8)])),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: 5000 + k * 1000,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(lastSteady.hidden, targetHidden);
+      expect(lastSteady.variableFakeCount, isFalse, reason: '8 consecutive identical hidden counts return to exact count');
+
+      // 5b. Rebaseline tick (>15s gap) still records hidden-count change!
+      final afterGapVar = fAim.apply(
+        mkClaimedTick(18, aimPlayers(30.0, 28.0, [...surv])),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 28000,
+        tv: false,
+        commit: true,
+      );
+      expect(afterGapVar.hidden, targetHidden - 3);
+      expect(afterGapVar.variableFakeCount, isTrue, reason: 'accepted >15s rebaseline tick must update hidden-count variance');
+
+      // 6. Active proven session retains mapSpoofing + rotatingMaps past 60s quiet gap (75s),
+      // while genuine 3-tick map change still resets cleanly!
+      var tMap = 30000;
+      fAim.apply(mkClaimedTick(18, aimPlayers(32.0, 30.0, surv), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: tMap, tv: false, commit: true);
+      tMap += 2000;
+      fAim.apply(mkClaimedTick(18, aimPlayers(34.0, 32.0, surv), map: 'fy_snow'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: tMap, tv: false, commit: true);
+      tMap += 2000;
+      final rotNow = fAim.apply(mkClaimedTick(18, aimPlayers(36.0, 34.0, surv), map: 'aim_map2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: tMap, tv: false, commit: true);
+      expect(rotNow.mapSpoofing, isTrue);
+      expect(rotNow.rotatingMaps, isTrue);
+
+      // Advance 75s with quiet aim_map2 while periodic ghost events keep _aServerProven active!
+      FilteredPlayers afterQuiet = rotNow;
+      for (var k = 1; k <= 15; k++) {
+        tMap += 5000;
+        final wave = k.isEven ? [...surv, ...rotA.take(6)] : [...surv, ...rotB.take(6)];
+        afterQuiet = fAim.apply(
+          mkClaimedTick(6 + wave.length, aimPlayers(36.0 + k * 5.0, 34.0 + k * 5.0, wave), map: 'aim_map2'),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: tMap,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(afterQuiet.filtering, isTrue);
+      expect(afterQuiet.mapSpoofing, isTrue, reason: 'proven session must retain mapSpoofing across >60s quiet gap');
+      expect(afterQuiet.rotatingMaps, isTrue, reason: 'proven session must retain rotatingMaps across >60s quiet gap');
+
+      // Genuine 3-tick map change still confirms and resets cleanly!
+      for (var k = 1; k <= 3; k++) {
+        tMap += 2000;
+        final chg = fAim.apply(
+          mkClaimedTick(18, aimPlayers(115.0 + k * 2.0, 113.0 + k * 2.0, surv), map: 'de_train'),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: tMap,
+          tv: false,
+          commit: true,
+        );
+        if (k == 3) {
+          expect(fAim.lastCommitResetReason, FakeFilterResetReason.mapChange);
+          expect(fAim.acceptedDisplayMap, 'de_train');
+          expect(chg.mapSpoofing, isFalse);
+          expect(chg.rotatingMaps, isFalse);
+        }
+      }
     });
   });
 }

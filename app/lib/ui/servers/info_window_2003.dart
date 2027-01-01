@@ -12,7 +12,7 @@ import '../widgets/controls.dart' show CheckLabel, Label;
 import '../widgets/menus.dart';
 import '../widgets/two_lines.dart';
 import 'details_band.dart' show naturalCompare;
-import 'fake_player_fade.dart' show InlineSpinner, PlayersFooterStrip, fakePlayerSuffix;
+import 'fake_player_fade.dart' show FakePlayerFadeTracker, InlineSpinner, PlayersFooterStrip, fakePlayerSuffix;
 
 /// Translated detail label with trailing colon, reusing existing base keys.
 String infoDetailLabel(String key) => switch (key) {
@@ -270,7 +270,8 @@ class InfoBody2003 extends StatelessWidget {
     final resolvedStatusTip = fakeStatusTip.isNotEmpty ? tr(fakeStatusTip) : '';
     final statusX = 20 + Px.measure('Players on this server:') + 8;
     final statusAvailW = (mainW - 20) - statusX;
-    final showSpinner = fakeStatusSpinning && resolvedStatus.isNotEmpty && statusAvailW > 22;
+    final showSpinner =
+        fakeStatusSpinning && FakePlayerFadeTracker.canAnimate(context) && resolvedStatus.isNotEmpty && statusAvailW > 22;
     final statusTextX = showSpinner ? statusX + 14.0 : statusX;
     final statusTextAvailW = math.max(0.0, (mainW - 20) - statusTextX);
     return ColoredBox(

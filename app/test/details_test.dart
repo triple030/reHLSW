@@ -12,7 +12,7 @@ import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/classic/px2003.dart';
 import 'package:rehlsw/ui/servers/country_flag.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
-import 'package:rehlsw/ui/servers/fake_player_fade.dart' show InlineSpinner;
+import 'package:rehlsw/ui/servers/fake_player_fade.dart' show FakePlayerFadeTracker, InlineSpinner;
 import 'package:rehlsw/ui/servers/info_window.dart';
 import 'package:rehlsw/ui/servers/info_window_2003.dart';
 import 'package:rehlsw/ui/servers/lists_parts.dart' show showFakeReport;
@@ -1937,8 +1937,8 @@ void main() {
     expect(find.descendant(of: band, matching: find.textContaining('Fake players detected, filtering...')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
     expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing);
-    // After the 400ms hold+collapse finishes, exiting "(fake)" rows & spinner are gone, and bottom footer appears.
-    await tester.pump(const Duration(milliseconds: 500));
+    // After the 720ms hold+collapse finishes, exiting "(fake)" rows & spinner are gone, and bottom footer appears.
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect(find.descendant(of: band, matching: find.text('WaveA_0 (fake)')), findsNothing);
     expect(find.descendant(of: band, matching: find.byType(InlineSpinner)), findsNothing);
     expect(find.descendant(of: band, matching: find.text('2')), findsOneWidget);
@@ -2279,7 +2279,7 @@ void main() {
     await tester.pump();
     m.setHideFakePlayers(true);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect((row.humans, row.bots, row.total, row.row.players), (0, 0, 0, '0 / 46'));
     expect(find.descendant(of: band, matching: find.text('Server is actually empty - 6 fake players hidden')), findsOneWidget);
 
@@ -2623,7 +2623,9 @@ void main() {
     monoMs += 2000;
     tracker.emitAnswer(wave('GhostB', 900), true);
     await tester.pump();
-    expect(find.descendant(of: band, matching: find.text('GhostB_0')), findsOneWidget);
+    // Bounded pre-proof hold keeps initial GhostA rows calm instead of thrashing to GhostB during Checking players...
+    expect(find.descendant(of: band, matching: find.text('GhostA_0')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players...')), findsOneWidget);
 
     // Tick 3 proves the 8 fake players. Toggle OFF to show them muted with "(fake)", then toggle ON to verify hold + collapse.
     monoMs += 2000;
@@ -2640,7 +2642,9 @@ void main() {
     expect(playersTable.widget.rows.any((r) => r.first.$1 == 'GhostA_0'), isTrue);
     expect(playersTable.widget.rows.any((r) => r.first.$1.contains('(fake)')), isFalse);
 
-    // Toggle Hide fake players back ON with smooth=false: exiting fake rows hold 120ms at full opacity/height, then collapse smoothly!
+    // Toggle Hide fake players back ON with smooth=false AND UiSettings.reduceMotion=true (Windows SPI=0):
+    // exiting fake rows STILL hold 260ms at full opacity/height, then collapse smoothly over 460ms!
+    UiSettings.reduceMotion = true;
     m.setHideFakePlayers(true);
     await tester.pump();
     expect(find.descendant(of: band, matching: find.byType(InlineSpinner)), findsOneWidget);
@@ -2648,15 +2652,15 @@ void main() {
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     final realTopHoldStart = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
 
-    // During hold (100ms < 120ms): full opacity (no Opacity fade wrapper) and real player has not jumped yet.
-    await tester.pump(const Duration(milliseconds: 100));
+    // During hold (200ms < 260ms): full opacity (no Opacity fade wrapper) and real player has not jumped yet.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)), findsNothing);
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     final realTopHoldEnd = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
     expect(realTopHoldEnd, equals(realTopHoldStart));
 
-    // Mid-collapse (260ms): partial opacity (< 1.0) AND real player below has glided upward smoothly (no blank gap!).
-    await tester.pump(const Duration(milliseconds: 160));
+    // Mid-collapse (490ms): partial opacity (< 1.0) AND real player below has glided upward smoothly (no blank gap!).
+    await tester.pump(const Duration(milliseconds: 290));
     final fadingOpacities = tester
         .widgetList<Opacity>(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)))
         .map((w) => w.opacity)
@@ -2666,8 +2670,8 @@ void main() {
     final realTopMidCollapse = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
     expect(realTopMidCollapse, lessThan(realTopHoldStart));
 
-    // After 400ms total: exiting fake rows are gone and real player settled smoothly even further up.
-    await tester.pump(const Duration(milliseconds: 200));
+    // After 720ms total: exiting fake rows are gone and real player settled smoothly even further up.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
     expect(find.descendant(of: band, matching: find.text('RealAlpha')), findsOneWidget);
     final realTopSettled = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
@@ -2683,8 +2687,31 @@ void main() {
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
 
-    // 3. With OS reduced motion enabled (UiSettings.reduceMotion = true), hiding is instantaneous with 0 fade widgets.
+    // 3. With explicit Flutter accessibility reduceMotion=true, hiding is instantaneous with 0 fade widgets.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(reduceMotion: true),
+        child: RehlswHost(
+          child: SizedBox(
+            width: 1120,
+            height: 280,
+            child: DetailsBand(
+              controller: DetailsController(m)..follow(true),
+              ui: ui,
+              height: 280,
+              onResize: (_) {},
+              onCollapse: () {},
+            ),
+          ),
+        ),
+      ),
+    );
     m.select(row);
+    final reducedBand = find.byType(DetailsBand);
+    final reducedCtl = tester.widget<DetailsBand>(reducedBand).controller..follow(true);
+    addTearDown(reducedCtl.dispose);
     await tester.pump();
     final t2 = net.trackers.last;
     monoMs += 2000;
@@ -2693,14 +2720,13 @@ void main() {
     t2.emitAnswer(wave('GhostB', 900), true);
     monoMs += 2000;
     t2.emitAnswer(wave('GhostA', 1400), true);
-    await tester.pump(const Duration(milliseconds: 1100));
-    UiSettings.reduceMotion = true;
+    await tester.pump();
     m.setHideFakePlayers(false);
     await tester.pump();
-    expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
+    expect(find.descendant(of: reducedBand, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     m.setHideFakePlayers(true);
     await tester.pump();
-    expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
+    expect(find.descendant(of: reducedBand, matching: find.text('GhostA_0 (fake)')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -2982,9 +3008,9 @@ void main() {
     monoMs += 3000;
     tracker.emitAnswer(rapidTick('mp_map3', 32, const <int>[90, 12, 18, 80, 21, 11]), true);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect(
-      find.descendant(of: band, matching: find.text('Server is actually empty - 6 fake players hidden, fake maps detected')),
+      find.descendant(of: band, matching: find.text('Server is actually empty - 6 fake players hidden, rotating fake maps')),
       findsOneWidget,
     );
     expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
@@ -2999,7 +3025,7 @@ void main() {
     tracker.emitAnswer(rapidTick('mp_map4', 32, const <int>[55, 14, 22, 61, 19, 10]), true);
     await tester.pump();
     expect(
-      find.descendant(of: band, matching: find.text('Server is actually empty - 6 fake players hidden, fake maps detected')),
+      find.descendant(of: band, matching: find.text('Server is actually empty - 6 fake players hidden, rotating fake maps')),
       findsOneWidget,
     );
     expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
@@ -3540,7 +3566,7 @@ void main() {
     monoMs += 1600;
     tracker.emitAnswer(tick('aim_qpad_2007', waveA, 0.0, 500.0, 3.2), true);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
     expect(find.descendant(of: band, matching: find.text('14 fake players hidden (spoofed by server)')), findsOneWidget);
 
@@ -3568,7 +3594,7 @@ void main() {
     await tester.pump();
     expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
     expect(
-      find.descendant(of: band, matching: find.text('14 fake players hidden, fake maps detected (spoofed by server)')),
+      find.descendant(of: band, matching: find.text('14 fake players hidden, rotating fake maps (spoofed by server)')),
       findsOneWidget,
     );
 
@@ -3852,8 +3878,8 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey<String>('info2003:players-spinner')), findsOneWidget);
 
-    // After 400ms fade settles: spinner unmounts cleanly and bottom summary footer appears!
-    await tester.pump(const Duration(milliseconds: 500));
+    // After 720ms fade settles: spinner unmounts cleanly and bottom summary footer appears!
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey<String>('info2003:players-spinner')), findsNothing);
     expect(find.text('8 fake players hidden (spoofed by server)'), findsOneWidget);
 
@@ -3875,8 +3901,111 @@ void main() {
     monoMs += 2000;
     infoTracker.emitAnswer(wave('fy_inferno', 'GA', 2400, includeReal: false), true);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect(find.text('Server is actually empty - 8 fake players hidden, fake maps detected'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Suppresses connectingText during Checking players... and enforces bounded <=3.0s presentational pre-proof hold', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Pre-Proof Hold Server',
+      game: cs,
+      players: 20,
+      max: 32,
+      map: 'de_nuke',
+      pingMs: 20,
+      host: '198.51.100.248',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    final otherSrv = srv.copyWith(name: 'Other Clean', host: '198.51.100.249', players: 1);
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv, otherSrv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows[0];
+    final otherRow = m.internetList!.rows[1];
+    m.select(row);
+
+    LiveResult churnTick(int claimed, int listed, String prefix, int realScore) => LiveResult()
+      ..info = srv.copyWith(players: claimed)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        PlayerInfo('RealHold', realScore, '10:00', durationSec: 600.0 + (monoMs - 1000) / 1000.0),
+        for (var i = 0; i < listed - 1; i++)
+          PlayerInfo(
+            '${prefix}_$i',
+            i,
+            '${(720 + i * 17) ~/ 60}:${'${(720 + i * 17) % 60}'.padLeft(2, '0')}',
+            durationSec: 720.0 + i * 17,
+          ),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final band = find.byType(DetailsBand);
+    final ctl = tester.widget<DetailsBand>(band).controller;
+
+    // Tick 1: initial 20/20 list displayed (RealHold score 50 + InitA_18 score 18 near top of viewport).
+    tracker.emitAnswer(churnTick(20, 20, 'InitA', 50), true);
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isFalse);
+    expect(find.descendant(of: band, matching: find.text('InitA_18')), findsOneWidget);
+
+    // Tick 2 (t=2000): claimed=20, listed=14 (spread=6 >= 5 -> hasRawChurn + Checking players! Also claimed>listed by 6!).
+    // 1) "6 more connecting" MUST be suppressed while Checking players... spins!
+    // 2) Pre-proof hold keeps InitA rows + updates RealHold score in place (50 -> 55) + never writes unproven hidden fakes to ListRow!
+    monoMs += 1000;
+    tracker.emitAnswer(churnTick(20, 14, 'ChurnB', 55), true);
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isTrue);
+    expect(ctl.preProofHeldCount, 20);
+    expect(row.liveHiddenFakes, 0, reason: 'pre-proof hold must never write unproven counts into ListRow');
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players...')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing, reason: 'connectingText must never collide with Checking players...');
+    expect(find.descendant(of: band, matching: find.text('InitA_18')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('55')), findsOneWidget);
+
+    // Tick 3 (t=3500, 1.5s into 3.0s hold): still holding InitA_18 calmly without restarting deadline.
+    monoMs += 1500;
+    tracker.emitAnswer(churnTick(18, 12, 'ChurnC', 58), true);
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isTrue);
+    expect(find.descendant(of: band, matching: find.text('InitA_18')), findsOneWidget);
+
+    // Past 3.0s monotonic deadline (t=5100): hold releases cleanly and does NOT re-acquire in the same checking episode!
+    monoMs += 1600;
+    await tester.pump(const Duration(milliseconds: 3100));
+    expect(ctl.isPreProofHolding, isFalse);
+    tracker.emitAnswer(churnTick(19, 13, 'ChurnD', 59), true);
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isFalse, reason: 'hold must not re-acquire in same checking episode after 3.0s expiry');
+    expect(find.descendant(of: band, matching: find.text('ChurnD_11')), findsOneWidget);
+
+    // Switching server and Hide OFF / empty / pause release cleanly.
+    m.select(otherRow);
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isFalse);
+
+    // Incomplete initial packet (20/12 -> 20/20) must NOT seed a 12-row hold under "Players 20".
+    m.select(row);
+    await tester.pump();
+    final tInc = net.trackers.last;
+    monoMs += 1000;
+    tInc.emitAnswer(churnTick(20, 12, 'ShortA', 50), true);
+    await tester.pump();
+    monoMs += 1000;
+    tInc.emitAnswer(churnTick(20, 20, 'FullB', 52), true);
+    await tester.pump();
+    expect(ctl.filteredPlayers.visible.length, 20, reason: 'incomplete 12-row list must never be frozen under a 20-player full reply');
 
     await tester.pumpWidget(const SizedBox());
   });

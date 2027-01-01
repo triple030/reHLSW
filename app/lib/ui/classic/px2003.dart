@@ -553,16 +553,52 @@ class _PxListState extends State<PxList> {
   bool _orderDesc = false;
   int Function(String, String)? _orderCmp;
   List<int> _orderCache = const <int>[];
+  List<String> _lastNonExitKeys = const <String>[];
+  Map<String, int>? _frozenExitOrder;
 
   /// The shown order of the rows: indexes into [PxList.rows], equal cells in the order given.
   List<int> _order() {
     final rows = widget.rows;
     final cmp = widget.compare;
+    final exitsNow = _hasExits;
+    if (exitsNow) {
+      if (_frozenExitOrder == null && _lastNonExitKeys.isNotEmpty) {
+        _frozenExitOrder = <String, int>{
+          for (var i = 0; i < _lastNonExitKeys.length; i++) _lastNonExitKeys[i]: i,
+        };
+      }
+      final frozen = _frozenExitOrder;
+      if (frozen != null && frozen.isNotEmpty) {
+        if (identical(rows, _orderRows) && rows.length == _orderLen && _orderCol == -3) {
+          return _orderCache;
+        }
+        _orderRows = rows;
+        _orderLen = rows.length;
+        _orderCol = -3;
+        final identity = List<int>.generate(rows.length, (i) => i);
+        final origKeys = _rowKeys(identity);
+        identity.sort((a, b) {
+          final pa = frozen[origKeys[a]] ?? (1000000 + a);
+          final pb = frozen[origKeys[b]] ?? (1000000 + b);
+          final c = pa.compareTo(pb);
+          return c != 0 ? c : a.compareTo(b);
+        });
+        _frozenExitOrder = <String, int>{
+          for (var i = 0; i < identity.length; i++) origKeys[identity[i]]: i,
+        };
+        return _orderCache = identity;
+      }
+    } else {
+      _frozenExitOrder = null;
+    }
     if (identical(rows, _orderRows) &&
         rows.length == _orderLen &&
         _col == _orderCol &&
         _desc == _orderDesc &&
         identical(cmp, _orderCmp)) {
+      if (!exitsNow) {
+        _lastNonExitKeys = _rowKeys(_orderCache);
+      }
       return _orderCache;
     }
     _orderRows = rows;
@@ -577,6 +613,12 @@ class _PxListState extends State<PxList> {
         final c = cmp(cell(a), cell(b));
         return c != 0 ? (_desc ? -c : c) : a.compareTo(b);
       });
+    }
+    final keysNow = _rowKeys(idx);
+    if (!exitsNow) {
+      _lastNonExitKeys = keysNow;
+    } else {
+      _frozenExitOrder = <String, int>{for (var i = 0; i < keysNow.length; i++) keysNow[i]: i};
     }
     return _orderCache = idx;
   }
@@ -853,6 +895,8 @@ class _PxListState extends State<PxList> {
                 _selKey = null;
                 _top = 0;
                 _exitingKeysAboveTop.clear();
+                _frozenExitOrder = null;
+                _lastNonExitKeys = const <String>[];
               });
               return;
             }

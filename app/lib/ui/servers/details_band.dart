@@ -758,7 +758,13 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Flexible(child: value(r.row.playersWithQueue)),
+            Flexible(
+              child: value(
+                controller.preProofHeldCount != null && f.max > 0
+                    ? '${controller.preProofHeldCount} / ${f.max}'
+                    : r.row.playersWithQueue,
+              ),
+            ),
             if (f.password) ...<Widget>[
               SizedBox(width: lx(5)),
               Padding(
@@ -849,6 +855,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? controller.knownGhostNames : const <String>{},
+      allowNeutralExits: animateFade && filtered.hidden > 0,
       preserveExiting: canFade && filtered.bridging,
     );
     final renderedCells = <PlayerCells>[for (final rp in renderedPlayers) rp.cell];
@@ -881,8 +888,15 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
         filtered.detected > 0 ||
         filtered.bridging ||
         (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
-    // 06 S8a: an empty list (no answer, players not listed) is no sign of anyone connecting
-    final connecting = (rawPlayers.isEmpty || hasFakeDeduction)
+    final fakeStatus = (useRconPlayers || serverOffline)
+        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
+        : fakePlayerHeaderStatus(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            fading: _fadeTracker.isFiltering,
+          );
+    // 06 S8a: an empty list (no answer, players not listed) or active verification/deduction is no sign of anyone connecting
+    final connecting = (rawPlayers.isEmpty || hasFakeDeduction || fakeStatus.spinning)
         ? ''
         : connectingText(
             f.players,
@@ -976,13 +990,6 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       validLiveHidden: validLiveHidden,
       hideFakePlayers: hideFakes,
     );
-    final fakeStatus = (useRconPlayers || serverOffline)
-        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
-        : fakePlayerHeaderStatus(
-            filtered: filtered,
-            hideFakePlayers: hideFakes,
-            fading: hasFadingRows,
-          );
     final fakeFooter = (useRconPlayers || serverOffline)
         ? const (label: '', tooltip: '')
         : fakePlayerFooterSummary(
@@ -991,8 +998,11 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
             hasVisiblePlayers: cells.isNotEmpty,
             spinning: fakeStatus.spinning,
           );
+    final heldCount = !useRconPlayers && !serverOffline ? controller.preProofHeldCount : null;
     final playersCountPart = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
+        : heldCount != null
+        ? '$heldCount'
         : (!serverOffline && r.asked)
         ? (headerSummary.nonHiddenBots > 0
             ? tr('${headerSummary.shownHumans} + ${counted(headerSummary.nonHiddenBots, 'bot')}')
@@ -1035,19 +1045,21 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
         if (playersCountPart.isNotEmpty) {
           spans.add(TextSpan(text: '$playersCountPart, '));
         }
-        spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: EdgeInsets.only(right: m.px(4)),
-              child: InlineSpinner(
-                key: const ValueKey<String>('details:players-spinner'),
-                size: m.px(10),
-                color: col,
+        if (FakePlayerFadeTracker.canAnimate(context)) {
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsets.only(right: m.px(4)),
+                child: InlineSpinner(
+                  key: const ValueKey<String>('details:players-spinner'),
+                  size: m.px(10),
+                  color: col,
+                ),
               ),
             ),
-          ),
-        );
+          );
+        }
         spans.add(TextSpan(text: tr(fakeStatus.label)));
         if (playersConnPart.isNotEmpty) {
           spans.add(TextSpan(text: ', $playersConnPart'));

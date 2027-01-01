@@ -30,6 +30,10 @@ class FilteredPlayers {
     this.phase = VerificationPhase.idle,
     this.provisionalHidden = 0,
     this.mapSpoofing = false,
+    this.rotatingMaps = false,
+    this.variableFakeCount = false,
+    this.hiddenMin = 0,
+    this.hiddenMax = 0,
   });
 
   final List<PlayerInfo> visible;
@@ -52,6 +56,18 @@ class FilteredPlayers {
 
   /// True when continuous-player map spoofing (rapid map cycling or bounce-back) is active.
   final bool mapSpoofing;
+
+  /// True when the server is actively rotating across multiple fake maps (2+ transitions, 2+ bounces, or Q3 rapid mode).
+  final bool rotatingMaps;
+
+  /// True when an active proven A2S session has fluctuating hidden fake-player counts across ticks.
+  final bool variableFakeCount;
+
+  /// Minimum recently observed non-zero hidden count on the current proven session (for tooltip inspection).
+  final int hiddenMin;
+
+  /// Maximum recently observed non-zero hidden count on the current proven session (for tooltip inspection).
+  final int hiddenMax;
 }
 
 class _DupSnapshot {
@@ -142,6 +158,8 @@ class FakePlayerFilter {
   final List<(int, String, bool)> _aMapSamples = <(int, String, bool)>[];
   final List<int> _aMapBounceTimes = <int>[];
   bool _aMapSpoofing = false;
+  bool _aRotatingMaps = false;
+  bool _aMapSpoofSessionPinned = false;
   int? _aLastMapSpoofMs;
   Map<String, (double, bool)> _aPrevTimed = <String, (double, bool)>{};
   Set<String> _aPrevInvalidNames = <String>{};
@@ -168,8 +186,15 @@ class FakePlayerFilter {
   int? _aLastCorrobMs;
   int _aCommittedTicks = 0;
   int _aFilteringTicks = 0;
-  int _aMinRawInWindow = -1;
-  int _aMaxRawInWindow = -1;
+  int _aMinClaimedInWindow = -1;
+  int _aMaxClaimedInWindow = -1;
+  int _aMinListedInWindow = -1;
+  int _aMaxListedInWindow = -1;
+  bool _aCheckingStartupLatch = false;
+  bool _aVariableHidden = false;
+  int _aLastProvenHidden = 0;
+  int _aSameHiddenStreak = 0;
+  final List<int> _aRecentHiddenCounts = <int>[];
   int _aLastUnmatchedVisibleArrivals = 0;
 
   // Algorithm B (Quake 3) shared baselines.
@@ -220,6 +245,10 @@ class FakePlayerFilter {
 
   /// True when continuous-roster A2S map spoofing (>= 3 distinct maps in 7 continuous ticks) was detected.
   bool get a2sMapSpoofingDetected => _family == 'a2s' && _aMapSpoofing;
+
+  /// True when unproven A2S startup commits have churn or ghost-event evidence warranting a calm pre-proof hold.
+  bool get hasPreProofChurnEvidence =>
+      _family == 'a2s' && !_aServerProven && (_aCheckingStartupLatch || _aEventTimes.isNotEmpty);
 
   /// Read-only snapshot of proven A2S ghost names (used to fade ghosts that vanish off a variable tail).
   Set<String> get knownGhostNames =>
@@ -277,6 +306,8 @@ class FakePlayerFilter {
     _aMapSamples.clear();
     _aMapBounceTimes.clear();
     _aMapSpoofing = false;
+    _aRotatingMaps = false;
+    _aMapSpoofSessionPinned = false;
     _aLastMapSpoofMs = null;
     _aPrevTimed = <String, (double, bool)>{};
     _aPrevInvalidNames = <String>{};
@@ -303,8 +334,15 @@ class FakePlayerFilter {
     _aLastCorrobMs = null;
     _aCommittedTicks = 0;
     _aFilteringTicks = 0;
-    _aMinRawInWindow = -1;
-    _aMaxRawInWindow = -1;
+    _aMinClaimedInWindow = -1;
+    _aMaxClaimedInWindow = -1;
+    _aMinListedInWindow = -1;
+    _aMaxListedInWindow = -1;
+    _aCheckingStartupLatch = false;
+    _aVariableHidden = false;
+    _aLastProvenHidden = 0;
+    _aSameHiddenStreak = 0;
+    _aRecentHiddenCounts.clear();
     _aLastUnmatchedVisibleArrivals = 0;
 
     _bPrevUnique = <String, int>{};

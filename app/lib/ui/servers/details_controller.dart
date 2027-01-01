@@ -191,6 +191,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (!model.hideFakePlayers) {
       occChanged = _clearBridge(clearRowVote: true);
       _clearLastCalm();
+      _clearPreProofHold(resetEpisode: true);
     }
     final curLive = _filteredEffectiveSource ?? live;
     if (r != null && curLive != null) {
@@ -358,7 +359,163 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   bool _bridgeSawReset = false;
   Timer? _bridgeTimer;
 
+  // Bounded presentational pre-proof hold: holds the initial player list calmly for at most 3.0s
+  // while A2S pre-proof churn converges, without ever writing unproven counts to ListRow occupancy.
+  static const Duration _preProofHoldMaxDuration = Duration(seconds: 3);
+  List<PlayerInfo>? _preProofHoldPlayers;
+  int? _preProofHoldCount;
+  Duration? _preProofHoldUntilMono;
+  bool _preProofHoldUsedInEpisode = false;
+  Timer? _preProofHoldTimer;
+  List<PlayerInfo> _lastShownPreProofPlayers = const <PlayerInfo>[];
+  int _lastShownPreProofCount = 0;
+
   static const Duration _checkingFreshTtl = Duration(seconds: 12);
+
+  /// True while a strictly presentational <= 3.0s pre-proof churn hold snapshot is active.
+  bool get isPreProofHolding {
+    final until = _preProofHoldUntilMono;
+    if (_preProofHoldPlayers == null ||
+        until == null ||
+        !model.hideFakePlayers ||
+        !answered ||
+        !_wanted ||
+        !_filtered.checking ||
+        _filtered.filtering ||
+        _filtered.bridging ||
+        _filtered.hidden > 0) {
+      return false;
+    }
+    return model.mono() < until;
+  }
+
+  /// Held pre-proof display player count (read-only presentational override, never mutates ListRow occupancy).
+  int? get preProofHeldCount => isPreProofHolding ? _preProofHoldCount : null;
+
+  void _clearPreProofHold({required bool resetEpisode}) {
+    _preProofHoldTimer?.cancel();
+    _preProofHoldTimer = null;
+    _preProofHoldPlayers = null;
+    _preProofHoldCount = null;
+    _preProofHoldUntilMono = null;
+    if (resetEpisode) {
+      _preProofHoldUsedInEpisode = false;
+      _lastShownPreProofPlayers = const <PlayerInfo>[];
+      _lastShownPreProofCount = 0;
+    }
+  }
+
+  void _onPreProofHoldExpired() {
+    _preProofHoldTimer = null;
+    if (_disposed || _preProofHoldPlayers == null) {
+      return;
+    }
+    _clearPreProofHold(resetEpisode: false);
+    _notify();
+  }
+
+  void _updateHeldRowsInPlace(List<PlayerInfo> current) {
+    final held = _preProofHoldPlayers;
+    if (held == null || held.isEmpty || current.isEmpty) {
+      return;
+    }
+    final curCounts = <String, int>{};
+    final curByName = <String, PlayerInfo>{};
+    for (final p in current) {
+      final nm = p.name.trim();
+      if (nm.isEmpty) continue;
+      curCounts[nm] = (curCounts[nm] ?? 0) + 1;
+      curByName[nm] = p;
+    }
+    final heldCounts = <String, int>{};
+    for (final p in held) {
+      final nm = p.name.trim();
+      if (nm.isEmpty) continue;
+      heldCounts[nm] = (heldCounts[nm] ?? 0) + 1;
+    }
+    for (var i = 0; i < held.length; i++) {
+      final nm = held[i].name.trim();
+      if (nm.isNotEmpty && heldCounts[nm] == 1 && curCounts[nm] == 1) {
+        held[i] = curByName[nm]!;
+      }
+    }
+  }
+
+  void _syncPreProofHold(
+    ListRow r,
+    GameDef? d,
+    LiveResult res,
+    FilteredPlayers rawView, {
+    required bool acceptedFresh,
+  }) {
+    final family = d?.family ?? '';
+    final gameKey = d?.key ?? r.rec.gameKey;
+    final infoPlayers = res.info?.players ?? res.players.length;
+    final eligibleBase = model.hideFakePlayers &&
+        FakePlayerFilter.supportsA2s(family, gameKey) &&
+        _wanted &&
+        answered &&
+        r.online &&
+        res.playersReceived &&
+        !res.infoOnlyFallback &&
+        !res.playersTruncated &&
+        res.players.isNotEmpty &&
+        infoPlayers > 0 &&
+        !(r.rec.tv || (res.info?.tv ?? false)) &&
+        !_isBridgeActive(model.mono());
+
+    if (!eligibleBase || rawView.hidden > 0 || rawView.filtering || _filtered.bridging) {
+      _clearPreProofHold(resetEpisode: true);
+      if (!eligibleBase || rawView.hidden > 0 || rawView.filtering) {
+        _lastShownPreProofPlayers = const <PlayerInfo>[];
+        _lastShownPreProofCount = 0;
+      }
+      return;
+    }
+
+    if (!acceptedFresh) {
+      if (_preProofHoldUntilMono != null && model.mono() >= _preProofHoldUntilMono!) {
+        _clearPreProofHold(resetEpisode: false);
+      }
+      return;
+    }
+
+    final nowMono = model.mono();
+    final hasChurn = _fakeFilter.hasPreProofChurnEvidence;
+    if (!_filtered.checking || !hasChurn) {
+      _clearPreProofHold(resetEpisode: true);
+      if (res.players.length >= infoPlayers) {
+        _lastShownPreProofPlayers = List<PlayerInfo>.unmodifiable(res.players);
+        _lastShownPreProofCount = infoPlayers;
+      }
+      return;
+    }
+
+    if (_preProofHoldPlayers != null) {
+      if (_preProofHoldUntilMono == null || nowMono >= _preProofHoldUntilMono!) {
+        _clearPreProofHold(resetEpisode: false);
+        return;
+      }
+      _updateHeldRowsInPlace(res.players);
+      return;
+    }
+
+    if (_preProofHoldUsedInEpisode) {
+      return;
+    }
+
+    final seedPlayers = _lastShownPreProofPlayers.isNotEmpty ? _lastShownPreProofPlayers : res.players;
+    final seedCount = _lastShownPreProofPlayers.isNotEmpty ? _lastShownPreProofCount : infoPlayers;
+    _preProofHoldPlayers = List<PlayerInfo>.of(seedPlayers);
+    _preProofHoldCount = seedCount;
+    _preProofHoldUntilMono = nowMono + _preProofHoldMaxDuration;
+    _preProofHoldUsedInEpisode = true;
+    _preProofHoldTimer?.cancel();
+    _preProofHoldTimer = Timer(_preProofHoldMaxDuration, _onPreProofHoldExpired);
+    if (_lastShownPreProofPlayers.isNotEmpty) {
+      _updateHeldRowsInPlace(res.players);
+    }
+  }
 
   void _cancelCheckingTimer() {
     _checkingTimer?.cancel();
@@ -413,6 +570,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         phase: nextPhase,
         provisionalHidden: _filtered.provisionalHidden,
         mapSpoofing: _filtered.mapSpoofing,
+        rotatingMaps: _filtered.rotatingMaps,
+        variableFakeCount: _filtered.variableFakeCount,
+        hiddenMin: _filtered.hiddenMin,
+        hiddenMax: _filtered.hiddenMax,
       );
     }
   }
@@ -575,6 +736,15 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (!model.hideFakePlayers) {
       return _filtered;
     }
+    if (isPreProofHolding) {
+      return FilteredPlayers(
+        List<PlayerInfo>.unmodifiable(_preProofHoldPlayers!),
+        checking: true,
+        phase: VerificationPhase.checking,
+        mapSpoofing: _filtered.mapSpoofing,
+        rotatingMaps: _filtered.rotatingMaps,
+      );
+    }
     if (_filtered.checking) {
       final lastFresh = _fakeFilterLastFreshMono;
       final stale = lastFresh == null || (model.mono() - lastFresh) > _checkingFreshTtl;
@@ -587,6 +757,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           filtering: _filtered.filtering,
           checking: false,
           mapSpoofing: _filtered.mapSpoofing,
+          rotatingMaps: _filtered.rotatingMaps,
+          variableFakeCount: _filtered.variableFakeCount,
+          hiddenMin: _filtered.hiddenMin,
+          hiddenMax: _filtered.hiddenMax,
         );
       }
     }
@@ -597,6 +771,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _cancelCheckingTimer();
     _clearBridge(clearRowVote: clearRowBridgeVote, targetRow: prevRow, deferTrack: deferTrack);
     _clearLastCalm();
+    _clearPreProofHold(resetEpisode: true);
+    _lastShownPreProofPlayers = const <PlayerInfo>[];
+    _lastShownPreProofCount = 0;
     _rawFiltered = const FilteredPlayers(<PlayerInfo>[]);
     _filtered = const FilteredPlayers(<PlayerInfo>[]);
     _filteredLive = null;
@@ -669,6 +846,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         checking: false,
         phase: rawView.phase,
         mapSpoofing: rawView.mapSpoofing,
+        rotatingMaps: rawView.rotatingMaps,
+        variableFakeCount: rawView.variableFakeCount,
+        hiddenMin: rawView.hiddenMin,
+        hiddenMax: rawView.hiddenMax,
       );
     }
     if (_isBridgeActive(model.mono())) {
@@ -683,6 +864,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         bridging: true,
         phase: VerificationPhase.checking,
         mapSpoofing: rawView.mapSpoofing,
+        rotatingMaps: rawView.rotatingMaps,
       );
     }
     if (rawView.hidden > 0) {
@@ -703,6 +885,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         phase: nextPhase,
         provisionalHidden: rawView.provisionalHidden,
         mapSpoofing: rawView.mapSpoofing,
+        rotatingMaps: rawView.rotatingMaps,
+        variableFakeCount: rawView.variableFakeCount,
+        hiddenMin: rawView.hiddenMin,
+        hiddenMax: rawView.hiddenMax,
       );
     }
     final checking = _computeChecking(rawView, r, d, res);
@@ -723,6 +909,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       phase: nextPhase,
       provisionalHidden: rawView.provisionalHidden,
       mapSpoofing: rawView.mapSpoofing,
+      rotatingMaps: rawView.rotatingMaps,
+      variableFakeCount: rawView.variableFakeCount,
+      hiddenMin: rawView.hiddenMin,
+      hiddenMax: rawView.hiddenMax,
     );
   }
 
@@ -851,6 +1041,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       }
       _filteredEffectiveSource = res;
       _filtered = _projectFilteredPlayers(rawView, r, d, res);
+      _syncPreProofHold(r, d, res, rawView, acceptedFresh: acceptedFresh);
       return acceptedFresh;
     }
     final src = _lastValidFilterSource;
@@ -1090,7 +1281,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
     final rv = filteredPlayers;
     if ((rv.hidden > 0 || rv.bridging) && rv.visible.isEmpty) {
-      return 'Nobody is playing.';
+      return rv.provisionalHidden > 0 ? null : 'Nobody is playing.';
     }
     if (row != null && model.isWardogsRow(row!)) {
       return 'The server does not list its players.';
@@ -1615,9 +1806,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _timer = null;
     _pauseTimer?.cancel();
     _pauseTimer = null;
+    final wasHolding = _preProofHoldPlayers != null;
+    _clearPreProofHold(resetEpisode: true);
     final wasChecking = _filtered.checking;
     _dropCheckingIfNeeded();
-    if (wasChecking) {
+    if (wasChecking || wasHolding) {
       _notify();
     }
   }
@@ -2027,6 +2220,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _committedProjection = null;
         _clearBridge(clearRowVote: true, targetRow: r);
         _clearLastCalm();
+        _clearPreProofHold(resetEpisode: true);
       }
       _cache.remove(r.key);
       answered = false;
@@ -2158,6 +2352,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _committedProjection = null;
         _clearBridge(clearRowVote: true, targetRow: cur);
         _clearLastCalm();
+        _clearPreProofHold(resetEpisode: true);
         _dropCheckingIfNeeded();
         _setFilteredPlayers(cur, d, res, commit: false);
         _cache.remove(cur.key);
@@ -2191,6 +2386,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _committedProjection = null;
         _clearBridge(clearRowVote: true, targetRow: cur);
         _clearLastCalm();
+        _clearPreProofHold(resetEpisode: true);
         _recordLivePing(0);
         if (cur.online) {
           _logSilent(cur, d, 'refresh_err');
