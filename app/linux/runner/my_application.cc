@@ -1236,12 +1236,13 @@ static bool request_clean_exit(MyApplication* app) {
     return false;
   }
   app->exit_requested = TRUE;
-  dismiss_all_popups(app, "ownerClosed");
-  teardown_tray_icon(app);
-  send_tray_action(app, "exit");
   cancel_exit_fallback_timer(app);
   app->exit_fallback_timer_id =
       g_timeout_add(3500, exit_fallback_timer_cb, app);
+  cancel_active_file_dialog(app);
+  dismiss_all_popups(app, "ownerClosed");
+  teardown_tray_icon(app);
+  send_tray_action(app, "exit");
   return true;
 }
 

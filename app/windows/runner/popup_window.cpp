@@ -1013,8 +1013,10 @@ void PopupManager::HandleOwnerMessageImpl(HWND hwnd, UINT msg, WPARAM wp,
     }
     case WM_SYSCOMMAND: {
       const WPARAM cmd = wp & 0xFFF0;
-      if (cmd == SC_MOVE || cmd == SC_SIZE || cmd == SC_MINIMIZE ||
-          cmd == SC_MAXIMIZE || cmd == SC_CLOSE) {
+      if (cmd == SC_CLOSE) {
+        DismissForOwner(hwnd, "ownerClosed");
+      } else if (cmd == SC_MOVE || cmd == SC_SIZE || cmd == SC_MINIMIZE ||
+                 cmd == SC_MAXIMIZE) {
         DismissAll("move");
       }
       return;

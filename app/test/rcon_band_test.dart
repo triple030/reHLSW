@@ -11,9 +11,11 @@ import 'package:rehlsw/ui/servers/rcon_band.dart';
 import 'package:rehlsw/ui/servers/rcon_band_header.dart';
 import 'package:rehlsw/ui/servers/rcon_chat_tab.dart';
 import 'package:rehlsw/ui/servers/rcon_players_tab.dart';
+import 'package:rehlsw/ui/servers/rcon_workspace.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/widgets/controls.dart';
 import 'package:rehlsw/ui/widgets/field.dart';
+import 'package:rehlsw_core/io.dart' show FirewallDiagnosis, FirewallStatus;
 import 'package:rehlsw_core/rehlsw_core.dart';
 
 import 'model_test.dart' show q3, q3Net;
@@ -1135,6 +1137,71 @@ void main() {
           expect(find.byKey(const ValueKey<String>('rcon:log')), findsOneWidget);
         }
       }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('RconWorkspace console search request from Log tab clears logTabActive and defers no-log diagnosis until Log tab reopens', (tester) async {
+      var diagCalls = 0;
+      final c = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (h, p, pass, set, {user = ''}) => FakeRcon(pass, set.protocol),
+        noLogTimeout: const Duration(milliseconds: 50),
+        firewallChecker: ({required int port, String protocol = 'udp'}) async {
+          diagCalls++;
+          return FirewallDiagnosis(
+            status: FirewallStatus.blocked,
+            backend: 'test',
+            protocol: protocol,
+            port: port,
+            summary: 'blocked',
+            allowCommand: '',
+          );
+        },
+      );
+      addTearDown(c.dispose);
+      final hlRow = ListRow(
+        rec('HL Diag Server', '192.168.1.89', 27015, game: 'Counter-Strike 1.6'),
+        query: const Endpoint('192.168.1.89', 27015),
+      );
+      c
+        ..follow(hlRow)
+        ..password = 'secret';
+      await c.connect();
+
+      await tester.pumpWidget(
+        RehlswHost(
+          child: SizedBox(
+            width: 820,
+            height: 360,
+            child: RconWorkspace(controller: c),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Switch to Log tab (index 5): lazily starts live log and marks Log tab active.
+      await tester.tap(find.byKey(const ValueKey<String>('rcon-tab:Log')));
+      await tester.pump();
+      await tester.pump();
+      expect(c.logging, isTrue);
+
+      // Trigger Ctrl+Shift+F console search request while on Log tab: switches to Console (0)
+      // and must clear logTabActive via onWorkspaceTabSelected(0).
+      c.requestConsoleSearch();
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('rcon:console')), findsOneWidget);
+
+      // Let the 50ms no-log timer expire while viewing Console: diagnosis must stay deferred.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(diagCalls, 0);
+
+      // Re-opening Log tab runs the deferred diagnosis once.
+      await tester.tap(find.byKey(const ValueKey<String>('rcon-tab:Log')));
+      await tester.pump();
+      await tester.pump();
+      expect(diagCalls, 1);
+
       await tester.pumpWidget(const SizedBox());
     });
   });

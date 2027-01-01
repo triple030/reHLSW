@@ -1,5 +1,6 @@
 #include "frameless.h"
 #include "drop_files.h"
+#include "frame_bounds.h"
 #include "popup_window.h"
 #include "text_bound.h"
 #include "utils.h"
@@ -112,21 +113,29 @@ flutter::EncodableValue SizeValue(LONG w, LONG h) {
   });
 }
 
-double Arg(const flutter::EncodableMap& map, const char* key, double fallback) {
+bool TryArg(const flutter::EncodableMap& map, const char* key, double* out) {
   auto it = map.find(flutter::EncodableValue(std::string(key)));
   if (it == map.end()) {
-    return fallback;
+    return false;
   }
   if (const double* d = std::get_if<double>(&it->second)) {
-    return *d;
+    *out = *d;
+    return true;
   }
   if (const int32_t* i = std::get_if<int32_t>(&it->second)) {
-    return *i;
+    *out = static_cast<double>(*i);
+    return true;
   }
   if (const int64_t* l = std::get_if<int64_t>(&it->second)) {
-    return static_cast<double>(*l);
+    *out = static_cast<double>(*l);
+    return true;
   }
-  return fallback;
+  return false;
+}
+
+double Arg(const flutter::EncodableMap& map, const char* key, double fallback) {
+  double v = fallback;
+  return TryArg(map, key, &v) ? v : fallback;
 }
 
 }  // namespace
@@ -150,10 +159,10 @@ Frameless::Frameless(HWND window, HWND child,
     const std::string& m = call.method_name();
     if (m == "setFrame") {
       if (const auto* map = std::get_if<flutter::EncodableMap>(call.arguments())) {
-        req_left_ = Arg(*map, "left", req_left_);
-        req_top_ = Arg(*map, "top", req_top_);
-        req_right_ = Arg(*map, "right", req_right_);
-        req_bottom_ = Arg(*map, "bottom", req_bottom_);
+        req_left_ = SanitizeFrameMargin(Arg(*map, "left", req_left_), req_left_);
+        req_top_ = SanitizeFrameMargin(Arg(*map, "top", req_top_), req_top_);
+        req_right_ = SanitizeFrameMargin(Arg(*map, "right", req_right_), req_right_);
+        req_bottom_ = SanitizeFrameMargin(Arg(*map, "bottom", req_bottom_), req_bottom_);
         if (composited_) {
           left_ = req_left_;
           top_ = req_top_;
@@ -162,9 +171,12 @@ Frameless::Frameless(HWND window, HWND child,
         } else {
           left_ = top_ = right_ = bottom_ = 0;
         }
-        grip_ = Arg(*map, "grip", grip_);
-        min_w_ = Arg(*map, "minWidth", min_w_);
-        min_h_ = Arg(*map, "minHeight", min_h_);
+        grip_ = SanitizeFrameGrip(Arg(*map, "grip", grip_), grip_);
+        double raw_min_w = 0.0;
+        double raw_min_h = 0.0;
+        const bool has_min_w = TryArg(*map, "minWidth", &raw_min_w);
+        const bool has_min_h = TryArg(*map, "minHeight", &raw_min_h);
+        ApplyFrameMinSize(has_min_w, raw_min_w, has_min_h, raw_min_h, min_w_, min_h_);
         const auto lw = map->find(flutter::EncodableValue(std::string("lockWidth")));
         if (lw != map->end() && std::holds_alternative<bool>(lw->second)) {
           lock_w_ = std::get<bool>(lw->second);

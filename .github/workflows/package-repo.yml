@@ -31,7 +31,6 @@ concurrency:
 
 jobs:
   build-repo:
-    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: package-repo
@@ -54,7 +53,7 @@ jobs:
         id: download
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          TARGET_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           if [ -z "$TARGET_TAG" ]; then

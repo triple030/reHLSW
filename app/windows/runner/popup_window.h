@@ -147,6 +147,7 @@ class PopupManager {
   bool IsActivePopupHwnd(HWND h) const;
   bool IsFocusablePopupHwnd(HWND h) const;
   void DismissSlotFromNative(int slot, const char* reason);
+  void DismissForOwner(HWND owner_hwnd, const char* reason);
 
  private:
   using Result = std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>;
@@ -167,7 +168,6 @@ class PopupManager {
   PopupWindow* FindVisiblePopupForHwnd(HWND h) const;
   void HideSlotInternal(int slot);
   void DismissAll(const char* reason);
-  void DismissForOwner(HWND owner_hwnd, const char* reason);
   void EmitDismissed(int slot, const char* reason);
 
   static PopupManager* instance_;

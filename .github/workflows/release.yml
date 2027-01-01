@@ -494,6 +494,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist/release
+          pattern: 'release-{win-x64,linux-x64,linux-arm64}'
           merge-multiple: true
 
       - name: Signed update list

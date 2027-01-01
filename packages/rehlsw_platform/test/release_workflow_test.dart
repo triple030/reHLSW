@@ -254,10 +254,10 @@ void main() {
     expect('compression-level: 0'.allMatches(linuxJob).length, 2);
   });
 
-  test('package-repo.yml skips pages.yml on drafts, guards prereleases, and supports release event tag', () {
+  test('package-repo.yml skips pages.yml on drafts, guards prereleases, and uses inputs.tag', () {
     final pkgRepo = File('../../.github/workflows/package-repo.yml').readAsStringSync().replaceAll('\r\n', '\n');
-    expect(pkgRepo, contains(r'TARGET_TAG: ${{ inputs.tag || github.event.release.tag_name }}'));
-    expect(pkgRepo, contains("if: github.event_name != 'release' || !github.event.release.prerelease"));
+    expect(pkgRepo, contains(r'TARGET_TAG: ${{ inputs.tag }}'));
+    expect(pkgRepo, isNot(contains('github.event.release')));
     expect(pkgRepo, contains('--json isPrerelease --jq .isPrerelease'));
     expect(pkgRepo, contains('gh release view "\$TARGET_TAG" --json isDraft --jq .isDraft'));
     expect(pkgRepo, contains('if [ "\$IS_DRAFT" = "true" ]; then'));

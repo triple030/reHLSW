@@ -948,5 +948,66 @@ void main() {
       expect(opened, <String>[desktopAppUrl]);
       await _end(t);
     });
+
+    testWidgets('TabletServersShell scan progress bar shows during Web Lite unknown-total fetch and proportional known-total scan', (t) async {
+      final (m, _, _) = await _pumpResponsive(t, page: const Size(768, 1024), skin: 'reHLSW', webLite: true);
+      expect(find.byType(TabletServersShell), findsOneWidget);
+      expect(key('tablet:scan-progress'), findsNothing);
+
+      final g = m.internetList!;
+      // Web Lite static feed fetch: scanning=true while listed==0.
+      g
+        ..scanning = true
+        ..listed = 0
+        ..answered = 0;
+      m.progressTick.value++;
+      await t.pump();
+      expect(key('tablet:scan-progress'), findsOneWidget);
+      var frac = t.widget<FractionallySizedBox>(
+        find.descendant(of: key('tablet:scan-progress'), matching: find.byType(FractionallySizedBox)),
+      );
+      expect(frac.widthFactor, 1.0);
+      var fill = t.widget<ColoredBox>(
+        find.descendant(
+          of: find.descendant(of: key('tablet:scan-progress'), matching: find.byType(FractionallySizedBox)),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(fill.color.a, closeTo(0.45, 0.02));
+
+      // Known-total scan: proportional width at full opacity.
+      g
+        ..listed = 100
+        ..answered = 35;
+      m.progressTick.value++;
+      await t.pump();
+      frac = t.widget<FractionallySizedBox>(
+        find.descendant(of: key('tablet:scan-progress'), matching: find.byType(FractionallySizedBox)),
+      );
+      expect(frac.widthFactor, closeTo(0.35, 0.001));
+      fill = t.widget<ColoredBox>(
+        find.descendant(
+          of: find.descendant(of: key('tablet:scan-progress'), matching: find.byType(FractionallySizedBox)),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(fill.color.a, closeTo(1.0, 0.01));
+
+      // Background Internet scan must not leak onto Lists tab when Lists is not scanning.
+      m.setTab(ServersTab.lists);
+      await t.pump();
+      expect(key('tablet:scan-progress'), findsNothing);
+
+      // Switching back to Internet restores it; finishing scan hides it.
+      m.setTab(ServersTab.internet);
+      await t.pump();
+      expect(key('tablet:scan-progress'), findsOneWidget);
+      g.scanning = false;
+      m.progressTick.value++;
+      await t.pump();
+      expect(key('tablet:scan-progress'), findsNothing);
+
+      await _end(t);
+    });
   });
 }

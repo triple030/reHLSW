@@ -132,6 +132,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
       _consoleSearchOpen = true;
       _openConsoleSearchSeq = seq;
     });
+    _c.onWorkspaceTabSelected(0);
   }
 
   static int _keep(int sel, List<String> before, List<String> now) {

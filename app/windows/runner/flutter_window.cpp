@@ -409,6 +409,9 @@ bool FlutterWindow::HideToTray(bool user) {
       return false;
     }
   }
+  if (popup_manager_) {
+    popup_manager_->DismissForOwner(h, "ownerClosed");
+  }
   ShowWindow(h, SW_HIDE);
   if (frameless_) {
     frameless_->Notify("trayAction", flutter::EncodableValue(std::string(user ? "closedToTray" : "hiddenToTray")));

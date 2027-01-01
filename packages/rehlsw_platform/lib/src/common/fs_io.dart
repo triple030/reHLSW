@@ -170,6 +170,7 @@ class IoFs implements Fs {
   @override
   void copy(String from, String to) {
     try {
+      _refuseLink(from);
       _refuseLink(to);
       File(from).copySync(to);
     } on FileSystemException catch (e) {

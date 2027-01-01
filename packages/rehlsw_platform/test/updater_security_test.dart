@@ -412,6 +412,35 @@ void main() {
     expect(() => fs.open(dangling), throwsA(isA<FsError>()));
     expect(() => fs.writeAtomic(dangling, const [1, 2]), throwsA(isA<FsError>()));
     expect(() => fs.mkdirs('$dangling${sep}child'), throwsA(isA<FsError>()));
+    expect(() => fs.copy(dangling, '${dir.path}${sep}copied-dangling.bin'), throwsA(isA<FsError>()));
+    expect(File('${dir.path}${sep}copied-dangling.bin').existsSync(), isFalse);
+
+    final srcFile = File('${dir.path}${sep}real.bin')..writeAsBytesSync(const [7, 8, 9]);
+    final srcLink = '${dir.path}${sep}src-link.bin';
+    Link(srcLink).createSync(srcFile.path);
+    final dstOut = '${dir.path}${sep}dst-out.bin';
+    expect(() => fs.copy(srcLink, dstOut), throwsA(isA<FsError>()));
+    expect(File(dstOut).existsSync(), isFalse);
+
+    final realSub = Directory('${dir.path}${sep}real-sub')..createSync();
+    final subFile = File('${realSub.path}${sep}inside.bin')..writeAsBytesSync(const [4, 5, 6]);
+    final linkSub = '${dir.path}${sep}link-sub';
+    var dirLinksSupported = true;
+    try {
+      Link(linkSub).createSync(realSub.path);
+    } on FileSystemException {
+      dirLinksSupported = false;
+    }
+    if (dirLinksSupported) {
+      expect(() => fs.copy('$linkSub${sep}inside.bin', dstOut), throwsA(isA<FsError>()));
+      expect(File(dstOut).existsSync(), isFalse);
+    }
+
+    final plainCopy = '${dir.path}${sep}plain-copy.bin';
+    fs.copy(srcFile.path, plainCopy);
+    expect(File(plainCopy).readAsBytesSync(), const [7, 8, 9]);
+    expect(subFile.readAsBytesSync(), const [4, 5, 6]);
+
     fs.delete(dangling);
     expect(FileSystemEntity.typeSync(dangling, followLinks: false), FileSystemEntityType.notFound);
   });

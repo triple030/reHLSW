@@ -514,12 +514,15 @@ void main() {
     expect(rconSafeServerFolder('...'), 'server');
     expect(rconSafeServerFolder('.hidden.'), 'hidden');
     expect(rconSafeServerFolder('..foo..'), 'foo');
-    for (final name in const <String>['CON', 'nul', 'Aux.txt', 'PRN.27015', 'com1', 'COM9.log', 'lpt1', 'LPT9.foo', '.con.']) {
+    for (final name in const <String>['CON', 'nul', 'Aux.txt', 'PRN.27015', 'com0', 'COM0.txt', 'com1', 'COM9.log', 'lpt0', 'LPT0.log', 'lpt1', 'LPT9.foo', '.con.']) {
       final safe = rconSafeServerFolder(name);
       expect(safe, startsWith('srv_'), reason: name);
       expect(safe, isNot(equals('.')));
       expect(safe, isNot(equals('..')));
     }
+    expect(rconSafeServerFolder('CONIN\$'), 'CONIN_');
+    expect(rconSafeServerFolder('CONOUT\$'), 'CONOUT_');
+    expect(rconSafeServerFolder('COM0:27015'), 'COM0_27015');
     expect(rconSafeServerFolder('198.51.100.10:27015'), '198.51.100.10_27015');
     expect(extractHttpLogToken('http://127.0.0.1:27099/log/0123456789abcdef0123456789abcdef/srv'), '0123456789abcdef0123456789abcdef');
     expect(redactAll('raw token stays until registered'), 'raw token stays until registered');

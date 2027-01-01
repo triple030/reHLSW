@@ -6,7 +6,7 @@ import 'package:rehlsw_core/io.dart' show FirewallDiagnosis, IoLibFs;
 import 'package:rehlsw_core/rehlsw_core.dart';
 
 final RegExp _winReservedNameRx = RegExp(
-  r'^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)',
+  r'^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9]|LPT[0-9])(?:\.|$)',
   caseSensitive: false,
 );
 

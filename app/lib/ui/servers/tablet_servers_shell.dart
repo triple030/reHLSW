@@ -354,18 +354,21 @@ class _TabletServersShellState extends State<TabletServersShell> {
                               ListenableBuilder(
                                 listenable: Listenable.merge(<Listenable>[md.rowsTick, md.progressTick]),
                                 builder: (context, _) {
-                                  final g = md.tab == ServersTab.internet ? md.internetList : null;
-                                  if (g == null || !g.scanning || g.listed <= 0) {
+                                  if (!md.scanning) {
                                     return const SizedBox.shrink();
                                   }
+                                  final g = md.tab == ServersTab.internet ? md.internetList : null;
+                                  final known = g != null && g.listed > 0;
+                                  final factor = known ? (g.answered / g.listed).clamp(0.0, 1.0) : 1.0;
                                   return SizedBox(
+                                    key: const ValueKey<String>('tablet:scan-progress'),
                                     height: 2,
                                     child: ColoredBox(
                                       color: c.track,
                                       child: FractionallySizedBox(
                                         alignment: Alignment.centerLeft,
-                                        widthFactor: (g.answered / g.listed).clamp(0.0, 1.0),
-                                        child: ColoredBox(color: c.indicator),
+                                        widthFactor: factor,
+                                        child: ColoredBox(color: known ? c.indicator : c.indicator.withValues(alpha: 0.45)),
                                       ),
                                     ),
                                   );

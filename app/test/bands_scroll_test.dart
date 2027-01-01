@@ -17,7 +17,11 @@ void main() {
         FlutterError.onError = (d) {
           final s = d.toString();
           // the list and the band stack; the bands' own rows are checked by their tests
-          if (s.contains('servers_window.dart') || s.contains('server_list.dart')) {
+          if (s.contains('servers_window.dart') ||
+              s.contains('server_list.dart') ||
+              s.contains('server_list_columns.dart') ||
+              s.contains('server_list_controller.dart') ||
+              s.contains('server_list_format.dart')) {
             errs.add(s.split('\n').first);
           }
         };
@@ -44,6 +48,9 @@ void main() {
               final s = d.toString();
               if (s.contains('servers_window.dart') ||
                   s.contains('server_list.dart') ||
+                  s.contains('server_list_columns.dart') ||
+                  s.contains('server_list_controller.dart') ||
+                  s.contains('server_list_format.dart') ||
                   s.contains('details_band.dart') ||
                   s.contains('details_controller.dart') ||
                   s.contains('details_tables.dart') ||
