@@ -22,9 +22,14 @@ import 'region_icon.dart';
 import 'server_list.dart';
 
 /// The width of [text] in [style] (its pixel face in the Original looks).
-double _textWidth(String text, TextStyle style) {
+double _textWidth(String text, TextStyle style, {TextScaler textScaler = TextScaler.noScaling}) {
   final px = PixelFont.isPixel(style) ? PixelFont.resolve(style) : style;
-  final tp = TextPainter(text: TextSpan(style: px, text: text), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+  final tp = TextPainter(
+    text: TextSpan(style: px, text: text),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+    maxLines: 1,
+  )..layout();
   final w = tp.width;
   tp.dispose();
   return w;
@@ -150,7 +155,8 @@ class _ClassicServersViewState extends State<ClassicServersView> {
   bool _countBelow = false;
 
   /// The width of the count line's text in [style] (its pixel face in the Original looks).
-  static double _countWidth(ServersModel md, TextStyle style) => _textWidth(footerParts(md, withNote: false).map((p) => p.$1).join(), style);
+  static double _countWidth(ServersModel md, TextStyle style, {TextScaler textScaler = TextScaler.noScaling}) =>
+      _textWidth(footerParts(md, withNote: false).map((p) => p.$1).join(), style, textScaler: textScaler);
 
   late FilterTyping _typing;
 
@@ -299,7 +305,7 @@ class _ClassicServersViewState extends State<ClassicServersView> {
       // does not fit there and back when it does
       Widget countFit(Widget child) => LayoutBuilder(
         builder: (context, box) {
-          final need = _countWidth(md, statusStyle) + 20;
+          final need = _countWidth(md, statusStyle, textScaler: MediaQuery.textScalerOf(context)) + 20;
           final below = need > box.maxWidth;
           if (below != _countBelow && !filtersOn && !rconOn) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -572,7 +578,8 @@ class _Classic2003Tab extends StatelessWidget {
   }
 
   /// 72 wide as the old picture; a longer word of a language widens the tab instead of losing its end (13 S65).
-  static double widthOf(BuildContext context, String label) => math.max(72, _textWidth(tr(label), _style(context)).ceilToDouble() + 10);
+  static double widthOf(BuildContext context, String label) =>
+      math.max(72, _textWidth(tr(label), _style(context), textScaler: MediaQuery.textScalerOf(context)).ceilToDouble() + 10);
 
   @override
   Widget build(BuildContext context) {
@@ -666,8 +673,9 @@ class _ClassicFilterBar extends StatelessWidget {
     final curGame = model.boxGame;
 
     // the old label columns; a longer word of a language widens its column, so the boxes stay in line
+    final scaler = MediaQuery.textScalerOf(context);
     double column(double min, List<String> labels) =>
-        labels.fold(min, (w, s) => math.max(w, _textWidth(tr(s), labelStyle).ceilToDouble() + 6));
+        labels.fold(min, (w, s) => math.max(w, _textWidth(tr(s), labelStyle, textScaler: scaler).ceilToDouble() + 6));
     final byCountry = model.geoCountryFilterActive;
     final geoLabel = byCountry ? 'Country' : 'Region';
 
@@ -707,7 +715,7 @@ class _ClassicFilterBar extends StatelessWidget {
 
     final checkBoxW = c.kit?.sizeOf('Check')?.width ?? m.heightCheck;
     double checkW(String lbl, {bool raw = false}) =>
-        checkBoxW + 8.0 + _textWidth(raw ? lbl : tr(lbl), labelStyle).ceilToDouble();
+        checkBoxW + 8.0 + _textWidth(raw ? lbl : tr(lbl), labelStyle, textScaler: scaler).ceilToDouble();
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -740,7 +748,7 @@ class _ClassicFilterBar extends StatelessWidget {
         for (final (lbl, raw) in col2Labels) {
           col2W = math.max(col2W, checkW(lbl, raw: raw));
         }
-        final resetW = math.max(m.px(54.0), _textWidth(tr('Reset'), labelStyle).ceilToDouble() + m.px(18.0));
+        final resetW = math.max(m.px(54.0), _textWidth(tr('Reset'), labelStyle, textScaler: scaler).ceilToDouble() + m.px(18.0));
 
         final wider =
             math.max(0.0, gameW - gameMin) + math.max(0.0, latencyW - latMin) + math.max(0.0, versionW - verMin);

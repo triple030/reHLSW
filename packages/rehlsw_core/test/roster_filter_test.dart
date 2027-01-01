@@ -1310,6 +1310,277 @@ void main() {
       expect(after95s.hidden, 0);
     });
 
+    test('Q3 rapid-map low-overlap preservation, arrival/rolling drops, 3-map & dt<=10s guards, handover reset, and mixed-human safety', () {
+      // 1. Proven rapid-map server stays locked through 2..4 survivor draws, 35% aggregate drops,
+      //    and single-overlap zero rolls, while hiding returning/impossible-arrival fake pool members.
+      final filter = RosterFilter();
+      List<PlayerInfo> mk(Map<String, int> scores, {List<PlayerInfo> extra = const <PlayerInfo>[]}) => [
+            for (final e in scores.entries) PlayerInfo(e.key, e.value, '45'),
+            ...extra,
+          ];
+
+      // t0..t2: prove rapid-map across 3 distinct maps with >= 5 nonzero survivors and >= 3 hi-drops.
+      filter.apply(
+        _q3Tick(mk({'P1': 72, 'P2': 65, 'P3': 76, 'P4': 24, 'P5': 54, 'P6': 45, 'P7': 68, 'P8': 62}), map: 'mp_farmhouse', max: 32),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      filter.apply(
+        _q3Tick(mk({'P1': 47, 'P2': 37, 'P3': 60, 'P4': 9, 'P5': 34, 'P9': 61, 'P10': 53, 'P11': 69}), map: 'mp_burgundy', max: 32),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      final proven = filter.apply(
+        _q3Tick(mk({'P1': 22, 'P2': 19, 'P3': 31, 'P9': 18, 'P10': 41, 'P12': 74, 'P13': 79}), map: 'mp_matmata', max: 32),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 7000,
+        tv: false,
+        commit: true,
+      );
+      expect(proven.filtering, isTrue);
+      expect(filter.rapidMapMode, isTrue);
+      expect(proven.hidden, greaterThanOrEqualTo(5));
+
+      // Read-only projection on a 2-survivor map change with >= 5 known 60s positives keeps hiding without mutating state.
+      final roLowOverlap = _q3Tick(
+        mk({'P12': 28, 'P13': 21, 'P4': 55, 'P5': 40, 'P6': 30, 'P7': 50, 'P8': 44, 'P14': 75}),
+        map: 'mp_brecourt',
+        max: 32,
+      );
+      final roView = filter.apply(roLowOverlap, family: 'q3', gameKey: 'cod2', nowMs: 8000, tv: false, commit: false);
+      expect(roView.filtering, isTrue);
+      expect(roView.hidden, 2);
+
+      // t3: only 2 consecutive survivors (P12, P13) + 35% aggregate collapse + 6 returning pool names + brand-new P14:75!
+      final t3 = filter.apply(roLowOverlap, family: 'q3', gameKey: 'cod2', nowMs: 10000, tv: false, commit: true);
+      expect(t3.filtering, isTrue);
+      expect(filter.rapidMapMode, isTrue);
+      expect(t3.hidden, greaterThanOrEqualTo(6));
+
+      // t4: 1 overlapping survivor rolls 0 (P12 -> 0) while >= 5 known positives remain -> stays locked;
+      // P12 had 2 hits in 60s so even at score 0 it stays hidden, while fresh zero-score human stays visible.
+      final t4 = filter.apply(
+        _q3Tick(
+          mk({
+            'P12': 0,
+            'P1': 30,
+            'P2': 25,
+            'P3': 45,
+            'P9': 40,
+            'P10': 55,
+            'FreshHuman': 0,
+            'LowHuman': 6,
+          }),
+          map: 'mp_dawnville',
+          max: 64,
+        ),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 13000,
+        tv: false,
+        commit: true,
+      );
+      expect(t4.filtering, isTrue);
+      expect(filter.rapidMapMode, isTrue);
+      expect(t4.visible.any((p) => p.name == 'FreshHuman'), isTrue);
+      expect(t4.visible.any((p) => p.name == 'LowHuman'), isTrue);
+      expect(t4.visible.any((p) => p.name == 'P12'), isFalse);
+
+      // Genuine map change with all-zero scores resets cleanly.
+      final zeroReset = filter.apply(
+        _q3Tick(mk({'P1': 0, 'P2': 0, 'P3': 0, 'P4': 0, 'P5': 0}), map: 'mp_carentan', max: 32),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 16000,
+        tv: false,
+        commit: true,
+      );
+      expect(zeroReset.filtering, isFalse);
+      expect(filter.rapidMapMode, isFalse);
+      expect(zeroReset.hidden, 0);
+
+      // 2. Proven rapid-map server handing over to a brand-new real roster (0 known names) resets and hides nobody.
+      final fHandover = RosterFilter();
+      fHandover.apply(_q3Tick(mk({'F1': 80, 'F2': 75, 'F3': 70, 'F4': 65, 'F5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      fHandover.apply(_q3Tick(mk({'F1': 40, 'F2': 35, 'F3': 82, 'F4': 25, 'F5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      expect(
+        fHandover.apply(_q3Tick(mk({'F1': 72, 'F2': 12, 'F3': 28, 'F4': 68, 'F5': 19}), map: 'mp_c', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true).filtering,
+        isTrue,
+      );
+      final handover = fHandover.apply(
+        _q3Tick(mk({'Real1': 42, 'Real2': 38, 'Real3': 29, 'Real4': 18, 'Real5': 15}), map: 'mp_d', max: 32),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 10000,
+        tv: false,
+        commit: true,
+      );
+      expect(handover.filtering, isFalse);
+      expect(fHandover.rapidMapMode, isFalse);
+      expect(handover.hidden, 0);
+
+      // 3. Stale cache mp_a + live-scoring mp_b (only 2 distinct maps) NEVER proves rapid-map mode.
+      final fStale = RosterFilter();
+      final snapA = _q3Tick(mk({'A1': 60, 'A2': 50, 'A3': 45, 'A4': 40, 'A5': 35}), map: 'mp_a', max: 32);
+      fStale.apply(snapA, family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      fStale.apply(_q3Tick(mk({'A1': 30, 'A2': 25, 'A3': 20, 'A4': 18, 'A5': 15}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      fStale.apply(snapA, family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true);
+      final staleRes = fStale.apply(_q3Tick(mk({'A1': 31, 'A2': 26, 'A3': 21, 'A4': 19, 'A5': 16}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 10000, tv: false, commit: true);
+      expect(staleRes.filtering, isFalse);
+      expect(fStale.rapidMapMode, isFalse);
+      expect(staleRes.hidden, 0);
+
+      // 4. Map changes separated by > 10s (12s polling gap) never count as rapid transitions.
+      final fGap = RosterFilter();
+      fGap.apply(_q3Tick(mk({'G1': 90, 'G2': 80, 'G3': 70, 'G4': 60, 'G5': 50}), map: 'mp_1', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      fGap.apply(_q3Tick(mk({'G1': 40, 'G2': 35, 'G3': 30, 'G4': 25, 'G5': 20}), map: 'mp_2', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 13000, tv: false, commit: true);
+      final gapRes = fGap.apply(_q3Tick(mk({'G1': 15, 'G2': 12, 'G3': 10, 'G4': 8, 'G5': 5}), map: 'mp_3', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 25000, tv: false, commit: true);
+      expect(gapRes.filtering, isFalse);
+      expect(fGap.rapidMapMode, isFalse);
+
+      // 5. Mixed real humans stay visible through steady scoring, rename, bot->human flip, clipped 1-tick absence, and duplicate names.
+      final fMixed = RosterFilter();
+      fMixed.apply(
+        _q3Tick(
+          mk(
+            {'B1': 80, 'B2': 75, 'B3': 70, 'B4': 65, 'B5': 60, 'Alice': 14, 'Clipped': 20},
+            extra: const [PlayerInfo('FlipHuman', 25, '0', kind: PlayerKind.bot), PlayerInfo('DupGuy', 40, '35'), PlayerInfo('DupGuy', 45, '35')],
+          ),
+          map: 'mp_1',
+          max: 32,
+        ),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fMixed.apply(
+        _q3Tick(
+          mk(
+            {'B1': 40, 'B2': 35, 'B3': 82, 'B4': 25, 'B5': 74, 'Alice': 15, 'FlipHuman': 25},
+            extra: const [PlayerInfo('DupGuy', 12, '35'), PlayerInfo('DupGuy', 15, '35')],
+          ),
+          map: 'mp_2',
+          max: 32,
+        ),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      // On t2: Alice renames to AliceNew (15 -> 16), Clipped returns after 1-tick absence (20 -> 22), FlipHuman stays at 26, DupGuy stays duplicated.
+      final mixedRes = fMixed.apply(
+        _q3Tick(
+          mk(
+            {'B1': 72, 'B2': 12, 'B3': 28, 'B4': 68, 'B5': 19, 'AliceNew': 16, 'Clipped': 22, 'FlipHuman': 26},
+            extra: const [PlayerInfo('DupGuy', 50, '35'), PlayerInfo('DupGuy', 55, '35')],
+          ),
+          map: 'mp_3',
+          max: 32,
+        ),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 7000,
+        tv: false,
+        commit: true,
+      );
+      expect(mixedRes.filtering, isTrue);
+      expect(mixedRes.visible.any((p) => p.name == 'AliceNew'), isTrue);
+      expect(mixedRes.visible.any((p) => p.name == 'Clipped'), isTrue);
+      expect(mixedRes.visible.any((p) => p.name == 'FlipHuman'), isTrue);
+      expect(mixedRes.visible.where((p) => p.name == 'DupGuy').length, 2);
+      expect(mixedRes.visible.any((p) => p.name == 'B1'), isFalse);
+
+      // 6. Brand-new unseen human arriving with score 25 on a single rapid-map transition is NOT hidden on 1 hit.
+      final oneShotHuman = fMixed.apply(
+        _q3Tick(
+          mk({'B1': 60, 'B2': 50, 'B3': 14, 'B4': 22, 'B5': 65, 'Newcomer': 25}),
+          map: 'mp_4',
+          max: 32,
+        ),
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 10000,
+        tv: false,
+        commit: true,
+      );
+      expect(oneShotHuman.filtering, isTrue);
+      expect(oneShotHuman.visible.any((p) => p.name == 'Newcomer'), isTrue);
+
+      // 7. Slot-only change with global score collapse (199 -> 5) clears rapid proof on commit,
+      //    never hides on commit: false read-only projection, and also resets across a >10s polling gap.
+      final fSlotReset = RosterFilter();
+      fSlotReset.apply(_q3Tick(mk({'F1': 80, 'F2': 75, 'F3': 70, 'F4': 65, 'F5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      fSlotReset.apply(_q3Tick(mk({'F1': 40, 'F2': 35, 'F3': 82, 'F4': 25, 'F5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      expect(
+        fSlotReset.apply(_q3Tick(mk({'F1': 72, 'F2': 12, 'F3': 28, 'F4': 68, 'F5': 19}), map: 'mp_c', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true).filtering,
+        isTrue,
+      );
+      final collapseTick = _q3Tick(mk({'F1': 1, 'F2': 1, 'F3': 1, 'F4': 1, 'F5': 1}), map: 'mp_c', max: 64);
+      expect(
+        fSlotReset.apply(collapseTick, family: 'q3', gameKey: 'cod2', nowMs: 8000, tv: false, commit: false).hidden,
+        0,
+      );
+      // Read-only map-change reset across >10s gap (even with 3 scores >= 11) must also fail closed (hidden == 0).
+      expect(
+        fSlotReset
+            .apply(
+              _q3Tick(mk({'F1': 11, 'F2': 12, 'F3': 13, 'F4': 1, 'F5': 1}), map: 'mp_d', max: 32),
+              family: 'q3',
+              gameKey: 'cod2',
+              nowMs: 20000,
+              tv: false,
+              commit: false,
+            )
+            .hidden,
+        0,
+      );
+      // Even after a >10s polling gap, the slot-only collapse resets cleanly instead of preserving stale proof.
+      final slotCollapsed = fSlotReset.apply(
+        collapseTick,
+        family: 'q3',
+        gameKey: 'cod2',
+        nowMs: 20000,
+        tv: false,
+        commit: true,
+      );
+      expect(slotCollapsed.filtering, isFalse);
+      expect(fSlotReset.rapidMapMode, isFalse);
+      expect(slotCollapsed.hidden, 0);
+
+      // 8. Settled same-map server with distinct non-replay qualifying drops past 45s does NOT renew rapid proof indefinitely.
+      final fSettle = RosterFilter();
+      fSettle.apply(_q3Tick(mk({'S1': 80, 'S2': 75, 'S3': 70, 'S4': 65, 'S5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      fSettle.apply(_q3Tick(mk({'S1': 40, 'S2': 35, 'S3': 82, 'S4': 25, 'S5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      expect(
+        fSettle.apply(_q3Tick(mk({'S1': 72, 'S2': 12, 'S3': 28, 'S4': 68, 'S5': 19}), map: 'mp_c', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true).filtering,
+        isTrue,
+      );
+      // Stay on mp_c for 180s with unique, non-replayed qualifying drops every 9s: after >45s without map transitions,
+      // drops stop renewing rapid proof, so rapid mode expires cleanly within 90s of last corroborated renewal.
+      var ts = 7000;
+      late RosterView settledEnd;
+      for (var step = 1; step <= 20; step++) {
+        ts += 9000;
+        final scores = step.isOdd
+            ? {'S1': 45 + step, 'S2': 38 + step, 'S3': 62 + step, 'S4': 51 + step, 'S5': 44 + step}
+            : {'S1': 72 + step, 'S2': 22 + step, 'S3': 35 + step, 'S4': 68 + step, 'S5': 20 + step};
+        settledEnd = fSettle.apply(_q3Tick(mk(scores), map: 'mp_c', max: 32), family: 'q3', gameKey: 'cod2', nowMs: ts, tv: false, commit: true);
+      }
+      expect(fSettle.rapidMapMode, isFalse);
+      expect(settledEnd.filtering, isFalse);
+      expect(settledEnd.hidden, 0);
+    });
+
     test('clean-control hardening: mixed NaN A2S, <3-survivor bounce, Q3 cross-map isolation, zero-drop isolation, and dup [3,9]->[0,3]', () {
       // 1. A2S mixed valid/NaN wire durations never manufacture vanished/returning ghosts.
       final fNan = RosterFilter();

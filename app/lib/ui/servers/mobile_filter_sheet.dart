@@ -264,28 +264,49 @@ class _MobileFilterSheetState extends State<MobileFilterSheet> {
             color: c.frame,
             border: Border(top: BorderSide(color: c.separator)),
           ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: SkinButton(
-                  key: const ValueKey<String>('mobile-filter:reset'),
-                  label: 'Reset',
-                  heightPx: 40,
-                  onTap: md.filtersAtReset ? null : md.resetFilters,
+          child: MediaQuery.textScalerOf(context).scale(1.0) >= 1.75
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    SkinButton(
+                      key: const ValueKey<String>('mobile-filter:reset'),
+                      label: 'Reset',
+                      heightPx: 40,
+                      onTap: md.filtersAtReset ? null : md.resetFilters,
+                    ),
+                    const SizedBox(height: 8),
+                    SkinButton(
+                      key: const ValueKey<String>('mobile-filter:close'),
+                      label: 'Close',
+                      kind: ButtonKind.primary,
+                      heightPx: 40,
+                      onTap: _close,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: SkinButton(
+                        key: const ValueKey<String>('mobile-filter:reset'),
+                        label: 'Reset',
+                        heightPx: 40,
+                        onTap: md.filtersAtReset ? null : md.resetFilters,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SkinButton(
+                        key: const ValueKey<String>('mobile-filter:close'),
+                        label: 'Close',
+                        kind: ButtonKind.primary,
+                        heightPx: 40,
+                        onTap: _close,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SkinButton(
-                  key: const ValueKey<String>('mobile-filter:close'),
-                  label: 'Close',
-                  kind: ButtonKind.primary,
-                  heightPx: 40,
-                  onTap: _close,
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );

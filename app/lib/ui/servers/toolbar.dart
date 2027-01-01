@@ -67,14 +67,20 @@ class ServersToolbar extends StatelessWidget {
     final c = RehlswTheme.of(context);
     final m = RehlswTheme.metricsOf(context);
     final t = RehlswTheme.textOf(context);
-    final key = (m.layout, m.textSize, t.body.fontSize, t.body.fontFamily, t.bodyBold.fontWeight, c.toggleOnIsBold, tab, refreshing, Lang.changes.value);
+    final scaler = MediaQuery.textScalerOf(context);
+    final key = (m.layout, m.textSize, t.body.fontSize, t.body.fontFamily, t.bodyBold.fontWeight, c.toggleOnIsBold, tab, refreshing, Lang.changes.value, scaler);
     if (key == _textWidthKey) {
       return _textWidthVal;
     }
     final h = centreIn(m.heightToolbar, m.px(22)).height;
     final pad = h >= m.heightButton ? m.spaceButtonPad : m.spaceButtonPadSmall;
     double text(String s, TextStyle style) {
-      final p = TextPainter(text: TextSpan(text: tr(s), style: style), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+      final p = TextPainter(
+        text: TextSpan(text: tr(s), style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
       final w = p.width.ceilToDouble();
       p.dispose();
       return w;

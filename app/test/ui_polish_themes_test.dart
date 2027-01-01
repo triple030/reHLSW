@@ -6,15 +6,22 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/band_data.dart';
 import 'package:rehlsw/core/lang.dart';
+import 'package:rehlsw/core/settings_controller.dart';
 import 'package:rehlsw/core/ui_settings.dart';
+import 'package:rehlsw/main.dart' show Skin;
 import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
 import 'package:rehlsw/ui/servers/info_window.dart';
 import 'package:rehlsw/ui/servers/join_dialogs.dart' show TrayPicture;
+import 'package:rehlsw/ui/servers/lists_parts.dart' show showIgnoredServers;
+import 'package:rehlsw/ui/servers/mobile_filter_sheet.dart';
 import 'package:rehlsw/ui/servers/mobile_servers_shell.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/servers/servers_window.dart';
+import 'package:rehlsw/ui/servers/toolbar.dart';
+import 'package:rehlsw/ui/settings/settings_window.dart';
+import 'package:rehlsw/ui/settings/theme_editor_dialog.dart';
 import 'package:rehlsw/ui/widgets/controls.dart' show FitFirst, Label, SkinButton;
 import 'package:rehlsw/ui/widgets/paint.dart' show LogoMark;
 import 'package:rehlsw/ui/window/window_frame.dart' show TitleBar;
@@ -331,5 +338,180 @@ void main() {
     await t.pump();
     expect(_k('mobile:filters-suffix'), findsNothing);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('High-DPI & long-locale regressions: IgnoredServers, ThemeEditor, Settings tabs, Toolbar, MobileFilter', (t) async {
+    await t.runAsync(loadRealFonts);
+    final tmpLang = Directory.systemTemp.createTempSync('rehlsw-dpi-reg-lang');
+    addTearDown(() {
+      Lang.use('English', const <String, String>{});
+      if (tmpLang.existsSync()) tmpLang.deleteSync(recursive: true);
+    });
+    final langFiles = Lang.files(const plat.IoFs(), '../data', tmpLang.path);
+    addTearDown(t.view.reset);
+
+    Widget scaledHost(UiSettings ui, Widget child, double scale, {bool hc = false}) => MediaQuery(
+      data: MediaQueryData.fromView(t.view).copyWith(textScaler: TextScaler.linear(scale), highContrast: hc),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Skin(
+          ui: ui,
+          child: Overlay(key: UniqueKey(), initialEntries: <OverlayEntry>[OverlayEntry(builder: (_) => child)]),
+        ),
+      ),
+    );
+
+    void expectNoButtonClip(WidgetTester t, String tag) {
+      for (final el in find.byType(SkinButton).evaluate()) {
+        final btn = el.widget as SkinButton;
+        if (btn.iconOnly) continue;
+        for (final re in find.descendant(of: find.byWidget(btn), matching: find.byType(RichText)).evaluate()) {
+          expect((re.renderObject! as RenderParagraph).didExceedMaxLines, isFalse, reason: '$tag clipped "${btn.label}"');
+        }
+      }
+    }
+
+    // 1. IgnoredServers & ThemeEditor at 2.0x in German/Greek across Dark, Light, 2003, High-Contrast: zero overflows.
+    for (final loc in const <String>['German', 'Greek']) {
+      Lang.load(langFiles, loc);
+      for (final th in const <(String, String, bool)>[
+        ('reHLSW', 'reHLSW Dark', false),
+        ('reHLSW', 'reHLSW Bright', false),
+        ('2003', '2003 Original', false),
+        ('reHLSW', 'Black & White', true),
+      ]) {
+        final m = model(net: q3Net());
+        m.settings
+          ..set('ui.skin', th.$1)
+          ..set('ui.theme', th.$2);
+        final ui = UiSettings(m.settings);
+        t.view.physicalSize = const Size(900, 700);
+        t.view.devicePixelRatio = 1;
+
+        late BuildContext ctx;
+        await t.pumpWidget(scaledHost(ui, Builder(builder: (c) { ctx = c; return const SizedBox(width: 900, height: 700); }), 1.0, hc: th.$3));
+        await t.pump();
+        showIgnoredServers(ctx, m);
+        await t.pump();
+        expect(t.takeException(), isNull, reason: 'IgnoredServers 1.0x $loc ${th.$2}');
+        // At 1.0x, Stop ignoring and Close stay side by side on one row (never stacked unnecessarily).
+        final stopRect1x = t.getRect(_k('ignored:stop'));
+        final closeRect1x = t.getRect(_k('ignored:close'));
+        expect((stopRect1x.top - closeRect1x.top).abs(), lessThan(2.0), reason: 'IgnoredServers 1.0x stacked $loc ${th.$2}');
+
+        await t.pumpWidget(scaledHost(ui, Builder(builder: (c) { ctx = c; return const SizedBox(width: 900, height: 700); }), 2.0, hc: th.$3));
+        await t.pump();
+        showIgnoredServers(ctx, m);
+        await t.pump();
+        expect(t.takeException(), isNull, reason: 'IgnoredServers 2.0x $loc ${th.$2}');
+
+        final sctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user');
+        await t.pumpWidget(scaledHost(ui, Builder(builder: (c) { ctx = c; return const SizedBox(width: 900, height: 700); }), 2.0, hc: th.$3));
+        await t.pump();
+        showThemeEditor(ctx, sctl);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 50));
+        expect(t.takeException(), isNull, reason: 'ThemeEditor $loc ${th.$2}');
+        // Vertical drag inside SV pad changes hex color without letting the scrollable panel hijack the gesture.
+        final hexField = find.descendant(of: _k('theme-ed:hex'), matching: find.byType(EditableText));
+        final hexBefore = t.widget<EditableText>(hexField).controller.text;
+        final padRect = t.getRect(_k('theme-ed:sv-pad'));
+        await t.dragFrom(Offset(padRect.center.dx, padRect.top + 8), Offset(0, padRect.height - 16));
+        await t.pump();
+        expect(t.widget<EditableText>(hexField).controller.text, isNot(hexBefore), reason: 'SV vertical drag $loc ${th.$2}');
+        expect(t.takeException(), isNull);
+
+        // 2. SettingsInterfaceTab (Greek 1.0x + 2.0x) and SettingsMastersTab (2003 1.5x): zero clipped buttons.
+        for (final sc in const <double>[1.0, 1.5, 2.0]) {
+          final sz = SettingsWindow.visibleSizeFor(ui);
+          t.view.physicalSize = Size(sz.width.clamp(560, 1280), sz.height.clamp(560, 900));
+          sctl.tab = SettingsTab.interfaceTab;
+          await t.pumpWidget(
+            scaledHost(
+              ui,
+              SizedBox(
+                width: t.view.physicalSize.width,
+                height: t.view.physicalSize.height,
+                child: SettingsWindow(ctl: sctl, iconOf: (_) => 'quake3', onClose: () {}),
+              ),
+              sc,
+              hc: th.$3,
+            ),
+          );
+          await t.pump();
+          expect(t.takeException(), isNull);
+          expectNoButtonClip(t, 'SettingsInterface/$loc/${th.$2}/${sc}x');
+
+          if (th.$1 == '2003') {
+            sctl.tab = SettingsTab.masters;
+            await t.pumpWidget(
+              scaledHost(
+                ui,
+                SizedBox(
+                  width: t.view.physicalSize.width,
+                  height: t.view.physicalSize.height,
+                  child: SettingsWindow(ctl: sctl, iconOf: (_) => 'quake3', onClose: () {}),
+                ),
+                sc,
+                hc: th.$3,
+              ),
+            );
+            await t.pump();
+            expect(t.takeException(), isNull);
+            expectNoButtonClip(t, 'SettingsMasters/$loc/${th.$2}/${sc}x');
+          }
+        }
+
+        sctl.dispose();
+        await t.pumpWidget(const SizedBox());
+        m.dispose();
+      }
+    }
+
+    // 3. ServersToolbar switches to icon-only mode under 1.5x textScaler at 1024px in Greek (no clipped Refresh all).
+    Lang.load(langFiles, 'Greek');
+    final mTb = model(net: q3Net());
+    final uiTb = UiSettings(mTb.settings);
+    t.view.physicalSize = const Size(1024, 100);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(
+      scaledHost(
+        uiTb,
+        ServersToolbar(
+          width: 1024,
+          onSidebar: () {},
+          tab: 0,
+          onTab: (_) {},
+          autoRetry: false,
+          onQuickRefresh: () {},
+          onRefreshAll: () {},
+          onInfo: () {},
+        ),
+        1.5,
+      ),
+    );
+    await t.pump();
+    expect(t.widget<SkinButton>(_k('button:all')).iconOnly, isTrue);
+    expect(t.takeException(), isNull);
+
+    // 4. MobileFilterSheet at 360x640, 2.0x German: Reset and Close stack cleanly with zero clipping.
+    Lang.load(langFiles, 'German');
+    t.view.physicalSize = const Size(360, 640);
+    await t.pumpWidget(
+      scaledHost(
+        uiTb,
+        WebLayoutScope(
+          viewport: WebViewport.mobile,
+          child: SizedBox(width: 360, height: 640, child: MobileFilterSheet(model: mTb, onClose: () {})),
+        ),
+        2.0,
+      ),
+    );
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expectNoButtonClip(t, 'MobileFilter/German/2.0x');
+
+    await t.pumpWidget(const SizedBox());
+    mTb.dispose();
   });
 }

@@ -92,10 +92,8 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
     if (!classic) {
       return Padding(padding: EdgeInsets.fromLTRB(m.px(20), m.px(12), m.px(20), m.px(12)), child: lists);
     }
-    Widget button(String label, VoidCallback onTap, {double? width}) => SizedBox(
-      width: width,
-      child: SkinButton(key: ValueKey<String>('settings:masters:$label'), label: label, minWidth: width ?? 80, heightPx: 24, onTap: onTap),
-    );
+    Widget button(String label, VoidCallback onTap, {double? width}) =>
+        SkinButton(key: ValueKey<String>('settings:masters:$label'), label: label, minWidth: width ?? 80, heightPx: 24, onTap: onTap);
     return Padding(
       padding: EdgeInsets.fromLTRB(m.px(20), m.px(12), m.px(20), m.px(12)),
       child: Column(
@@ -114,8 +112,8 @@ class _SettingsMastersTabState extends State<SettingsMastersTab> {
                 spacing: 4,
                 runSpacing: 4,
                 children: <Widget>[
-                  button('New game...', () => unawaited(_newGame(context, ctl)), width: m.px(111)),
-                  button('Delete game', ctl.deleteUserGame, width: m.px(111)),
+                  button('New game...', () => unawaited(_newGame(context, ctl)), width: 111),
+                  button('Delete game', ctl.deleteUserGame, width: 111),
                 ],
               ),
               button('Config files', () {

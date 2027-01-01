@@ -67,6 +67,8 @@ class RosterFilter {
   static const int _bHistoryWindowMs = 60000;
   static const int _bProofExpireMs = 90000;
   static const int _bMaxSnapshots = 8;
+  static const int _bHiMinKnown = 5;
+  static const int _bHiMinArrivalScore = 11;
 
   /// Hard per-server cap for rolling name maps so hostile servers cannot grow memory unboundedly.
   static const int maxTrackedNames = 512;
@@ -110,6 +112,7 @@ class RosterFilter {
 
   // Algorithm B (Quake 3) shared baselines.
   Map<String, int> _bPrevUnique = <String, int>{};
+  Set<String> _bPrevAllNames = <String>{};
   Map<String, _DupSnapshot> _bPrevDups = <String, _DupSnapshot>{};
   Map<int, int> _bPrevScoreCounts = <int, int>{};
 
@@ -130,12 +133,14 @@ class RosterFilter {
   int? _bLastProofTickMs;
 
   // Algorithm B isolated rapid map+score reroller state.
-  final List<int> _bFakeMapTransitions = <int>[];
+  final List<(int, String, String)> _bFakeMapTransitions = <(int, String, String)>[];
   final List<String> _bSeenSnapshots = <String>[];
+  final Map<String, (int, int)> _bHiSeen = <String, (int, int)>{};
   final Map<String, List<int>> _bHiDrops = <String, List<int>>{};
   final Map<String, List<int>> _bHiAnyDrops = <String, List<int>>{};
   bool _bHiServerProven = false;
   int? _bHiLastProofMs;
+  int? _bHiLastTransitionMs;
 
   /// True when the active Q3 server is proven in rapid map-rotation mode (so map changes should not clear row overlays).
   bool get rapidMapMode => _family == 'q3' && _bHiServerProven;
@@ -188,6 +193,7 @@ class RosterFilter {
     _aLastCorrobMs = null;
 
     _bPrevUnique = <String, int>{};
+    _bPrevAllNames = <String>{};
     _bPrevDups = <String, _DupSnapshot>{};
     _bPrevScoreCounts = <int, int>{};
     _resetOrdinaryQ3();
@@ -214,10 +220,12 @@ class RosterFilter {
   void _resetRapidQ3() {
     _bFakeMapTransitions.clear();
     _bSeenSnapshots.clear();
+    _bHiSeen.clear();
     _bHiDrops.clear();
     _bHiAnyDrops.clear();
     _bHiServerProven = false;
     _bHiLastProofMs = null;
+    _bHiLastTransitionMs = null;
   }
 
   /// Applies the filter to [res].

@@ -22,6 +22,7 @@ import '../widgets/field.dart';
 import '../widgets/kit_box.dart';
 import '../widgets/menus.dart';
 import '../widgets/scroll_lane.dart';
+import '../widgets/two_lines.dart';
 import '../window/window_frame.dart';
 import 'bottom_parts.dart' show ChoiceBox;
 import 'details_tables.dart' show InfoText;
@@ -1130,14 +1131,17 @@ class _IgnoredBodyState extends State<_IgnoredBody> {
           ),
         ),
         Container(
-          height: m.px(42),
-          padding: EdgeInsets.symmetric(horizontal: m.px(16)),
+          constraints: BoxConstraints(minHeight: m.px(42)),
+          padding: EdgeInsets.symmetric(horizontal: m.px(16), vertical: m.px(8)),
+          alignment: Alignment.centerRight,
           decoration: BoxDecoration(
             color: c.frame,
             border: Border(top: BorderSide(color: c.separator)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          child: WrapBar(
+            alignment: MainAxisAlignment.end,
+            spacing: m.px(8),
+            runSpacing: m.px(6),
             children: <Widget>[
               SkinButton(
                 key: const ValueKey<String>('ignored:stop'),
@@ -1151,7 +1155,6 @@ class _IgnoredBodyState extends State<_IgnoredBody> {
                         _picked.clear();
                       }),
               ),
-              SizedBox(width: m.px(8)),
               SkinButton(key: const ValueKey<String>('ignored:close'), label: 'Close', height: 21, onTap: widget.onClose),
             ],
           ),

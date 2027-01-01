@@ -159,6 +159,7 @@ class _SvPad extends StatelessWidget {
     required this.height,
     required this.borderColor,
     required this.onChanged,
+    this.onDragActive,
   });
 
   final double hue;
@@ -167,6 +168,7 @@ class _SvPad extends StatelessWidget {
   final double height;
   final Color borderColor;
   final void Function(double s, double v) onChanged;
+  final ValueChanged<bool>? onDragActive;
 
   void _pick(Offset local, Size size) {
     if (size.width <= 0 || size.height <= 0) {
@@ -183,11 +185,15 @@ class _SvPad extends StatelessWidget {
       final sz = Size(box.maxWidth, height);
       return MouseRegion(
         cursor: SystemMouseCursors.precise,
-        child: GestureDetector(
+        child: Listener(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _pick(d.localPosition, sz),
-          onPanStart: (d) => _pick(d.localPosition, sz),
-          onPanUpdate: (d) => _pick(d.localPosition, sz),
+          onPointerDown: (e) {
+            onDragActive?.call(true);
+            _pick(e.localPosition, sz);
+          },
+          onPointerMove: (e) => _pick(e.localPosition, sz),
+          onPointerUp: (_) => onDragActive?.call(false),
+          onPointerCancel: (_) => onDragActive?.call(false),
           child: SizedBox(
             width: sz.width,
             height: sz.height,

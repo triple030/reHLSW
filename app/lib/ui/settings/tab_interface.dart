@@ -19,12 +19,22 @@ import '../widgets/list_keys.dart';
 import '../widgets/scroll_lane.dart';
 import 'theme_editor_dialog.dart';
 
-/// Measures two button labels and allocates [avail] width so neither clips when both fit.
-(double, double) _pairWidths(String a, String b, double avail, double defaultLeft, {required double pad, required TextStyle style}) {
+/// Measures two button labels under [textScaler] and allocates [avail] width when both fit without clipping.
+/// Returns `null` when both labels cannot fit side by side so the caller can fall back to [Wrap].
+(double, double)? _pairWidths(
+  String a,
+  String b,
+  double avail,
+  double defaultLeft, {
+  required double pad,
+  required TextStyle style,
+  required TextScaler textScaler,
+}) {
   double measure(String label) {
     final tp = TextPainter(
       text: TextSpan(text: tr(label), style: PixelFont.resolve(style)),
       textDirection: TextDirection.ltr,
+      textScaler: textScaler,
       maxLines: 1,
     )..layout();
     // 2 * pad + 2 px border + 2 px rounding slack so SkinButton never ellipsizes.
@@ -35,14 +45,10 @@ import 'theme_editor_dialog.dart';
 
   final needA = measure(a);
   final needB = measure(b);
-  if (avail <= 0) {
-    return (0, 0);
+  if (avail <= 0 || needA + needB > avail) {
+    return null;
   }
-  if (needA + needB <= avail) {
-    final wa = defaultLeft.clamp(needA, avail - needB).floorToDouble();
-    return (wa, math.max(0.0, avail - wa));
-  }
-  final wa = (avail * needA / (needA + needB)).floorToDouble().clamp(0.0, avail);
+  final wa = defaultLeft.clamp(needA, avail - needB).floorToDouble();
   return (wa, math.max(0.0, avail - wa));
 }
 
@@ -232,7 +238,8 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
       builder: (context, sc) => LayoutBuilder(
         builder: (context, outer) {
           final narrow = outer.maxWidth < 480;
-          final stacked = outer.maxWidth - m.px(40) < m.px(262) + m.px(16) + m.px(180);
+          final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
+          final stacked = outer.maxWidth - m.px(40) < (m.px(262) + m.px(16) + m.px(180)) * (textScale >= 1.5 ? textScale : 1.0);
           final langRowH = narrow ? math.max(32.0, m.px(32)) : m.px(17);
           final langBoxH = narrow ? math.max(180.0, m.px(180)) : m.px(136);
           return SingleChildScrollView(
@@ -312,43 +319,62 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                       ),
                       if (desktop) ...<Widget>[
                         SizedBox(height: m.px(6)),
-                        if (narrow)
-                          Wrap(
-                            spacing: m.px(6),
-                            runSpacing: m.px(6),
-                            children: <Widget>[
-                              SkinButton(
-                                key: const ValueKey<String>('settings:lang-folder'),
-                                label: 'Open folder...',
-                                onTap: ctl.openLanguageFolder,
-                              ),
-                              SkinButton(
-                                key: const ValueKey<String>('settings:lang-template'),
-                                label: 'New template',
-                                onTap: ctl.createLanguageTemplate,
-                              ),
-                            ],
-                          )
-                        else
-                          Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: SkinButton(
-                                  key: const ValueKey<String>('settings:lang-folder'),
-                                  label: 'Open folder...',
-                                  onTap: ctl.openLanguageFolder,
+                        LayoutBuilder(
+                          builder: (context, box) {
+                            final gap = m.px(6).roundToDouble();
+                            final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
+                            final pair = narrow
+                                ? null
+                                : _pairWidths(
+                                    'Open folder...',
+                                    'New template',
+                                    avail,
+                                    (avail / 2).floorToDouble(),
+                                    pad: m.spaceButtonPad,
+                                    style: t.body,
+                                    textScaler: MediaQuery.textScalerOf(context),
+                                  );
+                            if (pair == null) {
+                              return Wrap(
+                                spacing: gap,
+                                runSpacing: m.px(6),
+                                children: <Widget>[
+                                  SkinButton(
+                                    key: const ValueKey<String>('settings:lang-folder'),
+                                    label: 'Open folder...',
+                                    onTap: ctl.openLanguageFolder,
+                                  ),
+                                  SkinButton(
+                                    key: const ValueKey<String>('settings:lang-template'),
+                                    label: 'New template',
+                                    onTap: ctl.createLanguageTemplate,
+                                  ),
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: <Widget>[
+                                SizedBox(
+                                  width: pair.$1,
+                                  child: SkinButton(
+                                    key: const ValueKey<String>('settings:lang-folder'),
+                                    label: 'Open folder...',
+                                    onTap: ctl.openLanguageFolder,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(width: m.px(6)),
-                              Expanded(
-                                child: SkinButton(
-                                  key: const ValueKey<String>('settings:lang-template'),
-                                  label: 'New template',
-                                  onTap: ctl.createLanguageTemplate,
+                                SizedBox(width: gap),
+                                SizedBox(
+                                  width: pair.$2,
+                                  child: SkinButton(
+                                    key: const ValueKey<String>('settings:lang-template'),
+                                    label: 'New template',
+                                    onTap: ctl.createLanguageTemplate,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            );
+                          },
+                        ),
                       ],
                       SizedBox(height: m.px(12)),
                       heading(desktop ? 'Updates' : 'Version'),
@@ -357,17 +383,31 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                       LayoutBuilder(
                         builder: (context, box) {
                           final gap = m.px(6).roundToDouble();
-                          if (narrow) {
+                          final checkLabel = ctl.checkingUpdates ? 'Checking...' : 'Check for updates';
+                          final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
+                          final pair = !desktop
+                              ? (0.0, box.maxWidth.floorToDouble())
+                              : (narrow
+                                  ? null
+                                  : _pairWidths(
+                                      checkLabel,
+                                      'Credits...',
+                                      avail,
+                                      (avail * 3 / 5).floorToDouble(),
+                                      pad: m.spaceButtonPad,
+                                      style: t.body,
+                                      textScaler: MediaQuery.textScalerOf(context),
+                                    ));
+                          if (pair == null) {
                             return Wrap(
                               spacing: gap,
                               runSpacing: m.px(6),
                               children: <Widget>[
-                                if (desktop)
-                                  SkinButton(
-                                    key: const ValueKey<String>('settings:check-updates'),
-                                    label: ctl.checkingUpdates ? 'Checking...' : 'Check for updates',
-                                    onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
-                                  ),
+                                SkinButton(
+                                  key: const ValueKey<String>('settings:check-updates'),
+                                  label: checkLabel,
+                                  onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
+                                ),
                                 SkinButton(
                                   key: const ValueKey<String>('settings:credits'),
                                   label: 'Credits...',
@@ -376,16 +416,11 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                               ],
                             );
                           }
-                          final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
-                          final checkLabel = ctl.checkingUpdates ? 'Checking...' : 'Check for updates';
-                          final (leftW, rightW) = desktop
-                              ? _pairWidths(checkLabel, 'Credits...', avail, (avail * 3 / 5).floorToDouble(), pad: m.spaceButtonPad, style: t.body)
-                              : (0.0, box.maxWidth.floorToDouble());
                           return Row(
                             children: <Widget>[
                               if (desktop) ...<Widget>[
                                 SizedBox(
-                                  width: leftW,
+                                  width: pair.$1,
                                   child: SkinButton(
                                     key: const ValueKey<String>('settings:check-updates'),
                                     label: checkLabel,
@@ -395,7 +430,7 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                                 SizedBox(width: gap),
                               ],
                               SizedBox(
-                                width: rightW,
+                                width: pair.$2,
                                 child: SkinButton(
                                   key: const ValueKey<String>('settings:credits'),
                                   label: 'Credits...',
@@ -523,7 +558,19 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                           Builder(
                             builder: (context) {
                               final gap = m.px(6).roundToDouble();
-                              if (narrow) {
+                              final avail = math.max(0.0, w.floorToDouble() - gap);
+                              final pair = narrow
+                                  ? null
+                                  : _pairWidths(
+                                      'Customize theme...',
+                                      'Import...',
+                                      avail,
+                                      (avail * 3 / 5).floorToDouble(),
+                                      pad: m.spaceButtonPad,
+                                      style: t.body,
+                                      textScaler: MediaQuery.textScalerOf(context),
+                                    );
+                              if (pair == null) {
                                 return Wrap(
                                   spacing: gap,
                                   runSpacing: m.px(6),
@@ -541,19 +588,10 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                                   ],
                                 );
                               }
-                              final avail = math.max(0.0, w.floorToDouble() - gap);
-                              final (leftW, rightW) = _pairWidths(
-                                'Customize theme...',
-                                'Import...',
-                                avail,
-                                (avail * 3 / 5).floorToDouble(),
-                                pad: m.spaceButtonPad,
-                                style: t.body,
-                              );
                               return Row(
                                 children: <Widget>[
                                   SizedBox(
-                                    width: leftW,
+                                    width: pair.$1,
                                     child: SkinButton(
                                       key: const ValueKey<String>('settings:theme-customize'),
                                       label: 'Customize theme...',
@@ -562,7 +600,7 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                                   ),
                                   SizedBox(width: gap),
                                   SizedBox(
-                                    width: rightW,
+                                    width: pair.$2,
                                     child: SkinButton(
                                       key: const ValueKey<String>('settings:theme-import'),
                                       label: 'Import...',

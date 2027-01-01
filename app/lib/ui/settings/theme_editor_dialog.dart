@@ -260,6 +260,7 @@ class _ThemeEditorBodyState extends State<_ThemeEditorBody> {
   bool _wasReset = false;
   String _statusNote = '';
   bool _statusError = false;
+  bool _svDragging = false;
 
   late final TextEditingController _hexCtl = TextEditingController();
   late final TextEditingController _nameCtl = TextEditingController(
@@ -829,91 +830,120 @@ class _ThemeEditorBodyState extends State<_ThemeEditorBody> {
                 // Right column: Interactive Color Picker Panel + compact Master adjustments
                 SizedBox(
                   width: m.px(250),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          _ColorSwatch(color: activeColor, width: m.px(26), height: m.px(18), border: c.controlBorder),
-                          SizedBox(width: m.px(8)),
-                          Expanded(
-                            child: Label(
-                              _role.label,
-                              key: const ValueKey<String>('theme-ed:active-role'),
-                              style: t.bodyBold,
-                              color: c.text,
-                              ellipsis: true,
-                            ),
+                  child: LayoutBuilder(
+                    builder: (context, rightBox) => ScrollLane(
+                      builder: (context, rsc) => SingleChildScrollView(
+                        controller: rsc,
+                        physics: _svDragging ? const NeverScrollableScrollPhysics() : null,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: rightBox.maxHeight),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Row(
+                                    children: <Widget>[
+                                      _ColorSwatch(color: activeColor, width: m.px(26), height: m.px(18), border: c.controlBorder),
+                                      SizedBox(width: m.px(8)),
+                                      Expanded(
+                                        child: Label(
+                                          _role.label,
+                                          key: const ValueKey<String>('theme-ed:active-role'),
+                                          style: t.bodyBold,
+                                          color: c.text,
+                                          ellipsis: true,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: m.px(8)),
+                                  _SvPad(
+                                    key: const ValueKey<String>('theme-ed:sv-pad'),
+                                    hue: _hue,
+                                    saturation: _sat,
+                                    value: _val,
+                                    height: m.px(136),
+                                    borderColor: c.controlBorder,
+                                    onChanged: _onSvChanged,
+                                    onDragActive: (active) {
+                                      if (_svDragging != active && mounted) {
+                                        setState(() => _svDragging = active);
+                                      }
+                                    },
+                                  ),
+                                  SizedBox(height: m.px(8)),
+                                  _PickerSliderRow(
+                                    id: 'hue',
+                                    label: 'Hue',
+                                    value: (_hue / 360.0).clamp(0.0, 1.0),
+                                    shown: '${_hue.round()}\u00B0',
+                                    stops: _hsvHueStops,
+                                    step: 1 / 360.0,
+                                    onChanged: _onHueChanged,
+                                  ),
+                                  SizedBox(height: m.px(6)),
+                                  _PickerSliderRow(
+                                    id: 'alpha',
+                                    label: 'Opacity',
+                                    value: alphaUnit,
+                                    shown: '$activeAlphaPct%',
+                                    stops: alphaStops,
+                                    step: minAlpha == null ? 0.01 : 1 / (100 - minAlpha),
+                                    onChanged: _role.supportsAlpha ? _onAlphaChanged : null,
+                                  ),
+                                  SizedBox(height: m.px(8)),
+                                  Row(
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: m.px(66),
+                                        child: Label('Hex', style: t.body, color: c.text),
+                                      ),
+                                      Expanded(
+                                        child: SkinField(
+                                          key: const ValueKey<String>('theme-ed:hex'),
+                                          controller: _hexCtl,
+                                          maxLength: 9,
+                                          heightPx: old != null ? m.px(22) : null,
+                                          onChanged: _onHexTyped,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: m.px(10)),
+                                  _LiveSwatchPreview(draft: _draft),
+                                  SizedBox(height: m.px(8)),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Container(height: 1, color: c.separator),
+                                  SizedBox(height: m.px(8)),
+                                  _MasterAdjustGroup(
+                                    hueUnit: masterHueUnit,
+                                    hueDeg: _masterHueDeg,
+                                    onHueChanged: _onMasterHueChanged,
+                                    brightnessUnit: masterBrightUnit,
+                                    brightnessPct: _masterBrightPct,
+                                    brightnessStep: 1 / (_maxMasterBrightPct * 2),
+                                    onBrightnessChanged: _onMasterBrightnessChanged,
+                                    opacityUnit: masterOpacityUnit,
+                                    opacityPct: _masterOpacityPct,
+                                    opacityStep: 1 / (100 - _minMasterOpacityPct),
+                                    onOpacityChanged: _onMasterOpacityChanged,
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                      SizedBox(height: m.px(8)),
-                      _SvPad(
-                        key: const ValueKey<String>('theme-ed:sv-pad'),
-                        hue: _hue,
-                        saturation: _sat,
-                        value: _val,
-                        height: m.px(136),
-                        borderColor: c.controlBorder,
-                        onChanged: _onSvChanged,
-                      ),
-                      SizedBox(height: m.px(8)),
-                      _PickerSliderRow(
-                        id: 'hue',
-                        label: 'Hue',
-                        value: (_hue / 360.0).clamp(0.0, 1.0),
-                        shown: '${_hue.round()}\u00B0',
-                        stops: _hsvHueStops,
-                        step: 1 / 360.0,
-                        onChanged: _onHueChanged,
-                      ),
-                      SizedBox(height: m.px(6)),
-                      _PickerSliderRow(
-                        id: 'alpha',
-                        label: 'Opacity',
-                        value: alphaUnit,
-                        shown: '$activeAlphaPct%',
-                        stops: alphaStops,
-                        step: minAlpha == null ? 0.01 : 1 / (100 - minAlpha),
-                        onChanged: _role.supportsAlpha ? _onAlphaChanged : null,
-                      ),
-                      SizedBox(height: m.px(8)),
-                      Row(
-                        children: <Widget>[
-                          SizedBox(
-                            width: m.px(66),
-                            child: Label('Hex', style: t.body, color: c.text),
-                          ),
-                          Expanded(
-                            child: SkinField(
-                              key: const ValueKey<String>('theme-ed:hex'),
-                              controller: _hexCtl,
-                              maxLength: 9,
-                              heightPx: old != null ? m.px(22) : null,
-                              onChanged: _onHexTyped,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: m.px(10)),
-                      _LiveSwatchPreview(draft: _draft),
-                      const Spacer(),
-                      Container(height: 1, color: c.separator),
-                      SizedBox(height: m.px(8)),
-                      _MasterAdjustGroup(
-                        hueUnit: masterHueUnit,
-                        hueDeg: _masterHueDeg,
-                        onHueChanged: _onMasterHueChanged,
-                        brightnessUnit: masterBrightUnit,
-                        brightnessPct: _masterBrightPct,
-                        brightnessStep: 1 / (_maxMasterBrightPct * 2),
-                        onBrightnessChanged: _onMasterBrightnessChanged,
-                        opacityUnit: masterOpacityUnit,
-                        opacityPct: _masterOpacityPct,
-                        opacityStep: 1 / (100 - _minMasterOpacityPct),
-                        onOpacityChanged: _onMasterOpacityChanged,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
