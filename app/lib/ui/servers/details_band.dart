@@ -796,7 +796,12 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     );
     final validLiveHidden = r.liveHiddenFakesAt(controller.model.mono());
     final serverOffline = !r.online || (controller.tried && !controller.answered);
-    final animateFade = _ui.smoothWindows && hideFakes && !serverOffline && !filtered.bridging && !useRconPlayers;
+    final animateFade = _ui.playersPanel &&
+        FakePlayerFadeTracker.canAnimate(context) &&
+        hideFakes &&
+        !serverOffline &&
+        !filtered.bridging &&
+        !useRconPlayers;
     final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
         ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
         : const <PlayerCells>[];
@@ -810,14 +815,20 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     final hasFadingRows = _fadeTracker.isAnimating;
     final hasFakeRows = renderedCells.any((p) => p.isFake);
     final playerRowKeys = <String>[for (final p in renderedCells) p.stableKey];
-    final playerRowOpacities = hasFadingRows ? <double>[for (final rp in renderedPlayers) rp.opacity] : null;
+    final playerRowExits = hasFadingRows
+        ? <BandRowExit?>[
+            for (final rp in renderedPlayers)
+              rp.exiting ? (opacity: rp.opacity, heightFactor: rp.heightFactor) : null,
+          ]
+        : null;
     final playerRowSuffixes = hasFakeRows
         ? <String?>[for (final p in renderedCells) p.isFake ? fakePlayerSuffix : null]
         : null;
     final withTime = ownPlayTime(family);
     final withPing = pingColumn(family, players.isNotEmpty ? players : rawPlayers);
     // 06 S8: Team and Deaths only when the server sends them, the team line over the table
-    final withTeam = teamColumn(renderedCells), withDeaths = deathsColumn(renderedCells);
+    final columnCells = cells.isNotEmpty ? cells : renderedCells;
+    final withTeam = teamColumn(columnCells), withDeaths = deathsColumn(columnCells);
     String trTeam(String name) => switch (name) {
       'Red' || 'Blue' || 'Green' || 'Gold' => tr(name),
       _ => name,
@@ -1100,7 +1111,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                       }(),
                   ],
             rowKeys: useRconPlayers ? null : playerRowKeys,
-            rowOpacities: useRconPlayers ? null : playerRowOpacities,
+            rowExits: useRconPlayers ? null : playerRowExits,
             rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
             hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
             copyRow: playerRowText,
@@ -1628,7 +1639,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                             }(),
                         ],
                   rowKeys: useRconPlayers ? null : playerRowKeys,
-                  rowOpacities: useRconPlayers ? null : playerRowOpacities,
+                  rowExits: useRconPlayers ? null : playerRowExits,
                   rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
                   hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
                   copyRow: playerRowText,

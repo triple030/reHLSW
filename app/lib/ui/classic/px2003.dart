@@ -466,6 +466,9 @@ class PxRow {
     this.dimFirst = false,
     this.dimAll = false,
     this.opacity = 1.0,
+    this.heightFactor = 1.0,
+    this.exiting = false,
+    this.stableKey = '',
     this.suffixes = const <int, String>{},
   });
 
@@ -480,6 +483,15 @@ class PxRow {
 
   /// Visual opacity in `0..1` for smooth fade-out transitions.
   final double opacity;
+
+  /// Visual row height factor in `0..1` for smooth row-collapse transitions.
+  final double heightFactor;
+
+  /// True while the row is exiting and must ignore clicks and context menus.
+  final bool exiting;
+
+  /// Optional stable row key for preserving scroll and selection across exiting-row removals.
+  final String stableKey;
 
   /// Optional display-only suffixes by column index (never affects sorting or copying).
   final Map<int, String> suffixes;
@@ -527,8 +539,10 @@ class PxList extends StatefulWidget {
 class _PxListState extends State<PxList> {
   int _top = 0;
   int _sel = -1;
+  String? _selKey;
   double _h = 0;
   double? _grab;
+  final Set<String> _exitingKeysAboveTop = <String>{};
   // 06 S8b: the sorted column (-1 none) and its way; the rows keep their own indexes
   int _col = -1;
   bool _desc = false;
@@ -567,25 +581,109 @@ class _PxListState extends State<PxList> {
     return _orderCache = idx;
   }
 
-  int _visibleHash(List<int> order) {
-    var h = Object.hash(widget.rows.length, _top, _vis, _col, _desc);
-    final end = math.min(widget.rows.length, _top + _vis + 1);
-    for (var i = _top; i < end; i++) {
-      final row = widget.rows[order[i]];
-      h = Object.hash(
-        h,
-        row.dimFirst,
-        row.dimAll,
-        (row.opacity * 255).round(),
-        row.suffixes.length,
-        Object.hashAll(row.cells),
-        row.runs.length,
-      );
-      if (row.runs.isNotEmpty) {
-        for (final entry in row.runs.entries) {
-          h = Object.hash(h, entry.key, Object.hashAll(entry.value));
+  bool get _hasExits {
+    for (final r in widget.rows) {
+      if (r.exiting || r.heightFactor < 0.999) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  double _effectiveUnits(List<int> order, {required bool hasExits}) {
+    if (!hasExits) {
+      return order.length.toDouble();
+    }
+    var units = 0.0;
+    for (final idx in order) {
+      units += widget.rows[idx].heightFactor.clamp(0.0, 1.0);
+    }
+    return units;
+  }
+
+  List<String> _rowKeys(List<int> order) {
+    final seen = <String, int>{};
+    return <String>[
+      for (final idx in order)
+        () {
+          final r = widget.rows[idx];
+          final base = r.stableKey.isNotEmpty
+              ? r.stableKey
+              : (r.cells.length > 1 ? r.cells[1] : (r.cells.isNotEmpty ? r.cells[0] : ''));
+          final c = (seen[base] ?? 0) + 1;
+          seen[base] = c;
+          return c == 1 ? base : '$base#$c';
+        }(),
+    ];
+  }
+
+  double _paintOffset(List<int> order, {required bool hasExits}) {
+    if (!hasExits) {
+      return _top * 17.0;
+    }
+    final viewH = _vis * 17.0;
+    var prefixH = 0.0;
+    var totalH = 0.0;
+    for (var i = 0; i < order.length; i++) {
+      final rh = 17.0 * widget.rows[order[i]].heightFactor.clamp(0.0, 1.0);
+      if (i < _top) {
+        prefixH += rh;
+      }
+      totalH += rh;
+    }
+    return math.min(prefixH, math.max(0.0, totalH - viewH));
+  }
+
+  int _visibleHash(List<int> order, {required bool hasExits, required double offset}) {
+    var h = Object.hash(widget.rows.length, _top, _vis, _col, _desc, hasExits, offset.round());
+    final maxY = math.max(0.0, _h - 20.0);
+    if (!hasExits) {
+      final end = math.min(widget.rows.length, _top + _vis + 1);
+      for (var i = _top; i < end; i++) {
+        final row = widget.rows[order[i]];
+        h = Object.hash(
+          h,
+          row.dimFirst,
+          row.dimAll,
+          (row.opacity * 255).round(),
+          row.suffixes.length,
+          Object.hashAll(row.cells),
+          row.runs.length,
+        );
+        if (row.runs.isNotEmpty) {
+          for (final entry in row.runs.entries) {
+            h = Object.hash(h, entry.key, Object.hashAll(entry.value));
+          }
         }
       }
+      return h;
+    }
+    var y = -offset;
+    for (var i = 0; i < order.length && y < maxY; i++) {
+      final row = widget.rows[order[i]];
+      final nextY = y + 17.0 * row.heightFactor.clamp(0.0, 1.0);
+      final top = y.roundToDouble();
+      final bottom = nextY.roundToDouble();
+      if (bottom > 0 && bottom > top) {
+        h = Object.hash(
+          h,
+          top.toInt(),
+          bottom.toInt(),
+          row.dimFirst,
+          row.dimAll,
+          row.exiting,
+          (row.opacity * 255).round(),
+          row.suffixes.length,
+          Object.hashAll(row.cells),
+          row.runs.length,
+        );
+        if (row.runs.isNotEmpty) {
+          for (final entry in row.runs.entries) {
+            h = Object.hash(h, entry.key, Object.hashAll(entry.value));
+          }
+        }
+      }
+      y = nextY;
     }
     return h;
   }
@@ -593,21 +691,74 @@ class _PxListState extends State<PxList> {
   int get _vis => math.max(1, ((_h - 20) / 17).floor());
   int get _max => math.max(0, widget.rows.length - _vis);
 
-  void _to(int v) {
-    final n = v.clamp(0, _max);
-    if (n != _top) {
-      setState(() => _top = n);
+  int _rowIndexForUnits(List<int> order, double targetUnits) {
+    if (targetUnits <= 1e-6 || order.isEmpty) {
+      return 0;
+    }
+    var acc = 0.0;
+    for (var i = 0; i < order.length; i++) {
+      if (acc >= targetUnits - 1e-6) {
+        return i;
+      }
+      acc += widget.rows[order[i]].heightFactor.clamp(0.0, 1.0);
+    }
+    return order.length - 1;
+  }
+
+  void _scrollToUnits(List<int> order, double targetUnits, {required bool hasExits, required double maxUnits}) {
+    if (!hasExits) {
+      final n = targetUnits.round().clamp(0, _max);
+      if (n != _top) {
+        setState(() => _top = n);
+      }
+      return;
+    }
+    if (maxUnits <= 1e-6) {
+      return;
+    }
+    final nextTop = _rowIndexForUnits(order, targetUnits.clamp(0.0, maxUnits));
+    if (nextTop != _top) {
+      setState(() => _top = nextTop);
     }
   }
 
-  ({double ty, double th, double track}) _thumb() {
+  ({double ty, double th, double track}) _thumb({
+    required double extentUnits,
+    required double maxUnits,
+    required double offsetUnits,
+  }) {
     final track = math.max(0.0, _h - 22);
-    final th = math.min(track, math.max(widget.thumbBevel ? 12.0 : 10.0, track * _vis / math.max(1, widget.rows.length)));
-    final ty = 20 + (track - th) * _top / math.max(1, _max);
+    final th = math.min(track, math.max(widget.thumbBevel ? 12.0 : 10.0, track * _vis / math.max(1.0, extentUnits)));
+    final pos = offsetUnits.clamp(0.0, maxUnits);
+    final ty = 20 + (track - th) * pos / math.max(1e-6, maxUnits);
     return (ty: ty, th: th, track: track);
   }
 
-  int _rowAt(double y) => y < 19 ? -1 : _top + ((y - 19) / 17).floor();
+  int _rowAt(double y, List<int> order, {required bool hasExits, required double offset}) {
+    if (y < 19) {
+      return -1;
+    }
+    if (!hasExits) {
+      final idx = _top + ((y - 19) / 17).floor();
+      if (idx < 0 || idx >= order.length) {
+        return -1;
+      }
+      return widget.rows[order[idx]].exiting ? -1 : idx;
+    }
+    final localY = y - 19.0;
+    var cur = -offset;
+    for (var i = 0; i < order.length; i++) {
+      final row = widget.rows[order[i]];
+      final next = cur + 17.0 * row.heightFactor.clamp(0.0, 1.0);
+      final top = cur.roundToDouble();
+      final bottom = next.roundToDouble();
+      if (bottom > top && localY >= top && localY < bottom) {
+        return row.exiting ? -1 : i;
+      }
+      cur = next;
+    }
+    return -1;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -616,35 +767,74 @@ class _PxListState extends State<PxList> {
       builder: (context, box) {
         _h = box.maxHeight;
         final w = box.maxWidth.floorToDouble();
-        _top = _top.clamp(0, _max);
-        double cx(int c) => widget.colX[c] < 0 ? w + widget.colX[c] : 8 + widget.colX[c];
         final order = _order();
+        final hasExits = _hasExits;
+        final rowKeys = (hasExits || _exitingKeysAboveTop.isNotEmpty || _selKey != null) ? _rowKeys(order) : const <String>[];
+        if (_selKey != null) {
+          final found = rowKeys.indexOf(_selKey!);
+          if (found >= 0 && !widget.rows[order[found]].exiting) {
+            _sel = found;
+          } else {
+            _sel = -1;
+            _selKey = null;
+          }
+        } else if (_sel >= order.length || (_sel >= 0 && widget.rows[order[_sel]].exiting)) {
+          _sel = -1;
+        }
+        if (_exitingKeysAboveTop.isNotEmpty) {
+          final keySet = rowKeys.toSet();
+          var vanished = 0;
+          for (final k in _exitingKeysAboveTop) {
+            if (!keySet.contains(k)) {
+              vanished++;
+            }
+          }
+          if (vanished > 0) {
+            _top = math.max(0, _top - vanished);
+          }
+        }
+        _top = hasExits ? _top.clamp(0, math.max(0, order.length - 1)) : _top.clamp(0, _max);
+        if (hasExits) {
+          _exitingKeysAboveTop
+            ..clear()
+            ..addAll(<String>[
+              for (var i = 0; i < _top && i < rowKeys.length; i++)
+                if (widget.rows[order[i]].exiting) rowKeys[i],
+            ]);
+        } else {
+          _exitingKeysAboveTop.clear();
+        }
+        final extentUnits = _effectiveUnits(order, hasExits: hasExits);
+        final maxUnits = math.max(0.0, extentUnits - _vis);
+        final offset = _paintOffset(order, hasExits: hasExits);
+        final offsetUnits = (offset / 17.0).clamp(0.0, maxUnits);
+        final over = maxUnits > 1e-6;
+        double cx(int c) => widget.colX[c] < 0 ? w + widget.colX[c] : 8 + widget.colX[c];
         final linked = widget.rows.isEmpty && widget.hint == needsDesktopQueriesNote;
         return Listener(
           onPointerPanZoomStart: (_) => trackpadReset(this),
           onPointerPanZoomEnd: (_) => trackpadReset(this),
           onPointerPanZoomUpdate: (e) {
-            if (e.panDelta.dy != 0) {
+            if (over && e.panDelta.dy != 0) {
               final step = trackpadRows(this, -e.panDelta.dy, 16);
               if (step != 0) {
-                _to(_top + step);
+                _scrollToUnits(order, offsetUnits + step, hasExits: hasExits, maxUnits: maxUnits);
               }
             }
           },
           onPointerSignal: (e) {
-            if (e is PointerScrollEvent) {
-              _to(_top + (e.scrollDelta.dy > 0 ? 3 : -3));
+            if (over && e is PointerScrollEvent) {
+              _scrollToUnits(order, offsetUnits + (e.scrollDelta.dy > 0 ? 3 : -3), hasExits: hasExits, maxUnits: maxUnits);
             }
           },
           onPointerDown: (e) {
             final p = e.localPosition;
-            final over = widget.rows.length > _vis;
             if (over && p.dx >= w - 18 && p.dy >= 19 && e.buttons == kPrimaryMouseButton) {
-              final t = _thumb();
+              final t = _thumb(extentUnits: extentUnits, maxUnits: maxUnits, offsetUnits: offsetUnits);
               if (p.dy >= t.ty && p.dy <= t.ty + t.th) {
                 _grab = p.dy - t.ty;
               } else {
-                _to(_top + (p.dy < t.ty ? -_vis : _vis));
+                _scrollToUnits(order, offsetUnits + (p.dy < t.ty ? -_vis : _vis), hasExits: hasExits, maxUnits: maxUnits);
               }
               return;
             }
@@ -660,25 +850,33 @@ class _PxListState extends State<PxList> {
                 _desc = _col == col && !_desc;
                 _col = col;
                 _sel = -1;
+                _selKey = null;
+                _top = 0;
+                _exitingKeysAboveTop.clear();
               });
               return;
             }
-            final i = _rowAt(p.dy);
+            final i = _rowAt(p.dy, order, hasExits: hasExits, offset: offset);
             if (i < 0 || i >= widget.rows.length) {
               return;
             }
             if (widget.selectable) {
-              setState(() => _sel = i);
+              final keysNow = rowKeys.isNotEmpty ? rowKeys : _rowKeys(order);
+              setState(() {
+                _sel = i;
+                _selKey = i < keysNow.length ? keysNow[i] : null;
+              });
             }
             if (e.buttons == kSecondaryMouseButton) {
-              widget.onRowMenu?.call(_order()[i], e.position);
+              widget.onRowMenu?.call(order[i], e.position);
             }
           },
           onPointerMove: (e) {
             final g = _grab;
-            if (g != null) {
-              final t = _thumb();
-              _to((((e.localPosition.dy - g - 20) / math.max(1, t.track - t.th)) * _max).round());
+            if (g != null && over) {
+              final t = _thumb(extentUnits: extentUnits, maxUnits: maxUnits, offsetUnits: offsetUnits);
+              final target = ((e.localPosition.dy - g - 20) / math.max(1, t.track - t.th)) * maxUnits;
+              _scrollToUnits(order, target, hasExits: hasExits, maxUnits: maxUnits);
             }
           },
           onPointerUp: (_) => _grab = null,
@@ -692,7 +890,8 @@ class _PxListState extends State<PxList> {
               Lang.changes.value,
               Object.hashAll(widget.headers),
               Object.hashAll(widget.colX),
-              _visibleHash(order),
+              _visibleHash(order, hasExits: hasExits, offset: offset),
+              (extentUnits * 17.0).round(),
               _top,
               _sel,
               _col,
@@ -751,13 +950,12 @@ class _PxListState extends State<PxList> {
               canvas
                 ..save()
                 ..clipRect(Rect.fromLTWH(1, 19, math.max(0.0, w - 2), math.max(0.0, b.height - 20)));
-              for (var i = _top; i < widget.rows.length && i < _top + _vis + 1; i++) {
-                final y = 19.0 + 17 * (i - _top);
-                final sel = i == _sel;
-                if (sel) {
-                  Px.fill(canvas, s.selection, 1, y, w - 2, 17);
-                }
+              void paintRow(int i, double y, double clipH) {
                 final row = widget.rows[order[i]];
+                final sel = !row.exiting && i == _sel;
+                if (sel) {
+                  Px.fill(canvas, s.selection, 1, y, w - 2, clipH);
+                }
                 final rowAlpha = row.opacity.clamp(0.0, 1.0);
                 Color withOpacity(Color col) =>
                     rowAlpha >= 0.999 ? col : col.withValues(alpha: col.a * rowAlpha);
@@ -768,7 +966,7 @@ class _PxListState extends State<PxList> {
                   );
                   canvas
                     ..save()
-                    ..clipRect(Rect.fromLTWH(x, y, math.max(1, r - x), 17));
+                    ..clipRect(Rect.fromLTWH(x, y, math.max(1, r - x), clipH));
                   final runs = row.dimAll ? null : row.runs[c];
                   final suffix = row.suffixes[c] ?? '';
                   if (runs != null) {
@@ -786,9 +984,27 @@ class _PxListState extends State<PxList> {
                   canvas.restore();
                 }
               }
+              if (!hasExits) {
+                for (var i = _top; i < widget.rows.length && i < _top + _vis + 1; i++) {
+                  paintRow(i, 19.0 + 17 * (i - _top), 17.0);
+                }
+              } else {
+                final viewH = math.max(0.0, b.height - 20.0);
+                var y = -offset;
+                for (var i = 0; i < order.length && y < viewH; i++) {
+                  final row = widget.rows[order[i]];
+                  final nextY = y + 17.0 * row.heightFactor.clamp(0.0, 1.0);
+                  final top = y.roundToDouble();
+                  final bottom = nextY.roundToDouble();
+                  if (bottom > 0 && bottom > top) {
+                    paintRow(i, 19.0 + top, bottom - top);
+                  }
+                  y = nextY;
+                }
+              }
               canvas.restore();
-              if (widget.rows.length > _vis) {
-                final t = _thumb();
+              if (over) {
+                final t = _thumb(extentUnits: extentUnits, maxUnits: maxUnits, offsetUnits: offsetUnits);
                 if (widget.thumbBevel) {
                   final r = Rect.fromLTWH(w - 10, t.ty.floorToDouble(), 8, t.th.floorToDouble());
                   Px.fill(canvas, s.window, r.left, r.top, r.width, r.height);

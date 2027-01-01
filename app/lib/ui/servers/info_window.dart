@@ -283,12 +283,12 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     String latency,
     List<(String, String)> lines,
     List<PlayerInfo> players,
-    List<({PlayerCells cell, double opacity})> renderedPlayers,
+    List<FakeFadeRow> renderedPlayers,
     String statusLabel,
     String statusTip,
     int hidden,
     bool checking,
-  }) _infoData() {
+  }) _infoData(BuildContext context) {
     final r = widget.row;
     final f = r.rec;
     final d = _details.game;
@@ -359,7 +359,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
     final serverOffline = !r.online || (_details.tried && !_details.answered);
-    final animateFade = widget.ui.smoothWindows && hideFakes && !serverOffline && !filtered.bridging;
+    final animateFade = FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline && !filtered.bridging;
     final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
         ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
         : const <PlayerCells>[];
@@ -393,7 +393,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     final f = r.rec;
     final d = _details.game;
     final live = _details.live;
-    final data = _infoData();
+    final data = _infoData(context);
     final retryingNow = (widget.isRetrying ?? WindowViews.instance.isRetrying)?.call(r) ?? false;
     return InfoBody2003(
       look: oldLook(context) ?? '2003',
@@ -412,8 +412,15 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       playerRows: <(String, String, String)>[
         for (final x in data.renderedPlayers) (x.cell.name, x.cell.score, data.withTime ? x.cell.time : x.cell.ping),
       ],
-      playerRowMeta: <(bool, double)>[
-        for (final x in data.renderedPlayers) (x.cell.isFake, x.opacity),
+      playerRowMeta: <InfoPlayerRowMeta>[
+        for (final x in data.renderedPlayers)
+          (
+            isFake: x.cell.isFake,
+            opacity: x.opacity,
+            heightFactor: x.heightFactor,
+            exiting: x.exiting,
+            stableKey: x.cell.stableKey,
+          ),
       ],
       playerLastHeader: data.withTime ? 'Time' : 'Ping',
       playersHint: data.renderedPlayers.isEmpty ? _details.playersHint(f.players) ?? '' : '',
@@ -453,7 +460,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     // the left part keeps its width while Cvars is open; the fields stretch with the window otherwise
     final leftW = cvarsOpen ? math.min(box.maxWidth, m.px(470)) : box.maxWidth;
     final x0 = m.px(88), fieldRight = leftW - m.px(28);
-    final data = _infoData();
+    final data = _infoData(context);
     final hasLiveRules = data.hasLiveRules;
     final showLatency = data.showLatency;
     final showAutoRetry = widget.hasGames && _details.queries;
@@ -694,7 +701,12 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
                           }(),
                       ],
                       rowKeys: <String>[for (final rp in renderedPlayers) rp.cell.stableKey],
-                      rowOpacities: hasFadingRows ? <double>[for (final rp in renderedPlayers) rp.opacity] : null,
+                      rowExits: hasFadingRows
+                          ? <BandRowExit?>[
+                              for (final rp in renderedPlayers)
+                                rp.exiting ? (opacity: rp.opacity, heightFactor: rp.heightFactor) : null,
+                            ]
+                          : null,
                       rowSuffixes: hasFakeRows
                           ? <String?>[for (final rp in renderedPlayers) rp.cell.isFake ? fakePlayerSuffix : null]
                           : null,

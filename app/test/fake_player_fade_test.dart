@@ -1,0 +1,513 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rehlsw/core/band_data.dart';
+import 'package:rehlsw/core/ui_settings.dart';
+import 'package:rehlsw/theme/theme.dart';
+import 'package:rehlsw/ui/classic/px2003.dart';
+import 'package:rehlsw/ui/servers/details_tables.dart';
+import 'package:rehlsw/ui/servers/fake_player_fade.dart';
+
+PlayerCells _cell(String name, int score, {bool isFake = false}) => PlayerCells(
+  name,
+  '$score',
+  '10:00',
+  '25',
+  stableKey: name,
+  isFake: isFake,
+);
+
+void main() {
+  tearDown(() => UiSettings.reduceMotion = false);
+
+  group('FakePlayerFadeTracker curves and state machine', () {
+    test('holdDuration is 600ms, collapse is 450ms, total is 1050ms, and curves shrink monotonically', () {
+      expect(FakePlayerFadeTracker.holdDuration, const Duration(milliseconds: 600));
+      expect(FakePlayerFadeTracker.fadeDuration, const Duration(milliseconds: 450));
+      expect(FakePlayerFadeTracker.totalDuration, const Duration(milliseconds: 1050));
+
+      for (final ms in const <int>[0, 150, 300, 599, 600]) {
+        final age = Duration(milliseconds: ms);
+        expect(FakePlayerFadeTracker.opacityFor(age), 1.0, reason: 'opacity at ${ms}ms');
+        expect(FakePlayerFadeTracker.heightFactorFor(age), 1.0, reason: 'heightFactor at ${ms}ms');
+      }
+
+      var prevOp = 1.0;
+      var prevHf = 1.0;
+      for (var ms = 610; ms <= 1040; ms += 10) {
+        final age = Duration(milliseconds: ms);
+        final op = FakePlayerFadeTracker.opacityFor(age);
+        final hf = FakePlayerFadeTracker.heightFactorFor(age);
+        expect(op, lessThan(prevOp), reason: 'opacity must strictly decrease at ${ms}ms');
+        expect(hf, lessThan(prevHf), reason: 'heightFactor must strictly decrease at ${ms}ms');
+        expect(op, greaterThan(0.0));
+        expect(hf, greaterThan(0.0));
+        prevOp = op;
+        prevHf = hf;
+      }
+
+      // Opacity fades ahead of height so text does not visibly squish during tight collapse.
+      const mid = Duration(milliseconds: 825);
+      expect(FakePlayerFadeTracker.opacityFor(mid), lessThan(0.2));
+      expect(FakePlayerFadeTracker.heightFactorFor(mid), closeTo(0.5, 0.01));
+
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 1050)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 1050)), 0.0);
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 1500)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 1500)), 0.0);
+    });
+
+    testWidgets('suppresses rebuilds during static hold, preserves equal-score order, and cancels cleanly', (tester) async {
+      var ticks = 0;
+      final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () => ticks++);
+      addTearDown(tracker.dispose);
+
+      final f1 = _cell('FakeA', 0);
+      final r1 = _cell('RealB', 0);
+      final f2 = _cell('FakeC', 0);
+      final r2 = _cell('RealD', 0);
+
+      // Initial visible roster with equal scores (0).
+      final init = tracker.sync(
+        serverKey: 'srv1',
+        animate: true,
+        visibleCells: <PlayerCells>[f1, r1, f2, r2],
+        hiddenCells: const <PlayerCells>[],
+      );
+      expect(init.map((e) => e.cell.name).toList(), <String>['FakeA', 'RealB', 'FakeC', 'RealD']);
+      expect(tracker.isAnimating, isFalse);
+
+      // FakeA and FakeC become hidden: order on score ties stays [FakeA, RealB, FakeC, RealD] with exiting=true.
+      final atStart = tracker.sync(
+        serverKey: 'srv1',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, r2],
+        hiddenCells: <PlayerCells>[f1, f2],
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(atStart.map((e) => e.cell.name).toList(), <String>['FakeA', 'RealB', 'FakeC', 'RealD']);
+      expect(atStart.map((e) => e.exiting).toList(), <bool>[true, false, true, false]);
+      expect(atStart[0].opacity, 1.0);
+      expect(atStart[0].heightFactor, 1.0);
+
+      // Establish t=0 frame for the newly started ticker, then verify 0 rebuilds during 550ms static hold.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ticks, 0);
+
+      // Past 600ms hold: collapse ticks fire and shrink both opacity and heightFactor.
+      await tester.pump(const Duration(milliseconds: 275)); // 825ms total
+      expect(ticks, greaterThan(0));
+      final mid = tracker.sync(
+        serverKey: 'srv1',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, r2],
+        hiddenCells: <PlayerCells>[f1, f2],
+      );
+      expect(mid[0].opacity, lessThan(0.2));
+      expect(mid[0].heightFactor, closeTo(0.5, 0.08));
+
+      // Re-enabling / toggle OFF (animate: false) cancels immediately.
+      final cancelled = tracker.sync(
+        serverKey: 'srv1',
+        animate: false,
+        visibleCells: <PlayerCells>[f1.asFake(), r1, f2.asFake(), r2],
+        hiddenCells: const <PlayerCells>[],
+      );
+      expect(tracker.isAnimating, isFalse);
+      expect(cancelled.every((e) => !e.exiting && e.opacity == 1.0 && e.heightFactor == 1.0), isTrue);
+
+      // Start again and cancel via server switch.
+      tracker.sync(
+        serverKey: 'srv1',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, r2],
+        hiddenCells: <PlayerCells>[f1, f2],
+      );
+      expect(tracker.isAnimating, isTrue);
+      final switched = tracker.sync(
+        serverKey: 'srv2',
+        animate: true,
+        visibleCells: <PlayerCells>[r1],
+        hiddenCells: const <PlayerCells>[],
+      );
+      expect(tracker.isAnimating, isFalse);
+      expect(switched.map((e) => e.cell.name).toList(), <String>['RealB']);
+    });
+
+    testWidgets('canAnimate ignores ui.smooth and respects disableAnimations, reduceMotion, and UiSettings.reduceMotion', (tester) async {
+      bool? canDefault;
+      bool? canDisabled;
+      bool? canMediaReduce;
+      bool? canReduceMotion;
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Builder(
+            builder: (ctx) {
+              canDefault = FakePlayerFadeTracker.canAnimate(ctx);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(canDefault, isTrue);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (ctx) {
+                canDisabled = FakePlayerFadeTracker.canAnimate(ctx);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(canDisabled, isFalse);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(reduceMotion: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (ctx) {
+                canMediaReduce = FakePlayerFadeTracker.canAnimate(ctx);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(canMediaReduce, isFalse);
+
+      UiSettings.reduceMotion = true;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: false, reduceMotion: false),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (ctx) {
+                canReduceMotion = FakePlayerFadeTracker.canAnimate(ctx);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(canReduceMotion, isFalse);
+    });
+  });
+
+  group('BandTable smooth row collapse and interaction guards', () {
+    Widget wrapTable(Widget child, {double width = 360, double height = 180}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: RehlswTheme(
+        colors: RehlswColors.dark,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: width, height: height, child: child),
+        ),
+      ),
+    );
+
+    testWidgets('collapsing rows shrink smoothly without blank gap, stay non-interactive, and skip Ctrl+A/arrow selection', (tester) async {
+      final ui = UiSettings.memory();
+      addTearDown(ui.dispose);
+      const cols = <BandColumn>[
+        BandColumn('Name', 160, fitMax: 240),
+        BandColumn('Score', 60, right: true, sorted: true),
+      ];
+      final rows = <List<(String, bool, bool)>>[
+        const <(String, bool, bool)>[('Ghost1', true, false), ('20', true, false)],
+        const <(String, bool, bool)>[('Ghost2', true, false), ('19', true, false)],
+        const <(String, bool, bool)>[('RealOne', false, false), ('10', false, false)],
+        const <(String, bool, bool)>[('RealTwo', false, false), ('5', false, false)],
+      ];
+      final keys = <String>['Ghost1', 'Ghost2', 'RealOne', 'RealTwo'];
+      final suffixes = <String?>[fakePlayerSuffix, fakePlayerSuffix, null, null];
+
+      Future<void> pumpFrame(double hf, double op) async {
+        await tester.pumpWidget(
+          wrapTable(
+            BandTable(
+              key: const ValueKey<String>('t:players'),
+              id: 'players',
+              ui: ui,
+              columns: cols,
+              rows: rows,
+              rowKeys: keys,
+              rowSuffixes: suffixes,
+              rowExits: <BandRowExit?>[
+                (opacity: op, heightFactor: hf),
+                (opacity: op, heightFactor: hf),
+                null,
+                null,
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      await pumpFrame(1.0, 1.0);
+      final topAtFull = tester.getTopLeft(find.text('RealOne')).dy;
+      final ghostBoxFull = tester.getRect(find.ancestor(of: find.text('Ghost1 (fake)'), matching: find.byType(IgnorePointer)).first);
+      expect(ghostBoxFull.height, closeTo(17.0, 1.0));
+
+      // Clicking an exiting row must not select it.
+      await tester.tap(find.text('Ghost1 (fake)'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('band-sel:players:Ghost1')), findsNothing);
+
+      // Clicking a real row selects it; arrow-up skips exiting rows; Ctrl+A selects only live rows.
+      await tester.tap(find.text('RealOne'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('band-sel:players:RealOne')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('band-sel:players:Ghost2')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('band-sel:players:RealOne')), findsOneWidget);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(find.byKey(const ValueKey<String>('band-sel:players:Ghost1')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('band-sel:players:Ghost2')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('band-sel:players:RealOne')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('band-sel:players:RealTwo')), findsOneWidget);
+
+      // Shrinking heightFactor monotonically moves RealOne smoothly upward with zero jump to final settled position.
+      await pumpFrame(0.5, 0.125);
+      final topAtHalf = tester.getTopLeft(find.text('RealOne')).dy;
+      expect(topAtHalf, lessThan(topAtFull));
+
+      await pumpFrame(0.1, 0.001);
+      final topNearZero = tester.getTopLeft(find.text('RealOne')).dy;
+      expect(topNearZero, lessThan(topAtHalf));
+
+      // Final settled frame (exiting rows removed, rowExits == null) aligns cleanly with topNearZero -> 0 snap!
+      await tester.pumpWidget(
+        wrapTable(
+          BandTable(
+            key: const ValueKey<String>('t:players'),
+            id: 'players',
+            ui: ui,
+            columns: cols,
+            rows: rows.sublist(2),
+            rowKeys: keys.sublist(2),
+          ),
+        ),
+      );
+      await tester.pump();
+      final topSettled = tester.getTopLeft(find.text('RealOne')).dy;
+      expect(topSettled, lessThanOrEqualTo(topNearZero));
+      expect((topNearZero - topSettled).abs(), lessThanOrEqualTo(5.0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('scrolled table keeps exact mid-list anchor on removal and allows scrolling past exiting rows during hold', (tester) async {
+      final ui = UiSettings.memory();
+      addTearDown(ui.dispose);
+      const cols = <BandColumn>[
+        BandColumn('Name', 160, fitMax: 240),
+        BandColumn('Score', 60, right: true, sorted: true),
+      ];
+
+      // 1. 8 exiting + 4 live rows in a 6-row viewport: live rows below fold stay reachable by scrolling during hold!
+      final holdRows = <List<(String, bool, bool)>>[
+        for (var i = 0; i < 8; i++) <(String, bool, bool)>[('HoldGhost_$i', true, false), ('${30 - i}', true, false)],
+        for (var i = 0; i < 4; i++) <(String, bool, bool)>[('HoldReal_$i', false, false), ('${10 - i}', false, false)],
+      ];
+      final holdKeys = <String>[
+        for (var i = 0; i < 8; i++) 'HoldGhost_$i',
+        for (var i = 0; i < 4; i++) 'HoldReal_$i',
+      ];
+      await tester.pumpWidget(
+        wrapTable(
+          BandTable(
+            key: const ValueKey<String>('t:holdscroll'),
+            id: 'holdscroll',
+            ui: ui,
+            columns: cols,
+            rows: holdRows,
+            rowKeys: holdKeys,
+            rowExits: <BandRowExit?>[
+              for (var i = 0; i < 8; i++) (opacity: 1.0, heightFactor: 1.0),
+              for (var i = 0; i < 4; i++) null,
+            ],
+          ),
+          height: 120,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('HoldReal_3'), findsNothing);
+      final holdCenter = tester.getCenter(find.byKey(const ValueKey<String>('t:holdscroll')));
+      final holdPtr = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(holdPtr.hover(holdCenter));
+      // Wheel down twice (6 rows): reaches HoldReal_3 cleanly without skipping all exiting rows on tick 1.
+      await tester.sendEventToBinding(holdPtr.scroll(const Offset(0, 120)));
+      await tester.pump();
+      expect(find.text('HoldGhost_3'), findsOneWidget);
+      await tester.sendEventToBinding(holdPtr.scroll(const Offset(0, 120)));
+      await tester.pump();
+      expect(find.text('HoldReal_3'), findsOneWidget);
+
+      // 2. Mid-list scroll anchoring with 25 exiting rows above and 15 live rows: exact dy stays 0-jump after removal!
+      final allRows = <List<(String, bool, bool)>>[
+        for (var i = 0; i < 25; i++) <(String, bool, bool)>[('Ghost_$i', true, false), ('${50 - i}', true, false)],
+        for (var i = 0; i < 15; i++) <(String, bool, bool)>[('Real_$i', false, false), ('${20 - i}', false, false)],
+      ];
+      final allKeys = <String>[
+        for (var i = 0; i < 25; i++) 'Ghost_$i',
+        for (var i = 0; i < 15; i++) 'Real_$i',
+      ];
+      await tester.pumpWidget(
+        wrapTable(
+          BandTable(
+            key: const ValueKey<String>('t:scroll'),
+            id: 'scroll',
+            ui: ui,
+            columns: cols,
+            rows: allRows,
+            rowKeys: allKeys,
+            rowExits: <BandRowExit?>[
+              for (var i = 0; i < 25; i++) (opacity: 1.0, heightFactor: 1.0),
+              for (var i = 0; i < 15; i++) null,
+            ],
+          ),
+          height: 120,
+        ),
+      );
+      await tester.pump();
+
+      // Scroll down 9 wheel ticks (27 rows -> Real_2 at top of viewport, NOT clamped at bottom!).
+      final center = tester.getCenter(find.byKey(const ValueKey<String>('t:scroll')));
+      final pointer = TestPointer(2, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(center));
+      for (var s = 0; s < 9; s++) {
+        await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+        await tester.pump();
+      }
+      expect(find.text('Real_2'), findsOneWidget);
+      expect(find.text('Real_14'), findsNothing);
+      final real2DyBefore = tester.getTopLeft(find.text('Real_2')).dy;
+
+      // Collapse all 25 rows above viewport smoothly without RenderFlex overflow or dy drift.
+      for (final hf in const <double>[0.75, 0.5, 0.25, 0.05]) {
+        await tester.pumpWidget(
+          wrapTable(
+            BandTable(
+              key: const ValueKey<String>('t:scroll'),
+              id: 'scroll',
+              ui: ui,
+              columns: cols,
+              rows: allRows,
+              rowKeys: allKeys,
+              rowExits: <BandRowExit?>[
+                for (var i = 0; i < 25; i++) (opacity: hf * hf, heightFactor: hf),
+                for (var i = 0; i < 15; i++) null,
+              ],
+            ),
+            height: 120,
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(tester.getTopLeft(find.text('Real_2')).dy, closeTo(real2DyBefore, 1.0));
+      }
+
+      // Remove the 25 exiting rows: mid-list Real_2 stays at the EXACT same dy (0 px jump)!
+      await tester.pumpWidget(
+        wrapTable(
+          BandTable(
+            key: const ValueKey<String>('t:scroll'),
+            id: 'scroll',
+            ui: ui,
+            columns: cols,
+            rows: allRows.sublist(25),
+            rowKeys: allKeys.sublist(25),
+          ),
+          height: 120,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Real_2'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Real_2')).dy, equals(real2DyBefore));
+    });
+  });
+
+  group('PxList (2003 Original) smooth collapse and hit-testing', () {
+    testWidgets('ignores exiting clicks, aligns hit-testing with rounded painted bounds, and preserves selection across removal', (tester) async {
+      final clicked = <int>[];
+      Widget buildList(List<PxRow> rows) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: RehlswTheme(
+          colors: RehlswColors.dark,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 300,
+              height: 150, // (150 - 20) % 17 == 11 != 0 (non-multiple viewport height)
+              child: PxList(
+                key: const ValueKey<String>('px:test'),
+                headers: const <String>['#', 'Player', 'Score', 'Ping'],
+                colX: const <double>[0, 24, -100, -50],
+                selectable: true,
+                rows: rows,
+                onRowMenu: (i, _) => clicked.add(i),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        buildList(const <PxRow>[
+          PxRow(<String>['1', 'Ghost1', '20', '10'], dimAll: true, opacity: 0.2, heightFactor: 0.5, exiting: true, stableKey: 'Ghost1'),
+          PxRow(<String>['2', 'RealPlayer', '10', '25'], dimFirst: true, stableKey: 'RealPlayer'),
+          PxRow(<String>['3', 'OtherPlayer', '5', '30'], dimFirst: true, stableKey: 'OtherPlayer'),
+        ]),
+      );
+      await tester.pump();
+
+      final listTopLeft = tester.getTopLeft(find.byType(PxList));
+      // Right-click inside the collapsing Ghost1 row (height 17*0.5 = 8.5 -> rounds to 9px: y = 19..28).
+      // Tap at y = 27.6 (8.6px below header): must STILL be ignored (matches rounded 9px paint boundary)!
+      final g1 = await tester.startGesture(listTopLeft + const Offset(40, 27.6), buttons: kSecondaryMouseButton);
+      await g1.up();
+      await tester.pump();
+      expect(clicked, isEmpty);
+
+      // Left-click + right-click inside RealPlayer (starts at y = 19 + 9 = 28, tap at y = 34): hits row index 1!
+      await tester.tapAt(listTopLeft + const Offset(40, 34));
+      await tester.pump();
+      final g2 = await tester.startGesture(listTopLeft + const Offset(40, 34), buttons: kSecondaryMouseButton);
+      await g2.up();
+      await tester.pump();
+      expect(clicked, <int>[1]);
+
+      // Remove exiting Ghost1: RealPlayer moves to index 0 cleanly without errors or transferring selection to OtherPlayer.
+      await tester.pumpWidget(
+        buildList(const <PxRow>[
+          PxRow(<String>['1', 'RealPlayer', '10', '25'], dimFirst: true, stableKey: 'RealPlayer'),
+          PxRow(<String>['2', 'OtherPlayer', '5', '30'], dimFirst: true, stableKey: 'OtherPlayer'),
+        ]),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

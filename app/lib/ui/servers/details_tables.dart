@@ -59,6 +59,9 @@ int naturalCompare(String a, String b) {
   return x.length.compareTo(y.length);
 }
 
+/// Per-row exit animation state for a collapsing row in [BandTable].
+typedef BandRowExit = ({double opacity, double heightFactor});
+
 /// Players and Cvars tables (06 S0, S8): ListHeader 18 and list rows 17 like the server list; one left edge (x 0) for header
 /// text, row text and underline; the last column flush right, ending 14 px before the edge (6 px gap, the 8 px scroll
 /// track); no separator after the last column; only whole rows, the rest scrolls; a scroll bar only when rows overflow.
@@ -71,7 +74,7 @@ class BandTable extends StatefulWidget {
     required this.columns,
     required this.rows,
     this.rowKeys,
-    this.rowOpacities,
+    this.rowExits,
     this.rowSuffixes,
     this.suffixColumn = 0,
     this.hint,
@@ -91,8 +94,8 @@ class BandTable extends StatefulWidget {
   /// Optional stable row keys parallel to [rows] (preserved across column sorting).
   final List<String>? rowKeys;
 
-  /// Optional per-row opacity values in `0..1` parallel to [rows] (preserved across column sorting).
-  final List<double>? rowOpacities;
+  /// Optional per-row exit animation state parallel to [rows] (null list outside animation; null entry = live row).
+  final List<BandRowExit?>? rowExits;
 
   /// Optional display-only suffixes parallel to [rows] appended to [suffixColumn] without affecting sort or copy.
   final List<String?>? rowSuffixes;
@@ -183,6 +186,19 @@ class BandTableState extends State<BandTable> {
     return order == null ? shownIndex : order[shownIndex];
   }
 
+  BandRowExit? _exitForShown(int shownIndex) {
+    final exits = widget.rowExits;
+    if (exits == null) {
+      return null;
+    }
+    final orig = _origIndex(shownIndex);
+    return orig < exits.length ? exits[orig] : null;
+  }
+
+  bool _isExitingShown(int shownIndex) => _exitForShown(shownIndex) != null;
+
+  double _heightFactorShown(int shownIndex) => _exitForShown(shownIndex)?.heightFactor.clamp(0.0, 1.0) ?? 1.0;
+
   /// The column a title shows as sorted.
   bool _isSorted(int col) {
     _keepSort();
@@ -199,6 +215,7 @@ class BandTableState extends State<BandTable> {
       _asc = true;
     }
     _first = 0;
+    _exitingKeysAboveFirst.clear();
   });
 
   /// Where the header's last press went down (a click sorts, a drag on a column edge sizes).
@@ -211,7 +228,7 @@ class BandTableState extends State<BandTable> {
         ..clear()
         ..addAll([
           for (final i in rows)
-            if (i >= 0 && i < keys.length) keys[i],
+            if (i >= 0 && i < keys.length && !_isExitingShown(i)) keys[i],
         ]);
     });
     if (focus) {
@@ -224,6 +241,7 @@ class BandTableState extends State<BandTable> {
       showMenuAt(context, at, <MenuEntry>[for (final (label, f) in widget.rowMenu) MenuEntry(label, onTap: () => _copy(f))], minWidth: 190);
 
   int _first = 0;
+  final Set<String> _exitingKeysAboveFirst = <String>{};
 
   /// Sideways offset when the columns are wider than the table (05 L25).
   double _x = 0;
@@ -246,6 +264,27 @@ class BandTableState extends State<BandTable> {
   void _focusChanged() {
     if (mounted) {
       setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(BandTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.rowExits != null && (_sel.isNotEmpty || _anchor != null || _cursor != null)) {
+      final keys = _keys;
+      final exitingKeys = <String>{
+        for (var i = 0; i < keys.length; i++)
+          if (_isExitingShown(i)) keys[i],
+      };
+      if (exitingKeys.isNotEmpty) {
+        _sel.removeAll(exitingKeys);
+        if (_anchor != null && exitingKeys.contains(_anchor)) {
+          _anchor = null;
+        }
+        if (_cursor != null && exitingKeys.contains(_cursor)) {
+          _cursor = null;
+        }
+      }
     }
   }
 
@@ -278,7 +317,7 @@ class BandTableState extends State<BandTable> {
     final keys = _keys;
     return [
       for (var i = 0; i < _rows.length; i++)
-        if (_sel.contains(keys[i])) [for (final c in _rows[i]) Q3Text.plain(c.$1)],
+        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in _rows[i]) Q3Text.plain(c.$1)],
     ];
   }
 
@@ -287,7 +326,7 @@ class BandTableState extends State<BandTable> {
     final keys = _keys;
     return [
       for (var i = 0; i < _rows.length; i++)
-        if (_sel.contains(keys[i])) [for (final c in _rows[i]) c.$1],
+        if (!_isExitingShown(i) && _sel.contains(keys[i])) [for (final c in _rows[i]) c.$1],
     ];
   }
 
@@ -310,7 +349,14 @@ class BandTableState extends State<BandTable> {
         return KeyEventResult.handled;
       }
       if (e is KeyDownEvent && k == LogicalKeyboardKey.keyA) {
-        setState(() => _sel.addAll(_keys));
+        final keys = _keys;
+        setState(() {
+          for (var i = 0; i < keys.length; i++) {
+            if (!_isExitingShown(i)) {
+              _sel.add(keys[i]);
+            }
+          }
+        });
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
@@ -328,13 +374,49 @@ class BandTableState extends State<BandTable> {
     if (keys.isEmpty) {
       return;
     }
-    final from = _cursor == null ? -1 : keys.indexOf(_cursor!);
-    final to = from < 0 ? (by > 0 ? 0 : keys.length - 1) : (from + by).clamp(0, keys.length - 1);
-    final anchor = _anchor == null ? -1 : keys.indexOf(_anchor!);
+    if (widget.rowExits == null) {
+      final from = _cursor == null ? -1 : keys.indexOf(_cursor!);
+      final to = from < 0 ? (by > 0 ? 0 : keys.length - 1) : (from + by).clamp(0, keys.length - 1);
+      final anchor = _anchor == null ? -1 : keys.indexOf(_anchor!);
+      setState(() {
+        _sel.clear();
+        if (stretch && anchor >= 0) {
+          _sel.addAll(keys.sublist(math.min(anchor, to), math.max(anchor, to) + 1));
+        } else {
+          _sel.add(keys[to]);
+          _anchor = keys[to];
+        }
+        _cursor = keys[to];
+        if (to < _first) {
+          _first = to;
+        } else if (_fit > 0 && to >= _first + _fit) {
+          _first = to - _fit + 1;
+        }
+      });
+      return;
+    }
+    final liveIndices = <int>[
+      for (var i = 0; i < keys.length; i++)
+        if (!_isExitingShown(i)) i,
+    ];
+    if (liveIndices.isEmpty) {
+      return;
+    }
+    final fromShown = _cursor == null ? -1 : keys.indexOf(_cursor!);
+    final fromPos = fromShown < 0 ? -1 : liveIndices.indexOf(fromShown);
+    final toPos = fromPos < 0 ? (by > 0 ? 0 : liveIndices.length - 1) : (fromPos + by).clamp(0, liveIndices.length - 1);
+    final to = liveIndices[toPos];
+    final anchorShown = _anchor == null ? -1 : keys.indexOf(_anchor!);
     setState(() {
       _sel.clear();
-      if (stretch && anchor >= 0) {
-        _sel.addAll(keys.sublist(math.min(anchor, to), math.max(anchor, to) + 1));
+      if (stretch && anchorShown >= 0 && !_isExitingShown(anchorShown)) {
+        final lo = math.min(anchorShown, to);
+        final hi = math.max(anchorShown, to);
+        for (var i = lo; i <= hi; i++) {
+          if (!_isExitingShown(i)) {
+            _sel.add(keys[i]);
+          }
+        }
       } else {
         _sel.add(keys[to]);
         _anchor = keys[to];
@@ -342,21 +424,37 @@ class BandTableState extends State<BandTable> {
       _cursor = keys[to];
       if (to < _first) {
         _first = to;
-      } else if (_fit > 0 && to >= _first + _fit) {
-        _first = to - _fit + 1;
+      } else if (_fit > 0) {
+        var units = 0.0;
+        for (var j = _first; j <= to; j++) {
+          units += _heightFactorShown(j);
+        }
+        if (units > _fit + 1e-6) {
+          var acc = 0.0;
+          var nextFirst = to;
+          for (var j = to; j >= 0; j--) {
+            final nextAcc = acc + _heightFactorShown(j);
+            if (nextAcc > _fit + 1e-6 && j < to) {
+              break;
+            }
+            acc = nextAcc;
+            nextFirst = j;
+          }
+          _first = nextFirst;
+        }
       }
     });
   }
 
   /// Click, Ctrl+click, Shift+click (as the server list, L31); a right click outside the selection selects that row alone.
   void _press(int i, PointerDownEvent e) {
+    final keys = _keys;
+    if (i < 0 || i >= keys.length || _isExitingShown(i)) {
+      return;
+    }
     final right = e.buttons == kSecondaryMouseButton;
     _taken = right;
     _focus.requestFocus();
-    final keys = _keys;
-    if (i < 0 || i >= keys.length) {
-      return;
-    }
     final k = keys[i];
     setState(() {
       _cursor = k;
@@ -369,9 +467,14 @@ class BandTableState extends State<BandTable> {
         }
       } else if (HardwareKeyboard.instance.isShiftPressed && _anchor != null && keys.contains(_anchor)) {
         final a = keys.indexOf(_anchor!);
-        _sel
-          ..clear()
-          ..addAll(keys.sublist(math.min(a, i), math.max(a, i) + 1));
+        final lo = math.min(a, i);
+        final hi = math.max(a, i);
+        _sel.clear();
+        for (var idx = lo; idx <= hi; idx++) {
+          if (!_isExitingShown(idx)) {
+            _sel.add(keys[idx]);
+          }
+        }
       } else if (commandPressed) {
         _sel.contains(k) ? _sel.remove(k) : _sel.add(k);
         _anchor = k;
@@ -452,17 +555,19 @@ class BandTableState extends State<BandTable> {
   }
 
   final Map<(String, TextStyle, bool), double> _measured = <(String, TextStyle, bool), double>{};
-  final Map<int, ({Object rowsRef, TextStyle style, bool smooth, double width})> _fitLongestCache =
-      <int, ({Object rowsRef, TextStyle style, bool smooth, double width})>{};
+  final Map<int, ({Object rowsRef, Object? exitsRef, TextStyle style, bool smooth, double width})> _fitLongestCache =
+      <int, ({Object rowsRef, Object? exitsRef, TextStyle style, bool smooth, double width})>{};
 
   double _longestWidth(int colIndex, TextStyle body) {
     final rows = _rows;
+    final exits = widget.rowExits;
     final smooth = PixelFont.smooth;
     final hit = _fitLongestCache[colIndex];
-    if (hit != null && identical(hit.rowsRef, rows) && hit.style == body && hit.smooth == smooth) {
+    if (hit != null && identical(hit.rowsRef, rows) && identical(hit.exitsRef, exits) && hit.style == body && hit.smooth == smooth) {
       return hit.width;
     }
-    var longest = 0.0;
+    var realLongest = 0.0;
+    var exitBlended = 0.0;
     final limit = math.min(rows.length, 300);
     for (var ri = 0; ri < limit; ri++) {
       final r = rows[ri];
@@ -472,10 +577,17 @@ class BandTableState extends State<BandTable> {
             ? (widget.rowSuffixes![orig] ?? '')
             : '';
         final text = suffix.isEmpty ? Q3Text.plain(r[colIndex].$1) : '${Q3Text.plain(r[colIndex].$1)}$suffix';
-        longest = math.max(longest, _textWidth(text, body));
+        final tw = _textWidth(text, body);
+        final exit = exits != null && orig < exits.length ? exits[orig] : null;
+        if (exit == null) {
+          realLongest = math.max(realLongest, tw);
+        } else {
+          exitBlended = math.max(exitBlended, tw * exit.heightFactor.clamp(0.0, 1.0));
+        }
       }
     }
-    _fitLongestCache[colIndex] = (rowsRef: rows, style: body, smooth: smooth, width: longest);
+    final longest = math.max(realLongest, exitBlended);
+    _fitLongestCache[colIndex] = (rowsRef: rows, exitsRef: exits, style: body, smooth: smooth, width: longest);
     return longest;
   }
 
@@ -538,6 +650,15 @@ class BandTableState extends State<BandTable> {
         final headKit = kit?.pick('ListHeader', const <String, String>{'State': 'Rest'})?.text(c, 'Label');
         final headKitStyle = headKit != null ? kitTextStyle(context, headKit, t.list) : null;
         final edge = kit != null ? BandWell.inset : 0.0;
+        final rows = _rows;
+        final hasExits = widget.rowExits != null;
+        var effectiveUnits = rows.length.toDouble();
+        if (hasExits) {
+          effectiveUnits = 0.0;
+          for (var i = 0; i < rows.length; i++) {
+            effectiveUnits += _heightFactorShown(i);
+          }
+        }
         final rowsFit = math.max(0, ((box.maxHeight - m.rowHeader) / rowH).floor());
         final cols = _layout(
           w,
@@ -547,26 +668,92 @@ class BandTableState extends State<BandTable> {
           m.spaceCellPad,
           edge,
           m.px(20),
-          _rows.length > rowsFit ? l0 : 0,
+          effectiveUnits > rowsFit + 1e-6 ? l0 : 0,
         );
         final total = cols.fold<double>(0, (a, b) => a + b.$3);
         // 05 L34 / L25: each bar has its own lane while its side overflows: rows at the right, columns at the bottom
         var hLane = total > w ? l0 : 0.0;
         var fit = math.max(0, ((box.maxHeight - m.rowHeader - hLane) / rowH).floor());
-        var maxFirst = math.max(0, _rows.length - fit);
-        final lane = maxFirst > 0 ? l0 : 0.0;
+        var maxFirst = math.max(0, rows.length - fit);
+        var maxScrollUnits = math.max(0.0, effectiveUnits - fit);
+        final lane = (hasExits ? maxScrollUnits > 1e-6 : maxFirst > 0) ? l0 : 0.0;
         if (hLane == 0 && total > w - lane) {
           hLane = l0;
           fit = math.max(0, ((box.maxHeight - m.rowHeader - hLane) / rowH).floor());
-          maxFirst = math.max(0, _rows.length - fit);
+          maxFirst = math.max(0, rows.length - fit);
+          maxScrollUnits = math.max(0.0, effectiveUnits - fit);
         }
         final viewW = math.max(0.0, w - lane);
         final aw = math.min(total, viewW);
         final maxX = math.max(0.0, total - viewW);
         _x = _x.clamp(0.0, maxX);
-        _first = _first.clamp(0, maxFirst);
+        final keys = _keys;
+        if (_exitingKeysAboveFirst.isNotEmpty) {
+          final keySet = keys.toSet();
+          var vanished = 0;
+          for (final k in _exitingKeysAboveFirst) {
+            if (!keySet.contains(k)) {
+              vanished++;
+            }
+          }
+          if (vanished > 0) {
+            _first = math.max(0, _first - vanished);
+          }
+        }
+        _first = hasExits ? _first.clamp(0, math.max(0, rows.length - 1)) : _first.clamp(0, maxFirst);
+        if (hasExits) {
+          _exitingKeysAboveFirst
+            ..clear()
+            ..addAll(<String>[
+              for (var i = 0; i < _first && i < keys.length; i++)
+                if (_isExitingShown(i)) keys[i],
+            ]);
+        } else {
+          _exitingKeysAboveFirst.clear();
+        }
         _fit = fit;
-        final count = math.min(fit, _rows.length - _first);
+        final count = hasExits ? 0 : math.min(fit, rows.length - _first);
+        final viewH = fit * rowH;
+        var animatedOffset = 0.0;
+        if (hasExits && rows.isNotEmpty) {
+          var prefixH = 0.0;
+          for (var i = 0; i < _first; i++) {
+            prefixH += rowH * _heightFactorShown(i);
+          }
+          final maxOffset = maxScrollUnits * rowH;
+          animatedOffset = math.min(prefixH, maxOffset);
+        }
+        int rowIndexForUnits(double targetUnits) {
+          if (targetUnits <= 1e-6 || rows.isEmpty) {
+            return 0;
+          }
+          var acc = 0.0;
+          for (var i = 0; i < rows.length; i++) {
+            if (acc >= targetUnits - 1e-6) {
+              return i;
+            }
+            acc += _heightFactorShown(i);
+          }
+          return rows.length - 1;
+        }
+        void scrollByRows(int delta) {
+          if (delta == 0) {
+            return;
+          }
+          if (hasExits) {
+            if (maxScrollUnits <= 1e-6) {
+              return;
+            }
+            final curUnits = animatedOffset / rowH;
+            final nextUnits = (curUnits + delta).clamp(0.0, maxScrollUnits);
+            final nextFirst = rowIndexForUnits(nextUnits);
+            if (nextFirst != _first) {
+              setState(() => _first = nextFirst);
+            }
+          } else if (maxFirst > 0) {
+            setState(() => _first = (_first + delta).clamp(0, maxFirst));
+          }
+        }
         Widget cell(int k, String s, bool head, {bool dim = false, bool bold = false, bool codes = false, bool sel = false}) {
           final rc = sel && strongSelection(c) ? onStrongSelection(c) : c;
           final col = cols[k].$2;
@@ -728,8 +915,71 @@ class BandTableState extends State<BandTable> {
             ),
           ),
         );
-        final keys = _keys;
         final focused = _focus.hasFocus;
+        Widget buildRowContent(int shownIdx, {required bool exiting}) {
+          final origIdx = _origIndex(shownIdx);
+          final rowSuffix = widget.rowSuffixes != null && origIdx < widget.rowSuffixes!.length
+              ? widget.rowSuffixes![origIdx]
+              : null;
+          final isSel = !exiting && _sel.contains(keys[shownIdx]);
+          return Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: exiting ? null : (e) => _press(shownIdx, e),
+            child: Stack(
+              children: <Widget>[
+                // a kit skin: striped rows and the strong selection (13 S92)
+                if (c.kit?.pick('ListRow', <String, String>{
+                      'State': listRowState(selected: isSel && focused),
+                    })
+                    case final band?)
+                  Positioned.fill(
+                    key: isSel ? ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}') : null,
+                    child: KitBox(set: 'ListRow', pick: band),
+                  )
+                // selection (S8): the selection grey, the hover grey while the panel has no focus
+                else if (isSel)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      key: ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}'),
+                      decoration: BoxDecoration(color: focused ? c.selection : c.hover, borderRadius: BorderRadius.circular(m.radiusRow)),
+                    ),
+                  ),
+                ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.centerLeft,
+                    maxWidth: double.infinity,
+                    child: Transform.translate(
+                      offset: Offset(-_x, 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (var k = 0; k < cols.length; k++)
+                            if (cols[k].$1 < rows[shownIdx].length)
+                              () {
+                                final rawCell = rows[shownIdx][cols[k].$1];
+                                final displayText = (rowSuffix != null && rowSuffix.isNotEmpty && cols[k].$1 == widget.suffixColumn)
+                                    ? '${rawCell.$1}$rowSuffix'
+                                    : rawCell.$1;
+                                return cell(
+                                  k,
+                                  displayText,
+                                  false,
+                                  dim: rawCell.$2,
+                                  codes: rawCell.$3,
+                                  sel: isSel && focused,
+                                );
+                              }()
+                            else
+                              cell(k, '', false),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (e) {
@@ -745,19 +995,17 @@ class BandTableState extends State<BandTable> {
           child: Focus(
             focusNode: _focus,
             child: Listener(
+              behavior: HitTestBehavior.opaque,
               onPointerPanZoomStart: (_) => trackpadReset(this),
               onPointerPanZoomEnd: (_) => trackpadReset(this),
               onPointerPanZoomUpdate: (e) {
-                if (maxFirst > 0 && e.panDelta.dy != 0) {
-                  final step = trackpadRows(this, -e.panDelta.dy, rowH);
-                  if (step != 0) {
-                    setState(() => _first = (_first + step).clamp(0, maxFirst));
-                  }
+                if ((hasExits ? maxScrollUnits > 1e-6 : maxFirst > 0) && e.panDelta.dy != 0) {
+                  scrollByRows(trackpadRows(this, -e.panDelta.dy, rowH));
                 }
               },
               onPointerSignal: (e) {
-                if (e is PointerScrollEvent && maxFirst > 0) {
-                  setState(() => _first = (_first + 3 * e.scrollDelta.dy.sign.toInt()).clamp(0, maxFirst));
+                if (e is PointerScrollEvent && (hasExits ? maxScrollUnits > 1e-6 : maxFirst > 0)) {
+                  scrollByRows(3 * e.scrollDelta.dy.sign.toInt());
                 }
               },
               child: Stack(
@@ -782,82 +1030,73 @@ class BandTableState extends State<BandTable> {
                               ),
                       ),
                     )
+                  else if (hasExits)
+                    Positioned(
+                      left: 0,
+                      width: aw,
+                      top: m.rowHeader,
+                      height: viewH,
+                      child: ClipRect(
+                        child: Stack(
+                          children: <Widget>[
+                            ...() {
+                              final positioned = <Widget>[];
+                              var y = -animatedOffset;
+                              for (var shownIdx = 0; shownIdx < rows.length && y < viewH; shownIdx++) {
+                                final exit = _exitForShown(shownIdx);
+                                final hf = exit?.heightFactor.clamp(0.0, 1.0) ?? 1.0;
+                                final nextY = y + rowH * hf;
+                                final top = y.roundToDouble();
+                                final bottom = nextY.roundToDouble();
+                                if (bottom > 0 && top < viewH && bottom > top) {
+                                  if (exit != null) {
+                                    final h = bottom - top;
+                                    final op = exit.opacity.clamp(0.0, 1.0);
+                                    Widget rowWidget = IgnorePointer(
+                                      child: ClipRect(
+                                        child: OverflowBox(
+                                          alignment: Alignment.topLeft,
+                                          minHeight: rowH,
+                                          maxHeight: rowH,
+                                          child: buildRowContent(shownIdx, exiting: true),
+                                        ),
+                                      ),
+                                    );
+                                    if (op < 0.999) {
+                                      rowWidget = Opacity(opacity: op, child: rowWidget);
+                                    }
+                                    positioned.add(
+                                      Positioned(left: 0, width: aw, top: top, height: h, child: rowWidget),
+                                    );
+                                  } else {
+                                    positioned.add(
+                                      Positioned(
+                                        left: 0,
+                                        width: aw,
+                                        top: top,
+                                        height: rowH,
+                                        child: buildRowContent(shownIdx, exiting: false),
+                                      ),
+                                    );
+                                  }
+                                }
+                                y = nextY;
+                              }
+                              return positioned;
+                            }(),
+                          ],
+                        ),
+                      ),
+                    )
                   else
                     for (var i = 0; i < count; i++)
-                      () {
-                        final shownIdx = _first + i;
-                        final origIdx = _origIndex(shownIdx);
-                        final rowOpacity = widget.rowOpacities != null && origIdx < widget.rowOpacities!.length
-                            ? widget.rowOpacities![origIdx].clamp(0.0, 1.0)
-                            : 1.0;
-                        final rowSuffix = widget.rowSuffixes != null && origIdx < widget.rowSuffixes!.length
-                            ? widget.rowSuffixes![origIdx]
-                            : null;
-                        final rowContent = Listener(
-                          behavior: HitTestBehavior.opaque,
-                          onPointerDown: (e) => _press(shownIdx, e),
-                          child: Stack(
-                            children: <Widget>[
-                              // a kit skin: striped rows and the strong selection (13 S92)
-                              if (c.kit?.pick('ListRow', <String, String>{
-                                    'State': listRowState(selected: _sel.contains(keys[shownIdx]) && focused),
-                                  })
-                                  case final band?)
-                                Positioned.fill(
-                                  key: _sel.contains(keys[shownIdx]) ? ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}') : null,
-                                  child: KitBox(set: 'ListRow', pick: band),
-                                )
-                              // selection (S8): the selection grey, the hover grey while the panel has no focus
-                              else if (_sel.contains(keys[shownIdx]))
-                                Positioned.fill(
-                                  child: DecoratedBox(
-                                    key: ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}'),
-                                    decoration: BoxDecoration(color: focused ? c.selection : c.hover, borderRadius: BorderRadius.circular(m.radiusRow)),
-                                  ),
-                                ),
-                              ClipRect(
-                                child: OverflowBox(
-                                  alignment: Alignment.centerLeft,
-                                  maxWidth: double.infinity,
-                                  child: Transform.translate(
-                                    offset: Offset(-_x, 0),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        for (var k = 0; k < cols.length; k++)
-                                          if (cols[k].$1 < _rows[shownIdx].length)
-                                            () {
-                                              final rawCell = _rows[shownIdx][cols[k].$1];
-                                              final displayText = (rowSuffix != null && rowSuffix.isNotEmpty && cols[k].$1 == widget.suffixColumn)
-                                                  ? '${rawCell.$1}$rowSuffix'
-                                                  : rawCell.$1;
-                                              return cell(
-                                                k,
-                                                displayText,
-                                                false,
-                                                dim: rawCell.$2,
-                                                codes: rawCell.$3,
-                                                sel: _sel.contains(keys[shownIdx]) && focused,
-                                              );
-                                            }()
-                                          else
-                                            cell(k, '', false),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                        return Positioned(
-                          left: 0,
-                          width: aw,
-                          top: m.rowHeader + i * rowH,
-                          height: rowH,
-                          child: rowOpacity < 0.999 ? Opacity(opacity: rowOpacity, child: rowContent) : rowContent,
-                        );
-                      }(),
+                      Positioned(
+                        left: 0,
+                        width: aw,
+                        top: m.rowHeader + i * rowH,
+                        height: rowH,
+                        child: buildRowContent(_first + i, exiting: false),
+                      ),
                   if (hLane > 0)
                     Positioned(
                       left: 0,
@@ -882,12 +1121,20 @@ class BandTableState extends State<BandTable> {
                       bottom: hLane,
                       child: LaneBar(
                         key: ValueKey<String>('scroll:${widget.id}'),
-                        extent: _rows.length.toDouble(),
+                        extent: hasExits ? effectiveUnits : rows.length.toDouble(),
                         view: fit.toDouble(),
-                        offset: _first.toDouble(),
+                        offset: hasExits
+                            ? (animatedOffset / rowH).clamp(0.0, maxScrollUnits)
+                            : _first.toDouble(),
                         minThumb: 16,
                         alwaysVisible: true,
-                        onTo: (v) => setState(() => _first = v.round().clamp(0, maxFirst)),
+                        onTo: (v) => setState(() {
+                          if (hasExits) {
+                            _first = rowIndexForUnits(v.clamp(0.0, maxScrollUnits));
+                          } else {
+                            _first = v.round().clamp(0, maxFirst);
+                          }
+                        }),
                       ),
                     ),
                 ],

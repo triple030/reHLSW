@@ -66,6 +66,9 @@ List<(String, String)> infoLines2003(List<(String, String)> items, double room) 
   return out;
 }
 
+/// Per-row fake/fade metadata for [InfoBody2003] player rows.
+typedef InfoPlayerRowMeta = ({bool isFake, double opacity, double heightFactor, bool exiting, String stableKey});
+
 /// The body of the 2003 Original Server info window (13 S97c), every part at the old window's place. Coordinates are the
 /// old window's; the body starts [titleBar] px below its top.
 class InfoBody2003 extends StatelessWidget {
@@ -84,7 +87,7 @@ class InfoBody2003 extends StatelessWidget {
     required this.pings,
     required this.lines,
     required this.playerRows,
-    this.playerRowMeta = const <(bool, double)>[],
+    this.playerRowMeta = const <InfoPlayerRowMeta>[],
     this.playerLastHeader = 'Ping',
     required this.playersHint,
     this.hiddenFake = 0,
@@ -117,7 +120,7 @@ class InfoBody2003 extends StatelessWidget {
   final List<int> pings;
   final List<(String, String)> lines;
   final List<(String, String, String)> playerRows;
-  final List<(bool, double)> playerRowMeta;
+  final List<InfoPlayerRowMeta> playerRowMeta;
   final String playerLastHeader;
   final String playersHint;
   final int hiddenFake;
@@ -393,13 +396,18 @@ class InfoBody2003 extends StatelessWidget {
                       rows: <PxRow>[
                         for (var i = 0; i < playerRows.length; i++)
                           () {
-                            final meta = i < playerRowMeta.length ? playerRowMeta[i] : (false, 1.0);
-                            final isFake = meta.$1;
+                            final meta = i < playerRowMeta.length
+                                ? playerRowMeta[i]
+                                : const (isFake: false, opacity: 1.0, heightFactor: 1.0, exiting: false, stableKey: '');
+                            final isFake = meta.isFake;
                             return PxRow(
                               <String>['${i + 1}', nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3],
                               dimFirst: true,
                               dimAll: isFake,
-                              opacity: meta.$2,
+                              opacity: meta.opacity,
+                              heightFactor: meta.heightFactor,
+                              exiting: meta.exiting,
+                              stableKey: meta.stableKey,
                               suffixes: isFake ? const <int, String>{1: fakePlayerSuffix} : const <int, String>{},
                               runs: isFake ? const <int, List<(String, Color?)>>{} : <int, List<(String, Color?)>>{1: ?_runs(playerRows[i].$1, s, c)},
                             );

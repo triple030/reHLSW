@@ -206,7 +206,8 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
     final serverOffline = !r.online || (ctl.tried && !ctl.answered);
-    final animateFade = RehlswTheme.smoothOf(context) && hideFakes && !serverOffline && !filtered.bridging;
+    final animateFade =
+        _tab == 1 && FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline && !filtered.bridging;
     final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
         ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
         : const <PlayerCells>[];
@@ -545,7 +546,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     RehlswTextStyles t,
     String family,
     List<PlayerInfo> players,
-    List<({PlayerCells cell, double opacity})> renderedPlayers,
+    List<FakeFadeRow> renderedPlayers,
     String connecting,
     String? hint,
     bool queries,
@@ -644,7 +645,22 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
             ],
           ),
         );
-        return entry.opacity < 0.999 ? Opacity(opacity: entry.opacity.clamp(0.0, 1.0), child: rowWidget) : rowWidget;
+        if (!entry.exiting && entry.opacity >= 0.999 && entry.heightFactor >= 0.999) {
+          return rowWidget;
+        }
+        final faded = entry.opacity < 0.999
+            ? Opacity(opacity: entry.opacity.clamp(0.0, 1.0), child: rowWidget)
+            : rowWidget;
+        return IgnorePointer(
+          ignoring: entry.exiting,
+          child: ClipRect(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              heightFactor: entry.heightFactor.clamp(0.0, 1.0),
+              child: faded,
+            ),
+          ),
+        );
       },
     );
     if (statusWidget == null) {

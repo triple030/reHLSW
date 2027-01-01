@@ -1924,14 +1924,18 @@ void main() {
     tracker.emitAnswer(wave('WaveA', 1400), true);
     await tester.pump();
 
-    // DetailsBand hides the 8 ghosts (smooth=false by default in memory settings -> instant),
+    // DetailsBand hides the 8 ghosts (fades/collapses exiting fakes with "(fake)" over 1050ms regardless of ui.smooth),
     // shows calm "Fake players hidden" without wobbling count and NEVER alongside "Checking players...".
     expect(find.descendant(of: band, matching: find.text('RealHuman1')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('RealHuman2')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('WaveA_0 (fake)')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('2, Fake players hidden')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
     expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing);
+    // After the 1050ms hold+collapse finishes, exiting "(fake)" rows are gone.
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(find.descendant(of: band, matching: find.text('WaveA_0 (fake)')), findsNothing);
     // Raw live players remain intact on ListRow, and hidden fake players stay separated from real bots (2 / 32, 0 bots).
     expect(row.playerNames.length, 10);
     expect((row.humans, row.bots, row.total, row.row.players), (2, 0, 2, '2 / 32'));
@@ -2254,7 +2258,7 @@ void main() {
     m.resetFilters();
     expect(m.hideFakePlayers, isFalse);
 
-    // Background learning continues while OFF, and toggling back ON hides instantaneously when smooth=false.
+    // Background learning continues while OFF, and toggling back ON hides the fakes immediately in the header summary.
     monoMs += 2500;
     tracker.emitAnswer(q3Res([8, 12, 9, 13, 18, 9]), true);
     await tester.pump();
@@ -2553,7 +2557,7 @@ void main() {
     expect(m2.rowsTick.value, greaterThan(ticksBefore));
   });
 
-  testWidgets('Fake-player (fake) fade-out respects Window animations, cancels cleanly, and shows muted (fake) when Hide fake players is OFF', (tester) async {
+  testWidgets('Fake-player (fake) hold + smooth collapse runs regardless of Window animations, skips on reduced motion, and cancels cleanly', (tester) async {
     final cs = catalog.byKey('counterstrike16')!.name;
     final srv = ServerRecord(
       name: 'Fade Test Server',
@@ -2572,6 +2576,7 @@ void main() {
     final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv, cleanSrv]});
     final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
     addTearDown(m.dispose);
+    addTearDown(() => UiSettings.reduceMotion = false);
     m.chooseGame(cs);
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     final row = m.internetList!.rows[0];
@@ -2586,17 +2591,17 @@ void main() {
         const PlayerInfo('RealAlpha', 14, '12:00'),
         const PlayerInfo('RealBeta', 9, '10:00'),
         for (var i = 0; i < 8; i++)
-          PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
+          PlayerInfo('${prefix}_$i', 20 + i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
       ];
 
-    // 1. With Window animations ON (ui.smooth = true), newly caught fake rows briefly display "(fake)" and fade out over 650ms.
-    final ui = UiSettings(m.settings)
-      ..setInfo(true)
-      ..setSmoothWindows(true);
+    // 1. Default ui.smooth = false STILL runs the 600ms hold + 450ms fade/collapse animation (decoupled from Window animations).
+    final ui = UiSettings(m.settings)..setInfo(true);
+    expect(ui.smoothWindows, isFalse);
     await pumpApp(tester, m, ui: ui);
     await tester.pump();
     final tracker = net.trackers.last;
     final band = find.byType(DetailsBand);
+    final playersTableFinder = find.byKey(const ValueKey<String>('table:players'));
 
     tracker.emitAnswer(wave('GhostA', 400), true);
     monoMs += 2000;
@@ -2604,7 +2609,7 @@ void main() {
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('GhostB_0')), findsOneWidget);
 
-    // Tick 3 proves the 8 fake players. Toggle OFF to show them muted with "(fake)", then toggle ON to verify smooth fade-out.
+    // Tick 3 proves the 8 fake players. Toggle OFF to show them muted with "(fake)", then toggle ON to verify hold + collapse.
     monoMs += 2000;
     tracker.emitAnswer(wave('GhostA', 1400), true);
     await tester.pump();
@@ -2615,41 +2620,53 @@ void main() {
     expect(find.descendant(of: band, matching: find.text('RealAlpha')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('RealAlpha (fake)')), findsNothing);
     // Clean copy: raw row text keeps clean name without " (fake)" suffix.
-    final playersTable = tester.state<BandTableState>(find.byKey(const ValueKey<String>('table:players')));
+    final playersTable = tester.state<BandTableState>(playersTableFinder);
     expect(playersTable.widget.rows.any((r) => r.first.$1 == 'GhostA_0'), isTrue);
     expect(playersTable.widget.rows.any((r) => r.first.$1.contains('(fake)')), isFalse);
 
-    // Toggle Hide fake players back ON with smooth=true: exiting fake rows stay visible briefly with "(fake)" and fade out!
+    // Toggle Hide fake players back ON with smooth=false: exiting fake rows hold 600ms at full opacity/height, then collapse smoothly!
     m.setHideFakePlayers(true);
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('2, Fake players hidden')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
+    final realTopHoldStart = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
 
-    // Mid-fade (~350ms): still fading with partial opacity (< 1.0).
-    await tester.pump(const Duration(milliseconds: 350));
+    // During hold (500ms < 600ms): full opacity (no Opacity fade wrapper) and real player has not jumped yet.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
+    final realTopHoldEnd = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
+    expect(realTopHoldEnd, equals(realTopHoldStart));
+
+    // Mid-collapse (825ms): partial opacity (< 1.0) AND real player below has glided upward smoothly (no blank gap!).
+    await tester.pump(const Duration(milliseconds: 325));
     final fadingOpacities = tester
-        .widgetList<Opacity>(find.descendant(of: find.byKey(const ValueKey<String>('table:players')), matching: find.byType(Opacity)))
+        .widgetList<Opacity>(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)))
         .map((w) => w.opacity)
         .toList();
     expect(fadingOpacities, isNotEmpty);
     expect(fadingOpacities.every((o) => o > 0.0 && o < 1.0), isTrue);
+    final realTopMidCollapse = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
+    expect(realTopMidCollapse, lessThan(realTopHoldStart));
 
-    // After 650ms total fade: exiting fake rows are completely gone, only real humans remain.
-    await tester.pump(const Duration(milliseconds: 350));
+    // After 1050ms total: exiting fake rows are gone and real player settled smoothly even further up.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
     expect(find.descendant(of: band, matching: find.text('RealAlpha')), findsOneWidget);
+    final realTopSettled = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
+    expect(realTopSettled, lessThan(realTopMidCollapse));
 
     // 2. Cancellation on server switch mid-fade leaves zero dangling rows/timers.
     m.setHideFakePlayers(false);
     await tester.pump();
     m.setHideFakePlayers(true);
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     m.select(otherRow);
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
 
-    // 3. With Window animations OFF (ui.smooth = false), hiding is instantaneous with 0 fade widgets.
+    // 3. With OS reduced motion enabled (UiSettings.reduceMotion = true), hiding is instantaneous with 0 fade widgets.
     m.select(row);
     await tester.pump();
     final t2 = net.trackers.last;
@@ -2659,8 +2676,8 @@ void main() {
     t2.emitAnswer(wave('GhostB', 900), true);
     monoMs += 2000;
     t2.emitAnswer(wave('GhostA', 1400), true);
-    await tester.pumpAndSettle();
-    ui.setSmoothWindows(false);
+    await tester.pump(const Duration(milliseconds: 1100));
+    UiSettings.reduceMotion = true;
     m.setHideFakePlayers(false);
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);

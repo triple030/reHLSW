@@ -3,21 +3,26 @@ import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart' show PlayerInfo;
 
 import '../../core/band_data.dart';
+import '../../core/ui_settings.dart';
 
 /// Display suffix appended to detected or exiting fake players (never copied or used as row identity).
 const String fakePlayerSuffix = ' (fake)';
 
-/// Tracks smooth muted `(fake)` fade-out animations for players that transition from visible to hidden
-/// on the currently selected server.
+/// Rendered player row entry with per-row fade opacity, collapse height factor, and exiting state.
+typedef FakeFadeRow = ({PlayerCells cell, double opacity, double heightFactor, bool exiting});
+
+/// Tracks two-phase muted `(fake)` hold + smooth fade/collapse animations for players that transition
+/// from visible to hidden on the currently selected server.
 ///
-/// Allocates and runs a single [Ticker] lazily only while exiting rows are actively fading out,
-/// and bypasses all animation work when [animate] is false (`ui.smooth == false`).
+/// Allocates and runs a single [Ticker] lazily only while exiting rows are actively animating,
+/// suppresses redundant rebuilds during the static hold phase, and bypasses all animation work
+/// when OS reduced motion / disable animations is enabled.
 class FakePlayerFadeTracker {
   FakePlayerFadeTracker({required this.vsync, required this.onTick});
 
-  static const Duration holdDuration = Duration(milliseconds: 150);
-  static const Duration fadeDuration = Duration(milliseconds: 500);
-  static const Duration totalDuration = Duration(milliseconds: 650);
+  static const Duration holdDuration = Duration(milliseconds: 600);
+  static const Duration fadeDuration = Duration(milliseconds: 450);
+  static const Duration totalDuration = Duration(milliseconds: 1050);
 
   final TickerProvider vsync;
   final VoidCallback onTick;
@@ -26,11 +31,21 @@ class FakePlayerFadeTracker {
   Duration _elapsed = Duration.zero;
   String _serverKey = '';
   Set<String> _prevVisibleKeys = const <String>{};
-  final Map<String, ({PlayerCells cell, Duration start})> _exiting = <String, ({PlayerCells cell, Duration start})>{};
+  Map<String, int> _lastRenderedOrder = const <String, int>{};
+  final Map<String, ({PlayerCells cell, Duration start})> _exiting =
+      <String, ({PlayerCells cell, Duration start})>{};
 
-  /// True while at least one exiting fake row is still fading out.
+  /// True while at least one exiting fake row is still holding or collapsing.
   bool get isAnimating => _exiting.isNotEmpty;
 
+  /// True when OS reduced-motion / disable-animations settings allow fake-player fade/collapse.
+  static bool canAnimate(BuildContext context) {
+    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduced = MediaQuery.maybeReduceMotionOf(context) ?? false;
+    return !disabled && !reduced && !UiSettings.reduceMotion;
+  }
+
+  /// Opacity curve (`1.0` during hold, strictly monotonic `1 - easeOutCubic` over collapse).
   static double opacityFor(Duration age) {
     if (age <= holdDuration) {
       return 1.0;
@@ -38,8 +53,28 @@ class FakePlayerFadeTracker {
     if (age >= totalDuration) {
       return 0.0;
     }
-    final t = (age - holdDuration).inMicroseconds / fadeDuration.inMicroseconds;
-    return (1.0 - Curves.easeOut.transform(t.clamp(0.0, 1.0))).clamp(0.0, 1.0);
+    final t = ((age - holdDuration).inMicroseconds / fadeDuration.inMicroseconds).clamp(0.0, 1.0);
+    final u = 1.0 - t;
+    return (u * u * u).clamp(0.0, 1.0);
+  }
+
+  /// Height collapse curve (`1.0` during hold, strictly monotonic `1 - easeInOutCubic` over collapse).
+  static double heightFactorFor(Duration age) {
+    if (age <= holdDuration) {
+      return 1.0;
+    }
+    if (age >= totalDuration) {
+      return 0.0;
+    }
+    final t = ((age - holdDuration).inMicroseconds / fadeDuration.inMicroseconds).clamp(0.0, 1.0);
+    final double eased;
+    if (t < 0.5) {
+      eased = 4.0 * t * t * t;
+    } else {
+      final f = -2.0 * t + 2.0;
+      eased = 1.0 - (f * f * f) / 2.0;
+    }
+    return (1.0 - eased).clamp(0.0, 1.0);
   }
 
   void _stopTicker() {
@@ -51,11 +86,18 @@ class FakePlayerFadeTracker {
 
   void _handleTick(Duration elapsed) {
     _elapsed = elapsed;
+    final before = _exiting.length;
     _exiting.removeWhere((_, e) => _elapsed - e.start >= totalDuration);
+    final removed = _exiting.length != before;
     if (_exiting.isEmpty) {
       _stopTicker();
+      onTick();
+      return;
     }
-    onTick();
+    final anyCollapsing = _exiting.values.any((e) => _elapsed - e.start > holdDuration);
+    if (removed || anyCollapsing) {
+      onTick();
+    }
   }
 
   /// Immediately clears all in-flight fade-out rows and stops the ticker.
@@ -71,6 +113,7 @@ class FakePlayerFadeTracker {
     _ticker = null;
     _elapsed = Duration.zero;
     _prevVisibleKeys = const <String>{};
+    _lastRenderedOrder = const <String, int>{};
     _serverKey = '';
   }
 
@@ -92,9 +135,13 @@ class FakePlayerFadeTracker {
     ];
   }
 
+  static Map<String, int> _orderOf(List<PlayerCells> cells) => <String, int>{
+    for (var i = 0; i < cells.length; i++) cells[i].stableKey: i,
+  };
+
   /// Reconciles the current visible and hidden cells for [serverKey] and returns the render list
-  /// with per-row opacities (`1.0` for active rows, `1.0 -> 0.0` for exiting fake rows).
-  List<({PlayerCells cell, double opacity})> sync({
+  /// with per-row opacity, collapse height factor, and exiting state.
+  List<FakeFadeRow> sync({
     required String serverKey,
     required bool animate,
     required List<PlayerCells> visibleCells,
@@ -104,12 +151,18 @@ class FakePlayerFadeTracker {
       _serverKey = serverKey;
       clear();
       _prevVisibleKeys = <String>{for (final c in visibleCells) c.stableKey};
-      return <({PlayerCells cell, double opacity})>[for (final c in visibleCells) (cell: c, opacity: 1.0)];
+      _lastRenderedOrder = _orderOf(visibleCells);
+      return <FakeFadeRow>[
+        for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
+      ];
     }
     if (!animate) {
       clear();
       _prevVisibleKeys = <String>{for (final c in visibleCells) c.stableKey};
-      return <({PlayerCells cell, double opacity})>[for (final c in visibleCells) (cell: c, opacity: 1.0)];
+      _lastRenderedOrder = _orderOf(visibleCells);
+      return <FakeFadeRow>[
+        for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
+      ];
     }
 
     final visibleKeys = <String>{for (final c in visibleCells) c.stableKey};
@@ -147,13 +200,33 @@ class FakePlayerFadeTracker {
     }
 
     if (_exiting.isEmpty) {
-      return <({PlayerCells cell, double opacity})>[for (final c in visibleCells) (cell: c, opacity: 1.0)];
+      _lastRenderedOrder = _orderOf(visibleCells);
+      return <FakeFadeRow>[
+        for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
+      ];
     }
 
-    final merged = <({PlayerCells cell, double opacity, int order})>[
-      for (var i = 0; i < visibleCells.length; i++) (cell: visibleCells[i], opacity: 1.0, order: i),
-      for (final e in _exiting.values)
-        (cell: e.cell, opacity: opacityFor(_elapsed - e.start), order: visibleCells.length + 1),
+    final prevRendered = _lastRenderedOrder;
+    final merged = <({PlayerCells cell, double opacity, double heightFactor, bool exiting, int order})>[
+      for (var i = 0; i < visibleCells.length; i++)
+        (
+          cell: visibleCells[i],
+          opacity: 1.0,
+          heightFactor: 1.0,
+          exiting: false,
+          order: prevRendered[visibleCells[i].stableKey] ?? (100000 + i),
+        ),
+      for (final entry in _exiting.entries)
+        () {
+          final age = _elapsed - entry.value.start;
+          return (
+            cell: entry.value.cell,
+            opacity: opacityFor(age),
+            heightFactor: heightFactorFor(age),
+            exiting: true,
+            order: prevRendered[entry.key] ?? 200000,
+          );
+        }(),
     ];
     merged.sort((a, b) {
       final ak = a.cell.kind.index;
@@ -165,8 +238,11 @@ class FakePlayerFadeTracker {
       if (as != bs) return bs.compareTo(as);
       return a.order.compareTo(b.order);
     });
-    return <({PlayerCells cell, double opacity})>[
-      for (final m in merged) (cell: m.cell, opacity: m.opacity),
+    _lastRenderedOrder = <String, int>{
+      for (var i = 0; i < merged.length; i++) merged[i].cell.stableKey: i,
+    };
+    return <FakeFadeRow>[
+      for (final m in merged) (cell: m.cell, opacity: m.opacity, heightFactor: m.heightFactor, exiting: m.exiting),
     ];
   }
 }
