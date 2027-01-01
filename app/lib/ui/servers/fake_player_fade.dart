@@ -20,9 +20,9 @@ typedef FakeFadeRow = ({PlayerCells cell, double opacity, double heightFactor, b
 class FakePlayerFadeTracker {
   FakePlayerFadeTracker({required this.vsync, required this.onTick});
 
-  static const Duration holdDuration = Duration(milliseconds: 600);
-  static const Duration fadeDuration = Duration(milliseconds: 450);
-  static const Duration totalDuration = Duration(milliseconds: 1050);
+  static const Duration holdDuration = Duration(milliseconds: 120);
+  static const Duration fadeDuration = Duration(milliseconds: 280);
+  static const Duration totalDuration = Duration(milliseconds: 400);
 
   final TickerProvider vsync;
   final VoidCallback onTick;
@@ -30,7 +30,7 @@ class FakePlayerFadeTracker {
   Ticker? _ticker;
   Duration _elapsed = Duration.zero;
   String _serverKey = '';
-  Set<String> _prevVisibleKeys = const <String>{};
+  Map<String, PlayerCells> _prevVisibleCells = const <String, PlayerCells>{};
   Map<String, int> _lastRenderedOrder = const <String, int>{};
   final Map<String, ({PlayerCells cell, Duration start})> _exiting =
       <String, ({PlayerCells cell, Duration start})>{};
@@ -38,11 +38,12 @@ class FakePlayerFadeTracker {
   /// True while at least one exiting fake row is still holding or collapsing.
   bool get isAnimating => _exiting.isNotEmpty;
 
-  /// True when OS reduced-motion / disable-animations settings allow fake-player fade/collapse.
+  /// True when explicit reduced-motion settings allow fake-player fade/collapse.
+  /// Intentionally does not block on Windows `MinAnimate=0` (`MediaQuery.disableAnimations`) so turning off
+  /// taskbar window minimize animations does not silently disable local fake-player fade-out.
   static bool canAnimate(BuildContext context) {
-    final disabled = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final reduced = MediaQuery.maybeReduceMotionOf(context) ?? false;
-    return !disabled && !reduced && !UiSettings.reduceMotion;
+    return !reduced && !UiSettings.reduceMotion;
   }
 
   /// Opacity curve (`1.0` during hold, strictly monotonic `1 - easeOutCubic` over collapse).
@@ -112,7 +113,7 @@ class FakePlayerFadeTracker {
     _ticker?.dispose();
     _ticker = null;
     _elapsed = Duration.zero;
-    _prevVisibleKeys = const <String>{};
+    _prevVisibleCells = const <String, PlayerCells>{};
     _lastRenderedOrder = const <String, int>{};
     _serverKey = '';
   }
@@ -141,34 +142,41 @@ class FakePlayerFadeTracker {
 
   /// Reconciles the current visible and hidden cells for [serverKey] and returns the render list
   /// with per-row opacity, collapse height factor, and exiting state.
+  ///
+  /// When [knownGhostNames] is provided, previously visible proven ghosts that vanished off a variable
+  /// tail on the same tick also fade out cleanly instead of snapping away. When [preserveExiting] is
+  /// true while [animate] is false (e.g. transient map-change bridge), in-flight fades finish smoothly.
   List<FakeFadeRow> sync({
     required String serverKey,
     required bool animate,
     required List<PlayerCells> visibleCells,
     required List<PlayerCells> hiddenCells,
+    Set<String> knownGhostNames = const <String>{},
+    bool preserveExiting = false,
   }) {
+    final visibleByKey = <String, PlayerCells>{for (final c in visibleCells) c.stableKey: c};
     if (serverKey != _serverKey) {
       _serverKey = serverKey;
       clear();
-      _prevVisibleKeys = <String>{for (final c in visibleCells) c.stableKey};
+      _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
     }
-    if (!animate) {
+    if (!animate && !preserveExiting) {
       clear();
-      _prevVisibleKeys = <String>{for (final c in visibleCells) c.stableKey};
+      _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
     }
 
-    final visibleKeys = <String>{for (final c in visibleCells) c.stableKey};
+    final visibleKeys = visibleByKey.keys.toSet();
     _exiting.removeWhere((k, e) => visibleKeys.contains(k) || (_elapsed - e.start >= totalDuration));
 
-    if (hiddenCells.isNotEmpty && _prevVisibleKeys.isNotEmpty) {
+    if (animate && _prevVisibleCells.isNotEmpty) {
       // Skip fading ambiguous duplicate names when one copy stays visible while another is hidden.
       final visibleNames = <String>{for (final c in visibleCells) c.name};
       final startAt = (_ticker != null && _ticker!.isActive) ? _elapsed : Duration.zero;
@@ -177,7 +185,7 @@ class FakePlayerFadeTracker {
         if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
           continue;
         }
-        if (!_prevVisibleKeys.contains(key)) {
+        if (!_prevVisibleCells.containsKey(key)) {
           continue;
         }
         if (visibleNames.contains(hc.name)) {
@@ -185,9 +193,26 @@ class FakePlayerFadeTracker {
         }
         _exiting[key] = (cell: hc.asFake(), start: startAt);
       }
+      if (knownGhostNames.isNotEmpty) {
+        for (final entry in _prevVisibleCells.entries) {
+          final key = entry.key;
+          if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
+            continue;
+          }
+          final prevCell = entry.value;
+          if (visibleNames.contains(prevCell.name)) {
+            continue;
+          }
+          if (knownGhostNames.contains(prevCell.name.trim())) {
+            _exiting[key] = (cell: prevCell.asFake(), start: startAt);
+          }
+        }
+      }
     }
 
-    _prevVisibleKeys = visibleKeys;
+    if (animate) {
+      _prevVisibleCells = visibleByKey;
+    }
 
     if (_exiting.isNotEmpty) {
       _ticker ??= vsync.createTicker(_handleTick);

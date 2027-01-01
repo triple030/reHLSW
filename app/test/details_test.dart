@@ -2624,22 +2624,22 @@ void main() {
     expect(playersTable.widget.rows.any((r) => r.first.$1 == 'GhostA_0'), isTrue);
     expect(playersTable.widget.rows.any((r) => r.first.$1.contains('(fake)')), isFalse);
 
-    // Toggle Hide fake players back ON with smooth=false: exiting fake rows hold 600ms at full opacity/height, then collapse smoothly!
+    // Toggle Hide fake players back ON with smooth=false: exiting fake rows hold 120ms at full opacity/height, then collapse smoothly!
     m.setHideFakePlayers(true);
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('2, Fake players hidden')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     final realTopHoldStart = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
 
-    // During hold (500ms < 600ms): full opacity (no Opacity fade wrapper) and real player has not jumped yet.
-    await tester.pump(const Duration(milliseconds: 500));
+    // During hold (100ms < 120ms): full opacity (no Opacity fade wrapper) and real player has not jumped yet.
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)), findsNothing);
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     final realTopHoldEnd = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
     expect(realTopHoldEnd, equals(realTopHoldStart));
 
-    // Mid-collapse (825ms): partial opacity (< 1.0) AND real player below has glided upward smoothly (no blank gap!).
-    await tester.pump(const Duration(milliseconds: 325));
+    // Mid-collapse (260ms): partial opacity (< 1.0) AND real player below has glided upward smoothly (no blank gap!).
+    await tester.pump(const Duration(milliseconds: 160));
     final fadingOpacities = tester
         .widgetList<Opacity>(find.descendant(of: playersTableFinder, matching: find.byType(Opacity)))
         .map((w) => w.opacity)
@@ -2649,8 +2649,8 @@ void main() {
     final realTopMidCollapse = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
     expect(realTopMidCollapse, lessThan(realTopHoldStart));
 
-    // After 1050ms total: exiting fake rows are gone and real player settled smoothly even further up.
-    await tester.pump(const Duration(milliseconds: 300));
+    // After 400ms total: exiting fake rows are gone and real player settled smoothly even further up.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsNothing);
     expect(find.descendant(of: band, matching: find.text('RealAlpha')), findsOneWidget);
     final realTopSettled = tester.getTopLeft(find.descendant(of: playersTableFinder, matching: find.text('RealAlpha'))).dy;
@@ -2660,7 +2660,7 @@ void main() {
     m.setHideFakePlayers(false);
     await tester.pump();
     m.setHideFakePlayers(true);
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.descendant(of: band, matching: find.text('GhostA_0 (fake)')), findsOneWidget);
     m.select(otherRow);
     await tester.pump();
@@ -3461,6 +3461,284 @@ void main() {
     );
     row.answer(srv.copyWith(max: 24, players: 10), mono: const Duration(seconds: 13));
     expect(row.liveHiddenFakes, 0);
+  });
+
+  testWidgets('Spoofed 1-2 tick decoy map on proven split-clock server preserves verified map without Checking players bridge flash', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Split Clock Map Shield',
+      game: cs,
+      players: 20,
+      max: 32,
+      map: 'aim_qpad_2007',
+      pingMs: 22,
+      host: '198.51.100.244',
+      port: 27021,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult tick(String map, List<String> fakeNames, double realStep, double fakeBase, double fakeElapsed) => LiveResult()
+      ..info = srv.copyWith(map: map, players: 6 + fakeNames.length)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        for (var i = 0; i < 6; i++)
+          PlayerInfo('RealHuman_$i', 20 - i, '5:00', durationSec: 300.0 + realStep + i * 10),
+        for (var i = 0; i < fakeNames.length; i++)
+          PlayerInfo(fakeNames[i], i, '10:00', durationSec: fakeBase + fakeElapsed + i * 25),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final band = find.byType(DetailsBand);
+
+    final waveA = <String>[for (var i = 0; i < 14; i++) 'FakeA_$i'];
+    final waveB = <String>[for (var i = 0; i < 10; i++) 'FakeB_$i'];
+    // Converge split-clock proof on aim_qpad_2007 (5s stepped real clock vs continuous fake clock).
+    tracker.emitAnswer(tick('aim_qpad_2007', waveA, 0.0, 500.0, 0.0), true);
+    monoMs += 1600;
+    tracker.emitAnswer(tick('aim_qpad_2007', waveB, 0.0, 950.0, 1.6), true);
+    monoMs += 1600;
+    tracker.emitAnswer(tick('aim_qpad_2007', waveA, 0.0, 500.0, 3.2), true);
+    await tester.pump();
+    expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
+    expect(find.descendant(of: band, matching: find.text('6, Fake players hidden')), findsOneWidget);
+
+    // 2 consecutive spoofed decoy map ticks (awp_india, awp_india) + de_dust2 + return to aim_qpad_2007:
+    // verified map aim_qpad_2007 stays rock-steady, ZERO Checking players bridge, ZERO count jump!
+    monoMs += 1600;
+    tracker.emitAnswer(tick('awp_india', waveA, 5.0, 500.0, 4.8), true);
+    await tester.pump();
+    expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    monoMs += 1600;
+    tracker.emitAnswer(tick('awp_india', waveA, 5.0, 500.0, 6.4), true);
+    await tester.pump();
+    expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    monoMs += 1600;
+    tracker.emitAnswer(tick('de_dust2', waveA, 5.0, 500.0, 8.0), true);
+    await tester.pump();
+    expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
+
+    monoMs += 1600;
+    tracker.emitAnswer(tick('aim_qpad_2007', waveA, 10.0, 500.0, 9.6), true);
+    await tester.pump();
+    expect((row.humans, row.displayMap), (6, 'aim_qpad_2007'));
+    expect(find.descendant(of: band, matching: find.text('6, Fake players hidden')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('VerificationPhase.inconclusive and stabilizePreProofOrder produce honest UI status without banned wording', () {
+    final status = fakePlayerHeaderStatus(
+      filtered: const FilteredPlayers(
+        <PlayerInfo>[PlayerInfo('Anchor1', 200, '30:00')],
+        hidden: 6,
+        detected: 6,
+        filtering: true,
+        phase: VerificationPhase.inconclusive,
+      ),
+      hideFakePlayers: true,
+    );
+    expect(status.kind, FakePlayerStatusKind.hidden);
+    expect(status.label, 'Fake players hidden');
+    expect(status.tooltip.toLowerCase(), isNot(contains('roster')));
+    expect(status.tooltip, 'Fake players hidden. Remaining players could not be verified.');
+
+    // Pre-proof ordering keeps surviving players in their prior relative positions instead of bouncing.
+    final prev = <String, int>{'RealA': 0, 'RealB': 1};
+    final ordered = stabilizePreProofOrder(
+      const <PlayerCells>[
+        PlayerCells('HighBot', '250', '5:00', '', stableKey: 'HighBot'),
+        PlayerCells('RealB', '12', '8:00', '', stableKey: 'RealB'),
+        PlayerCells('RealA', '10', '9:00', '', stableKey: 'RealA'),
+      ],
+      prev,
+    );
+    expect(ordered.map((c) => c.name).toList(), <String>['RealA', 'RealB', 'HighBot']);
+  });
+
+  testWidgets('Lifecycle restore unfreezes bridge, gameplay pause preserves filter proof, coherent votes isolate flags, trailing rules keep rehldsWon/mode, ping bumps revision, and empty/map-change rejects cache', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'MAGI Hardening Server',
+      game: cs,
+      players: 10,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.245',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult wave(String map, String prefix, int baseSec, {int realElapsed = 0, int trackerGen = 0, int tickSeq = 0, String mode = '', RehldsWonInfo? rw}) => LiveResult()
+      ..info = srv.copyWith(map: map, players: 10, max: 32, mode: mode, rehldsWon: rw)
+      ..protocol = 48
+      ..playersReceived = true
+      ..liveTrackerGen = trackerGen
+      ..liveTickSeq = tickSeq
+      ..players = <PlayerInfo>[
+        PlayerInfo('Real1', 12, '10:00', durationSec: 600.0 + realElapsed),
+        PlayerInfo('Real2', 8, '8:00', durationSec: 480.0 + realElapsed),
+        for (var i = 0; i < 8; i++)
+          PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 35) ~/ 60}:${'${(baseSec + i * 35) % 60}'.padLeft(2, '0')}', durationSec: (baseSec + i * 35).toDouble()),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final ctl = tester.widget<DetailsBand>(find.byType(DetailsBand)).controller;
+
+    // 1. Prove 8 fakes + verify trailing A2S_RULES merge preserves rehldsWon & mode (M7).
+    tracker.emitAnswer(wave('de_dust2', 'FA', 400, realElapsed: 0), true);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('de_dust2', 'FB', 900, realElapsed: 2), true);
+    monoMs += 2000;
+    const rwInfo = RehldsWonInfo(engineVersion: '3.13', baseVersion: 'HL 1.1.0.8');
+    tracker.emitPartial(wave('de_dust2', 'FA', 1300, realElapsed: 4, trackerGen: 1, tickSeq: 9));
+    tracker.emitAnswer(
+      LiveResult()
+        ..info = srv.copyWith(map: 'de_dust2', players: 10, max: 32, mode: 'Classic', rehldsWon: rwInfo)
+        ..protocol = 48
+        ..playersReceived = true
+        ..liveTrackerGen = 1
+        ..liveTickSeq = 9
+        ..rules = const <(String, String)>[('mp_timelimit', '20')]
+        ..players = wave('de_dust2', 'FA', 1300, realElapsed: 4).players,
+      true,
+    );
+    await tester.pump();
+    expect(row.humans, 2);
+    expect(row.rec.mode, 'Classic');
+    expect(row.rec.rehldsWon?.engineVersion, '3.13');
+    expect(ctl.live?.info?.mode, 'Classic');
+    expect(ctl.live?.info?.rehldsWon?.engineVersion, '3.13');
+
+    // 2. Gameplay pause (window inactive while playing) for 90s preserves FakePlayerFilter proof via _filterPauseOffsetMs (M4).
+    m.setAppLifecycle(hidden: false, inactive: true);
+    m.setPlaying('Counter-Strike 1.6 on 198.51.100.245:27015');
+    await tester.pump();
+    monoMs += 90000;
+    m.setPlaying('');
+    m.setAppLifecycle(hidden: false, inactive: false);
+    await tester.pump();
+    monoMs += 2000;
+    final trackerAfterGame = net.trackers.last;
+    trackerAfterGame.emitAnswer(wave('de_dust2', 'FA', 1302, realElapsed: 6), true);
+    await tester.pump();
+    expect(row.humans, 2, reason: 'FakePlayerFilter proof must survive a 90s gameplay pause');
+    expect(ctl.filteredPlayers.hidden, 8);
+
+    // 2b. Alt-tabbed browsing while another game runs: active controller MUST NOT rewind its filter clock or wipe its overlay on game exit!
+    m.setPlaying('Counter-Strike 1.6 on 198.51.100.1:27015');
+    await tester.pump();
+    monoMs += 30000;
+    trackerAfterGame.emitAnswer(wave('de_dust2', 'FB', 1332, realElapsed: 36), true);
+    await tester.pump();
+    expect(row.humans, 2);
+    monoMs += 5000;
+    m.setPlaying('');
+    await tester.pump();
+    monoMs += 2000;
+    trackerAfterGame.emitAnswer(wave('de_dust2', 'FA', 1339, realElapsed: 43), true);
+    await tester.pump();
+    expect(row.humans, 2, reason: 'alt-tabbed server overlay and filter clock must stay valid after game exit');
+    expect(ctl.filteredPlayers.hidden, 8);
+
+    // 3. Ctrl+M minimize during active map-change bridge + restore via setAppLifecycle unfreezes bridge cleanly (M5/Neon#1).
+    monoMs += 2000;
+    trackerAfterGame.emitPartial(LiveResult()..info = srv.copyWith(map: 'de_inferno', players: 10));
+    await tester.pump();
+    expect(ctl.filteredPlayers.bridging, isTrue);
+    m.setMinimizedNoTraffic(true);
+    await tester.pump();
+    monoMs += 70000;
+    m.setAppLifecycle(hidden: false, inactive: false);
+    await tester.pump();
+    monoMs += 9500;
+    await tester.pump(const Duration(milliseconds: 9500));
+    expect(ctl.filteredPlayers.bridging, isFalse, reason: 'bridge timer must unfreeze and expire after lifecycle restore');
+
+    // 4. Coherent multi-controller overlay vote must NOT inherit older vote's variableTail / exemptMapClear (M6),
+    // and an expired older vote must NOT shield a surviving newer vote from map-change invalidation.
+    final rowMulti = ListRow(srv.copyWith(host: '198.51.100.246'), query: const Endpoint('198.51.100.246', 27015));
+    rowMulti.answer(srv.copyWith(host: '198.51.100.246', pingMs: 25), mono: const Duration(milliseconds: 500));
+    rowMulti.setLiveHiddenFakes(
+      8,
+      source: 'oldCtl',
+      mono: const Duration(milliseconds: 1000),
+      map: 'de_dust2',
+      maxSlots: 32,
+      humansAtCommit: 2,
+      declaredBotsAtCommit: 0,
+      rawAtCommit: 10,
+      variableTail: true,
+      exemptMapClear: true,
+    );
+    rowMulti.setLiveHiddenFakes(
+      5,
+      source: 'newCtl',
+      mono: const Duration(milliseconds: 50000),
+      map: 'de_dust2',
+      maxSlots: 32,
+      humansAtCommit: 5,
+      declaredBotsAtCommit: 0,
+      rawAtCommit: 10,
+      variableTail: false,
+      exemptMapClear: false,
+    );
+    expect(rowMulti.humans, 5);
+    // At mono = 62000ms, oldCtl (1000ms) is expired while newCtl (50000ms) is still unexpired;
+    // map change to de_nuke must prune oldCtl AND immediately clear newCtl on the same answer()!
+    rowMulti.answer(
+      srv.copyWith(host: '198.51.100.246', map: 'de_nuke', players: 10, pingMs: 25),
+      mono: const Duration(milliseconds: 62000),
+    );
+    expect(rowMulti.liveHiddenFakes, 0, reason: 'expired older vote must not bypass map-change invalidation of surviving vote');
+    // And _recordPing bumps displayRevision when ping updates (Neon#4b).
+    final revBeforePing = rowMulti.displayRevision;
+    rowMulti.answer(
+      srv.copyWith(host: '198.51.100.246', map: 'de_nuke', players: 10, pingMs: 12),
+      mono: const Duration(milliseconds: 62100),
+    );
+    expect(rowMulti.displayRevision, greaterThan(revBeforePing));
+
+    // 5. Cached filtered projection AND stale raw players are BOTH rejected if server became empty (players == 0) while deselected (M8).
+    m.select(null);
+    await tester.pump();
+    row.answer(srv.copyWith(players: 0, map: 'de_dust2', pingMs: 25), mono: Duration(milliseconds: monoMs + 1000));
+    m.select(row);
+    await tester.pump();
+    expect(ctl.filteredPlayers.hidden, 0, reason: 'stale filtered cache must be rejected when server is now empty');
+    expect(ctl.filteredPlayers.visible, isEmpty, reason: 'stale raw players must not reappear for an empty server');
+    expect(ctl.answered, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
   });
 }
 

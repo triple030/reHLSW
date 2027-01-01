@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Valge nimekiri
 Last wipe => Viimane wipe
 Paused => Peatatud
+Fake players hidden. Remaining players could not be verified. => Võltsmängijad peidetud. Ülejäänud mängijaid ei saanud kontrollida.

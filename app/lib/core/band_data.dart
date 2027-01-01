@@ -11,19 +11,22 @@ enum FakePlayerStatusKind { none, checking, hidden, detected }
   required bool hideFakePlayers,
 }) {
   if (hideFakePlayers) {
-    if (filtered.bridging) {
+    if (filtered.bridging || filtered.phase == VerificationPhase.filtering) {
       return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
     }
     if (filtered.hidden > 0) {
       final n = filtered.hidden;
+      final tip = filtered.phase == VerificationPhase.inconclusive
+          ? 'Fake players hidden. Remaining players could not be verified.'
+          : (n == 1 ? '1 fake player hidden' : '$n fake players hidden');
       return (
         kind: FakePlayerStatusKind.hidden,
         label: 'Fake players hidden',
-        tooltip: n == 1 ? '1 fake player hidden' : '$n fake players hidden',
+        tooltip: tip,
         count: n,
       );
     }
-    if (filtered.checking) {
+    if (filtered.checking || filtered.phase == VerificationPhase.checking) {
       return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
     }
     return (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0);
@@ -310,6 +313,22 @@ List<PlayerCells> playerCells(
     return a.$1 != b.$1 ? b.$1.compareTo(a.$1) : a.$2.compareTo(b.$2);
   });
   return [for (final o in out) o.$3];
+}
+
+/// Stabilizes pre-proof player row ordering while fake-player verification is in progress:
+/// surviving players keep their previous relative positions while brand-new arrivals append after them.
+List<PlayerCells> stabilizePreProofOrder(List<PlayerCells> cells, Map<String, int> prevOrder) {
+  if (cells.length <= 1 || prevOrder.isEmpty) {
+    return cells;
+  }
+  final indexed = <(int, int, PlayerCells)>[
+    for (var i = 0; i < cells.length; i++)
+      (prevOrder[cells[i].stableKey] ?? (1000000 + i), i, cells[i]),
+  ]..sort((a, b) {
+      final cmp = a.$1.compareTo(b.$1);
+      return cmp != 0 ? cmp : a.$2.compareTo(b.$2);
+    });
+  return <PlayerCells>[for (final e in indexed) e.$3];
 }
 
 /// "N, avg A" under the band graph (S0): the latency shown (S10) and the average of the answers in the graph, one decimal;

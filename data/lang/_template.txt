@@ -1264,3 +1264,4 @@ PvP =>
 Whitelist => 
 Last wipe => 
 Paused => 
+Fake players hidden. Remaining players could not be verified. => 

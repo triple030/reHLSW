@@ -23,12 +23,12 @@ void main() {
   tearDown(() => UiSettings.reduceMotion = false);
 
   group('FakePlayerFadeTracker curves and state machine', () {
-    test('holdDuration is 600ms, collapse is 450ms, total is 1050ms, and curves shrink monotonically', () {
-      expect(FakePlayerFadeTracker.holdDuration, const Duration(milliseconds: 600));
-      expect(FakePlayerFadeTracker.fadeDuration, const Duration(milliseconds: 450));
-      expect(FakePlayerFadeTracker.totalDuration, const Duration(milliseconds: 1050));
+    test('holdDuration is 120ms, collapse is 280ms, total is 400ms, and curves shrink monotonically', () {
+      expect(FakePlayerFadeTracker.holdDuration, const Duration(milliseconds: 120));
+      expect(FakePlayerFadeTracker.fadeDuration, const Duration(milliseconds: 280));
+      expect(FakePlayerFadeTracker.totalDuration, const Duration(milliseconds: 400));
 
-      for (final ms in const <int>[0, 150, 300, 599, 600]) {
+      for (final ms in const <int>[0, 50, 100, 119, 120]) {
         final age = Duration(milliseconds: ms);
         expect(FakePlayerFadeTracker.opacityFor(age), 1.0, reason: 'opacity at ${ms}ms');
         expect(FakePlayerFadeTracker.heightFactorFor(age), 1.0, reason: 'heightFactor at ${ms}ms');
@@ -36,7 +36,7 @@ void main() {
 
       var prevOp = 1.0;
       var prevHf = 1.0;
-      for (var ms = 610; ms <= 1040; ms += 10) {
+      for (var ms = 130; ms <= 390; ms += 10) {
         final age = Duration(milliseconds: ms);
         final op = FakePlayerFadeTracker.opacityFor(age);
         final hf = FakePlayerFadeTracker.heightFactorFor(age);
@@ -49,14 +49,14 @@ void main() {
       }
 
       // Opacity fades ahead of height so text does not visibly squish during tight collapse.
-      const mid = Duration(milliseconds: 825);
+      const mid = Duration(milliseconds: 260);
       expect(FakePlayerFadeTracker.opacityFor(mid), lessThan(0.2));
       expect(FakePlayerFadeTracker.heightFactorFor(mid), closeTo(0.5, 0.01));
 
-      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 1050)), 0.0);
-      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 1050)), 0.0);
-      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 1500)), 0.0);
-      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 1500)), 0.0);
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 400)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 400)), 0.0);
+      expect(FakePlayerFadeTracker.opacityFor(const Duration(milliseconds: 800)), 0.0);
+      expect(FakePlayerFadeTracker.heightFactorFor(const Duration(milliseconds: 800)), 0.0);
     });
 
     testWidgets('suppresses rebuilds during static hold, preserves equal-score order, and cancels cleanly', (tester) async {
@@ -92,15 +92,14 @@ void main() {
       expect(atStart[0].opacity, 1.0);
       expect(atStart[0].heightFactor, 1.0);
 
-      // Establish t=0 frame for the newly started ticker, then verify 0 rebuilds during 550ms static hold.
+      // Establish t=0 frame for the newly started ticker, then verify 0 rebuilds during 100ms static hold.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(ticks, 0);
 
-      // Past 600ms hold: collapse ticks fire and shrink both opacity and heightFactor.
-      await tester.pump(const Duration(milliseconds: 275)); // 825ms total
+      // Past 120ms hold: collapse ticks fire and shrink both opacity and heightFactor.
+      await tester.pump(const Duration(milliseconds: 160)); // 260ms total
       expect(ticks, greaterThan(0));
       final mid = tracker.sync(
         serverKey: 'srv1',
@@ -139,7 +138,7 @@ void main() {
       expect(switched.map((e) => e.cell.name).toList(), <String>['RealB']);
     });
 
-    testWidgets('canAnimate ignores ui.smooth and respects disableAnimations, reduceMotion, and UiSettings.reduceMotion', (tester) async {
+    testWidgets('canAnimate works under Windows MinAnimate=0 (disableAnimations: true) while honoring reduceMotion and UiSettings.reduceMotion', (tester) async {
       bool? canDefault;
       bool? canDisabled;
       bool? canMediaReduce;
@@ -158,6 +157,7 @@ void main() {
       );
       expect(canDefault, isTrue);
 
+      // Windows MinAnimate=0 sets MediaQuery.disableAnimations = true; fake-player fade must still run!
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
@@ -172,7 +172,7 @@ void main() {
           ),
         ),
       );
-      expect(canDisabled, isFalse);
+      expect(canDisabled, isTrue);
 
       await tester.pumpWidget(
         MediaQuery(
@@ -206,6 +206,47 @@ void main() {
         ),
       );
       expect(canReduceMotion, isFalse);
+    });
+
+    testWidgets('fades proven ghosts that vanish on a variable tail without marking departing real players as fake, and preserves fades across bridge', (tester) async {
+      final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () {});
+      addTearDown(tracker.dispose);
+
+      final tailGhost = _cell('TailGhost', 25);
+      final realLeaving = _cell('RealDeparting', 15);
+      final realStay = _cell('RealStay', 10);
+
+      tracker.sync(
+        serverKey: 'srv-tail',
+        animate: true,
+        visibleCells: <PlayerCells>[tailGhost, realLeaving, realStay],
+        hiddenCells: const <PlayerCells>[],
+      );
+
+      // Both TailGhost (known ghost dropped off variable tail) and RealDeparting leave on this tick:
+      // ONLY TailGhost fades out as (fake); RealDeparting must NOT be labeled fake!
+      final after = tracker.sync(
+        serverKey: 'srv-tail',
+        animate: true,
+        visibleCells: <PlayerCells>[realStay],
+        hiddenCells: const <PlayerCells>[],
+        knownGhostNames: const <String>{'TailGhost'},
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(after.where((r) => r.exiting).map((r) => r.cell.name).toList(), <String>['TailGhost']);
+      expect(after.any((r) => r.cell.name == 'RealDeparting'), isFalse);
+
+      // Transient bridge tick (animate: false, preserveExiting: true) keeps in-flight fade alive!
+      final duringBridge = tracker.sync(
+        serverKey: 'srv-tail',
+        animate: false,
+        preserveExiting: true,
+        visibleCells: <PlayerCells>[realStay],
+        hiddenCells: const <PlayerCells>[],
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(duringBridge.where((r) => r.exiting).map((r) => r.cell.name).toList(), <String>['TailGhost']);
+      tracker.clear();
     });
   });
 

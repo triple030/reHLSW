@@ -1788,5 +1788,388 @@ void main() {
       expect(dupSmall.filtering, isTrue);
       expect(dupSmall.visible.where((p) => p.name == 'SameName').length, 2);
     });
+
+    test('A2S continuous-roster decoy map shield, 3-tick real changelevel, <15s split/provisional hold, in-tick reconnect, and Phase P2 suffix-tail filter', () {
+      // 1. Variable-tail split-clock replay with 1-tick and 2-consecutive-tick decoy maps + cold-start recovery.
+      final f = FakePlayerFilter();
+      final realNames = <String>['Real1', 'Real2', 'Real3', 'Real4', 'Real5', 'Real6'];
+      final fakePool = <String>[for (var i = 0; i < 26; i++) 'TailBot_$i'];
+
+      LiveResult buildSplitTick(
+        String map,
+        int fakeCount,
+        double realStepSec,
+        double fakeElapsedSec, {
+        List<PlayerInfo> extraReal = const <PlayerInfo>[],
+        List<PlayerInfo> extraFake = const <PlayerInfo>[],
+      }) {
+        final list = <PlayerInfo>[
+          for (var i = 0; i < realNames.length; i++)
+            PlayerInfo(realNames[i], 20 - i, _fmtTime((300 + realStepSec + i * 15).round()), durationSec: 300.0 + realStepSec + i * 15),
+          ...extraReal,
+          for (var i = 0; i < fakeCount; i++)
+            PlayerInfo(fakePool[i], i, _fmtTime((400 + fakeElapsedSec + i * 23).round()), durationSec: 400.0 + fakeElapsedSec + i * 23),
+          ...extraFake,
+        ];
+        return LiveResult()
+          ..info = ServerRecord(
+            name: 'Split Cluster Test',
+            game: 'Counter-Strike 1.6',
+            players: list.length,
+            max: 32,
+            map: map,
+            pingMs: 25,
+            host: '198.51.100.150',
+            port: 27021,
+            proto: 48,
+            appId: 10,
+          )
+          ..protocol = 48
+          ..playersReceived = true
+          ..players = list;
+      }
+
+      // Cold start on decoy map de_dust2, then 2 ticks on real map aim_qpad_2007 -> adopts aim_qpad_2007 silently!
+      final counts = <int>[17, 21, 9, 26, 18, 25, 17, 24, 20, 18];
+      final maps = <String>[
+        'de_dust2',
+        'aim_qpad_2007',
+        'aim_qpad_2007',
+        'fy_snow',
+        'aim_qpad_2007',
+        'awp_india',
+        'awp_india',
+        'de_dust2',
+        'aim_qpad_2007',
+        'aim_qpad_2007',
+      ];
+      var now = 1000;
+      late FilteredPlayers lastRes;
+      for (var t = 0; t < counts.length; t++) {
+        final realStep = ((t * 1600) ~/ 5000) * 5.0;
+        final fakeElapsed = t * 1.6;
+        lastRes = f.apply(
+          buildSplitTick(maps[t], counts[t], realStep, fakeElapsed),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: now,
+          tv: false,
+          commit: true,
+        );
+        // Never hide any real player on any tick!
+        for (final rn in realNames) {
+          expect(lastRes.visible.any((p) => p.name == rn), isTrue, reason: 'real $rn hidden at tick $t');
+        }
+        now += 1600;
+      }
+      expect(f.acceptedDisplayMap, 'aim_qpad_2007');
+      expect(f.a2sSplitClockActive, isTrue);
+      expect(f.lastCommitResetReason, FakeFilterResetReason.none);
+      expect(lastRes.visible.map((p) => p.name).toList(), realNames);
+
+      // 2. Fresh <15s continuous fake (hidden within 2 ticks via freshSplitHits + provisional hold),
+      //    vs fresh <15s real stepped player (promotes cleanly after 2 ticks -> 0% FP),
+      //    vs flickering 1-tick <15s ghost (never flickers visible count!).
+      for (var step = 0; step < 4; step++) {
+        final realStep = (((counts.length + step) * 1600) ~/ 5000) * 5.0;
+        final fakeElapsed = (counts.length + step) * 1.6;
+        final realNewDur = 10.8 + (realStep - 15.0);
+        final fakeNewDur = 7.0 + step * 1.6;
+        final extraFake = <PlayerInfo>[
+          PlayerInfo('FreshFakeCont', 0, _fmtTime(fakeNewDur.round()), durationSec: fakeNewDur),
+          if (step == 0 || step == 2)
+            PlayerInfo('FlickerMort', 0, '0:09', durationSec: 9.0 + step * 1.6),
+        ];
+        lastRes = f.apply(
+          buildSplitTick(
+            'aim_qpad_2007',
+            18,
+            realStep,
+            fakeElapsed,
+            extraReal: <PlayerInfo>[
+              PlayerInfo('FreshRealStepped', 1, _fmtTime(realNewDur.round()), durationSec: realNewDur),
+            ],
+            extraFake: extraFake,
+          ),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: now,
+          tv: false,
+          commit: true,
+        );
+        expect(lastRes.visible.any((p) => p.name == 'FlickerMort'), isFalse, reason: '1-tick <15s flicker must stay held');
+        if (step >= 2) {
+          expect(lastRes.visible.any((p) => p.name == 'FreshFakeCont'), isFalse, reason: 'continuous <15s fake hidden before 15s');
+          expect(lastRes.visible.any((p) => p.name == 'FreshRealStepped'), isTrue, reason: 'real stepped newcomer promotes after 2 ticks');
+        }
+        now += 1600;
+      }
+
+      // 3. Phase P2 conservative derived suffix-tail filter: 1-2 unmatched arrivals (dur >= dt+60s)
+      //    and returning 15s..60s tail ghost caught as derived-only without breaking real players.
+      final tailStep = (((counts.length + 4) * 1600) ~/ 5000) * 5.0;
+      final tailElapsed = (counts.length + 4) * 1.6;
+      final p2Res = f.apply(
+        buildSplitTick(
+          'aim_qpad_2007',
+          18,
+          tailStep,
+          tailElapsed,
+          extraFake: const <PlayerInfo>[
+            PlayerInfo('LateTailGhost1', 5, '5:20', durationSec: 320.0),
+            PlayerInfo('LateTailGhost2', 3, '4:10', durationSec: 250.0),
+          ],
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(p2Res.visible.any((p) => p.name == 'LateTailGhost1'), isFalse);
+      expect(p2Res.visible.any((p) => p.name == 'LateTailGhost2'), isFalse);
+      expect(p2Res.visible.length, realNames.length);
+      now += 1600;
+
+      // 4. Genuine persistent-duration changelevel (3 consecutive matching ticks) confirms reset cleanly!
+      for (var mTick = 0; mTick < 3; mTick++) {
+        final realStep = (((counts.length + 5 + mTick) * 1600) ~/ 5000) * 5.0;
+        final fakeElapsed = (counts.length + 5 + mTick) * 1.6;
+        f.apply(
+          buildSplitTick('de_nuke', 18, realStep, fakeElapsed),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: now,
+          tv: false,
+          commit: true,
+        );
+        if (mTick < 2) {
+          expect(f.lastCommitResetReason, FakeFilterResetReason.none);
+        } else {
+          expect(f.lastCommitResetReason, FakeFilterResetReason.mapChange);
+          expect(f.acceptedDisplayMap, 'de_nuke');
+        }
+        now += 1600;
+      }
+
+      // 5. In-tick same-name reconnect (prev >= 30s -> cur < 15s without observed absence) clears ghost identity immediately!
+      final fRecon = FakePlayerFilter();
+      List<PlayerInfo> waveWith(String w, String nm, double dur) => <PlayerInfo>[
+            PlayerInfo(nm, 5, _fmtTime(dur.round()), durationSec: dur),
+            for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(500 + i * 29), durationSec: 500.0 + i * 29),
+          ];
+      fRecon.apply(_a2sTick(waveWith('A', 'Steady', 200)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fRecon.apply(_a2sTick(waveWith('B', 'ReconnectGuy', 400)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      fRecon.apply(_a2sTick(waveWith('A', 'ReconnectGuy', 402)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      // Same-tick reconnect: ReconnectGuy drops from 402s to 2s without an absent tick -> ghost label cleared!
+      fRecon.apply(_a2sTick(waveWith('B', 'ReconnectGuy', 2)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      final afterRecon = fRecon.apply(_a2sTick(waveWith('A', 'ReconnectGuy', 18)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 10000, tv: false, commit: true);
+      expect(afterRecon.visible.any((p) => p.name == 'ReconnectGuy'), isTrue, reason: 'in-tick reconnect must clear prior ghost label');
+
+      // 6. Single-clock persistent anchor zero-FP test (Mix-like server): rotating bots hidden, 2 persistent anchors NOT blindly purged, phase == inconclusive.
+      final fMix = FakePlayerFilter();
+      final mixMaps = <String>['aim_map_even', 'awp_india', 'fy_snow', 'de_dust2', 'aim_map_even', 'aim_map2', 'aim_map_even', 'aim_map_even'];
+      late FilteredPlayers mixRes;
+      var mt = 1000;
+      for (var i = 0; i < mixMaps.length; i++) {
+        final w = i.isEven ? 'MixA' : 'MixB';
+        mixRes = fMix.apply(
+          LiveResult()
+            ..info = ServerRecord(
+              name: 'Single Clock Mix',
+              game: 'Counter-Strike 1.6',
+              players: 10,
+              max: 32,
+              map: mixMaps[i],
+              pingMs: 25,
+              host: '198.51.100.151',
+              port: 27019,
+              proto: 48,
+              appId: 10,
+            )
+            ..protocol = 48
+            ..playersReceived = true
+            ..players = <PlayerInfo>[
+              PlayerInfo('AnchorOne', 234, _fmtTime(900 + i * 2), durationSec: 900.0 + i * 2),
+              PlayerInfo('AnchorTwo', 70, _fmtTime(800 + i * 2), durationSec: 800.0 + i * 2),
+              for (var k = 0; k < 8; k++)
+                PlayerInfo('${w}_$k', k, _fmtTime((i.isEven ? 500 : 1100) + i * 2 + k * 25), durationSec: (i.isEven ? 500.0 : 1100.0) + i * 2 + k * 25),
+            ],
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: mt,
+          tv: false,
+          commit: true,
+        );
+        mt += 2000;
+      }
+      expect(mixRes.hidden, 8);
+      expect(mixRes.visible.map((p) => p.name).toList(), <String>['AnchorOne', 'AnchorTwo']);
+      expect(mixRes.phase, VerificationPhase.inconclusive);
+    });
+
+    test('A2S stepped-clock 3-rename 0% FP, mid-session 3-tick changelevel reset, pending-map reconnect cleanup, and pre-proof knownGhostNames', () {
+      // H1: Clean 8-player server on 5s stepped clock polled at 2.5s with 3 synchronized clan-tag renames -> 0% FP.
+      final fCleanStep = FakePlayerFilter();
+      List<PlayerInfo> cleanStepList(List<String> names, double stepOffset) => <PlayerInfo>[
+            for (var i = 0; i < names.length; i++)
+              PlayerInfo(names[i], 10 + i, _fmtTime((600 + i * 30 + stepOffset).round()), durationSec: 600.0 + i * 30 + stepOffset),
+          ];
+      final baseNames = <String>['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+      final clanNames = <String>['[TAG]P0', '[TAG]P1', '[TAG]P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+      var t = 1000;
+      fCleanStep.apply(_a2sTick(cleanStepList(baseNames, 0.0)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      t += 2500;
+      // 3 players rename simultaneously during a stepped-clock jump (survivors shifted uniformly by +5.0s, spread 0s).
+      final afterRename = fCleanStep.apply(_a2sTick(cleanStepList(clanNames, 5.0)), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(afterRename.hidden, 0);
+      expect(fCleanStep.knownGhostNames, isEmpty, reason: 'uniform stepped-clock rename must be cancelled and never populate knownGhostNames');
+      // 3 more clean ticks: still 0 hidden.
+      for (var k = 0; k < 3; k++) {
+        t += 2500;
+        final res = fCleanStep.apply(
+          _a2sTick(cleanStepList(clanNames, k.isOdd ? 10.0 : 5.0)),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: t,
+          tv: false,
+          commit: true,
+        );
+        expect(res.hidden, 0);
+      }
+
+      // H1b: Closely spaced stepped-clock counterexample (prev [100, 103, 130, 133, 160, 163] -> cur +5.0s at 2.5s poll)
+      // across 3 consecutive rename waves -> 0 hidden (uniform stepped-clock pass beats greedy dtSec mis-pairing).
+      final fCloseStep = FakePlayerFilter();
+      final closeDurs = <double>[100, 103, 130, 133, 160, 163];
+      var ct = 1000;
+      for (var wave = 0; wave < 4; wave++) {
+        final step = wave * 5.0;
+        final res = fCloseStep.apply(
+          _a2sTick(<PlayerInfo>[
+            for (var s = 0; s < 3; s++)
+              PlayerInfo('Keep_$s', 20 + s, _fmtTime((500 + s * 20 + step).round()), durationSec: 500.0 + s * 20 + step),
+            for (var r = 0; r < closeDurs.length; r++)
+              PlayerInfo(
+                'Ren_${wave}_$r',
+                r,
+                _fmtTime((closeDurs[r] + step).round()),
+                durationSec: closeDurs[r] + step,
+              ),
+          ]),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: ct,
+          tv: false,
+          commit: true,
+        );
+        expect(res.hidden, 0, reason: 'closely spaced stepped-clock rename wave $wave must hide 0 players');
+        expect(fCloseStep.knownGhostNames, isEmpty);
+        ct += 2500;
+      }
+
+      // M2: Unproven single swap event must NOT leak names into knownGhostNames before server proof.
+      final fPreProof = FakePlayerFilter();
+      fPreProof.apply(
+        _a2sTick([
+          for (var i = 0; i < 6; i++) PlayerInfo('Real_$i', i, _fmtTime(300 + i * 20), durationSec: 300.0 + i * 20),
+          PlayerInfo('OddA', 1, '10:00', durationSec: 600.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fPreProof.apply(
+        _a2sTick([
+          for (var i = 0; i < 6; i++) PlayerInfo('Real_$i', i, _fmtTime(302 + i * 20), durationSec: 302.0 + i * 20),
+          PlayerInfo('OddB', 1, '15:00', durationSec: 900.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      expect(fPreProof.knownGhostNames, isEmpty, reason: 'knownGhostNames must stay empty before server is proven');
+
+      // H4: Mid-session A A A A B C D E F G G G must confirm mapChange reset on 3rd G (no mid-session cold-start hijack).
+      final fMidChange = FakePlayerFilter();
+      LiveResult mkMapTick(String map, String wave, int elapsedSec) => LiveResult()
+        ..info = ServerRecord(
+          name: 'Mid Change Server',
+          game: 'Counter-Strike 1.6',
+          players: 10,
+          max: 32,
+          map: map,
+          pingMs: 25,
+          host: '198.51.100.152',
+          port: 27015,
+          proto: 48,
+          appId: 10,
+        )
+        ..protocol = 48
+        ..playersReceived = true
+        ..players = <PlayerInfo>[
+          for (var i = 0; i < 4; i++) PlayerInfo('Real_$i', 10 + i, _fmtTime(400 + i * 20 + elapsedSec), durationSec: 400.0 + i * 20 + elapsedSec),
+          for (var i = 0; i < 6; i++)
+            PlayerInfo(
+              '${wave}_$i',
+              i,
+              _fmtTime((wave == 'W1' ? 500 : 1100) + i * 30 + elapsedSec),
+              durationSec: (wave == 'W1' ? 500.0 : 1100.0) + i * 30 + elapsedSec,
+            ),
+        ];
+      final seq = <String>['de_dust2', 'de_dust2', 'de_dust2', 'de_dust2', 'de_b', 'de_c', 'de_d', 'de_e', 'de_f', 'de_g', 'de_g', 'de_g'];
+      var mt = 1000;
+      for (var i = 0; i < seq.length; i++) {
+        final wave = i.isEven ? 'W1' : 'W2';
+        final r = fMidChange.apply(mkMapTick(seq[i], wave, i * 2), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: mt, tv: false, commit: true);
+        if (i == 3) {
+          expect(r.filtering, isTrue);
+        }
+        if (i == seq.length - 1) {
+          expect(fMidChange.lastCommitResetReason, FakeFilterResetReason.mapChange);
+          expect(fMidChange.acceptedDisplayMap, 'de_g');
+        } else {
+          expect(fMidChange.lastCommitResetReason, FakeFilterResetReason.none);
+        }
+        mt += 2000;
+      }
+
+      // M1: Reconnect of a formerly ghost-labeled name on a pending-map tick clears ghost identity cleanly.
+      final fPendRecon = FakePlayerFilter();
+      LiveResult reconTick(String map, String wave, double reconDur, double baseElapsed) => LiveResult()
+        ..info = ServerRecord(
+          name: 'Pending Reconnect',
+          game: 'Counter-Strike 1.6',
+          players: 10,
+          max: 32,
+          map: map,
+          pingMs: 25,
+          host: '198.51.100.153',
+          port: 27015,
+          proto: 48,
+          appId: 10,
+        )
+        ..protocol = 48
+        ..playersReceived = true
+        ..players = <PlayerInfo>[
+          for (var i = 0; i < 3; i++) PlayerInfo('Human_$i', 15, _fmtTime((500 + baseElapsed).round()), durationSec: 500.0 + baseElapsed),
+          PlayerInfo('ReturningReal', 5, _fmtTime(reconDur.round()), durationSec: reconDur),
+          for (var i = 0; i < 6; i++) PlayerInfo('${wave}_$i', i, _fmtTime((700 + i * 25 + baseElapsed).round()), durationSec: 700.0 + i * 25 + baseElapsed),
+        ];
+      // Prove server with ReturningReal initially tagged as ghost at 400s.
+      fPendRecon.apply(reconTick('de_dust2', 'GA', 120.0, 0.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fPendRecon.apply(reconTick('de_dust2', 'GB', 400.0, 2.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      fPendRecon.apply(reconTick('de_dust2', 'GA', 402.0, 4.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      // Pending decoy map B arrives on the exact tick ReturningReal reconnects (402s -> 11s).
+      fPendRecon.apply(reconTick('de_decoy', 'GB', 11.0, 6.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      // Back on de_dust2 at 13.5s, then 16.0s -> ReturningReal must be visible!
+      fPendRecon.apply(reconTick('de_dust2', 'GA', 13.5, 8.5), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 9500, tv: false, commit: true);
+      final finalRes = fPendRecon.apply(reconTick('de_dust2', 'GB', 16.0, 11.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 12000, tv: false, commit: true);
+      expect(finalRes.visible.any((p) => p.name == 'ReturningReal'), isTrue, reason: 'reconnect cleanup must run on pending-map ticks');
+    });
   });
 }

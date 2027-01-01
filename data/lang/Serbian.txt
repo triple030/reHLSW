@@ -1262,4 +1262,5 @@ Fake players detected => Откривени лажни играчи
 PvP => PvP
 Whitelist => Бела листа
 Last wipe => Последњи ресет
-Paused => Pauzirano
+Paused => Паузирано
+Fake players hidden. Remaining players could not be verified. => Лажни играчи су скривени. Преостали играчи нису могли бити проверени.

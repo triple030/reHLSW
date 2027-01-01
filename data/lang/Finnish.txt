@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Valkolista
 Last wipe => Viime nollaus
 Paused => Keskeytetty
+Fake players hidden. Remaining players could not be verified. => Väärennetyt pelaajat piilotettu. Jäljellä olevia pelaajia ei voitu varmistaa.

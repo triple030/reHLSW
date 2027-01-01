@@ -206,8 +206,8 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
     final serverOffline = !r.online || (ctl.tried && !ctl.answered);
-    final animateFade =
-        _tab == 1 && FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline && !filtered.bridging;
+    final canFade = _tab == 1 && FakePlayerFadeTracker.canAnimate(context) && hideFakes && !serverOffline;
+    final animateFade = canFade && !filtered.bridging;
     final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
         ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
         : const <PlayerCells>[];
@@ -216,6 +216,8 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       animate: animateFade,
       visibleCells: cells,
       hiddenCells: hiddenCells,
+      knownGhostNames: (animateFade && filtered.filtering) ? ctl.knownGhostNames : const <String>{},
+      preserveExiting: canFade && filtered.bridging,
     );
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
@@ -482,7 +484,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final hasLiveRules = queries || wardogs;
     final directEndpoint = f.host.isNotEmpty && f.port > 0;
     final addrText = directEndpoint || f.invite.isNotEmpty ? r.address : '';
-    final mapShown = detailMapName(f.game, f.map, folder: f.folder, name: f.name);
+    final mapShown = detailMapName(f.game, r.displayMap, folder: f.folder, name: f.name);
     final infoRows = <(String, String)>[
       ('Game', gameText),
       ('Players', r.row.playersWithQueue),

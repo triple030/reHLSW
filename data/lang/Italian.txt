@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Whitelist
 Last wipe => Ultimo wipe
 Paused => In pausa
+Fake players hidden. Remaining players could not be verified. => Giocatori falsi nascosti. I giocatori rimanenti non sono stati verificati.

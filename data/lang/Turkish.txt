@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Beyaz liste
 Last wipe => Son wipe
 Paused => Duraklatıldı
+Fake players hidden. Remaining players could not be verified. => Sahte oyuncular gizlendi. Kalan oyuncular doğrulanamadı.

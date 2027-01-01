@@ -14,6 +14,9 @@ part 'fake_player_filter_q3.dart';
 /// Reason a committed [FakePlayerFilter] tick reset previously proven state.
 enum FakeFilterResetReason { none, mapChange, playTimeRestart }
 
+/// Verification lifecycle phase of the live fake-player filter.
+enum VerificationPhase { idle, checking, filtering, stable, inconclusive }
+
 /// Filtered projection of one live server player list.
 class FilteredPlayers {
   const FilteredPlayers(
@@ -24,6 +27,8 @@ class FilteredPlayers {
     this.checking = false,
     this.detected = 0,
     this.bridging = false,
+    this.phase = VerificationPhase.idle,
+    this.provisionalHidden = 0,
   });
 
   final List<PlayerInfo> visible;
@@ -37,6 +42,12 @@ class FilteredPlayers {
 
   /// True while holding the last calm filtered view across a map change or play-time restart.
   final bool bridging;
+
+  /// Explicit verification phase (`idle`, `checking`, `filtering`, `stable`, `inconclusive`).
+  final VerificationPhase phase;
+
+  /// Number of `< 15s` newcomers currently held provisionally for 2 ticks on an already-proven fake server.
+  final int provisionalHidden;
 }
 
 class _DupSnapshot {
@@ -46,10 +57,11 @@ class _DupSnapshot {
 }
 
 class _GhostEntry {
-  _GhostEntry(this.streak, this.lastSeenMs, this.directEvidenceMs);
+  _GhostEntry(this.streak, this.lastSeenMs, this.directEvidenceMs, {this.freshSplitHits = 0});
   int streak;
   int lastSeenMs;
   int? directEvidenceMs;
+  int freshSplitHits;
 }
 
 class _VanishedEntry {
@@ -117,6 +129,11 @@ class FakePlayerFilter {
 
   // Algorithm A (GoldSrc / Source A2S) state.
   String? _aPendingMap;
+  int _aPendingMapTicks = 0;
+  bool _aPendingMapHadContinuity = false;
+  String _aDisplayMap = '';
+  final List<String> _aMapWindow = <String>[];
+  bool _aMapSpoofing = false;
   Map<String, (double, bool)> _aPrevTimed = <String, (double, bool)>{};
   Set<String> _aPrevInvalidNames = <String>{};
   List<double> _aPrevAllDurs = <double>[];
@@ -131,10 +148,17 @@ class FakePlayerFilter {
   final List<int> _aSwapTimes = <int>[];
   final List<int> _aEventTimes = <int>[];
   final Map<String, _GhostEntry> _aGhosts = <String, _GhostEntry>{};
+  final Map<String, int> _aNewcomerHoldTicks = <String, int>{};
   int _aSplitConfirmCount = 0;
+  int? _aLastStrongSplitMs;
   bool _aServerProven = false;
   int? _aLastEventMs;
   int? _aLastCorrobMs;
+  int _aCommittedTicks = 0;
+  int _aFilteringTicks = 0;
+  int _aMinRawInWindow = -1;
+  int _aMaxRawInWindow = -1;
+  int _aLastUnmatchedVisibleArrivals = 0;
 
   // Algorithm B (Quake 3) shared baselines.
   Map<String, int> _bPrevUnique = <String, int>{};
@@ -178,6 +202,18 @@ class FakePlayerFilter {
 
   /// Authoritative normalized map currently accepted by the filter.
   String get acceptedMap => _map;
+
+  /// Original-case accepted display map for A2S servers (falls back to [acceptedMap]).
+  String get acceptedDisplayMap => _aDisplayMap.isNotEmpty ? _aDisplayMap : _map;
+
+  /// True when continuous-roster A2S map spoofing (>= 3 distinct maps in 7 continuous ticks) was detected.
+  bool get a2sMapSpoofingDetected => _family == 'a2s' && _aMapSpoofing;
+
+  /// Read-only snapshot of proven A2S ghost names (used to fade ghosts that vanish off a variable tail).
+  Set<String> get knownGhostNames =>
+      _family == 'a2s' && _aServerProven && _aGhosts.isNotEmpty
+          ? Set<String>.unmodifiable(_aGhosts.keys)
+          : const <String>{};
 
   /// True when the most recent `apply(..., commit: true)` call accepted and committed a valid non-duplicate tick.
   bool get lastCommitAccepted => _lastCommitAccepted;
@@ -223,6 +259,11 @@ class FakePlayerFilter {
     _lastCommitMapPending = false;
 
     _aPendingMap = null;
+    _aPendingMapTicks = 0;
+    _aPendingMapHadContinuity = false;
+    _aDisplayMap = '';
+    _aMapWindow.clear();
+    _aMapSpoofing = false;
     _aPrevTimed = <String, (double, bool)>{};
     _aPrevInvalidNames = <String>{};
     _aPrevAllDurs = <double>[];
@@ -237,10 +278,17 @@ class FakePlayerFilter {
     _aSwapTimes.clear();
     _aEventTimes.clear();
     _aGhosts.clear();
+    _aNewcomerHoldTicks.clear();
     _aSplitConfirmCount = 0;
+    _aLastStrongSplitMs = null;
     _aServerProven = false;
     _aLastEventMs = null;
     _aLastCorrobMs = null;
+    _aCommittedTicks = 0;
+    _aFilteringTicks = 0;
+    _aMinRawInWindow = -1;
+    _aMaxRawInWindow = -1;
+    _aLastUnmatchedVisibleArrivals = 0;
 
     _bPrevUnique = <String, int>{};
     _bPrevAllNames = <String>{};

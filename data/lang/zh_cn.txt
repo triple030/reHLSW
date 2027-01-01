@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => 白名单
 Last wipe => 上次清档
 Paused => 已暂停
+Fake players hidden. Remaining players could not be verified. => 已隐藏虚假玩家。其余玩家无法验证。

@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Baltasis sąrašas
 Last wipe => Paskutinis wipe
 Paused => Pristabdyta
+Fake players hidden. Remaining players could not be verified. => Netikri žaidėjai paslėpti. Likusių žaidėjų nepavyko patikrinti.

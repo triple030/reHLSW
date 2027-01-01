@@ -330,6 +330,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
   );
   // Raw widths while a grip is dragged.
   double? _dragInfo, _dragPlayers, _dragCvars;
+  String _preProofOrderRowKey = '';
+  Map<String, int> _preProofOrder = const <String, int>{};
   String _lastRulesSig = '';
   Object? _detailLinesKey;
   List<(String, String)> _detailLinesCache = const <(String, String)>[];
@@ -385,14 +387,14 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
 
   void _onPreviewSourceChanged() {
     if (!mounted) return;
-    final rec = widget.controller.row?.rec;
-    if (rec == null || !_canFitMap || !_ui.mapPreviewPanel) {
+    final row = widget.controller.row;
+    if (row == null || !_canFitMap || !_ui.mapPreviewPanel) {
       if (_previewKey.isNotEmpty || _previewImage != null || _previewLoading) {
         _syncMapPreview('', '');
       }
       return;
     }
-    _syncMapPreview(_previewGameId(), rec.map, sky: _previewSky());
+    _syncMapPreview(_previewGameId(), row.displayMap, sky: _previewSky());
   }
 
   void _setPreviewImage(ui.Image? next) {
@@ -767,7 +769,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
           ],
         ),
       ));
-    final mapShown = detailMapName(f.game, f.map, folder: f.folder, name: f.name);
+    final mapShown = detailMapName(f.game, r.displayMap, folder: f.folder, name: f.name);
     if (mapShown.isNotEmpty) {
       rows.add(('Map', value(mapShown)));
     }
@@ -810,21 +812,34 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     final activeRcon = _activeRconFor(r);
     final useRconPlayers = rawPlayers.isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
     final gameKeyId = d?.key ?? f.gameKey;
-    final cells = playerCells(
+    final rawCells = playerCells(
       family,
       players,
       times: controller.times,
       gameKey: gameKeyId,
       fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
     );
+    final List<PlayerCells> cells;
+    if (hideFakes && filtered.checking && !filtered.bridging && !useRconPlayers) {
+      if (_preProofOrderRowKey != r.key) {
+        _preProofOrderRowKey = r.key;
+        _preProofOrder = const <String, int>{};
+      }
+      cells = stabilizePreProofOrder(rawCells, _preProofOrder);
+      _preProofOrder = <String, int>{for (var i = 0; i < cells.length; i++) cells[i].stableKey: i};
+    } else {
+      _preProofOrderRowKey = r.key;
+      _preProofOrder = const <String, int>{};
+      cells = rawCells;
+    }
     final validLiveHidden = r.liveHiddenFakesAt(controller.model.mono());
     final serverOffline = !r.online || (controller.tried && !controller.answered);
-    final animateFade = _ui.playersPanel &&
+    final canFade = _ui.playersPanel &&
         FakePlayerFadeTracker.canAnimate(context) &&
         hideFakes &&
         !serverOffline &&
-        !filtered.bridging &&
         !useRconPlayers;
+    final animateFade = canFade && !filtered.bridging;
     final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
         ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
         : const <PlayerCells>[];
@@ -833,6 +848,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       animate: animateFade,
       visibleCells: cells,
       hiddenCells: hiddenCells,
+      knownGhostNames: (animateFade && filtered.filtering) ? controller.knownGhostNames : const <String>{},
+      preserveExiting: canFade && filtered.bridging,
     );
     final renderedCells = <PlayerCells>[for (final rp in renderedPlayers) rp.cell];
     final hasFadingRows = _fadeTracker.isAnimating;
@@ -1404,7 +1421,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
           infoMax: bandGraphWidth(double.infinity),
         );
         final canFitMap = mapSupported && (wantMapSlot ? cols.mapPreview > 2 : (probeCols?.mapPreview ?? 0) > 2);
-        _scheduleMapPreviewSync(previewGame, f.map, sky: f.raw?['wardogs_sky'] ?? '', canFit: canFitMap);
+        _scheduleMapPreviewSync(previewGame, r.displayMap, sky: f.raw?['wardogs_sky'] ?? '', canFit: canFitMap);
         final activePlayersMin = cols.mapPreview > 0 ? math.min(playersMin, lx(200)) : playersMin;
         final activeCvarsMin = cols.mapPreview > 0 ? math.min(cvarsMin, lx(180)) : cvarsMin;
         final activeParts = 1 + (showP ? 1 : 0) + (showC ? 1 : 0) + (cols.mapPreview > 0 ? 1 : 0);

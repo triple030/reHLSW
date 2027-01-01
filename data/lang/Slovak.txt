@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Whitelist
 Last wipe => Posledný wipe
 Paused => Pozastavené
+Fake players hidden. Remaining players could not be verified. => Falošní hráči sú skrytí. Zostávajúcich hráčov sa nepodarilo overiť.

@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Listă albă
 Last wipe => Ultimul wipe
 Paused => În pauză
+Fake players hidden. Remaining players could not be verified. => Jucătorii falși sunt ascunși. Ceilalți jucători nu au putut fi verificați.

@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Hvidliste
 Last wipe => Sidste wipe
 Paused => Sat på pause
+Fake players hidden. Remaining players could not be verified. => Falske spillere er skjult. Resterende spillere kunne ikke verificeres.

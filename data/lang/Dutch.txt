@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Whitelist
 Last wipe => Laatste wipe
 Paused => Gepauzeerd
+Fake players hidden. Remaining players could not be verified. => Nep-spelers verborgen. Overige spelers konden niet worden geverifieerd.

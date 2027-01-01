@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Fehérlista
 Last wipe => Utolsó wipe
 Paused => Szüneteltetve
+Fake players hidden. Remaining players could not be verified. => Hamis játékosok elrejtve. A többi játékos nem volt ellenőrizhető.

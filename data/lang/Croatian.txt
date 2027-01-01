@@ -1263,3 +1263,4 @@ PvP => PvP
 Whitelist => Bijela lista
 Last wipe => Zadnji wipe
 Paused => Pauzirano
+Fake players hidden. Remaining players could not be verified. => Lažni igrači su skriveni. Preostali igrači nisu mogli biti provjereni.
