@@ -199,8 +199,8 @@ void main() {
     final bans = BanList(store, now: wallNow);
     final obs = ClientObserver(env, bans, wallNow: wallNow, clockWaitMs: 25000, maxClockChecks: 4);
 
-    const farmIp = '87.252.237.162';
-    const privacyIp = '87.252.237.190';
+    const farmIp = '198.51.100.162';
+    const privacyIp = '198.51.100.190';
     final frozenRoster = [for (var i = 0; i < 12; i++) ('stoRM_$i', i, 8700.0 + i * 17)];
     final rows = <ServerRecord>[];
     for (var i = 0; i < 55; i++) {

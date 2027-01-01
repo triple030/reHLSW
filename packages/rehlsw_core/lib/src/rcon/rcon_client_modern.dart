@@ -309,8 +309,18 @@ extension _RconModern on RconClient {
     }
     try {
       await _drainHllV1(t);
-      await t.write(RconClient.hllXor(utf8.encode(RconClient._hllV1Command(cmd)), key));
-      return await _readHllV1(t, key, clock.nowMs() + 5000);
+      final wireCmd = RconClient._hllV1Command(cmd, idToName: _hllV1Names);
+      await t.write(RconClient.hllXor(utf8.encode(wireCmd), key));
+      final reply = await _readHllV1(t, key, clock.nowMs() + 5000);
+      if (wireCmd == 'get playerids') {
+        _hllV1Names.clear();
+        for (final p in parseRconPlayers(reply, protocol: 'HLL').take(512)) {
+          if (p.id.isNotEmpty && p.name.isNotEmpty) {
+            _hllV1Names[p.id] = p.name;
+          }
+        }
+      }
+      return reply;
     } on RconError {
       close();
       rethrow;
@@ -595,11 +605,17 @@ extension _RconModern on RconClient {
     throw const RconError('Invalid answer from the server.');
   }
 
-  Future<TcpLink> _ensureGbx() async {
+  Future<TcpLink> _ensureGbx(int gen) async {
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
     if (_tcp != null && _gbxAuthed) return _tcp!;
     final ip = await _resolve();
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
     final t = await net.tcp(ip, port, 4000);
     if (t == null) throw const RconError('The server does not accept a rcon connection on this port.');
+    if (_closed || gen != _gen) {
+      t.close();
+      throw const RconError(rconLostMessage);
+    }
     _tcp = t;
     _tcpBuf.clear();
     _gbxHandle = trackmaniaHandleBase;
@@ -618,7 +634,9 @@ extension _RconModern on RconClient {
       }
       final logins = _user.isNotEmpty ? <String>[_user] : const <String>['SuperAdmin', 'Admin'];
       for (final login in logins) {
+        if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         final auth = await _gbxRpc(t, 'Authenticate', [login, _pw]);
+        if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         if (!auth.isFault && auth.value == true) {
           _gbxAuthed = true;
           return t;
@@ -626,10 +644,18 @@ extension _RconModern on RconClient {
       }
       throw const RconError('Wrong Rcon password.');
     } on TimeoutException {
-      close();
+      if (identical(_tcp, t)) {
+        close();
+      } else {
+        t.close();
+      }
       throw const RconError('The server did not answer the login.');
     } on Object {
-      close();
+      if (identical(_tcp, t)) {
+        close();
+      } else {
+        t.close();
+      }
       rethrow;
     }
   }
@@ -685,47 +711,50 @@ extension _RconModern on RconClient {
     return '$v';
   }
 
+  String _recordGbx(GbxRpcResult res) {
+    _lastGbxFault = res.isFault ? '${res.fault}' : null;
+    _lastGbxBool = res.value is bool ? res.value as bool : null;
+    return _gbxFormatResult(res);
+  }
+
   static bool _isGbxUnknownMethod(GbxRpcResult res) {
     if (!res.isFault) return false;
     final f = '${res.fault ?? ''}'.toLowerCase();
     return f.contains('unknown') || f.contains('not defined') || f.contains('-506') || f.contains('method');
   }
 
-  Future<String> _gbxChangeMap(String fileName) async {
+  Future<String> _gbxChangeMap(TcpLink t, String fileName, int gen) async {
     final clean = fileName.trim();
     if (clean.isEmpty || clean.codeUnits.any((c) => c < 32)) {
-      throw const RconError('Invalid track file name.');
+      throw const _GbxLogicalError('Invalid track file name.');
     }
-    final t = await _ensureGbx();
-    _resetReadBudget();
-    try {
-      var choose = await _gbxRpc(t, 'ChooseNextChallenge', [clean]);
-      if (_isGbxUnknownMethod(choose)) {
-        choose = await _gbxRpc(t, 'ChooseNextMap', [clean]);
-      }
-      if (choose.isFault || choose.value != true) {
-        final reason = choose.isFault ? '${choose.fault}' : 'Track not found in server rotation.';
-        throw RconError('Could not select track: $reason');
-      }
-      var next = await _gbxRpc(t, 'NextChallenge');
-      if (_isGbxUnknownMethod(next)) {
-        next = await _gbxRpc(t, 'NextMap');
-      }
-      if (next.isFault || next.value == false) {
-        final reason = next.isFault ? '${next.fault}' : 'Server refused to advance track.';
-        throw RconError('Could not switch track: $reason');
-      }
-      return _gbxFormatResult(next);
-    } on RconError {
-      rethrow;
-    } on Object {
-      close();
-      throw const RconError(rconLostMessage);
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
+    var choose = await _gbxRpc(t, 'ChooseNextChallenge', [clean]);
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
+    if (_isGbxUnknownMethod(choose)) {
+      choose = await _gbxRpc(t, 'ChooseNextMap', [clean]);
+      if (_closed || gen != _gen) throw const RconError(rconLostMessage);
     }
+    if (choose.isFault || choose.value != true) {
+      final reason = choose.isFault ? '${choose.fault}' : 'Track not found in server rotation.';
+      throw _GbxLogicalError('Could not select track: $reason');
+    }
+    var next = await _gbxRpc(t, 'NextChallenge');
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
+    if (_isGbxUnknownMethod(next)) {
+      next = await _gbxRpc(t, 'NextMap');
+      if (_closed || gen != _gen) throw const RconError(rconLostMessage);
+    }
+    if (next.isFault || next.value == false) {
+      final reason = next.isFault ? '${next.fault}' : 'Server refused to advance track.';
+      throw _GbxLogicalError('Could not switch track: $reason');
+    }
+    return _recordGbx(next);
   }
 
-  Future<String> _gbx(String cmd) async {
-    final t = await _ensureGbx();
+  Future<String> _gbx(String cmd, int gen) async {
+    final t = await _ensureGbx(gen);
+    if (_closed || gen != _gen) throw const RconError(rconLostMessage);
     _resetReadBudget();
     try {
       final trimmed = cmd.trim();
@@ -735,37 +764,37 @@ extension _RconModern on RconClient {
       final low = head.toLowerCase();
 
       if (low == 'say' && rest.isNotEmpty) {
-        return _gbxFormatResult(await _gbxRpc(t, 'ChatSendServerMessage', [rest]));
+        return _recordGbx(await _gbxRpc(t, 'ChatSendServerMessage', [rest]));
       }
       if (low == 'changemap' && rest.isNotEmpty) {
-        return await _gbxChangeMap(rest);
+        return await _gbxChangeMap(t, rest, gen);
       }
       if (low == 'next') {
         var r = await _gbxRpc(t, 'NextChallenge');
         if (_isGbxUnknownMethod(r)) r = await _gbxRpc(t, 'NextMap');
-        return _gbxFormatResult(r);
+        return _recordGbx(r);
       }
       if (low == 'restart') {
         var r = await _gbxRpc(t, 'RestartChallenge');
         if (_isGbxUnknownMethod(r)) r = await _gbxRpc(t, 'RestartMap');
-        return _gbxFormatResult(r);
+        return _recordGbx(r);
       }
       if (low == 'kick' && rest.isNotEmpty) {
         final s2 = rest.indexOf(' ');
         final login = s2 < 0 ? rest : rest.substring(0, s2).trim();
         final reason = s2 < 0 ? '' : rest.substring(s2 + 1).trim();
         final params = reason.isEmpty ? <Object?>[login] : <Object?>[login, reason];
-        return _gbxFormatResult(await _gbxRpc(t, 'Kick', params));
+        return _recordGbx(await _gbxRpc(t, 'Kick', params));
       }
       if (low == 'ban' && rest.isNotEmpty) {
         final s2 = rest.indexOf(' ');
         final login = s2 < 0 ? rest : rest.substring(0, s2).trim();
         final reason = s2 < 0 ? '' : rest.substring(s2 + 1).trim();
         final params = reason.isEmpty ? <Object?>[login] : <Object?>[login, reason];
-        return _gbxFormatResult(await _gbxRpc(t, 'Ban', params));
+        return _recordGbx(await _gbxRpc(t, 'Ban', params));
       }
       if (low == 'unban' && rest.isNotEmpty) {
-        return _gbxFormatResult(await _gbxRpc(t, 'UnBan', [rest]));
+        return _recordGbx(await _gbxRpc(t, 'UnBan', [rest]));
       }
       if (low == 'players') {
         final r = await _gbxRpc(t, 'GetPlayerList', const [255, 0]);
@@ -841,7 +870,9 @@ extension _RconModern on RconClient {
       } else {
         params = _gbxParseArgs(rest);
       }
-      return _gbxFormatResult(await _gbxRpc(t, head, params));
+      return _recordGbx(await _gbxRpc(t, head, params));
+    } on _GbxLogicalError {
+      rethrow;
     } on RconError {
       close();
       rethrow;
@@ -850,4 +881,9 @@ extension _RconModern on RconClient {
       throw const RconError(rconLostMessage);
     }
   }
+}
+
+/// Logical XML-RPC refusal (fault or `false`) that must NOT close an otherwise healthy GBX TCP connection.
+class _GbxLogicalError extends RconError {
+  const _GbxLogicalError(super.message);
 }

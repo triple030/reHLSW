@@ -77,25 +77,39 @@ final RegExp _secretCvarNameRx = RegExp(
   caseSensitive: false,
 );
 
-final RegExp _secretAnyCmdRx = RegExp(
-  r'(?:^|[\s;/"=.])(?:\w*password\w*|passwd|secret|token|apikey|api_key|sv_setsteamaccount|sv_rcon_\w*|logaddress_(?:add|del)_http)(?:$|[\s;/"=:.])',
+final RegExp _passwordGetterCvarRx = RegExp(
+  r'(?:password|passwd|secret|token|apikey|api_key|sv_setsteamaccount)',
   caseSensitive: false,
 );
 
-final RegExp _rconPrefixCmdRx = RegExp(r'(?:^|;\s*)rcon\s+\S+', caseSensitive: false);
+final RegExp _secretAnyCmdRx = RegExp(
+  r'(?:^|[\s;/"=.])(?:\w*password\w*|passwd|secret|token|apikey|api_key|sv_setsteamaccount|sv_rcon_\w*|logaddress_(?:add|del)_http|authenticate)(?:$|[\s;/"=:.])',
+  caseSensitive: false,
+);
+
+final RegExp _rconPrefixCmdRx = RegExp(r'(?:^|;\s*|\\n\s*)rcon\s+\S+', caseSensitive: false);
+final RegExp _loginPrefixCmdRx = RegExp(r'(?:^|;\s*|\\n\s*)login(?:\.(?:plainText|hashed))?\s+\S+', caseSensitive: false);
 
 final RegExp _hlLogRconQuotedRx = RegExp(r'(Rcon:\s*"rcon\s+\d+\s+)"[^"]*"', caseSensitive: false);
 final RegExp _hlLogRconBareRx = RegExp(r'(Rcon:\s*"rcon\s+\d+\s+)(?!")(\S+)', caseSensitive: false);
 final RegExp _inlineRconChalQuotedRx = RegExp(r'(\brcon\s+\d+\s+)"[^"]*"', caseSensitive: false);
 final RegExp _inlineRconSimpleRx = RegExp(
-  r'(^|;\s*)(rcon\s+)(?!port:|protocol\b|is\b|not\b|does\b|for\b|on\b|to\b|the\b)(?:"[^"]*"|\S+)(\s+\S+)',
+  r'(^|;\s*|\\n\s*)(rcon\s+)(?!port:|protocol\b|is\b|not\b|does\b|for\b|on\b|to\b|the\b)(?:"[^"]*"|\S+)(\s+\S+)',
 );
 final RegExp _quotedCvarIsRx = RegExp(
-  r'("[A-Za-z0-9_.\-]*(?:password|passwd|secret|token|apikey|api_key|sv_setsteamaccount)[A-Za-z0-9_.\-]*"\s*(?:is\s*:|=)\s*)"[^"]*"',
+  r'("[A-Za-z0-9_.\-]*(?:password|passwd|secret|token|apikey|api_key|sv_setsteamaccount)[A-Za-z0-9_.\-]*"\s*(?:is\s*:?|=)\s*)"([^"]*)"',
   caseSensitive: false,
 );
 final RegExp _secretAssignRx = RegExp(
-  r'(^|;\s*)((?:(?:set|seta|sets)\s+)?(?:[A-Za-z0-9_.\-]*(?:password|passwd|secret|token|apikey|api_key)[A-Za-z0-9_.\-]*|sv_setsteamaccount)(?:\s*=\s*|\s+))(?:"([^"]*)"|([^\s;]+))',
+  r'(^|;\s*|\\n\s*|Rcon:\s*"rcon\s+\d+\s+(?:"[^"]*"|\S+)\s+|command\s+")((?:(?:set|seta|sets|sm_cvar|amx_cvar)\s+)?(?!ChangeAuthPassword\b)"?(?:[A-Za-z0-9_.\-]*(?:password|passwd|secret|token|apikey|api_key)[A-Za-z0-9_.\-]*|sv_setsteamaccount)"?(?:\s*=\s*|\s+))(?!is(?:\s|:))(?:(?:"([^"]*)")|([^\s;"]+))',
+  caseSensitive: false,
+);
+final RegExp _authMultiArgCmdRx = RegExp(
+  r'(^|;\s*|\\n\s*|Rcon:\s*"rcon\s+\d+\s+(?:"[^"]*"|\S+)\s+|command\s+")((?:ChangeAuthPassword|Authenticate)\s+(?:"[^"]*"|\S+)\s+)(?:"([^"]*)"|([^\s;"]+))',
+  caseSensitive: false,
+);
+final RegExp _loginCmdRx = RegExp(
+  r'(^|;\s*|\\n\s*|Rcon:\s*"rcon\s+\d+\s+(?:"[^"]*"|\S+)\s+|command\s+")((?:login(?:\.(?:plainText|hashed))?)\s+)(?:"([^"]*)"|([^\s;"]+))',
   caseSensitive: false,
 );
 final RegExp _httpLogUrlTokenRx = RegExp(
@@ -106,6 +120,13 @@ final RegExp _httpLogUrlTokenExtractRx = RegExp(
   r'https?://[^/\s"]+/log/([^/\s"]+)(?:/[^"\s/?#]*)?',
   caseSensitive: false,
 );
+
+final RegExp _secretReplyRejectRx = RegExp(
+  r'(?:^fault\s+-?\d+|unknown\s*command|unknown\s*method|bad\s*rcon|write\s*protected|read\s*only|can.?t\s*set|invalid\s*argument|invalid\s*password|commandisreadonly|invalidarguments|unknowncommand|passwordnotset|not\s*authorized|access\s*denied|permission\s*denied)',
+  caseSensitive: false,
+);
+
+const Set<String> _trivialNonSecrets = <String>{'ok', 'true', 'false', 'none', 'null', '****'};
 
 /// Extracts the bearer token segment from an HTTP live-log URL, or null.
 String? extractHttpLogToken(String url) {
@@ -119,8 +140,88 @@ String? extractHttpLogToken(String url) {
 /// Returns true when [name] is a sensitive CVAR whose value must never be echoed in plaintext.
 bool isSecretCvarName(String name) => _secretCvarNameRx.hasMatch(name.trim());
 
-/// Returns true when [cmd] contains or sets a password, secret CVAR, HTTP log token, or the active RCON password.
-bool isSecretCommandLine(String cmd, {String password = '', String connPassword = ''}) {
+/// True when [value] is safe and meaningful to retain as an ephemeral literal session redaction secret
+/// (rejects short <4-char strings, trivial tokens like `OK`/`none`/`true`, and server error replies).
+bool isStorableSessionSecret(String value) {
+  final s = value.trim();
+  if (s.length < 4) {
+    return false;
+  }
+  if (_trivialNonSecrets.contains(s.toLowerCase())) {
+    return false;
+  }
+  if (_secretReplyRejectRx.hasMatch(s)) {
+    return false;
+  }
+  return true;
+}
+
+/// Extracts quoted secret values from GoldSrc/Source/Q3 cvar replies (`"sv_password" is "abcd"`, `"rconPassword" is:"abcd"`).
+List<String> extractQuotedSecretReplyValues(String reply) {
+  final out = <String>[];
+  for (final m in _quotedCvarIsRx.allMatches(reply)) {
+    final v = (m.group(2) ?? '').trim();
+    if (v.isNotEmpty) {
+      out.add(v);
+    }
+  }
+  return out;
+}
+
+/// Splits console input into individual subcommands matching [RconClient.exec] (`\n` on non-GBX) plus `;` clauses.
+List<String> splitRconConsoleClauses(String cmd, {String protocol = ''}) {
+  final rawLines = protocol.toUpperCase() == 'GBX' ? <String>[cmd] : cmd.split(r'\n');
+  final out = <String>[];
+  for (final line in rawLines) {
+    final clean = String.fromCharCodes(line.codeUnits.where((c) => c >= 32 || c == 9)).trim();
+    if (clean.isEmpty) continue;
+    for (final part in clean.split(';')) {
+      final p = part.trim();
+      if (p.isNotEmpty) out.add(p);
+    }
+  }
+  return out;
+}
+
+/// Returns true when [cmd] (or any subcommand in a multi-command batch) queries a password getter or secret cvar
+/// (e.g. `GetServerPassword`, `vars.gamePassword`, `sv_password`, `admin.listPlayers all\nvars.gamePassword`).
+/// Excludes non-secret numeric `sv_rcon_*` tuning cvars such as `sv_rcon_maxfailures`.
+bool isPasswordQueryCommand(String cmd, {String protocol = ''}) {
+  for (final clause in splitRconConsoleClauses(cmd, protocol: protocol)) {
+    if (clause.contains(' ') || clause.contains('\t') || clause.contains('=')) {
+      continue;
+    }
+    if (_passwordGetterCvarRx.hasMatch(clause)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Extracts plaintext secret argument values from a console command (including multi-command batches)
+/// so subsequent live-log echoes can be scrubbed.
+List<String> extractSecretCommandValues(String cmd, {String protocol = ''}) {
+  final out = <String>[];
+  void collect(RegExp rx, String text) {
+    for (final m in rx.allMatches(text)) {
+      final v = (m.group(3) ?? m.group(4) ?? '').trim();
+      if (v.isNotEmpty && v != '****') {
+        out.add(v);
+      }
+    }
+  }
+
+  for (final clause in splitRconConsoleClauses(cmd, protocol: protocol)) {
+    collect(_authMultiArgCmdRx, clause);
+    collect(_loginCmdRx, clause);
+    collect(_secretAssignRx, clause);
+  }
+  return out;
+}
+
+/// Returns true when [cmd] (or any subcommand in a multi-command batch) contains or sets a password,
+/// secret CVAR, HTTP log token, or the active RCON password.
+bool isSecretCommandLine(String cmd, {String password = '', String connPassword = '', String protocol = ''}) {
   final t = cmd.trim();
   if (t.isEmpty) {
     return false;
@@ -131,28 +232,53 @@ bool isSecretCommandLine(String cmd, {String password = '', String connPassword 
   if (connPassword.isNotEmpty && t.contains(connPassword)) {
     return true;
   }
-  if (isSecretRconCommand(t) || _secretAnyCmdRx.hasMatch(t) || _rconPrefixCmdRx.hasMatch(t)) {
+  if (isSecretRconCommand(t) ||
+      _secretAnyCmdRx.hasMatch(t) ||
+      _rconPrefixCmdRx.hasMatch(t) ||
+      _loginPrefixCmdRx.hasMatch(t)) {
     return true;
+  }
+  for (final clause in splitRconConsoleClauses(t, protocol: protocol)) {
+    if (isSecretRconCommand(clause) ||
+        _secretAnyCmdRx.hasMatch(clause) ||
+        _rconPrefixCmdRx.hasMatch(clause) ||
+        _loginPrefixCmdRx.hasMatch(clause)) {
+      return true;
+    }
   }
   return false;
 }
 
-/// Redacts active RCON passwords, HLDS/SRCDS live-log RCON echoes, secret CVAR values, and CS2 HTTP log tokens.
-String redactRconSecrets(String line, {String password = '', String connPassword = ''}) {
+/// Redacts active RCON passwords, ephemeral session secrets, HLDS/SRCDS live-log RCON echoes, secret CVAR values, and CS2 HTTP log tokens.
+/// Applies structural redaction BEFORE literal secret replacement (longest-first) so a short secret like `pass`
+/// can never mangle a cvar name such as `sv_password` before its new value is structurally scrubbed.
+String redactRconSecrets(
+  String line, {
+  String password = '',
+  String connPassword = '',
+  Iterable<String> extraSecrets = const <String>[],
+}) {
   var s = line;
-  if (password.isNotEmpty) {
-    s = s.replaceAll(password, '****');
-  }
-  if (connPassword.isNotEmpty && connPassword != password) {
-    s = s.replaceAll(connPassword, '****');
-  }
   s = s.replaceAllMapped(_hlLogRconQuotedRx, (m) => '${m.group(1)}"****"');
   s = s.replaceAllMapped(_hlLogRconBareRx, (m) => '${m.group(1)}****');
   s = s.replaceAllMapped(_inlineRconChalQuotedRx, (m) => '${m.group(1)}"****"');
   s = s.replaceAllMapped(_inlineRconSimpleRx, (m) => '${m.group(1)}${m.group(2)}****${m.group(3)}');
   s = s.replaceAllMapped(_quotedCvarIsRx, (m) => '${m.group(1)}"****"');
+  s = s.replaceAllMapped(_authMultiArgCmdRx, (m) => '${m.group(1)}${m.group(2)}${m.group(3) != null ? '"****"' : '****'}');
+  s = s.replaceAllMapped(_loginCmdRx, (m) => '${m.group(1)}${m.group(2)}${m.group(3) != null ? '"****"' : '****'}');
   s = s.replaceAllMapped(_secretAssignRx, (m) => '${m.group(1)}${m.group(2)}${m.group(3) != null ? '"****"' : '****'}');
   s = s.replaceAllMapped(_httpLogUrlTokenRx, (m) => '${m.group(1)}****${m.group(2)}');
+
+  final literals = <String>{
+    if (password.isNotEmpty && password != '****') password,
+    if (connPassword.isNotEmpty && connPassword != '****') connPassword,
+    for (final sec in extraSecrets)
+      if (sec.isNotEmpty && sec != '****') sec,
+  }.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  for (final sec in literals) {
+    s = s.replaceAll(sec, '****');
+  }
   return s;
 }
 

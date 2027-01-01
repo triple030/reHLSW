@@ -679,8 +679,12 @@ extension RconControllerAdmin on RconController {
       return false;
     }
     final ok = await _guard((l) async {
-      for (final cmd in plan.wireCommands) {
-        await l.exec(cmd);
+      if (l is RconPlanRunner) {
+        await (l as RconPlanRunner).execPlan(plan);
+      } else {
+        for (final cmd in plan.wireCommands) {
+          await l.exec(cmd);
+        }
       }
       if (identical(_link, l) && action == RconQuickAction.saveWorld) {
         status = 'World save requested.';
@@ -755,6 +759,9 @@ extension RconControllerAdmin on RconController {
     }
     final cleanVal = rconSafe(value, allowSemicolon: false);
     final hideVal = isSecretCvarName(cleanName) || (password.isNotEmpty && cleanVal.contains(password));
+    if (hideVal && cleanVal.isNotEmpty) {
+      _rememberSessionSecret(cleanVal);
+    }
     final ok = await _guard((l) async {
       final String cmd;
       if (l.protocol == 'BF3') {

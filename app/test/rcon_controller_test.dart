@@ -1171,6 +1171,187 @@ void main() {
     expect(arkSent.last, 'UnbanPlayer 76561198012345678');
     c.dispose();
   });
+
+  test('M1: redacts server password echoes in Live Log + disk archive, multi-arg auth commands, and GetServerPassword replies', () async {
+    expect(
+      redactRconSecrets('L 01/01/2027 - 12:00:00: Rcon: "rcon 42 "oldrcon" sv_password "newjoin"" from "1.2.3.4:5"'),
+      'L 01/01/2027 - 12:00:00: Rcon: "rcon 42 "****" sv_password "****"" from "1.2.3.4:5"',
+    );
+    expect(
+      redactRconSecrets('L 01/01/2027 - 12:00:00: rcon from "1.2.3.4:5": command "sv_password newjoin"'),
+      'L 01/01/2027 - 12:00:00: rcon from "1.2.3.4:5": command "sv_password ****"',
+    );
+    expect(redactRconSecrets('ChangeAuthPassword SuperAdmin secret2'), 'ChangeAuthPassword SuperAdmin ****');
+    expect(redactRconSecrets('Authenticate SuperAdmin secret3'), 'Authenticate SuperAdmin ****');
+    expect(redactRconSecrets('Server password updated.'), 'Server password updated.');
+    // GoldSrc cvar reply without colon and admin-mod cvar wrappers.
+    expect(redactRconSecrets('"sv_password" is "abcd"'), '"sv_password" is "****"');
+    expect(redactRconSecrets('command "sm_cvar sv_password newpw"'), 'command "sm_cvar sv_password ****"');
+    expect(redactRconSecrets('command "amx_cvar sv_password newpw"'), 'command "amx_cvar sv_password ****"');
+    // Structural redaction runs before literal secret substitution so short secret 'pass' cannot break sv_password redaction.
+    final hlShort = redactRconSecrets('Rcon: "rcon 42 "pass" sv_password "different""', password: 'pass');
+    expect(hlShort, isNot(contains('different')));
+    expect(hlShort, isNot(contains('pass')));
+    final srcShort = redactRconSecrets('rcon from "1.2.3.4:5": command "sv_password different"', extraSecrets: const ['pass']);
+    expect(srcShort, isNot(contains('different')));
+    expect(srcShort, isNot(contains('pass')));
+    // Multi-command batch secret/query detection (`\n` and `;`) and non-secret sv_rcon_maxfailures exclusion.
+    expect(isSecretCommandLine(r'status\nlogin hunter2', protocol: 'HL'), isTrue);
+    expect(isPasswordQueryCommand(r'admin.listPlayers all\nvars.gamePassword', protocol: 'BF3'), isTrue);
+    expect(isPasswordQueryCommand('sv_rcon_maxfailures', protocol: 'HL2'), isFalse);
+    expect(isStorableSessionSecret('0'), isFalse);
+    expect(isStorableSessionSecret('5'), isFalse);
+    expect(isStorableSessionSecret('OK'), isFalse);
+    expect(isStorableSessionSecret('ClanMatch2027'), isTrue);
+
+    final dir = Directory.systemTemp.createTempSync('rehlsw-m1-arch-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final archiver = RconDiskArchiver(dataDir: dir.path);
+    final link = _LazyFakeLink();
+    final c = RconController(
+      catalog: catalog,
+      store: MemStore(),
+      open: (_, _, _, _, {user = ''}) => link,
+      archiver: archiver,
+    )
+      ..archiveLogs = true
+      ..follow(row('SecretSrv', '198.51.100.77', 27015, 'Half-Life (Steam)'));
+    addTearDown(c.dispose);
+    c.password = 'adminpw';
+    await c.connect();
+    await c.startLog();
+    expect(c.logging, isTrue);
+
+    const freshPw = 'ClanMatch2027';
+    expect(await c.setServerPassword(freshPw), isTrue);
+
+    // Plaintext server log echo (even without cvar prefix) is scrubbed from Live Log and disk archive.
+    link.emit('L 01/01/2027 - 12:00:01: Rcon: "rcon 99 "adminpw" sv_password "$freshPw"" from "1.2.3.4:5"');
+    link.emit('L 01/01/2027 - 12:00:02: server echoed $freshPw in custom plugin');
+    await archiver.flush();
+    expect(c.log.any((l) => l.contains(freshPw)), isFalse);
+    final archivedPath = archiver.logPath(row('SecretSrv', '198.51.100.77', 27015, 'Half-Life (Steam)').key);
+    final archivedText = File(archivedPath).readAsStringSync();
+    expect(archivedText, isNotEmpty);
+    expect(archivedText, isNot(contains(freshPw)));
+
+    // Disconnect clears ephemeral session secret redactor so future debug logs are not poisoned.
+    expect(redactAll('leaked $freshPw'), isNot(contains(freshPw)));
+    c.disconnect();
+    expect(redactAll('plain $freshPw'), contains(freshPw));
+
+    // Multi-arg auth commands, multi-command batches, and password getter replies are masked without poisoning logs.
+    final sensitiveLink = _SensitiveFakeLink(
+      protocol: 'GBX',
+      onExec: (cmd) {
+        if (cmd == 'GetServerPassword') return 'PlainTmPass99';
+        if (cmd == 'sv_rcon_maxfailures') return '5';
+        return 'OK';
+      },
+    );
+    final c2 = RconController(
+      catalog: catalog,
+      store: MemStore(),
+      open: (_, _, _, _, {user = ''}) => sensitiveLink,
+    )..follow(row('TM', '198.51.100.78', 2350, 'TrackMania Nations Forever'));
+    addTearDown(c2.dispose);
+    c2.password = 'adminpw';
+    await c2.connect();
+    await c2.send('ChangeAuthPassword SuperAdmin NewSuperPw');
+    await c2.send('Authenticate SuperAdmin SomeAuthPw');
+    await c2.send('GetServerPassword');
+    await c2.send('sv_rcon_maxfailures');
+    await c2.send('echo count 5 OK');
+    for (final line in c2.console.lines) {
+      expect(line, isNot(contains('NewSuperPw')));
+      expect(line, isNot(contains('SomeAuthPw')));
+      expect(line, isNot(contains('PlainTmPass99')));
+    }
+    expect(c2.console.lines, contains('> ChangeAuthPassword ****'));
+    expect(c2.console.lines, contains('> Authenticate ****'));
+    expect(c2.console.lines, contains('****'));
+    expect(c2.console.lines.any((l) => l.contains('echo count 5 OK')), isTrue, reason: '5 and OK must not poison console');
+  });
+
+  test('M2: BattlEye temporary ban unbanning matches countdown minutes and rejects longer or different bans', () async {
+    const guid = '0123456789abcdef0123456789abcdef';
+    var currentBans = <RconBan>[
+      const RconBan('ID', guid, '30 Teamkill', removeKey: '5'),
+    ];
+    final unbanned = <RconBan>[];
+    final beLink = _BeFakeLink(
+      bansSupplier: () => currentBans,
+      onUnban: (b) => unbanned.add(b),
+    );
+    final c = RconController(
+      catalog: catalog,
+      store: MemStore(),
+      open: (_, _, _, _, {user = ''}) => beLink,
+    )..follow(row('Arma3', '198.51.100.88', 2302, 'Arma 3'));
+    addTearDown(c.dispose);
+    c.password = 'secret';
+    await c.connect();
+    await c.loadBans();
+    final selected = c.bans.single;
+
+    // 1 minute ticks down and an earlier ban expires, shifting removeKey 5 -> 4.
+    currentBans = const <RconBan>[
+      RconBan('ID', guid, '29 Teamkill', removeKey: '4'),
+    ];
+    await c.unban(selected);
+    expect(unbanned, hasLength(1));
+    expect(unbanned.single.removeKey, '4');
+
+    // Longer replacement ban (60 > 30) or permanent ban must be refused.
+    unbanned.clear();
+    currentBans = const <RconBan>[
+      RconBan('ID', guid, '60 Teamkill', removeKey: '4'),
+    ];
+    await c.unban(selected);
+    expect(unbanned, isEmpty);
+    expect(c.statusBad, isTrue);
+
+    currentBans = const <RconBan>[
+      RconBan('ID', guid, 'perm Teamkill', removeKey: '4'),
+    ];
+    await c.unban(selected);
+    expect(unbanned, isEmpty);
+
+    // Ambiguous overlapping temporary bans (#5 30 -> #4 29, #6 31 -> #5 30) must refuse instead of unbanning #5.
+    currentBans = const <RconBan>[
+      RconBan('ID', guid, '29 Teamkill', removeKey: '4'),
+      RconBan('ID', guid, '30 Teamkill', removeKey: '5'),
+    ];
+    await c.unban(selected);
+    expect(unbanned, isEmpty);
+    expect(c.statusBad, isTrue);
+  });
+
+  test('L1: rconSamePlayer matches Frostbite EA GUID across slot shift while enforcing slot match on Steam games', () {
+    const eaGuid = 'EA_0123456789ABCDEF0123456789ABCDEF';
+    expect(
+      rconSamePlayer(
+        const RconPlayer('2', 'Alpha', eaGuid, '30', ''),
+        const RconPlayer('1', 'Alpha', eaGuid, '32', ''),
+      ),
+      isTrue,
+    );
+    expect(
+      rconSamePlayer(
+        const RconPlayer('', 'Alpha', eaGuid, '30', ''),
+        const RconPlayer('', 'Alpha', eaGuid, '32', ''),
+      ),
+      isTrue,
+    );
+    expect(
+      rconSamePlayer(
+        const RconPlayer('5', 'Alice', 'STEAM_0:0:12345', '20', '198.51.100.1:27005'),
+        const RconPlayer('6', 'Alice', 'STEAM_0:0:12345', '20', '198.51.100.1:27005'),
+      ),
+      isFalse,
+      reason: 'slot-kicked games must not treat a reconnected player on a new slot as the same slot target',
+    );
+  });
 }
 
 class _SensitiveFakeLink extends FakeRcon {

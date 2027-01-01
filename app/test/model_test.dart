@@ -815,6 +815,41 @@ void main() {
     expect(tabB.history.all.map((e) => e.host), <String>['198.51.100.11']);
     expect(tabB.ignored.contains(rowSpam.key), isTrue);
   });
+
+  test('L7: toggleSelect and selectRange release anchored occupancy key when focus moves off the anchored row', () async {
+    final rows = <ServerRecord>[
+      rec('Server A', '198.51.100.1', 27960, players: 8, max: 16),
+      rec('Server B', '198.51.100.2', 27960, players: 5, max: 16),
+      rec('Server C', '198.51.100.3', 27960, players: 3, max: 16),
+    ];
+    final m = model(net: FakeNet(internet: <String, List<ServerRecord>>{q3: rows}));
+    addTearDown(m.dispose);
+    m.chooseGame(q3);
+    await Future<void>.delayed(Duration.zero);
+    m.setFilters(hasPlayers: true);
+    expect(m.view.length, 3);
+
+    // Anchor Server A when its occupancy drops to 0 during live Details tracking -> kept visible while focused.
+    final rowA = m.view.firstWhere((r) => r.rec.name == 'Server A');
+    final rowB = m.view.firstWhere((r) => r.rec.name == 'Server B');
+    final rowC = m.view.firstWhere((r) => r.rec.name == 'Server C');
+    m.select(rowA);
+    rowA.answer(rowA.rec.copyWith(players: 0), fromFeed: false);
+    m.rowTouched(rowA, occupancyChanged: true);
+    expect(m.view.any((r) => r.key == rowA.key), isTrue, reason: 'focused row stays anchored until focus moves');
+
+    // Ctrl+click on Server B moves focus away -> releases anchor and filters out 0-player Server A.
+    m.toggleSelect(rowB);
+    expect(m.view.any((r) => r.key == rowA.key), isFalse);
+
+    // Repeat for Shift+click (selectRange): anchor Server B, then Shift+click Server C.
+    m.select(rowB);
+    rowB.answer(rowB.rec.copyWith(players: 0), fromFeed: false);
+    m.rowTouched(rowB, occupancyChanged: true);
+    expect(m.view.any((r) => r.key == rowB.key), isTrue);
+    m.selectRange(rowC);
+    expect(m.view.any((r) => r.key == rowB.key), isFalse);
+  });
 }
 
 class _SettleTestNet extends FakeNet {

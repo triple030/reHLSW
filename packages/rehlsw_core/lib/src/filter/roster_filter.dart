@@ -119,11 +119,13 @@ class RosterFilter {
   // Algorithm B ordinary 0..20 state.
   final Map<String, int> _bExemptNames = <String, int>{};
   final Map<String, List<int>> _bUnambigDrops = <String, List<int>>{};
+  final Map<String, List<int>> _bStrongPosDrops = <String, List<int>>{};
   final Map<String, List<int>> _bSecPosDrops = <String, List<int>>{};
   final Map<String, List<int>> _bSecZeroDrops = <String, List<int>>{};
   final Map<String, List<int>> _bOneDrops = <String, List<int>>{};
   final Map<String, List<int>> _bRises = <String, List<int>>{};
   final Map<String, int> _bNoDropStreak = <String, int>{};
+  final Map<String, List<int>> _bDupStrongPosDrops = <String, List<int>>{};
   final Map<String, List<int>> _bDupSecPosDrops = <String, List<int>>{};
   final Map<String, List<int>> _bDupSumDrops = <String, List<int>>{};
   final Map<String, List<int>> _bDupOneDrops = <String, List<int>>{};
@@ -203,11 +205,13 @@ class RosterFilter {
   void _resetOrdinaryQ3() {
     _bExemptNames.clear();
     _bUnambigDrops.clear();
+    _bStrongPosDrops.clear();
     _bSecPosDrops.clear();
     _bSecZeroDrops.clear();
     _bOneDrops.clear();
     _bRises.clear();
     _bNoDropStreak.clear();
+    _bDupStrongPosDrops.clear();
     _bDupSecPosDrops.clear();
     _bDupSumDrops.clear();
     _bDupOneDrops.clear();

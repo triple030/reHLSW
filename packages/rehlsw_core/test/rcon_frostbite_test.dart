@@ -57,9 +57,92 @@ void main() {
         await clock.run(() => cl.unban(RconBan('ID', _guid, '')));
         cl.close();
         final cmds = seen.where((w) => w[0].startsWith('banList')).toList();
-        expect(cmds[0], ['banList.add', 'guid', _guid, 'seconds', '3600']);
-        expect(cmds[1], ['banList.add', 'guid', _guid, 'perm']);
-        expect(cmds[2], ['banList.remove', 'guid', _guid]);
+        expect(cmds, [
+          ['banList.add', 'guid', _guid, 'seconds', '3600'],
+          ['banList.save'],
+          ['banList.add', 'guid', _guid, 'perm'],
+          ['banList.save'],
+          ['banList.remove', 'guid', _guid],
+          ['banList.save'],
+        ]);
+      });
+
+      test('Frostbite ban+kick aborts kick and save when banList.add is rejected, and changeLevel rejects failed runNextRound', () async {
+        final clock = FakeClock();
+        final net = FakeNetwork(clock);
+        final seen = <List<String>>[];
+        var rejectBan = true;
+        var rejectRound = true;
+        net.tcpServer(
+          '127.0.0.1',
+          47202,
+          FakeTcpServer(answer: (pk) {
+            final w = _words(pk);
+            seen.add(w);
+            final seq = ByteData.sublistView(pk).getUint32(0, Endian.little) & 0x3FFFFFFF;
+            if (w[0] == 'login.hashed' && w.length == 1) return RconClient.frostbitePacket(seq, ['OK', '0011'], response: true);
+            if (w[0] == 'banList.add' && rejectBan) return RconClient.frostbitePacket(seq, ['InvalidArguments'], response: true);
+            if ((w[0] == 'mapList.runNextRound' || w[0] == 'admin.runNextRound') && rejectRound) {
+              return RconClient.frostbitePacket(seq, ['CommandIsReadOnly'], response: true);
+            }
+            return RconClient.frostbitePacket(seq, ['OK'], response: true);
+          }),
+        );
+        final cl = RconClient(net, clock, '127.0.0.1', 47202, 'pw', _set(game));
+        final p = RconPlayer('', 'Alpha', _guid, '40', '');
+        await expectLater(
+          clock.run(() => cl.ban(p, 60, kick: true)),
+          throwsA(isA<RconError>().having((e) => e.message, 'm', contains('InvalidArguments'))),
+        );
+        expect(seen.where((w) => w[0] == 'admin.kickPlayer'), isEmpty);
+        expect(seen.where((w) => w[0] == 'banList.save'), isEmpty);
+
+        // Connection stays open and usable after a logical rejection; stage-2 runNextRound rejection throws.
+        seen.clear();
+        await expectLater(
+          clock.run(() => cl.changeLevel('0')),
+          throwsA(isA<RconError>().having((e) => e.message, 'm', contains('CommandIsReadOnly'))),
+        );
+        expect(seen.where((w) => w[0] == 'login.hashed'), isEmpty, reason: 'logical rejection did not drop TCP session');
+
+        // Once server accepts, ban+save+kick runs in order so a missing player on kick never prevents saving.
+        seen.clear();
+        rejectBan = false;
+        rejectRound = false;
+        await clock.run(() => cl.ban(p, 0, kick: true));
+        expect(seen, [
+          ['banList.add', 'guid', _guid, 'perm'],
+          ['banList.save'],
+          ['admin.kickPlayer', 'Alpha'],
+        ]);
+        cl.close();
+
+        // Accepted ban + save tolerates a logical PlayerNotFound on trailing kick; refused save reports failure clearly.
+        final seen2 = <List<String>>[];
+        var rejectSave = false;
+        net.tcpServer(
+          '127.0.0.1',
+          47203,
+          FakeTcpServer(answer: (pk) {
+            final w = _words(pk);
+            seen2.add(w);
+            final seq = ByteData.sublistView(pk).getUint32(0, Endian.little) & 0x3FFFFFFF;
+            if (w[0] == 'login.hashed' && w.length == 1) return RconClient.frostbitePacket(seq, ['OK', '0011'], response: true);
+            if (w[0] == 'admin.kickPlayer') return RconClient.frostbitePacket(seq, ['PlayerNotFound'], response: true);
+            if (w[0] == 'banList.save' && rejectSave) return RconClient.frostbitePacket(seq, ['CommandIsReadOnly'], response: true);
+            return RconClient.frostbitePacket(seq, ['OK'], response: true);
+          }),
+        );
+        final cl2 = RconClient(net, clock, '127.0.0.1', 47203, 'pw', _set(game));
+        await clock.run(() => cl2.ban(p, 0, kick: true));
+        expect(seen2.where((w) => w[0] == 'banList.save'), hasLength(1));
+
+        rejectSave = true;
+        await expectLater(
+          clock.run(() => cl2.ban(p, 0, kick: true)),
+          throwsA(isA<RconError>().having((e) => e.message, 'm', contains('not saved'))),
+        );
+        cl2.close();
       });
     });
   }

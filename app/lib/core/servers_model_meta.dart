@@ -295,24 +295,31 @@ mixin _ServersModelMeta on _ServersModelBase {
     }
     final now = _mono();
     Duration? soonest;
-    final expired = <ListRow>[];
-    for (final r in _liveOverlayRows) {
+    final candidates = _liveOverlayRows.toList();
+    for (final r in candidates) {
       final at = r.liveRosterMono;
       if (r.liveRosterHidden <= 0 || at == null) {
-        expired.add(r);
+        _liveOverlayRows.remove(r);
         continue;
       }
-      final rem = ListRow.liveRosterHiddenTtl - (now - at);
-      if (rem <= Duration.zero) {
-        expired.add(r);
+      final age = now - at;
+      final rem = ListRow.liveRosterHiddenTtl - age;
+      if (age < Duration.zero || rem <= Duration.zero) {
+        final changed = r.pruneExpiredLiveOverlay(now);
+        final nextAt = r.liveRosterMono;
+        if (r.liveRosterHidden <= 0 || nextAt == null) {
+          _liveOverlayRows.remove(r);
+        } else {
+          final nextRem = ListRow.liveRosterHiddenTtl - (now - nextAt);
+          if (nextRem > Duration.zero && (soonest == null || nextRem < soonest)) {
+            soonest = nextRem;
+          }
+        }
+        if (changed) {
+          rowTouched(r, occupancyChanged: true);
+        }
       } else if (soonest == null || rem < soonest) {
         soonest = rem;
-      }
-    }
-    for (final r in expired) {
-      _liveOverlayRows.remove(r);
-      if (r.clearLiveRosterHidden()) {
-        rowTouched(r, occupancyChanged: true);
       }
     }
     if (soonest != null && _liveOverlayRows.isNotEmpty) {

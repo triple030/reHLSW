@@ -135,6 +135,14 @@ void main() {
       expect(largeShort.playersReceived, isTrue);
       expect(largeShort.players.length, 8);
       expect(largeShort.playersTruncated, isTrue);
+
+      // Clean record boundary with parsed >= 128 still < header count -> playersTruncated == true.
+      final over128Short = await runWithPlayers(
+        _a2sPlayerPacket(129, [for (var i = 0; i < 128; i++) ('P$i', i, 120.0 + i)]),
+      );
+      expect(over128Short.playersReceived, isTrue);
+      expect(over128Short.players.length, 128);
+      expect(over128Short.playersTruncated, isTrue);
     });
   });
 
@@ -591,9 +599,9 @@ void main() {
       // Tick 0: baseline. HighScorer has 25 -> exempt for the entire map.
       filter.apply(_q3Tick(tick(15, 14, 16, 12, 5, 25, [15, 18, 25])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
 
-      // Tick 1 (dt=2s): FakeOne 15->11 (-4 unambig), FakeTwo 14->18 (rose), FakeThree 16->12 (-4 unambig), FakeFour 12->14 (rose).
+      // Tick 1 (dt=2s): FakeOne 15->11 (-4 unambig), FakeTwo 14->18 (rose), FakeThree 16->12 (-4 unambig), FakeFour 12->15 (rose).
       final v1 = filter.apply(
-        _q3Tick(tick(11, 18, 12, 14, 7, 15, [15, 18, 25])),
+        _q3Tick(tick(11, 18, 12, 15, 7, 15, [15, 18, 25])),
         family: 'q3',
         gameKey: 'callofduty4',
         nowMs: 3000,
@@ -603,7 +611,7 @@ void main() {
       expect(v1.filtering, isFalse);
       expect(v1.hidden, 0);
 
-      // Tick 2 (dt=2s): FakeOne 11->16 (rose), FakeTwo 18->11 (-7 unambig), FakeThree 12->19 (rose), FakeFour 14->11 (-3 unambig).
+      // Tick 2 (dt=2s): FakeOne 11->16 (rose), FakeTwo 18->11 (-7 unambig), FakeThree 12->19 (rose), FakeFour 15->11 (-4 unambig).
       // HighScorer drops 15->11 too, but is exempt because it was seen at 25.
       // CloneName copies drop [15, 18, 25] -> [11, 14, 25] (sorted in-range drops -4, -4; copy 25 stays visible!).
       final v2 = filter.apply(
@@ -1201,7 +1209,7 @@ void main() {
         tv: false,
         commit: true,
       );
-      // Tick 2: proves server; SuicideHuman takes 2nd -1 (5->4); Bot_4 had only 10->8 (cur >= 1 secPos) -> hidden immediately!
+      // Tick 2: proves server; SuicideHuman takes 2nd -1 (5->4); Bot_4 had only a single -2 drop so stays visible until corroborated.
       final v2 = filter.apply(
         _q3Tick(mk(bots: [17, 11, 18, 11, 9], zeroHuman: 1, suicideHuman: 4, healHuman: 7, dupUnit: [3, 7], dupLeave: [0, 3])),
         family: 'q3',
@@ -1211,10 +1219,10 @@ void main() {
         commit: true,
       );
       expect(v2.filtering, isTrue);
-      // All 5 bots (including Bot_4 with 10->8 single cur>=1 secondary drop) hidden.
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 4; i++) {
         expect(v2.visible.any((p) => p.name == 'Bot_$i'), isFalse);
       }
+      expect(v2.visible.any((p) => p.name == 'Bot_4'), isTrue, reason: 'single -2 drop alone must not hide a player');
       // Mixed humans (single 8->0, 2x -1, dup [4,8]->[3,7], dup [3,8]->[0,3]) remain visible!
       expect(v2.visible.any((p) => p.name == 'ZeroHuman'), isTrue);
       expect(v2.visible.any((p) => p.name == 'SuicideHuman'), isTrue);
@@ -1223,14 +1231,25 @@ void main() {
       // HealHuman had accidental -4 drop on tick 1 -> temporarily hidden at tick 2.
       expect(v2.visible.any((p) => p.name == 'HealHuman'), isFalse);
 
+      // Tick 3: Bot_4 takes a 2nd small drop (9->7) -> corroborated and now hidden!
+      final v3 = filter.apply(
+        _q3Tick(mk(bots: [10, 17, 11, 18, 7], zeroHuman: 2, suicideHuman: 5, healHuman: 8, dupUnit: [4, 8], dupLeave: [1, 4])),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 7000,
+        tv: false,
+        commit: true,
+      );
+      expect(v3.visible.any((p) => p.name == 'Bot_4'), isFalse);
+
       // 8 subsequent reroll ticks without HealHuman dropping -> HealHuman self-heals back to visible!
-      var nowMs = 5000;
+      var nowMs = 7000;
       late RosterView healed;
       for (var step = 0; step < 8; step++) {
         nowMs += 2000;
-        final b = step.isEven ? [10, 17, 11, 18, 7] : [16, 10, 17, 11, 12];
+        final b = step.isEven ? [16, 10, 17, 11, 12] : [10, 17, 11, 18, 7];
         healed = filter.apply(
-          _q3Tick(mk(bots: b, zeroHuman: 2 + step, suicideHuman: 5 + step, healHuman: 8 + step, dupUnit: [4, 8], dupLeave: [1, 4])),
+          _q3Tick(mk(bots: b, zeroHuman: 3 + step, suicideHuman: 6 + step, healHuman: 9 + step, dupUnit: [4, 8], dupLeave: [1, 4])),
           family: 'q3',
           gameKey: 'callofduty4',
           nowMs: nowMs,
@@ -1240,6 +1259,35 @@ void main() {
       }
       expect(healed.filtering, isTrue);
       expect(healed.visible.any((p) => p.name == 'HealHuman'), isTrue);
+
+      // Clean 3-player server with single 2-point or 3-point score penalties never proves or hides players.
+      final fPen = RosterFilter();
+      fPen.apply(
+        _q3Tick(const [PlayerInfo('Alice', 8, '30'), PlayerInfo('Bob', 8, '30'), PlayerInfo('Carol', 8, '30')]),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fPen.apply(
+        _q3Tick(const [PlayerInfo('Alice', 5, '30'), PlayerInfo('Bob', 9, '30'), PlayerInfo('Carol', 9, '30')]),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      final penRes = fPen.apply(
+        _q3Tick(const [PlayerInfo('Alice', 6, '30'), PlayerInfo('Bob', 6, '30'), PlayerInfo('Carol', 7, '30')]),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(penRes.filtering, isFalse);
+      expect(penRes.hidden, 0);
     });
 
     test('Q3 rapid map+score reroller catches high-score rerollers, expires after 90s, and ignores T7 A->B->A->B replays', () {
@@ -1666,6 +1714,14 @@ void main() {
       final dupRes = fDup.apply(_q3Tick(mkDup([17, 11, 18, 11], [0, 3])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
       expect(dupRes.filtering, isTrue);
       expect(dupRes.visible.where((p) => p.name == 'SameName').length, 2);
+
+      // 6. Q3 duplicate group [5, 9] -> [5, 7] (single -2 drop) on a proven server must NOT hide both players.
+      final fDup2 = RosterFilter();
+      fDup2.apply(_q3Tick(mkDup([15, 14, 16, 12], [5, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
+      fDup2.apply(_q3Tick(mkDup([11, 18, 12, 15], [5, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
+      final dupSmall = fDup2.apply(_q3Tick(mkDup([17, 11, 18, 11], [5, 7])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
+      expect(dupSmall.filtering, isTrue);
+      expect(dupSmall.visible.where((p) => p.name == 'SameName').length, 2);
     });
   });
 }

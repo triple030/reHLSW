@@ -124,6 +124,11 @@ abstract interface class RconManualUnban {
   Future<String> unbanManual(String idOrIp, {required bool byIp});
 }
 
+/// Optional plan execution hook enforcing protocol-aware reply acknowledgements.
+abstract interface class RconPlanRunner {
+  Future<String> execPlan(RconCommandPlan plan);
+}
+
 /// The core's rcon client and live log behind [RconLink].
 class CoreRconLink
     implements
@@ -134,7 +139,8 @@ class CoreRconLink
         RconResolvedPeer,
         RconLogTelemetry,
         RconBanAdvanced,
-        RconManualUnban {
+        RconManualUnban,
+        RconPlanRunner {
   CoreRconLink(
     this.client, {
     this.openLog,
@@ -204,6 +210,8 @@ class CoreRconLink
   Future<String> connect() => client.connect();
   @override
   Future<String> exec(String command) => client.exec(command);
+  @override
+  Future<String> execPlan(RconCommandPlan plan) => client.execPlan(plan);
   @override
   Future<String> version() => client.version();
   @override

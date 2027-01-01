@@ -90,7 +90,7 @@ void main() {
 
     test('catches CS2 farm with >= 10 named players and zero countGap on unchanged map', () {
       Seen snap(int step) => Seen(
-        '87.252.237.162',
+        '198.51.100.162',
         10000,
         const ObsInfo('FB-CS.RU MIRAGE', 'de_mirage', 12, 64, 0, 'd', 17),
         t0.add(Duration(seconds: 60 * step)),
@@ -106,7 +106,7 @@ void main() {
 
     test('rejects zero-countGap proof on map change, bots > 0, or Valve Max Players privacy sentinel', () {
       Seen snap(int step, {String map = 'de_mirage', int bots = 0}) => Seen(
-        '87.252.237.180',
+        '198.51.100.180',
         10002,
         ObsInfo('Server', map, 12, 64, bots, 'd', 17),
         t0.add(Duration(seconds: 60 * step)),

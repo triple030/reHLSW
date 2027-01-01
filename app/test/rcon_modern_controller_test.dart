@@ -901,5 +901,69 @@ void main() {
       expect(c.status, 'Wrong Rcon password.');
       expect(c.statusBad, isTrue);
     });
+
+    test('H1: Frostbite controller reports error when banList.add or mapList.runNextRound is rejected', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final seen = <List<String>>[];
+      const eaGuid = 'EA_0123456789ABCDEF0123456789ABCDEF';
+      net.tcpServer(
+        '198.51.100.42',
+        47200,
+        FakeTcpServer(
+          answer: (pk) {
+            final bd = ByteData.sublistView(pk);
+            final seq = bd.getUint32(0, Endian.little) & 0x3FFFFFFF;
+            final count = bd.getUint32(8, Endian.little);
+            final words = <String>[];
+            var off = 12;
+            for (var i = 0; i < count; i++) {
+              final len = bd.getUint32(off, Endian.little);
+              off += 4;
+              words.add(utf8.decode(pk.sublist(off, off + len)));
+              off += len + 1;
+            }
+            seen.add(words);
+            if (words[0] == 'login.hashed' && words.length == 1) {
+              return RconClient.frostbitePacket(seq, ['OK', '0011'], response: true);
+            }
+            if (words[0] == 'admin.listPlayers') {
+              return RconClient.frostbitePacket(
+                seq,
+                ['OK', '3', 'name', 'guid', 'ping', '1', 'Alpha', eaGuid, '30'],
+                response: true,
+              );
+            }
+            if (words[0] == 'banList.add') {
+              return RconClient.frostbitePacket(seq, ['InvalidArguments'], response: true);
+            }
+            if (words[0] == 'mapList.runNextRound') {
+              return RconClient.frostbitePacket(seq, ['CommandIsReadOnly'], response: true);
+            }
+            return RconClient.frostbitePacket(seq, ['OK'], response: true);
+          },
+        ),
+      );
+      final c = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (host, port, pw, set, {user = ''}) => CoreRconLink(RconClient(net, clock, host, port, pw, set)),
+      )..follow(_row('BF3', '198.51.100.42', 25200, 'Battlefield 3'));
+      addTearDown(c.dispose);
+      c.password = 'pw';
+      await clock.run(c.connect);
+      expect(c.players, hasLength(1));
+
+      await clock.run(() => c.banPlayers(c.players, 60, byIp: false, kick: true));
+      expect(c.statusBad, isTrue);
+      expect(c.status, contains('InvalidArguments'));
+      expect(seen.where((w) => w[0] == 'admin.kickPlayer'), isEmpty);
+      expect(c.console.lines.any((l) => l.contains('Banned Alpha')), isFalse);
+
+      await clock.run(() => c.changeLevel('0'));
+      expect(c.statusBad, isTrue);
+      expect(c.status, contains('CommandIsReadOnly'));
+      expect(c.status, isNot(contains('Level changed')));
+    });
   });
 }

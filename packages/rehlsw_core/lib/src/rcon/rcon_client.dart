@@ -171,13 +171,18 @@ class RconClient {
   int _beSeq = 0;
   int _beLastMs = 0;
   int _bf3Seq = 0;
+  bool _lastBf3Ok = false;
+  String _lastBf3Status = '';
   Uint8List? _hllKey;
   bool _hllV2 = false;
   String _hllToken = '';
   int _hllReqId = 0;
+  final Map<String, String> _hllV1Names = <String, String>{};
   int _wsId = 100;
   int _gbxHandle = trackmaniaHandleBase;
   bool _gbxAuthed = false;
+  String? _lastGbxFault;
+  bool? _lastGbxBool;
   final List<int> _tcpBuf = [];
   int _readBytes = 0;
   int _nextId = 10;
@@ -219,8 +224,13 @@ class RconClient {
     _hllKey = null;
     _hllV2 = false;
     _hllToken = '';
+    _hllV1Names.clear();
+    _lastBf3Ok = false;
+    _lastBf3Status = '';
     _gbxHandle = trackmaniaHandleBase;
     _gbxAuthed = false;
+    _lastGbxFault = null;
+    _lastGbxBool = null;
     _tcpBuf.clear();
     _readBytes = 0;
   }
@@ -256,7 +266,7 @@ class RconClient {
       return set.cmd('listplayers').isNotEmpty ? await exec(set.cmd('listplayers')) : '';
     }
     if (protocol == 'GBX') {
-      await _ensureGbx();
+      await _ensureGbx(_gen);
       return set.cmd('listplayers').isNotEmpty ? await exec(set.cmd('listplayers')) : '';
     }
     if (protocol == 'HL2') {
@@ -338,6 +348,10 @@ class RconClient {
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
         if (!sensitive) traffic?.call('> ', cmd);
         if (_closed || gen != _gen) throw const RconError(rconLostMessage);
+        _lastBf3Ok = false;
+        _lastBf3Status = '';
+        _lastGbxFault = null;
+        _lastGbxBool = null;
         final text = switch (protocol) {
           'HL' => await _hl(cmd),
           'HL2' => await _source(cmd),
@@ -349,7 +363,7 @@ class RconClient {
           'BE' => await _be(cmd, allowRetry: allowRetry),
           'HLL' => await _hll(cmd),
           'WEBRCON' => await _webRcon(cmd),
-          'GBX' => await _gbx(cmd),
+          'GBX' => await _gbx(cmd, gen),
           'PBUCON' => await _pbucon(cmd),
           'MoHAA' => await _q3(cmd, moh: true),
           _ => await _d3(cmd),
@@ -570,17 +584,41 @@ class RconClient {
     return (trimmed.substring(0, sp), trimmed.substring(sp + 1).trim());
   }
 
-  static String _hllV1Command(String cmd) {
+  static String _hllV1Command(String cmd, {Map<String, String> idToName = const <String, String>{}}) {
     final trimmed = cmd.trim();
     final low = trimmed.toLowerCase();
+    if (low == 'get players' || low == 'getplayers') {
+      return 'get playerids';
+    }
     if (low.startsWith('unban ')) {
       return 'pardonpermaban ${trimmed.substring(6).trim()}';
     }
     if (low.startsWith('kick ')) {
       final parts = trimmed.substring(5).trim();
-      final sp = parts.indexOf(' ');
-      final target = rconSafe(sp < 0 ? parts : parts.substring(0, sp));
-      final reason = rconSafe(sp < 0 ? '' : parts.substring(sp + 1));
+      String rawTarget;
+      String rawReason;
+      var wasQuoted = false;
+      if (parts.startsWith('"')) {
+        wasQuoted = true;
+        final close = parts.indexOf('"', 1);
+        if (close > 0) {
+          rawTarget = parts.substring(1, close);
+          rawReason = parts.substring(close + 1).trim();
+          if (rawReason.length >= 2 && rawReason.startsWith('"') && rawReason.endsWith('"')) {
+            rawReason = rawReason.substring(1, rawReason.length - 1);
+          }
+        } else {
+          rawTarget = parts.substring(1);
+          rawReason = '';
+        }
+      } else {
+        final sp = parts.indexOf(' ');
+        rawTarget = sp < 0 ? parts : parts.substring(0, sp);
+        rawReason = sp < 0 ? '' : parts.substring(sp + 1).trim();
+      }
+      final mapped = wasQuoted ? rawTarget : (idToName[rawTarget] ?? rawTarget);
+      final target = rconSafe(mapped);
+      final reason = rconSafe(rawReason);
       final effReason = reason.isEmpty ? 'Kicked by admin' : reason;
       return 'kick "$target" "$effReason"';
     }
@@ -711,10 +749,69 @@ class RconClient {
 
   // The panel's calls (R19 to R24).
 
+  void _assertMutationReply(String reply, {String context = 'command'}) {
+    if (protocol == 'BF3') {
+      if (!_lastBf3Ok) {
+        final reason = _lastBf3Status.trim().isEmpty ? 'no OK acknowledgement' : _lastBf3Status.trim();
+        throw RconError('The server rejected the $context: $reason');
+      }
+      return;
+    }
+    if (protocol == 'GBX') {
+      if (_lastGbxFault != null) {
+        throw RconError('The server rejected the $context: $_lastGbxFault');
+      }
+      if (_lastGbxBool == false) {
+        throw RconError('The server rejected the $context.');
+      }
+      return;
+    }
+    if (protocol == 'HLL' && !_hllV2) {
+      final t = reply.trim();
+      final up = t.toUpperCase();
+      if (up == 'SUCCESS') return;
+      final isExplicitFail = up == 'FAIL' || up.startsWith('FAIL ') || up.startsWith('FAIL:') || up.startsWith('FAIL\t');
+      if (!isExplicitFail) {
+        close();
+      }
+      throw RconError('The server rejected the $context: ${t.isEmpty ? 'no reply' : t}');
+    }
+  }
+
+  static bool _isBanSaveCommand(String cmd) {
+    final low = cmd.trim().toLowerCase();
+    return low == 'banlist.save' || low == 'writeid' || low == 'writeip';
+  }
+
   Future<String> execPlan(RconCommandPlan plan) async {
     final buf = StringBuffer();
-    for (final cmd in plan.wireCommands) {
-      final r = await exec(cmd, allowRetry: plan.allowRetry, sensitive: plan.sensitive);
+    final total = plan.wireCommands.length;
+    final tail = plan.bestEffortTailCount.clamp(0, total);
+    final requiredCount = total - tail;
+    for (var i = 0; i < total; i++) {
+      final cmd = plan.wireCommands[i];
+      final isBestEffortTail = i >= requiredCount;
+      final String r;
+      try {
+        r = await exec(cmd, allowRetry: plan.allowRetry, sensitive: plan.sensitive);
+      } on RconError catch (e) {
+        if (isBestEffortTail && e is _GbxLogicalError) {
+          continue;
+        }
+        rethrow;
+      }
+      if (isBestEffortTail) {
+        try {
+          _assertMutationReply(r);
+        } on RconError {
+          // Player already gone or logical refusal on trailing follow-up kick after accepted ban.
+          if (_closed) rethrow;
+          continue;
+        }
+      } else {
+        final ctx = i > 0 && _isBanSaveCommand(cmd) ? 'ban save (ban was applied, but not saved)' : 'command';
+        _assertMutationReply(r, context: ctx);
+      }
       if (r.isNotEmpty) buf.write(r);
     }
     return buf.toString();
@@ -746,7 +843,14 @@ class RconClient {
           ...parseRconBans(await exec(set.cmd('listidbans')), 'ID', protocol: protocol, setKey: effectiveSetKey),
       ];
 
-  Future<String> say(String text) => exec(rconFill(set.cmd('say'), arg: text));
+  Future<String> say(String text) async {
+    final r = await exec(rconFill(set.cmd('say'), arg: text));
+    if (protocol == 'BF3' || protocol == 'GBX' || (protocol == 'HLL' && !_hllV2)) {
+      _assertMutationReply(r, context: 'message');
+    }
+    return r;
+  }
+
   bool get hasKickChange => set.cmd('changemapkick').isNotEmpty;
   Future<String> changeLevel(String map, {bool kickAll = false}) async {
     var arg = map;
@@ -755,11 +859,7 @@ class RconClient {
       if (cleanFile.isEmpty || cleanFile.codeUnits.any((c) => c < 32)) {
         throw const RconError('Invalid track file name.');
       }
-      if (!supported) throw RconError(notBuilt(protocol));
-      traffic?.call('> ', 'changemap $cleanFile');
-      final res = await _gbxChangeMap(cleanFile);
-      if (res.isNotEmpty) traffic?.call('< ', res);
-      return res;
+      return exec('changemap $cleanFile');
     }
     // Battlefield 2 and Frostbite (BF3/BF4/BC2) change map by 0-based index of `mapList.list`
     if ((protocol == 'BF2' || protocol == 'BF3') && !RegExp(r'^\d{1,4}$').hasMatch(map.trim())) {
@@ -773,21 +873,32 @@ class RconClient {
     if (protocol == 'BF3' && filled.contains(r'\n')) {
       final parts = [for (final p in filled.split(r'\n')) if (p.trim().isNotEmpty) p.trim()];
       final buf = StringBuffer();
-      for (var idx = 0; idx < parts.length; idx++) {
-        final reply = await exec(parts[idx]);
-        if (idx == 0 && reply.trim().toUpperCase() != 'OK') {
-          final reason = reply.trim().isEmpty ? 'no OK acknowledgement' : reply.trim();
-          throw RconError('The server rejected the map change: $reason');
-        }
+      for (final part in parts) {
+        final reply = await exec(part);
+        _assertMutationReply(reply, context: 'map change');
         if (reply.isNotEmpty) buf.write(reply);
       }
       return buf.toString();
     }
-    return exec(filled);
+    final reply = await exec(filled);
+    if (protocol == 'BF3' || (protocol == 'HLL' && !_hllV2)) {
+      _assertMutationReply(reply, context: 'map change');
+    }
+    return reply;
   }
 
   Future<String> kick(RconPlayer p, {String reason = ''}) {
     if (set.cmd('kick').isEmpty) return exec('');
+    if (protocol == 'HLL' && !_hllV2 && _hllKey != null) {
+      final rawName = p.name.trim();
+      final safeName = rconSafe(rawName);
+      if (safeName.isEmpty || safeName != rawName) {
+        throw const RconError('Cannot kick this player (missing or unsupported characters in name).');
+      }
+      final safeReason = rconSafe(reason);
+      final cmd = safeReason.isEmpty ? 'kick "$safeName"' : 'kick "$safeName" "$safeReason"';
+      return execPlan(RconCommandPlan([cmd], preview: cmd));
+    }
     final plan = planKickFor(p, reason: reason);
     if (plan == null) throw const RconError('Cannot kick this player (missing or invalid slot or name).');
     return execPlan(plan);

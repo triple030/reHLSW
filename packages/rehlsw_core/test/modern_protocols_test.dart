@@ -176,11 +176,12 @@ void main() {
       client.close();
     });
 
-    test('HLL v1 plain-text XOR fallback connects and parses v1 players', () async {
+    test('HLL v1 plain-text XOR fallback uses get playerids, kicks by player name, and rejects FAIL', () async {
       final clock = FakeClock();
       final net = FakeNetwork(clock);
       final key = Uint8List.fromList([0x21, 0x43, 0x65, 0x87]);
-      // First write is v2 binary packet -> v1 server replies FAIL; second connect sends v1 `login v1pw` -> SUCCESS, then `get players`.
+      final seenCmds = <String>[];
+      // First write is v2 binary packet -> v1 server replies FAIL; second connect sends v1 `login v1pw` -> SUCCESS, then `get playerids`.
       net.tcpServer(
         '198.51.100.52',
         27015,
@@ -191,10 +192,13 @@ void main() {
               return RconClient.hllXor(utf8.encode('FAIL'), key);
             }
             final cmd = utf8.decode(RconClient.hllXor(got, key), allowMalformed: true);
+            seenCmds.add(cmd);
             if (cmd == 'login v1pw') return RconClient.hllXor(utf8.encode('SUCCESS'), key);
-            if (cmd == 'get players') {
-              return RconClient.hllXor(utf8.encode('Hans : 76561198000000001\nFritz : 76561198000000002\n'), key);
+            if (cmd == 'get playerids') {
+              return RconClient.hllXor(utf8.encode('2\tHans Mueller : 76561198000000001\tFritz : 76561198000000002'), key);
             }
+            if (cmd == 'kick "Hans Mueller" "Teamkill"') return RconClient.hllXor(utf8.encode('SUCCESS'), key);
+            if (cmd == 'kick "Fritz" "Kicked by admin"') return RconClient.hllXor(utf8.encode('FAIL'), key);
             return RconClient.hllXor(utf8.encode('FAIL'), key);
           },
         ),
@@ -202,11 +206,71 @@ void main() {
       final set = rconSetFor(cat, cat.byKey('hellletloose'))!.$1;
       final client = RconClient(net, clock, '198.51.100.52', 27015, 'v1pw', set);
       final out = await clock.run(client.connect);
-      final players = parseRconPlayers(out);
+      final players = parseRconPlayers(out, protocol: 'HLL');
       expect(players, hasLength(2));
-      expect(players[0].name, 'Hans');
+      expect(players[0].name, 'Hans Mueller');
       expect(players[0].id, '76561198000000001');
+      expect(players[1].name, 'Fritz');
+      expect(seenCmds, contains('get playerids'));
+
+      await clock.run(() => client.kick(players[0], reason: 'Teamkill'));
+      expect(seenCmds.last, 'kick "Hans Mueller" "Teamkill"');
+
+      await expectLater(
+        clock.run(() => client.kick(players[1])),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', contains('FAIL'))),
+      );
+      // Player literally named like another player's SteamID must NOT be remapped to the other player.
+      final numericName = const RconPlayer('76561198000000099', '76561198000000002', '76561198000000099', '', '');
+      seenCmds.clear();
+      await expectLater(clock.run(() => client.kick(numericName)), throwsA(isA<RconError>()));
+      expect(seenCmds.last, 'kick "76561198000000002" "Kicked by admin"');
+
+      // Player name with unsupported characters (semicolon) is rejected instead of silently mutating into another name.
+      await expectLater(
+        clock.run(() => client.kick(const RconPlayer('76561198000000088', 'A;B', '76561198000000088', '', ''))),
+        throwsA(isA<RconError>()),
+      );
       client.close();
+
+      // 100-player tab-delimited HLL v1 response (>2048 chars) parses all 100 entries.
+      final bigLine = '100\t${[for (var i = 0; i < 100; i++) 'Soldier_$i : 76561198000000${i.toString().padLeft(3, '0')}'].join('\t')}';
+      expect(bigLine.length, greaterThan(2048));
+      final parsed100 = parseRconPlayers(bigLine, protocol: 'HLL');
+      expect(parsed100, hasLength(100));
+      expect(parsed100.last.name, 'Soldier_99');
+
+      // Incomplete/truncated HLL v1 mutation reply ('FA') is rejected and closes connection.
+      var truncTurns = 0;
+      net.tcpServer(
+        '198.51.100.53',
+        27015,
+        FakeTcpServer(
+          greeting: key,
+          answer: (got) {
+            if (got.length >= 4 && ByteData.sublistView(got, 0, 4).getUint32(0, Endian.little) == RconClient.hllV2Magic) {
+              return RconClient.hllXor(utf8.encode('FAIL'), key);
+            }
+            truncTurns++;
+            final cmd = utf8.decode(RconClient.hllXor(got, key), allowMalformed: true);
+            if (cmd == 'login v1pw') return RconClient.hllXor(utf8.encode('SUCCESS'), key);
+            if (cmd == 'get playerids') return RconClient.hllXor(utf8.encode('1\tHans : 76561198000000001'), key);
+            return RconClient.hllXor(utf8.encode('FA'), key);
+          },
+        ),
+      );
+      final truncCl = RconClient(net, clock, '198.51.100.53', 27015, 'v1pw', set);
+      await clock.run(truncCl.connect);
+      await expectLater(
+        clock.run(() => truncCl.kick(const RconPlayer('76561198000000001', 'Hans', '76561198000000001', '', ''))),
+        throwsA(isA<RconError>()),
+      );
+      expect(truncTurns, 3);
+      // Connection was closed on unrecognized truncated framing.
+      await expectLater(
+        clock.run(() => truncCl.exec('get playerids')),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', rconLostMessage)),
+      );
     });
   });
 

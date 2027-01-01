@@ -24,15 +24,20 @@ mixin _ServersModelSelection on _ServersModelBase {
     return out;
   }
 
+  bool _releaseAnchoredOccupancyIfMoved(String? nextFocusKey) {
+    final prevAnchored = _anchoredOccupancyKey;
+    final releaseAnchored = prevAnchored != null && prevAnchored != nextFocusKey;
+    if (releaseAnchored) {
+      _anchoredOccupancyKey = null;
+    }
+    return releaseAnchored;
+  }
+
   /// The selected row of a view, looked up once per view and key.
   (List<ListRow>, String, ListRow?)? _selCache;
   @override
   void select(ListRow? r) {
-    final prevAnchored = _anchoredOccupancyKey;
-    final releaseAnchored = prevAnchored != null && prevAnchored != r?.key;
-    if (releaseAnchored) {
-      _anchoredOccupancyKey = null;
-    }
+    final releaseAnchored = _releaseAnchoredOccupancyIfMoved(r?.key);
     _sel[tab] = r?.key;
     _multi[tab] = {?r?.key};
     _anchor[tab] = r?.key;
@@ -83,7 +88,12 @@ mixin _ServersModelSelection on _ServersModelBase {
       _focusOnly(r);
     }
     _anchor[tab] = r.key;
-    _changed(view: false);
+    if (_releaseAnchoredOccupancyIfMoved(_sel[tab])) {
+      _viewRebuildReason = 'occupancy';
+      _changed(rows: false);
+    } else {
+      _changed(view: false);
+    }
   }
 
   /// Shift+click, Shift+arrows: every row from the anchor to [r] (the order shown); [r] gets the focus.
@@ -99,7 +109,12 @@ mixin _ServersModelSelection on _ServersModelBase {
     final lo = i < j ? i : j, hi = i < j ? j : i;
     _multi[tab] = {for (var k = lo; k <= hi; k++) v[k].key};
     _focusOnly(r);
-    _changed(view: false);
+    if (_releaseAnchoredOccupancyIfMoved(_sel[tab])) {
+      _viewRebuildReason = 'occupancy';
+      _changed(rows: false);
+    } else {
+      _changed(view: false);
+    }
   }
 
   /// Ctrl+A: every row shown; the focus stays (else the first row).

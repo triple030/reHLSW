@@ -422,7 +422,7 @@ rcon:
       bBanIP: true
       bBanID: true
       bBanTime: true
-      bBanSave: false
+      bBanSave: true
       bUsername: false
       bExtraPort: true
       DefaultPort: 47200
@@ -438,6 +438,8 @@ rcon:
         kick: admin.kickPlayer "<PLAYERNAME>"
         listidbans: banList.list
         banid: banList.add guid "<BAN>" <BANTIME>
+        banidwrite: banList.save
+        banipwrite: banList.save
         removebanid: banList.remove guid "<BAN>"
         connectpassword:get: vars.gamePassword
         connectpassword:set: vars.gamePassword "<ARG>"
@@ -452,7 +454,7 @@ rcon:
       bBanIP: false
       bBanID: true
       bBanTime: true
-      bBanSave: false
+      bBanSave: true
       bUsername: false
       bExtraPort: true
       DefaultPort: 48888
@@ -468,6 +470,7 @@ rcon:
         kick: admin.kickPlayer "<PLAYERNAME>"
         listidbans: banList.list
         banid: banList.add guid "<BAN>" <BANTIME>
+        banidwrite: banList.save
         removebanid: banList.remove guid "<BAN>"
         connectpassword:get: vars.gamePassword
         connectpassword:set: vars.gamePassword "<ARG>"

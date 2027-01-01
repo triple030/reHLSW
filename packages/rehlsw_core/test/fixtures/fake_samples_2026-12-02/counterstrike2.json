@@ -375,7 +375,7 @@
   },
   {
    "kind": "marked",
-   "host": "87.252.237.180",
+   "host": "198.51.100.180",
    "port": 10029,
    "reason": "farm: 184 servers on one address",
    "listedName": "\ud83d\udfe0 RANDOM EVENTS MIRAGE\ud83d\udd25 FB-CS.RU \ud83d\udd25 !drop \u0421\u041a\u0418\u041d\u041e\u0412 X2",
@@ -3813,7 +3813,7 @@
   },
   {
    "kind": "kept",
-   "host": "5.183.170.16",
+   "host": "203.0.113.16",
    "port": 27015,
    "reason": "",
    "listedName": "Counter-Strike 2",

@@ -134,6 +134,7 @@ List<RconPlayer> _zomboidPlayers(String text) {
 /// Players of `status` / `listPlayers` / `players` / `playerlist` / `GetPlayers` (R37, R38).
 List<RconPlayer> parseRconPlayers(String text, {String protocol = '', String setKey = ''}) {
   final capped = _cap(text);
+  final proto = protocol.trim().toUpperCase();
   final sk = setKey.trim().toUpperCase();
   if (sk == 'MINECRAFT') return _minecraftPlayers(capped);
   if (sk == 'ARK') return _arkPlayers(capped);
@@ -167,6 +168,17 @@ List<RconPlayer> parseRconPlayers(String text, {String protocol = '', String set
   for (var i = 0; i < lines.length; i++) {
     final raw = lines[i];
     final ln = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
+    if (proto == 'HLL' && ln.contains('\t')) {
+      for (final seg in ln.split('\t').take(512)) {
+        final s = seg.trim();
+        if (s.isEmpty || s.length > 256 || _blankRun.hasMatch(s)) continue;
+        final hm = _hllV1PlayerLine.firstMatch(s);
+        if (hm != null) {
+          l.add(RconPlayer(hm.group(2)!, hm.group(1)!.trim(), hm.group(2)!, '', ''));
+        }
+      }
+      continue;
+    }
     if (ln.length > 2048 || _blankRun.hasMatch(ln)) continue;
     final q1 = ln.indexOf('"'), q2 = ln.lastIndexOf('"');
     if (ln.trimLeft().startsWith('#') && q1 > 0 && q2 > q1) {
@@ -270,7 +282,7 @@ List<RconPlayer>? _frostbitePlayers(List<String> lines) {
   for (var p = 0; p < nPlayers && off + nCols <= lines.length; p++, off += nCols) {
     final name = lines[off + nameCol].trim();
     if (name.isEmpty) continue;
-    out.add(RconPlayer('${p + 1}', name, guidCol < 0 ? '' : lines[off + guidCol].trim(), pingCol < 0 ? '' : lines[off + pingCol].trim(), ''));
+    out.add(RconPlayer('', name, guidCol < 0 ? '' : lines[off + guidCol].trim(), pingCol < 0 ? '' : lines[off + pingCol].trim(), ''));
   }
   return out;
 }
@@ -564,6 +576,40 @@ final RegExp _beBanLine = RegExp(r'^\s*(\d+)\s+([0-9a-fA-F]{32}|\d{1,3}(?:\.\d{1
 final RegExp _beGuid32 = RegExp(r'^[0-9a-fA-F]{32}$');
 final RegExp _mcIdBanLine = RegExp(r'^([A-Za-z0-9_]{3,16})\s+was banned by\s+(.+)$', caseSensitive: false);
 final RegExp _mcIpBanLine = RegExp(r'^(?:IP\s+)?(\d{1,3}(?:\.\d{1,3}){3})\s+was banned by\s+(.+)$', caseSensitive: false);
+
+/// Parses the duration token and static reason stored in a BattlEye [RconBan.info] field.
+({bool permanent, int? minutes, String reason}) parseBattleyeBanInfo(String info) {
+  final trimmed = info.trim();
+  if (trimmed.isEmpty) return (permanent: false, minutes: null, reason: '');
+  final sp = trimmed.indexOf(RegExp(r'\s'));
+  final dur = sp < 0 ? trimmed : trimmed.substring(0, sp);
+  final reason = sp < 0 ? '' : trimmed.substring(sp).trim();
+  final low = dur.toLowerCase();
+  if (low == 'perm' || low == '-1') {
+    return (permanent: true, minutes: null, reason: reason);
+  }
+  final mins = int.tryParse(dur);
+  if (mins != null && mins >= 0) {
+    return (permanent: false, minutes: mins, reason: reason);
+  }
+  return (permanent: false, minutes: null, reason: trimmed);
+}
+
+/// True when refreshed BattlEye ban [candidate] represents the same ban entry as [selected],
+/// allowing remaining temporary ban minutes to count down without false mismatch.
+bool battleyeBanMatches(RconBan selected, RconBan candidate) {
+  if (candidate.kind != selected.kind) return false;
+  final sameVal = selected.kind == 'ID'
+      ? candidate.value.toLowerCase() == selected.value.toLowerCase()
+      : candidate.value == selected.value;
+  if (!sameVal) return false;
+  final sel = parseBattleyeBanInfo(selected.info);
+  final cand = parseBattleyeBanInfo(candidate.info);
+  if (sel.reason != cand.reason) return false;
+  if (sel.permanent) return cand.permanent;
+  if (sel.minutes != null) return !cand.permanent && cand.minutes != null && cand.minutes! <= sel.minutes!;
+  return candidate.info == selected.info;
+}
 
 /// BattlEye `bans` output: requires explicit `GUID Bans:` / `IP Bans:` sections and preserves integer ban indices in [RconBan.removeKey].
 List<RconBan> _battleyeBans(String t) {

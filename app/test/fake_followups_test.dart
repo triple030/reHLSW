@@ -289,7 +289,7 @@ void main() {
           max: 64,
           map: 'de_mirage',
           pingMs: 25,
-          host: '87.252.237.162',
+          host: '198.51.100.162',
           port: 10000 + i,
           proto: 17,
           appId: 730,

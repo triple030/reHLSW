@@ -340,12 +340,17 @@ class RconCommandPlan {
     this.preview = '',
     this.sensitive = false,
     this.allowRetry = true,
+    this.bestEffortTailCount = 0,
   });
 
   final List<String> wireCommands;
   final String preview;
   final bool sensitive;
   final bool allowRetry;
+
+  /// Number of trailing commands (such as a separate post-ban kick) whose logical server refusal is non-fatal
+  /// once the primary mutation has already succeeded.
+  final int bestEffortTailCount;
 
   String get displayPreview => preview.isNotEmpty ? preview : wireCommands.join('; ');
   bool get isEmpty => wireCommands.isEmpty;
@@ -512,17 +517,21 @@ RconCommandPlan? planRconKick(
     final cmds = <String>[
       ..._splitRconWire(filled),
     ];
+    if (includeWrite && set.banSave && set.cmd('banidwrite').isNotEmpty) {
+      cmds.addAll(_splitRconWire(set.cmd('banidwrite')));
+    }
+    var tailKick = 0;
     if (kick && !canCombinedKick && !autoKick) {
       if (set.cmd('kick').isNotEmpty) {
         final kp = planRconKick(set, p, reason: reason, protocolOverride: proto);
         if (kp == null) return null;
         cmds.addAll(kp.wireCommands);
+        tailKick = kp.wireCommands.length;
       }
     }
-    if (includeWrite && set.banSave && set.cmd('banidwrite').isNotEmpty) {
-      cmds.addAll(_splitRconWire(set.cmd('banidwrite')));
-    }
-    return cmds.isEmpty ? null : (RconCommandPlan(cmds, preview: cmds.join('; ')), true);
+    return cmds.isEmpty
+        ? null
+        : (RconCommandPlan(cmds, preview: cmds.join('; '), bestEffortTailCount: tailKick), true);
   }
 
   if (useIp) {
@@ -541,17 +550,21 @@ RconCommandPlan? planRconKick(
     final cmds = <String>[
       ..._splitRconWire(filled),
     ];
+    if (includeWrite && set.banSave && set.cmd('banipwrite').isNotEmpty) {
+      cmds.addAll(_splitRconWire(set.cmd('banipwrite')));
+    }
+    var tailKick = 0;
     if (kick && !canCombinedKick && !autoKick) {
       if (set.cmd('kick').isNotEmpty) {
         final kp = planRconKick(set, p, reason: reason, protocolOverride: proto);
         if (kp == null) return null;
         cmds.addAll(kp.wireCommands);
+        tailKick = kp.wireCommands.length;
       }
     }
-    if (includeWrite && set.banSave && set.cmd('banipwrite').isNotEmpty) {
-      cmds.addAll(_splitRconWire(set.cmd('banipwrite')));
-    }
-    return cmds.isEmpty ? null : (RconCommandPlan(cmds, preview: cmds.join('; ')), false);
+    return cmds.isEmpty
+        ? null
+        : (RconCommandPlan(cmds, preview: cmds.join('; '), bestEffortTailCount: tailKick), false);
   }
 
   return null;
@@ -744,9 +757,10 @@ String? rconFriendlyFireRuleKey(
   }
   if (proto == 'Q3') {
     if (sk == 'Q2' || g == 'quake2' || g == 'alienarena') return null;
-    if (sk == 'COD2' ||
-        sk == 'COD4' ||
-        g.startsWith('callofduty2') ||
+    if (sk == 'COD' || sk == 'COD2' || g == 'callofduty' || g == 'callofduty_uo' || g == 'callofduty2') {
+      return 'scr_friendlyfire';
+    }
+    if (sk == 'COD4' ||
         g.startsWith('callofduty4') ||
         g.startsWith('callofduty_waw') ||
         g.startsWith('callofduty_mw') ||

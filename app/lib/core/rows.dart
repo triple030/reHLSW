@@ -144,7 +144,7 @@ class ListRow {
   }) {
     final next = hidden > 0 ? hidden : 0;
     if (next == 0) {
-      return clearLiveRosterHidden(source: source, nowMono: mono);
+      return clearLiveRosterHidden(source: source ?? this, nowMono: mono);
     }
     final before = _effectiveOccupancy();
     final votes = _liveOverlayVotes ??= Map<Object, ({int hidden, Duration mono, String map, int maxSlots, bool exemptMapClear})>.identity();
@@ -156,6 +156,22 @@ class ListRow {
       exemptMapClear: exemptMapClear,
     );
     _recomputeLiveOverlay(nowMono: mono);
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    if (changed) {
+      _row = null;
+    }
+    return changed;
+  }
+
+  /// Prunes only expired live-overlay votes at [nowMono], recomputing the surviving maximum.
+  /// Returns true when effective occupancy changed.
+  bool pruneExpiredLiveOverlay(Duration nowMono) {
+    if (_liveRosterHidden == 0 && _liveRosterMono == null && (_liveOverlayVotes?.isEmpty ?? true)) {
+      return false;
+    }
+    final before = _effectiveOccupancy();
+    _recomputeLiveOverlay(nowMono: nowMono);
     final after = _effectiveOccupancy();
     final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
     if (changed) {
@@ -631,8 +647,10 @@ class ListRow {
           f.max != _liveRosterMaxSlots;
       final age = _liveRosterMono != null ? (nowMono - _liveRosterMono!) : liveRosterHiddenTtl;
       final ttlExpired = _liveRosterMono == null || age < Duration.zero || age >= liveRosterHiddenTtl;
-      if (f.players == 0 || mapChanged || maxChanged || ttlExpired) {
+      if (f.players == 0 || mapChanged || maxChanged) {
         _clearLiveOverlayFields();
+      } else if (ttlExpired) {
+        _recomputeLiveOverlay(nowMono: nowMono);
       }
     }
     rec = f.copyWith(

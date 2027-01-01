@@ -230,6 +230,8 @@ extension _RconBattlefield on RconClient {
       final words = RconClient.frostbiteWords(cmd);
       if (words.isEmpty) return '';
       final resp = await _bf3Call(t, words, clock.nowMs() + 6000);
+      _lastBf3Ok = resp.isNotEmpty && resp[0] == 'OK';
+      _lastBf3Status = resp.isEmpty ? '' : resp.join(' ');
       if (resp.isEmpty) return '';
       if (resp[0] == 'OK') return resp.length == 1 ? 'OK' : resp.sublist(1).join('\n');
       return resp.join(' ');

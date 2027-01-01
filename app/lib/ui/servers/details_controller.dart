@@ -150,6 +150,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   bool _slowPending = false;
   int _trackerSilentInRow = 0;
   int _trackerTicks = 0;
+  Duration? _playersFreshAtMono;
+  int _partialCarryStreak = 0;
   int _syntheticRosterStreak = 0;
   int? _initialListedPlayers;
   bool _syntheticBannedThisRow = false;
@@ -747,6 +749,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _tickSampled = false;
     _trackerSilentInRow = 0;
     _trackerTicks = 0;
+    _playersFreshAtMono = null;
+    _partialCarryStreak = 0;
     _syntheticRosterStreak = 0;
     _initialListedPlayers = (next != null && next.asked && next.rec.pingMs == 0) ? next.rec.players : null;
     _syntheticBannedThisRow = false;
@@ -1045,13 +1049,23 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final prev = live;
-    if (tried && prev != null) {
-      if (partial.players.isEmpty && prev.players.isNotEmpty) {
+    final nowMono = model.mono();
+    if (partial.playersReceived || partial.players.isNotEmpty) {
+      _playersFreshAtMono = nowMono;
+      _partialCarryStreak = 0;
+    } else if (tried && prev != null) {
+      final freshEnough = _playersFreshAtMono != null &&
+          nowMono - _playersFreshAtMono! <= const Duration(milliseconds: ServerTracker.maxPlayerCarryMs);
+      if (prev.players.isNotEmpty &&
+          (partial.info?.players ?? 0) > 0 &&
+          freshEnough &&
+          _partialCarryStreak < ServerTracker.maxPlayerCarryTicks &&
+          ServerTracker.sameTrackMap(prev.info, partial.info)) {
         partial.players = prev.players;
       }
-      if (partial.rules.isEmpty && prev.rules.isNotEmpty) {
-        partial.rules = prev.rules;
-      }
+    }
+    if (tried && prev != null && partial.rules.isEmpty && prev.rules.isNotEmpty) {
+      partial.rules = prev.rules;
     }
     _clearSlowTimer();
     _trackerSilentInRow = 0;
@@ -1069,6 +1083,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final keepGameKey = partial.info!.gameKey.isNotEmpty
         ? partial.info!.gameKey
         : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
+    final occBefore = (r.humans, r.bots, r.total);
+    final overlayBefore = r.liveRosterHidden;
     r.answer(
       partial.info!.copyWith(
         game: d.name,
@@ -1076,16 +1092,20 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         rehldsWon: partial.info!.rehldsWon ?? partial.rehldsWon,
       ),
       at: model.now(),
-      mono: model.mono(),
+      mono: nowMono,
       recordPing: recordPing,
       fromFeed: false,
     );
+    if (r.liveRosterHidden != overlayBefore) {
+      model.trackLiveOverlayRow(r);
+    }
+    final occChanged = (r.humans, r.bots, r.total) != occBefore;
     var fakeChanged = false;
     if (partial.players.isNotEmpty) {
       r.setPlayers(partial.players, reportedCount: partial.info!.players);
       fakeChanged = _updateLiveRosterFake(r, d, partial, isCompleteTick: false);
     }
-    model.rowTouched(r, fakeChanged: fakeChanged);
+    model.rowTouched(r, fakeChanged: fakeChanged, occupancyChanged: occChanged);
     _notify();
   }
 
@@ -1120,7 +1140,17 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       final keepGameKey = res.info!.gameKey.isNotEmpty
           ? res.info!.gameKey
           : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
-      final hadOverlayBeforeAnswer = r.liveRosterHidden > 0;
+      final nowMono = model.mono();
+      if (res.playersReceived) {
+        _playersFreshAtMono = nowMono;
+        _partialCarryStreak = 0;
+      } else if (res.players.isNotEmpty) {
+        _partialCarryStreak++;
+      } else {
+        _partialCarryStreak = ServerTracker.maxPlayerCarryTicks;
+      }
+      final occBefore = (r.humans, r.bots, r.total);
+      final overlayBefore = r.liveRosterHidden;
       r.answer(
         res.info!.copyWith(
           game: d.name,
@@ -1128,15 +1158,16 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           rehldsWon: res.info!.rehldsWon ?? res.rehldsWon,
         ),
         at: model.now(),
-        mono: model.mono(),
+        mono: nowMono,
         recordPing: !alreadySampled,
         fromFeed: false,
       );
-      final answerClearedOverlay = hadOverlayBeforeAnswer && r.liveRosterHidden == 0;
-      occChanged = _publishLiveOverlay(r, res, acceptedFreshCommit: accepted) || answerClearedOverlay;
-      if (answerClearedOverlay) {
+      final overlayChangedByAnswer = r.liveRosterHidden != overlayBefore;
+      if (overlayChangedByAnswer) {
         model.trackLiveOverlayRow(r);
       }
+      final answerOccChanged = (r.humans, r.bots, r.total) != occBefore;
+      occChanged = _publishLiveOverlay(r, res, acceptedFreshCommit: accepted) || answerOccChanged;
       _refreshProjectedRoster(r, d, res);
       if ((res.info!.raw?['keywords'] ?? '').isEmpty && (r.rec.raw?['keywords'] ?? '').isNotEmpty) {
         res.info = res.info!.copyWith(raw: r.rec.raw);
@@ -1265,18 +1296,29 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _recordLivePing(info.pingMs);
         }
         _cachePut(cur.key, res);
-        final hadOverlayBeforeAnswer = cur.liveRosterHidden > 0;
+        final nowMono = model.mono();
+        if (res.playersReceived) {
+          _playersFreshAtMono = nowMono;
+          _partialCarryStreak = 0;
+        } else if (res.players.isNotEmpty) {
+          _partialCarryStreak++;
+        } else {
+          _partialCarryStreak = ServerTracker.maxPlayerCarryTicks;
+        }
+        final occBefore = (cur.humans, cur.bots, cur.total);
+        final overlayBefore = cur.liveRosterHidden;
         cur.answer(
           info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon),
           at: model.now(),
-          mono: model.mono(),
+          mono: nowMono,
           fromFeed: !queries,
         );
-        final answerClearedOverlay = hadOverlayBeforeAnswer && cur.liveRosterHidden == 0;
-        occChanged = _publishLiveOverlay(cur, res, acceptedFreshCommit: accepted) || answerClearedOverlay;
-        if (answerClearedOverlay) {
+        final overlayChangedByAnswer = cur.liveRosterHidden != overlayBefore;
+        if (overlayChangedByAnswer) {
           model.trackLiveOverlayRow(cur);
         }
+        final answerOccChanged = (cur.humans, cur.bots, cur.total) != occBefore;
+        occChanged = _publishLiveOverlay(cur, res, acceptedFreshCommit: accepted) || answerOccChanged;
         _refreshProjectedRoster(cur, d, res);
         cur.setPlayers(res.players, reportedCount: info.players);
         fakeChanged = _updateLiveRosterFake(cur, d, res);
@@ -1317,7 +1359,12 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         if (cur.online) {
           _logSilent(cur, d, 'refresh_err');
         }
+        final hadOverlay = cur.liveRosterHidden > 0;
         cur.silent(at: model.now(), mono: model.mono());
+        if (hadOverlay) {
+          model.trackLiveOverlayRow(cur);
+        }
+        model.rowTouched(cur, occupancyChanged: hadOverlay);
       }
     } finally {
       if (!_disposed && gen == _refreshGen) {

@@ -4,7 +4,13 @@ extension _RosterFilterQ3 on RosterFilter {
   static bool _isUnambiguousQ3Drop(int prev, int cur) {
     if (prev < 0 || prev > 20 || cur < 1 || cur > 20) return false;
     final diff = prev - cur;
-    return diff == 3 || diff == 4 || diff == 7 || diff == 8 || diff == 9;
+    return diff == 4 || diff == 7 || diff == 8 || diff == 9 || diff >= 11;
+  }
+
+  static bool _isStrongPosQ3Drop(int prev, int cur) {
+    if (prev < 0 || prev > 20 || cur < 1 || cur > 20) return false;
+    final diff = prev - cur;
+    return diff >= 4 && diff != 5 && diff != 10;
   }
 
   static bool _isSecondaryPosQ3Drop(int prev, int cur) {
@@ -267,6 +273,7 @@ extension _RosterFilterQ3 on RosterFilter {
       if (score < 0 || score > 20) {
         RosterFilter._putCapped(_bExemptNames, key, nowMs);
         _bUnambigDrops.remove(key);
+        _bStrongPosDrops.remove(key);
         _bSecPosDrops.remove(key);
         _bSecZeroDrops.remove(key);
         _bOneDrops.remove(key);
@@ -289,6 +296,7 @@ extension _RosterFilterQ3 on RosterFilter {
 
     // Clear per-name ordinary evidence for unique names no longer present on the scoreboard.
     _bUnambigDrops.removeWhere((k, _) => !curUnique.containsKey(k));
+    _bStrongPosDrops.removeWhere((k, _) => !curUnique.containsKey(k));
     _bSecPosDrops.removeWhere((k, _) => !curUnique.containsKey(k));
     _bSecZeroDrops.removeWhere((k, _) => !curUnique.containsKey(k));
     _bOneDrops.removeWhere((k, _) => !curUnique.containsKey(k));
@@ -359,6 +367,7 @@ extension _RosterFilterQ3 on RosterFilter {
     if (dtMs > RosterFilter._bMaxDtMs) {
       _bDupStableCount.clear();
       _bDupInRangeCount.clear();
+      _bDupStrongPosDrops.clear();
       _bDupSecPosDrops.clear();
       _bDupSumDrops.clear();
       _bDupOneDrops.clear();
@@ -374,6 +383,7 @@ extension _RosterFilterQ3 on RosterFilter {
           snap.inRangeSorted.length != _bDupInRangeCount[key]) {
         _bDupStableCount.remove(key);
         _bDupInRangeCount.remove(key);
+        _bDupStrongPosDrops.remove(key);
         _bDupSecPosDrops.remove(key);
         _bDupSumDrops.remove(key);
         _bDupOneDrops.remove(key);
@@ -392,6 +402,12 @@ extension _RosterFilterQ3 on RosterFilter {
         final diff = prev - cur;
         if (_isUnambiguousQ3Drop(prev, cur)) {
           (_bUnambigDrops[k] ??= <int>[]).add(nowMs);
+          (_bStrongPosDrops[k] ??= <int>[]).add(nowMs);
+          (_bSecPosDrops[k] ??= <int>[]).add(nowMs);
+          tickHadQualifyingDrop = true;
+          droppedThisTick.add(k);
+        } else if (_isStrongPosQ3Drop(prev, cur)) {
+          (_bStrongPosDrops[k] ??= <int>[]).add(nowMs);
           (_bSecPosDrops[k] ??= <int>[]).add(nowMs);
           tickHadQualifyingDrop = true;
           droppedThisTick.add(k);
@@ -413,6 +429,7 @@ extension _RosterFilterQ3 on RosterFilter {
       // Evaluate strict 0..20 server proof gate across >= 2 distinct ticks within 45s (zero-drops strictly isolated).
       final dropTicks45 = <int>{};
       final secNames45 = <String>{};
+      final strongNames45 = <String>{};
       final unambigNames45 = <String>{};
       final oscillatingNames = <String>{};
 
@@ -437,6 +454,12 @@ extension _RosterFilterQ3 on RosterFilter {
           }
         }
       });
+      _bStrongPosDrops.forEach((k, list) {
+        if (_bExemptNames.containsKey(k)) return;
+        if (list.any((ts) => nowMs - ts <= RosterFilter._bProofWindowMs)) {
+          strongNames45.add(k);
+        }
+      });
       _bUnambigDrops.forEach((k, list) {
         if (_bExemptNames.containsKey(k)) return;
         if (list.any((ts) => nowMs - ts <= RosterFilter._bProofWindowMs)) {
@@ -444,9 +467,10 @@ extension _RosterFilterQ3 on RosterFilter {
         }
       });
 
+      final strongProof = unambigNames45.length >= 2 || (unambigNames45.length >= 1 && strongNames45.length >= 3);
       if (dropTicks45.length >= 2 &&
           secNames45.length >= 3 &&
-          unambigNames45.length >= 2 &&
+          strongProof &&
           oscillatingNames.length >= 2) {
         var latestDropTs = 0;
         for (final ts in dropTicks45) {
@@ -472,6 +496,7 @@ extension _RosterFilterQ3 on RosterFilter {
             final next = (_bNoDropStreak[k] ?? 0) + 1;
             if (next >= 8) {
               _bUnambigDrops.remove(k);
+              _bStrongPosDrops.remove(k);
               _bSecPosDrops.remove(k);
               _bSecZeroDrops.remove(k);
               _bOneDrops.remove(k);
@@ -525,6 +550,7 @@ extension _RosterFilterQ3 on RosterFilter {
         }
         if (prevRem.isEmpty) return;
 
+        var hasSortedStrongPos = false;
         var hasSortedSecPos = false;
         var hasOneDrop = false;
         var maxElementDrop = 0;
@@ -537,11 +563,17 @@ extension _RosterFilterQ3 on RosterFilter {
           curRemSum += c;
           final d = p - c;
           if (d > maxElementDrop) maxElementDrop = d;
-          if (_isSecondaryPosQ3Drop(p, c)) {
+          if (_isStrongPosQ3Drop(p, c)) {
+            hasSortedStrongPos = true;
+            hasSortedSecPos = true;
+          } else if (_isSecondaryPosQ3Drop(p, c)) {
             hasSortedSecPos = true;
           } else if (d == 1) {
             hasOneDrop = true;
           }
+        }
+        if (hasSortedStrongPos) {
+          (_bDupStrongPosDrops[key] ??= <int>[]).add(nowMs);
         }
         if (hasSortedSecPos) {
           (_bDupSecPosDrops[key] ??= <int>[]).add(nowMs);
@@ -636,10 +668,12 @@ extension _RosterFilterQ3 on RosterFilter {
     }
 
     pruneInts(_bUnambigDrops, RosterFilter._bHistoryWindowMs);
+    pruneInts(_bStrongPosDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bSecPosDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bSecZeroDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bOneDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bRises, RosterFilter._bHistoryWindowMs);
+    pruneInts(_bDupStrongPosDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bDupSecPosDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bDupSumDrops, RosterFilter._bHistoryWindowMs);
     pruneInts(_bDupOneDrops, RosterFilter._bHistoryWindowMs);
@@ -682,11 +716,16 @@ extension _RosterFilterQ3 on RosterFilter {
       if (rows.length == 1) {
         final (idx, score) = rows[0];
         if (ordActive && !_bExemptNames.containsKey(key) && score >= 0 && score <= 20) {
-          final hasSecPos =
-              _bSecPosDrops[key]?.any((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs) ?? false;
-          if (hasSecPos) {
+          final hasStrongPos =
+              _bStrongPosDrops[key]?.any((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs) ?? false;
+          if (hasStrongPos) {
             hidden.add(idx);
           } else {
+            final secPosTicks = _bSecPosDrops[key]
+                    ?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs)
+                    .toSet()
+                    .length ??
+                0;
             final secZeroCount =
                 _bSecZeroDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs).length ?? 0;
             final oneTicks = _bOneDrops[key]
@@ -694,7 +733,11 @@ extension _RosterFilterQ3 on RosterFilter {
                     .toSet()
                     .length ??
                 0;
-            if (secZeroCount >= 2 || (secZeroCount >= 1 && oneTicks >= 1) || oneTicks >= 3) {
+            if (secPosTicks >= 2 ||
+                (secPosTicks >= 1 && (secZeroCount >= 1 || oneTicks >= 1)) ||
+                secZeroCount >= 2 ||
+                (secZeroCount >= 1 && oneTicks >= 1) ||
+                oneTicks >= 3) {
               hidden.add(idx);
             }
           }
@@ -716,6 +759,9 @@ extension _RosterFilterQ3 on RosterFilter {
         if (_bDupStableCount[key] != rows.length || _bDupInRangeCount[key] != inRangeCount) {
           return;
         }
+        final strongPosTicks = <int>{
+          ...?_bDupStrongPosDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
+        };
         final secPosTicks = <int>{
           ...?_bDupSecPosDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
         };
@@ -726,7 +772,7 @@ extension _RosterFilterQ3 on RosterFilter {
           ...?_bDupOneDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
         };
         final allTicks = <int>{...secPosTicks, ...sumTicks, ...oneTicks};
-        if (secPosTicks.isNotEmpty || sumTicks.length >= 2 || allTicks.length >= 3) {
+        if (strongPosTicks.isNotEmpty || secPosTicks.length >= 2 || sumTicks.length >= 2 || allTicks.length >= 3) {
           for (final (idx, score) in rows) {
             if (score >= 0 && score <= 20) {
               hidden.add(idx);

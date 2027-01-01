@@ -24,10 +24,13 @@ enum RconState { off, connecting, connected }
 /// The rcon band (12-rcon R15 to R34, R42): one server, its password, console, chat, players, maps, bans, live log, stats.
 /// Whether two [RconPlayer] snapshots identify the same player on a server (survives renames when ID or address matches).
 bool rconSamePlayer(RconPlayer a, RconPlayer b) {
+  final aid = a.id.trim(), bid = b.id.trim();
+  if (aid.startsWith('EA_') && bid.startsWith('EA_') && rconBannableId(aid) && rconBannableId(bid)) {
+    return aid == bid;
+  }
   if (a.slot != b.slot) {
     return false;
   }
-  final aid = a.id.trim(), bid = b.id.trim();
   if (aid.isNotEmpty && bid.isNotEmpty && rconBannableId(aid) && rconBannableId(bid)) {
     return aid == bid;
   }
@@ -84,6 +87,7 @@ class RconController extends ChangeNotifier {
     _archiver.addWarningListener(_onArchiverWarning);
     _historyStore = historyStore ?? (RconHistoryStore(dataDir: _dataDir, fs: _fs)..load());
     logRedactors.add(_secretLog.redact);
+    logRedactors.add(_redactSessionSecrets);
     _registry.register(this);
     _unregisterShutdown = ShutdownHooks.register(_onAppShutdown);
   }
@@ -124,8 +128,10 @@ class RconController extends ChangeNotifier {
   static const int _maxChatMessages = 2000;
   static const int _maxSessionHistory = 100;
   static const int _maxServerRulesCache = 64;
+  static const int _maxSessionSecrets = 16;
 
   final JoinLog _secretLog = JoinLog();
+  final List<String> _sessionSecrets = <String>[];
   final Catalog catalog;
   final RconOpen open;
   final RconPasswords passwords;
@@ -785,7 +791,36 @@ class RconController extends ChangeNotifier {
     return l.contains('password') || l.contains('auth') || l.contains('not enabled');
   }
 
-  String _redactLine(String line) => redactRconSecrets(line, password: password, connPassword: _connPassword);
+  void _rememberSessionSecret(String secret) {
+    final s = secret.trim();
+    if (!isStorableSessionSecret(s)) {
+      return;
+    }
+    _sessionSecrets.remove(s);
+    _sessionSecrets.add(s);
+    while (_sessionSecrets.length > _maxSessionSecrets) {
+      _sessionSecrets.removeAt(0);
+    }
+  }
+
+  String _redactSessionSecrets(String line) {
+    if (_sessionSecrets.isEmpty) {
+      return line;
+    }
+    final sorted = List<String>.of(_sessionSecrets)..sort((a, b) => b.length.compareTo(a.length));
+    var s = line;
+    for (final sec in sorted) {
+      s = s.replaceAll(sec, '****');
+    }
+    return s;
+  }
+
+  String _redactLine(String line) => redactRconSecrets(
+    line,
+    password: password,
+    connPassword: _connPassword,
+    extraSecrets: _sessionSecrets,
+  );
 
   void _traffic(String dir, String text) {
     if (dir == '> ') {
@@ -908,6 +943,7 @@ class RconController extends ChangeNotifier {
       _trying = null;
       _link = link;
       _session++;
+    _sessionSecrets.clear();
       _connHost = r.rec.host;
       _connPort = port;
       _connPassword = password;
@@ -1005,6 +1041,7 @@ class RconController extends ChangeNotifier {
     _connGameKey = '';
     _connResolvedIp = '';
     _serverReportedIp = '';
+    _sessionSecrets.clear();
   }
 
   void _stopAutoStatusTimer() {
@@ -1050,6 +1087,7 @@ class RconController extends ChangeNotifier {
     }
     _link = null;
     _session++;
+    _sessionSecrets.clear();
     _logSession++;
     _attempt++;
     _clearSession();
@@ -1267,10 +1305,24 @@ class RconController extends ChangeNotifier {
     if (t.isEmpty || _link == null) {
       return;
     }
+    final proto = protocol;
     final redacted = _redactLine(t);
-    _consoleAdd('> $redacted');
-    final isSecret = isSecretCommandLine(t, password: password, connPassword: _connPassword) || redacted != t;
-    if (!isSecret) {
+    final isSecret = isSecretCommandLine(t, password: password, connPassword: _connPassword, protocol: proto) || redacted != t;
+    final isPwQuery = isPasswordQueryCommand(t, protocol: proto);
+    if (isSecret) {
+      for (final secret in extractSecretCommandValues(t, protocol: proto)) {
+        _rememberSessionSecret(secret);
+      }
+      final clauses = splitRconConsoleClauses(t, protocol: proto);
+      final sep = t.indexOf(RegExp(r'[\s=;]'));
+      if (clauses.length == 1 && sep < 0 && !t.contains(r'\n')) {
+        _consoleAdd('> $t');
+      } else {
+        final head = sep < 0 ? clauses.first : t.substring(0, sep);
+        _consoleAdd('> $head ****');
+      }
+    } else {
+      _consoleAdd('> $redacted');
       if (_sessionHistory.isEmpty || _sessionHistory.last != t) {
         _sessionHistory.add(t);
         if (_sessionHistory.length > _maxSessionHistory) {
@@ -1285,6 +1337,10 @@ class RconController extends ChangeNotifier {
     await _guard((l) async {
       final sw = DebugLog.enabled ? (Stopwatch()..start()) : null;
       _typing = true;
+      final prevTraffic = isPwQuery ? l.traffic : null;
+      if (isPwQuery) {
+        l.traffic = null;
+      }
       try {
         final a = await l.exec(t);
         if (DebugLog.enabled) {
@@ -1292,6 +1348,26 @@ class RconController extends ChangeNotifier {
         }
         if (a.isEmpty) {
           _consoleAdd('(no answer)');
+        } else if (isPwQuery) {
+          final replyText = a.trim();
+          final quotedSecrets = extractQuotedSecretReplyValues(a);
+          for (final v in quotedSecrets) {
+            _rememberSessionSecret(v);
+          }
+          final isSingleLineReject = !replyText.contains('\n') &&
+              (_sensitiveRejectRx.hasMatch(replyText) || replyText.toLowerCase().startsWith('fault '));
+          if (quotedSecrets.isNotEmpty || isSingleLineReject) {
+            for (final line in a.replaceAll('\r', '').split('\n')) {
+              if (line.isNotEmpty) {
+                _consoleAdd(_redactLine(line));
+              }
+            }
+          } else {
+            if (isStorableSessionSecret(replyText) && !replyText.contains('\n')) {
+              _rememberSessionSecret(replyText);
+            }
+            _consoleAdd('****');
+          }
         }
       } on Object catch (e) {
         if (DebugLog.enabled) {
@@ -1299,6 +1375,9 @@ class RconController extends ChangeNotifier {
         }
         rethrow;
       } finally {
+        if (isPwQuery && identical(_link, l)) {
+          l.traffic = prevTraffic;
+        }
         _typing = false;
       }
       _changed();
@@ -1491,17 +1570,17 @@ class RconController extends ChangeNotifier {
     if (l.protocol == 'BE') {
       final fresh = await l.bans();
       _bansOf(l, fresh);
-      final exact = <RconBan>[
+      final candidates = <RconBan>[
         for (final x in fresh)
-          if (x.kind == b.kind && x.value == b.value && x.info == b.info) x,
+          if (battleyeBanMatches(b, x)) x,
       ];
       RconBan? resolved;
-      if (exact.length == 1) {
-        resolved = exact.first;
-      } else if (exact.length > 1 && b.removeKey.isNotEmpty) {
-        final byKey = exact.where((x) => x.removeKey == b.removeKey).toList();
-        if (byKey.length == 1) {
-          resolved = byKey.first;
+      if (candidates.length == 1) {
+        resolved = candidates.first;
+      } else if (candidates.length > 1 && parseBattleyeBanInfo(b.info).permanent && b.removeKey.isNotEmpty) {
+        final exactByKey = candidates.where((x) => x.info == b.info && x.removeKey == b.removeKey).toList();
+        if (exactByKey.length == 1) {
+          resolved = exactByKey.first;
         }
       }
       if (resolved == null || !RegExp(r'^\d+$').hasMatch(resolved.removeKey)) {
@@ -1533,7 +1612,7 @@ class RconController extends ChangeNotifier {
     String secretToRedact = '',
   }) {
     if (secretToRedact.isNotEmpty) {
-      _secretLog.hide(secretToRedact);
+      _rememberSessionSecret(secretToRedact);
     }
     return _guard((l) async {
       final prevTraffic = l.traffic;
@@ -1542,10 +1621,12 @@ class RconController extends ChangeNotifier {
         for (final cmd in wireCommands) {
           final reply = await l.exec(cmd);
           final trimmed = reply.trim();
-          final bf3Rejected = l.protocol == 'BF3' && trimmed.toUpperCase() != 'OK';
+          final up = trimmed.toUpperCase();
+          final bf3Rejected = l.protocol == 'BF3' && up != 'OK';
           final gbxRejected = l.protocol == 'GBX' &&
               (trimmed.isEmpty || trimmed.toLowerCase() == 'false' || trimmed.toLowerCase().contains('fault'));
-          if (bf3Rejected || gbxRejected || (trimmed.isNotEmpty && _sensitiveRejectRx.hasMatch(trimmed))) {
+          final hllRejected = l.protocol == 'HLL' && (up == 'FAIL' || up.startsWith('FAIL ') || up.startsWith('FAIL:'));
+          if (bf3Rejected || gbxRejected || hllRejected || (trimmed.isNotEmpty && _sensitiveRejectRx.hasMatch(trimmed))) {
             throw const RconError('The server rejected the password change.');
           }
         }
@@ -1698,10 +1779,12 @@ class RconController extends ChangeNotifier {
     _closeUpnp();
     unawaited(_archiver.flush());
     _session++;
+    _sessionSecrets.clear();
     _logSession++;
     _attempt++;
     _clearSession();
     logRedactors.remove(_secretLog.redact);
+    logRedactors.remove(_redactSessionSecrets);
     _trying?.close();
     _trying = null;
     if (logging) {

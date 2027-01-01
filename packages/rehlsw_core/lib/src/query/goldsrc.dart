@@ -1661,7 +1661,7 @@ class GoldsrcFamily extends QueryFamily {
       truncated = true;
     }
     final parsed = res.players.length - startCount;
-    if (truncated || (parsed < n && parsed < 128)) {
+    if (truncated || parsed < n) {
       res.playersTruncated = true;
     }
   }

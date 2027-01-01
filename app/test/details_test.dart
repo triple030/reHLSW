@@ -2409,4 +2409,149 @@ void main() {
     expect(sig2, isNot(equals(sig1)));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('M4: expiring an older live overlay vote preserves newer unexpired votes from sibling controllers', (tester) async {
+    var monoMs = 10000;
+    const cs = 'Counter-Strike 1.6';
+    const srv = ServerRecord(
+      name: 'Dual View CS',
+      game: cs,
+      players: 20,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.141',
+      port: 27015,
+      proto: 48,
+    );
+    final m = model(net: _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]}), mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    final srcA = Object();
+    final srcB = Object();
+
+    // Source A votes 8 hidden at t=10s; Source B votes 5 hidden at t=60s.
+    row.setLiveRosterHidden(8, mono: Duration(milliseconds: monoMs), source: srcA, map: 'de_dust2', maxSlots: 32);
+    m.trackLiveOverlayRow(row);
+    expect(row.liveRosterHidden, 8);
+
+    monoMs += 50000;
+    await tester.pump(const Duration(seconds: 50));
+    row.setLiveRosterHidden(5, mono: Duration(milliseconds: monoMs), source: srcB, map: 'de_dust2', maxSlots: 32);
+    m.trackLiveOverlayRow(row);
+    expect(row.liveRosterHidden, 8);
+
+    // At t=70s (60s after Source A), Source A expires, dropping count from 8 -> 5 (preserving Source B!).
+    monoMs += 10100;
+    await tester.pump(const Duration(milliseconds: 10100));
+    expect(row.liveRosterHidden, 5);
+
+    // At t=120s (60s after Source B), Source B expires, dropping count to 0.
+    monoMs += 50100;
+    await tester.pump(const Duration(milliseconds: 50100));
+    expect(row.liveRosterHidden, 0);
+
+    // Anonymous setLiveRosterHidden(0) clears anonymous vote stored under `this`.
+    row.setLiveRosterHidden(8, mono: Duration(milliseconds: monoMs));
+    expect(row.liveRosterHidden, 8);
+    row.setLiveRosterHidden(0, mono: Duration(milliseconds: monoMs + 1000));
+    expect(row.liveRosterHidden, 0);
+  });
+
+  testWidgets('L4 & L5: refresh catch notifies model + clears overlay, and _tookPartial blocks stale player carry on map change or 0 players', (tester) async {
+    var monoMs = 10000;
+    const cs = 'Counter-Strike 1.6';
+    const srv = ServerRecord(
+      name: 'Partial & Err CS',
+      game: cs,
+      players: 6,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.142',
+      port: 27015,
+      proto: 48,
+    );
+    final net = _TrackedFakeNet(
+      internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]},
+    );
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ctl = DetailsController(m);
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final tracker = net.trackers.last;
+
+    final fullTick = LiveResult()
+      ..info = srv
+      ..playersReceived = true
+      ..players = const <PlayerInfo>[PlayerInfo('RealOne', 5, '05:00')];
+    tracker.emitAnswer(fullTick, true);
+    expect(ctl.live!.players.map((p) => p.name), <String>['RealOne']);
+
+    // Same-map populated partial carries previous players while within carry window.
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(pingMs: 22));
+    expect(ctl.live!.players.map((p) => p.name), <String>['RealOne']);
+
+    // Partial past maxPlayerCarryMs (15s) without fresh players must NOT carry stale players.
+    monoMs += 16000;
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(pingMs: 23));
+    expect(ctl.live!.players, isEmpty);
+
+    // Restore fresh players, then map-change partial must NOT carry stale players from the old map.
+    tracker.emitAnswer(fullTick, true);
+    expect(ctl.live!.players.map((p) => p.name), <String>['RealOne']);
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(map: 'de_inferno', players: 6));
+    expect(ctl.live!.players, isEmpty);
+
+    // Restore players on de_inferno, then 0-player partial must NOT carry stale players.
+    tracker.emitAnswer(
+      LiveResult()
+        ..info = srv.copyWith(map: 'de_inferno', players: 6)
+        ..playersReceived = true
+        ..players = const <PlayerInfo>[PlayerInfo('RealTwo', 3, '01:00')],
+      true,
+    );
+    expect(ctl.live!.players.map((p) => p.name), <String>['RealTwo']);
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(map: 'de_inferno', players: 0));
+    expect(ctl.live!.players, isEmpty);
+
+    // L4: refresh() catch path clears live overlay and notifies ServersModel via rowTouched().
+    final errNet = _ThrowingLiveFakeNet(
+      internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]},
+    );
+    final m2 = model(net: errNet, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m2.dispose);
+    m2.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row2 = m2.internetList!.rows.single;
+    m2.select(row2);
+    final errCtl = DetailsController(m2);
+    addTearDown(errCtl.dispose);
+    errCtl.pin(row2);
+    row2.setLiveRosterHidden(4, mono: Duration(milliseconds: monoMs), source: errCtl, map: 'de_dust2', maxSlots: 32);
+    m2.trackLiveOverlayRow(row2);
+    expect(row2.liveRosterHidden, 4);
+    final ticksBefore = m2.rowsTick.value;
+    await errCtl.refresh();
+    expect(row2.online, isFalse);
+    expect(row2.liveRosterHidden, 0);
+    expect(m2.rowsTick.value, greaterThan(ticksBefore));
+  });
+}
+
+class _ThrowingLiveFakeNet extends FakeNet {
+  _ThrowingLiveFakeNet({super.internet});
+
+  @override
+  Future<LiveResult> live(GameDef d, String host, int port, int qport) async {
+    throw StateError('injected network failure');
+  }
 }

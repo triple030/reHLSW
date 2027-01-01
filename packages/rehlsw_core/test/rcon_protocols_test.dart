@@ -608,6 +608,14 @@ IP Bans:
       expect(planRconQuickAction(cod4, RconQuickAction.restartMap, gameKey: 'callofduty4', setKey: 'CoD4')!.wireCommands, ['map_restart']);
       expect(planRconQuickAction(gbx, RconQuickAction.restartMap, gameKey: 'trackmania_nf', setKey: 'GBX')!.wireCommands, ['restart']);
       expect(planRconQuickAction(cod4, RconQuickAction.friendlyFireOn, gameKey: 'callofduty4', setKey: 'CoD4')!.wireCommands, ['scr_team_fftype 1']);
+      final cod1 = rconSetFor(cat, cat.byKey('callofduty'))!;
+      final codUo = rconSetFor(cat, cat.byKey('callofduty_uo'))!;
+      final cod2 = rconSetFor(cat, cat.byKey('callofduty2'))!;
+      expect(rconFriendlyFireRuleKey(cod1.$1, gameKey: 'callofduty', setKey: cod1.$2), 'scr_friendlyfire');
+      expect(rconFriendlyFireRuleKey(codUo.$1, gameKey: 'callofduty_uo', setKey: codUo.$2), 'scr_friendlyfire');
+      expect(rconFriendlyFireRuleKey(cod2.$1, gameKey: 'callofduty2', setKey: cod2.$2), 'scr_friendlyfire');
+      expect(planRconQuickAction(cod1.$1, RconQuickAction.friendlyFireOn, gameKey: 'callofduty', setKey: cod1.$2)!.wireCommands, ['scr_friendlyfire 1']);
+      expect(planRconQuickAction(cod2.$1, RconQuickAction.friendlyFireOff, gameKey: 'callofduty2', setKey: cod2.$2)!.wireCommands, ['scr_friendlyfire 0']);
       expect(planRconQuickAction(bf3, RconQuickAction.friendlyFireOff, gameKey: 'battlefield3')!.wireCommands, ['vars.friendlyFire false']);
       expect(planRconQuickAction(cs2, RconQuickAction.kickAllBots, gameKey: 'counterstrike2')!.wireCommands, ['bot_kick']);
       expect(planRconQuickAction(tf2, RconQuickAction.kickAllBots, gameKey: 'teamfortress2')!.wireCommands, ['tf_bot_kick all']);
@@ -674,12 +682,12 @@ IP Bans:
       final bf3 = rconSetFor(cat, cat.byKey('battlefield3'))!.$1;
       const guid = 'EA_0123456789ABCDEF0123456789ABCDEF';
       expect(
-        planRconBan(bf3, const RconPlayer('1', 'Alpha', guid, '30', ''), 60, reason: 'Team killing')!.$1.wireCommands,
-        ['banList.add guid "$guid" seconds 3600 "Team killing"'],
+        planRconBan(bf3, const RconPlayer('', 'Alpha', guid, '30', ''), 60, reason: 'Team killing')!.$1.wireCommands,
+        ['banList.add guid "$guid" seconds 3600 "Team killing"', 'banList.save'],
       );
       expect(
-        planRconBan(bf3, const RconPlayer('1', 'Alpha', guid, '30', ''), 0)!.$1.wireCommands,
-        ['banList.add guid "$guid" perm'],
+        planRconBan(bf3, const RconPlayer('', 'Alpha', guid, '30', ''), 0)!.$1.wireCommands,
+        ['banList.add guid "$guid" perm', 'banList.save'],
       );
 
       // RCON-9: Q2 does not suggest Q3-only commands; GBX has built-in commands; map arg commands include #mission/spawnserver/si_map/changemap.
@@ -763,6 +771,61 @@ IP Bans:
         throwsA(isA<RconError>()),
       );
       expect(called, ['ChooseNextChallenge']);
+
+      // Logical XML-RPC fault/false keeps the TCP session open (no re-Authenticate on next command).
+      called.clear();
+      chooseOk = true;
+      await clock.run(() => cl.changeLevel(r'Challenges\new track.Challenge.Gbx'));
+      expect(called, ['ChooseNextChallenge', 'NextChallenge']);
+
+      // Closed GBX client refuses changeLevel through exec() without reconnecting.
+      cl.close();
+      called.clear();
+      await expectLater(
+        clock.run(() => cl.changeLevel(r'Challenges\new track.Challenge.Gbx')),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', rconLostMessage)),
+      );
+      expect(called, isEmpty);
+    });
+
+    test('GBX admin mutations reject XML-RPC faults and false replies while keeping healthy session open', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      var authCount = 0;
+      final greet = BytesBuilder()
+        ..add((Uint8List(4)..buffer.asByteData().setUint32(0, trackmaniaHandshake.length, Endian.little)))
+        ..add(ascii.encode(trackmaniaHandshake));
+      net.tcpServer(
+        '127.0.0.1',
+        5001,
+        FakeTcpServer(
+          greeting: greet.takeBytes(),
+          answer: (pk) {
+            final handle = ByteData.sublistView(pk, 4, 8).getUint32(0, Endian.little);
+            final xml = utf8.decode(pk.sublist(8));
+            final m = RegExp(r'<methodName>([^<]+)</methodName>').firstMatch(xml)?.group(1) ?? '';
+            if (m == 'Authenticate') {
+              authCount++;
+              return gbxFramePacket(handle, gbxEncodeResponse(true));
+            }
+            if (m == 'Kick') return gbxFramePacket(handle, gbxEncodeResponse(false));
+            if (m == 'Ban') return gbxFramePacket(handle, gbxEncodeFault(-1000, 'Login unknown'));
+            if (m == 'UnBan') return gbxFramePacket(handle, gbxEncodeResponse(false));
+            if (m == 'SetServerPassword') return gbxFramePacket(handle, gbxEncodeResponse(false));
+            return gbxFramePacket(handle, gbxEncodeResponse(true));
+          },
+        ),
+      );
+      final gbxSet = rconSetFor(shippedCatalog(), shippedCatalog().byKey('trackmania_nf'))!.$1;
+      final cl = RconClient(net, clock, '127.0.0.1', 5001, 'pw', gbxSet);
+      const p = RconPlayer('racer1', 'Racer', 'racer1', '', '');
+
+      await expectLater(clock.run(() => cl.kick(p)), throwsA(isA<RconError>()));
+      await expectLater(clock.run(() => cl.ban(p, 0)), throwsA(isA<RconError>().having((e) => e.message, 'm', contains('Login unknown'))));
+      await expectLater(clock.run(() => cl.unban(const RconBan('ID', 'racer1', ''))), throwsA(isA<RconError>()));
+      final pwPlan = planRconServerPassword(gbxSet, 'newpass')!;
+      await expectLater(clock.run(() => cl.execPlan(pwPlan)), throwsA(isA<RconError>()));
+      expect(authCount, 1, reason: 'logical GBX rejections must keep TCP connection open');
       cl.close();
     });
 
