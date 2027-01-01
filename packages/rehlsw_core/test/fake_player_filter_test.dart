@@ -411,10 +411,10 @@ void main() {
 
       // claimed > 32 && listed < claimed - 2 guard.
       filter.reset();
-      filter.apply(_a2sTick(wave('A', 400), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'dayz', nowMs: 1000, tv: false, commit: true);
-      filter.apply(_a2sTick(wave('B', 800), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'dayz', nowMs: 3000, tv: false, commit: true);
+      filter.apply(_a2sTick(wave('A', 400), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_a2sTick(wave('B', 800), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 3000, tv: false, commit: true);
       expect(
-        filter.apply(_a2sTick(wave('A', 1200), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'dayz', nowMs: 5000, tv: false, commit: true).hidden,
+        filter.apply(_a2sTick(wave('A', 1200), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 5000, tv: false, commit: true).hidden,
         0,
       );
 
@@ -811,7 +811,7 @@ void main() {
           final view = filter.apply(
             _a2sTick(players, map: map, max: maxSlots),
             family: 'goldsrc',
-            gameKey: maxSlots > 32 ? 'dayz' : 'counterstrike16',
+            gameKey: maxSlots > 32 ? 'arma3' : 'counterstrike16',
             nowMs: nowMs,
             tv: false,
             commit: true,
@@ -1015,24 +1015,89 @@ void main() {
       }
     });
 
-    test('supportsA2s and supports cover goldsrc/source, exclude rust, and cover q3', () {
-      expect(FakePlayerFilter.supportsA2s('goldsrc', 'counterstrike16'), isTrue);
-      expect(FakePlayerFilter.supportsA2s('source', 'teamfortress2'), isTrue);
-      expect(FakePlayerFilter.supportsA2s('goldsrc', 'rust'), isFalse);
-      expect(FakePlayerFilter.supportsA2s('source', 'Rust'), isFalse);
+    test('supportsA2s and supports cover eligible goldsrc/source games, exclude flat-uptime/privacy games, and cover q3', () {
+      const excluded = <String>[
+        'rust',
+        'killingfloor2',
+        'spaceengineers',
+        'dayz',
+        '7daystodie',
+        'barotrauma',
+        'valheim',
+      ];
+      const eligible = <String>[
+        'counterstrike16',
+        'counterstrike2',
+        'cs_source',
+        'teamfortress2',
+        'left4dead2',
+        'garrysmod',
+        'projectzomboid',
+        'arma3',
+        'hellletloose',
+        'unturned',
+        'vrising',
+        'insurgency',
+      ];
+
+      for (final key in excluded) {
+        expect(FakePlayerFilter.supportsA2s('goldsrc', key), isFalse, reason: key);
+        expect(FakePlayerFilter.supportsA2s('source', ' ${key.toUpperCase()} '), isFalse, reason: key);
+        expect(FakePlayerFilter.supports('goldsrc', key), isFalse, reason: key);
+      }
+      for (final key in eligible) {
+        expect(FakePlayerFilter.supportsA2s('goldsrc', key), isTrue, reason: key);
+        expect(FakePlayerFilter.supportsA2s('source', key), isTrue, reason: key);
+        expect(FakePlayerFilter.supports('goldsrc', key), isTrue, reason: key);
+      }
       expect(FakePlayerFilter.supports('q3', 'callofduty4'), isTrue);
       expect(FakePlayerFilter.supports('gs1', 'ut99'), isFalse);
 
-      // Rust never filters even under bulk rotating arrivals.
-      final filter = FakePlayerFilter();
+      // Excluded games never filter even under bulk rotating arrivals.
       List<PlayerInfo> wave(String w, int base) => [
             for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(base + i * 31)),
           ];
-      filter.apply(_a2sTick(wave('A', 400)), family: 'goldsrc', gameKey: 'rust', nowMs: 1000, tv: false, commit: true);
-      filter.apply(_a2sTick(wave('B', 900)), family: 'goldsrc', gameKey: 'rust', nowMs: 3000, tv: false, commit: true);
-      final v = filter.apply(_a2sTick(wave('A', 1400)), family: 'goldsrc', gameKey: 'rust', nowMs: 5000, tv: false, commit: true);
-      expect(v.filtering, isFalse);
-      expect(v.hidden, 0);
+      for (final key in excluded) {
+        final filter = FakePlayerFilter();
+        filter.apply(_a2sTick(wave('A', 400)), family: 'goldsrc', gameKey: key, nowMs: 1000, tv: false, commit: true);
+        filter.apply(_a2sTick(wave('B', 900)), family: 'goldsrc', gameKey: key, nowMs: 3000, tv: false, commit: true);
+        final v = filter.apply(_a2sTick(wave('A', 1400)), family: 'goldsrc', gameKey: key, nowMs: 5000, tv: false, commit: true);
+        expect(v.filtering, isFalse, reason: key);
+        expect(v.hidden, 0, reason: key);
+      }
+
+      // Flat server-uptime player arrivals on killingfloor2 and spaceengineers hide 0 players (0% FP).
+      for (final key in const <String>['killingfloor2', 'spaceengineers']) {
+        final filter = FakePlayerFilter();
+        List<PlayerInfo> flatUptimeRoster(List<String> names, double uptimeSec) => [
+              for (var i = 0; i < names.length; i++)
+                PlayerInfo(names[i], i, _fmtTime(uptimeSec.floor()), durationSec: uptimeSec),
+            ];
+
+        var nowMs = 1000;
+        var uptime = 3600.0;
+        final waves = <List<String>>[
+          ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'],
+          ['P1', 'P2', 'JoinA1', 'JoinA2', 'JoinA3', 'JoinA4'],
+          ['P1', 'P2', 'JoinB1', 'JoinB2', 'JoinB3', 'JoinB4'],
+          ['P1', 'P2', 'JoinA1', 'JoinA2', 'JoinA3', 'JoinA4'],
+        ];
+        for (final roster in waves) {
+          final v = filter.apply(
+            _a2sTick(flatUptimeRoster(roster, uptime)),
+            family: 'goldsrc',
+            gameKey: key,
+            nowMs: nowMs,
+            tv: false,
+            commit: true,
+          );
+          expect(v.filtering, isFalse, reason: '$key at $nowMs');
+          expect(v.hidden, 0, reason: '$key at $nowMs');
+          expect(v.visible.length, roster.length, reason: '$key at $nowMs');
+          nowMs += 2000;
+          uptime += 2.0;
+        }
+      }
     });
 
     test('A2S split-clock propagation locks 100% of proxy suffix at both 1.05s and 2.0s polling with 0 real FP', () {

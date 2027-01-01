@@ -5,6 +5,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:pointycastle/ecc/api.dart' as pc;
+import 'package:pointycastle/ecc/curves/secp256r1.dart' as pc;
+import 'package:pointycastle/ecc/ecc_base.dart' as pc;
+import 'package:pointycastle/ecc/ecc_fp.dart' as pc_fp;
 import 'package:rehlsw_platform/rehlsw_platform.dart';
 import 'package:test/test.dart';
 
@@ -147,6 +151,60 @@ void main() {
     expect(p256PrivateKeyFromPem('-----BEGIN $pkcsHead-----\n$validDer\n-----END $ecHead-----'), isNull);
     expect(p256PrivateKeyFromPem('-----BEGIN $ecHead-----\n$validDer\n-----END $pkcsHead-----'), isNull);
     expect(p256PrivateKeyFromPem('-----BEGIN $ecHead-----\n$noOidDer\n-----END $ecHead-----'), isNull);
+  });
+
+  test('P-256 operational domain parameters match ECCurve_secp256r1 and satisfy curve invariants', () {
+    final got = newP256Key().parameters! as pc.ECDomainParametersImpl;
+    final ref = pc.ECCurve_secp256r1();
+    final gotCurve = got.curve as pc_fp.ECCurve;
+    final refCurve = ref.curve as pc_fp.ECCurve;
+
+    expect(got.domainName, ref.domainName);
+    expect(gotCurve.q, refCurve.q);
+    expect(gotCurve.a!.toBigInteger(), refCurve.a!.toBigInteger());
+    expect(gotCurve.b!.toBigInteger(), refCurve.b!.toBigInteger());
+    expect(got.G.isInfinity, isFalse);
+    expect(got.G.isCompressed, isFalse);
+    expect(got.G.x!.toBigInteger(), ref.G.x!.toBigInteger());
+    expect(got.G.y!.toBigInteger(), ref.G.y!.toBigInteger());
+    expect(got.n, ref.n);
+    expect(got.h, ref.h);
+
+    // Verify G lies on y^2 = x^3 + a*x + b (mod p) and has order n (n * G == infinity).
+    final p = gotCurve.q!;
+    final a = gotCurve.a!.toBigInteger()!;
+    final b = gotCurve.b!.toBigInteger()!;
+    final gx = got.G.x!.toBigInteger()!;
+    final gy = got.G.y!.toBigInteger()!;
+    expect((gy * gy) % p, (((gx * gx) % p) * gx + a * gx + b) % p);
+    expect((got.G * got.n)!.isInfinity, isTrue);
+
+    // Independent RFC 6979 Section A.2.5 P-256 / SHA-256 known-answer vector for message "sample".
+    List<int> fromHex(String hex) => [for (var i = 0; i < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)];
+    const spkiHead = [
+      0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+      0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+    ];
+    final katPub = base64.encode([
+      ...spkiHead,
+      0x04,
+      ...fromHex('60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6'),
+      ...fromHex('7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299'),
+    ]);
+    final katSig = Uint8List.fromList([
+      ...fromHex('efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716'),
+      ...fromHex('f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8'),
+    ]);
+    final msg = utf8.encode('sample');
+    expect(verifyP256(msg, katSig, katPub), isTrue);
+    expect(verifyP256(utf8.encode('samplE'), katSig, katPub), isFalse);
+    final flipped = Uint8List.fromList(katSig)..[0] ^= 1;
+    expect(verifyP256(msg, flipped, katPub), isFalse);
+
+    // Cross-check signing with RFC 6979 private scalar d produces the identical public key and signature.
+    final katPriv = pc.ECPrivateKey(BigInt.parse('c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721', radix: 16), ref);
+    expect(p256PublicKeyBase64(katPriv), katPub);
+    expect(signP256(msg, katPriv), katSig);
   });
 
   test('DeepLink rejects IPv4-mapped IPv6 unspecified, broadcast, and multicast addresses', () {

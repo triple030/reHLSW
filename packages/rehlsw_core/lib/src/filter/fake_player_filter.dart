@@ -84,9 +84,20 @@ class FakePlayerFilter {
   /// Hard per-server cap for rolling name maps so hostile servers cannot grow memory unboundedly.
   static const int maxTrackedNames = 512;
 
+  /// A2S games excluded from Algorithm A due to flat uptime durations or all-blank privacy rosters.
+  static const Set<String> _a2sExcludedGames = <String>{
+    'rust',
+    'killingfloor2',
+    'spaceengineers',
+    'dayz',
+    '7daystodie',
+    'barotrauma',
+    'valheim',
+  };
+
   /// True when [family] and [gameKey] are eligible for A2S live fake-player filtering.
   static bool supportsA2s(String family, String gameKey) =>
-      (family == 'goldsrc' || family == 'source') && gameKey.trim().toLowerCase() != 'rust';
+      (family == 'goldsrc' || family == 'source') && !_a2sExcludedGames.contains(gameKey.trim().toLowerCase());
 
   /// True when [family] and [gameKey] are supported by any live fake-player filter algorithm.
   static bool supports(String family, String gameKey) =>

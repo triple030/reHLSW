@@ -19,7 +19,7 @@ SYSTEM = {
 }
 NEEDED = ['rehlsw.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat', 'data/flutter_assets/AssetManifest.bin',
           'data/flutter_assets/NOTICES.Z', 'data/shipped/games/index.yml', 'data/shipped/lang/_template.txt']
-APP_SO_WARN_MB = 13.0
+APP_SO_WARN_MB = 14.0
 APP_SO_MAX_MB = 15.0
 FORBIDDEN = re.compile(r'(?i)(^|/)(settings\.json|library\.json|servers\.cache\.json|instance\.lock|\.env|errors\.log|'
                        r'[^/]*\.(pem|key|pfx|p12|ilk|exp|lib|obj|iobj|ipdb|old)|(test|tests|fixtures?|crash|logs|profile)/.*)$')

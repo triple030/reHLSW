@@ -8,7 +8,8 @@ import 'package:pointycastle/block/aes.dart' as pc;
 import 'package:pointycastle/block/modes/gcm.dart' as pc;
 import 'package:pointycastle/digests/sha256.dart' as pc;
 import 'package:pointycastle/ecc/api.dart' as pc;
-import 'package:pointycastle/ecc/curves/secp256r1.dart' as pc;
+import 'package:pointycastle/ecc/ecc_base.dart' as pc;
+import 'package:pointycastle/ecc/ecc_fp.dart' as pc_fp;
 import 'package:pointycastle/key_generators/api.dart' as pc;
 import 'package:pointycastle/key_generators/ec_key_generator.dart' as pc;
 import 'package:pointycastle/macs/hmac.dart' as pc;
@@ -34,9 +35,20 @@ Uint8List randomBytes(int n) {
   return Uint8List.fromList(List<int>.generate(n, (_) => r.nextInt(256)));
 }
 
-final pc.ECDomainParameters _p256 = pc.ECCurve_secp256r1();
 final BigInt _p256P = BigInt.parse('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff', radix: 16);
+final pc.ECDomainParameters _p256 = _buildP256();
 const List<int> _p256Oid = [0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07];
+
+// FIPS 186-4 NIST P-256 (secp256r1) built directly with createPoint so AOT avoids decodePoint -> sqrt -> global registry.
+pc.ECDomainParameters _buildP256() {
+  final a = BigInt.parse('ffffffff00000001000000000000000000000000fffffffffffffffffffffffc', radix: 16);
+  final b = BigInt.parse('5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b', radix: 16);
+  final gx = BigInt.parse('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296', radix: 16);
+  final gy = BigInt.parse('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5', radix: 16);
+  final n = BigInt.parse('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551', radix: 16);
+  final curve = pc_fp.ECCurve(_p256P, a, b);
+  return pc.ECDomainParametersImpl('secp256r1', curve, curve.createPoint(gx, gy), n, BigInt.one);
+}
 
 bool _containsBytes(List<int> haystack, List<int> needle) {
   for (var i = 0; i + needle.length <= haystack.length; i++) {
