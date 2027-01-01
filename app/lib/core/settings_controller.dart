@@ -13,6 +13,7 @@ import 'feed_auth.dart';
 import 'geo_service.dart';
 import 'host_bridge.dart' show AddGameFlow, AddGameHooks, AddGameSys, AppLibrary, hostHasDesktop;
 import 'lang.dart';
+import 'rows.dart';
 import 'server_net.dart' show feedUrlFrom, feedUrlOf, isFeedDisabled, steamKeyOf;
 import 'servers_model.dart';
 import 'steam_key.dart';
@@ -106,6 +107,13 @@ class SettingsController extends ChangeNotifier {
     );
     _loadMasterDraft();
     library?.changed.addListener(_libraryChanged);
+    servers?.hideFakePlayersTick.addListener(_onHideFakePlayersChanged);
+  }
+
+  void _onHideFakePlayersChanged() {
+    if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   /// The catalog generation [_masterGames] was built from.
@@ -178,6 +186,7 @@ class SettingsController extends ChangeNotifier {
   @override
   void dispose() {
     library?.changed.removeListener(_libraryChanged);
+    servers?.hideFakePlayersTick.removeListener(_onHideFakePlayersChanged);
     _disposed = true;
     _masterTestSeq++;
     super.dispose();
@@ -550,6 +559,26 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether fake/spoofed players are hidden across the list, details, and preview (`srv.hideFakePlayers`, default true).
+  bool get hideFakePlayers => settings.getBool(ServersModel.hideFakePlayersKey, true);
+
+  void setHideFakePlayers(bool enabled) {
+    if (hideFakePlayers == enabled && settings.ini.containsKey(ServersModel.hideFakePlayersKey)) {
+      return;
+    }
+    if (servers != null) {
+      servers!.setHideFakePlayers(enabled);
+    } else {
+      settings.setBool(ServersModel.hideFakePlayersKey, enabled);
+      ListRow.setHideFakePlayersGlobal(enabled);
+    }
+    if (DebugLog.enabled) {
+      DebugLog.log('cfg', 'set key=${ServersModel.hideFakePlayersKey} val=$enabled');
+    }
+    saveNow?.call();
+    notifyListeners();
+  }
+
   void setStartWindow(String v) {
     final next = startWindowChoices.contains(v) ? v : 'Servers';
     if (startWindow == next && settings.get('app.startWindow') == next) {
@@ -694,6 +723,11 @@ class SettingsController extends ChangeNotifier {
         ..setPreviewScheme(null)
         ..notifyThemesChanged();
       servers?.syncGeoSettings(persist: false);
+      if (servers != null) {
+        servers!.syncHideFakePlayers(persist: false);
+      } else {
+        ListRow.setHideFakePlayersGlobal(true);
+      }
     }
     _lastCustomFeedUrl = '';
     _loadFromSettings();

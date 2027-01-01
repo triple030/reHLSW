@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Använd anpassat Steam-serverflöde
 Steam server feed disabled. Check above to re-enable. => Steam-serverflöde inaktiverat. Kryssa i ovan för att aktivera igen.
 Custom feed URL active. => Anpassad flödes-URL aktiv.
+Checking players... => Kontrollerar spelare...
+Hide fake players => Dölj fejkspelare

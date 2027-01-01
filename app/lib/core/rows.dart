@@ -24,6 +24,26 @@ class ListRow {
 
   /// How long feed-reported extra bot counts stay valid across single-packet live re-pings.
   static const Duration feedExtraBotsTtl = Duration(minutes: 15);
+
+  /// How long a live roster-filter hidden bot count stays overlaid on this row after the last live commit.
+  static const Duration liveRosterHiddenTtl = Duration(seconds: 60);
+
+  static int _displayGen = 0;
+  static bool _hideFakePlayersGlobal = true;
+
+  /// Monotonic generation bumped whenever global fake-player display visibility changes.
+  static int get displayGeneration => _displayGen;
+
+  /// Whether fake/spoofed players are hidden in occupancy calculations (`srv.hideFakePlayers`).
+  static bool get hideFakePlayersGlobal => _hideFakePlayersGlobal;
+
+  /// Updates the global fake-player visibility flag and invalidates cached [ServerRow] views in O(1).
+  static void setHideFakePlayersGlobal(bool value) {
+    if (_hideFakePlayersGlobal == value) return;
+    _hideFakePlayersGlobal = value;
+    _displayGen++;
+  }
+
   static final Stopwatch _monoFallback = Stopwatch()..start();
   int _feedExtraBots = 0;
   int _feedBaselinePlayers = 0;
@@ -31,6 +51,139 @@ class ListRow {
   String _feedBaselineMap = '';
   Duration? _feedExtraBotsMono;
   DateTime? _feedSnapshotStamp;
+  int _liveRosterHidden = 0;
+  Duration? _liveRosterMono;
+  String _liveRosterMap = '';
+  int _liveRosterMaxSlots = 0;
+  bool _liveRosterExemptMapClear = false;
+  Map<Object, ({int hidden, Duration mono, String map, int maxSlots, bool exemptMapClear})>? _liveOverlayVotes;
+  int _rowGen = -1;
+
+  /// Last live roster-filter hidden bot count overlaid on this row (0 when none).
+  int get liveRosterHidden => _liveRosterHidden;
+
+  /// Monotonic timestamp when [liveRosterHidden] was last refreshed.
+  Duration? get liveRosterMono => _liveRosterMono;
+
+  /// Returns the active live roster-filter hidden bot count at [nowMono], or 0 when absent or expired.
+  int liveRosterHiddenAt(Duration nowMono) {
+    if (_liveRosterHidden <= 0 || _liveRosterMono == null) return 0;
+    final age = nowMono - _liveRosterMono!;
+    if (age < Duration.zero || age >= liveRosterHiddenTtl) return 0;
+    return _liveRosterHidden;
+  }
+
+  void _recomputeLiveOverlay({Duration? nowMono}) {
+    final votes = _liveOverlayVotes;
+    if (votes == null || votes.isEmpty) {
+      _liveRosterHidden = 0;
+      _liveRosterMono = null;
+      _liveRosterMap = '';
+      _liveRosterMaxSlots = 0;
+      _liveRosterExemptMapClear = false;
+      return;
+    }
+    if (nowMono != null) {
+      votes.removeWhere((_, v) {
+        final age = nowMono - v.mono;
+        return v.hidden <= 0 || age < Duration.zero || age >= liveRosterHiddenTtl;
+      });
+    }
+    if (votes.isEmpty) {
+      _liveOverlayVotes = null;
+      _liveRosterHidden = 0;
+      _liveRosterMono = null;
+      _liveRosterMap = '';
+      _liveRosterMaxSlots = 0;
+      _liveRosterExemptMapClear = false;
+      return;
+    }
+    var bestHidden = 0;
+    Duration? bestMono;
+    var bestMap = '';
+    var bestMaxSlots = 0;
+    var anyExempt = false;
+    for (final v in votes.values) {
+      if (v.exemptMapClear) anyExempt = true;
+      if (v.hidden > bestHidden || (v.hidden == bestHidden && (bestMono == null || v.mono > bestMono))) {
+        bestHidden = v.hidden;
+        bestMono = v.mono;
+        bestMap = v.map;
+        bestMaxSlots = v.maxSlots;
+      }
+    }
+    _liveRosterHidden = bestHidden;
+    _liveRosterMono = bestMono;
+    _liveRosterMap = bestMap;
+    _liveRosterMaxSlots = bestMaxSlots;
+    _liveRosterExemptMapClear = anyExempt;
+  }
+
+  bool _clearLiveOverlayFields() {
+    if (_liveRosterHidden == 0 && _liveRosterMono == null && (_liveOverlayVotes?.isEmpty ?? true)) return false;
+    _liveOverlayVotes = null;
+    _liveRosterHidden = 0;
+    _liveRosterMono = null;
+    _liveRosterMap = '';
+    _liveRosterMaxSlots = 0;
+    _liveRosterExemptMapClear = false;
+    _row = null;
+    return true;
+  }
+
+  /// Sets or updates the transient live fake-bot overlay on this row without mutating [rec].
+  /// Keeps one vote per active controller [source] and projects their maximum so a newly opened
+  /// window cannot downgrade a converged count. Returns true when displayed occupancy changed.
+  bool setLiveRosterHidden(
+    int hidden, {
+    required Duration mono,
+    Object? source,
+    String map = '',
+    int maxSlots = 0,
+    bool exemptMapClear = false,
+  }) {
+    final next = hidden > 0 ? hidden : 0;
+    if (next == 0) {
+      return clearLiveRosterHidden(source: source, nowMono: mono);
+    }
+    final before = _effectiveOccupancy();
+    final votes = _liveOverlayVotes ??= Map<Object, ({int hidden, Duration mono, String map, int maxSlots, bool exemptMapClear})>.identity();
+    votes[source ?? this] = (
+      hidden: next,
+      mono: mono,
+      map: map.trim().toLowerCase(),
+      maxSlots: maxSlots,
+      exemptMapClear: exemptMapClear,
+    );
+    _recomputeLiveOverlay(nowMono: mono);
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    if (changed) {
+      _row = null;
+    }
+    return changed;
+  }
+
+  /// Clears any transient live fake-bot overlay on this row (or only [source]'s vote when provided).
+  /// Returns true when effective occupancy changed.
+  bool clearLiveRosterHidden({Object? source, Duration? nowMono}) {
+    if (_liveRosterHidden == 0 && _liveRosterMono == null && (_liveOverlayVotes?.isEmpty ?? true)) {
+      return false;
+    }
+    final before = _effectiveOccupancy();
+    if (source == null) {
+      _clearLiveOverlayFields();
+    } else {
+      _liveOverlayVotes?.remove(source);
+      _recomputeLiveOverlay(nowMono: nowMono);
+    }
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans || before.bots != after.bots || before.total != after.total;
+    if (changed) {
+      _row = null;
+    }
+    return changed;
+  }
 
   static bool _isFreshFeedRecord(ServerRecord f, {bool? fromFeed}) =>
       fromFeed ?? (f.pingMs == 0 && (f.playersExcludeBots || !f.infoOnly));
@@ -212,11 +365,46 @@ class ListRow {
   String? _address;
 
   /// The core row: filters, sorting, players text (L1, L12).
-  ServerRow get row => _row ??= _buildRow();
+  ServerRow get row {
+    final cached = _row;
+    if (cached != null && _rowGen == _displayGen) {
+      return cached;
+    }
+    _rowGen = _displayGen;
+    return _row = _buildRow();
+  }
+
+  ({int humans, int bots, int total, bool full, bool certainBots}) _effectiveOccupancy({bool? hideFakePlayers}) {
+    final hide = hideFakePlayers ?? _hideFakePlayersGlobal;
+    final base = serverOccupancy(_rec, online: online);
+    final declaredBots = (base.bots - _rec.extraBots).clamp(0, base.bots);
+    final liveHidden = _liveRosterHidden > 0 ? _liveRosterHidden : 0;
+    final inferredBots = hide ? math.max(_rec.extraBots, liveHidden) : 0;
+    final effectiveBots = (declaredBots + inferredBots).clamp(0, base.total);
+    final effectiveHumans = (base.total - effectiveBots).clamp(0, base.total);
+    final mx = _rec.max < 0 ? 0 : _rec.max;
+    final hasBots = effectiveBots > 0;
+    final full = online &&
+        mx > 0 &&
+        base.total >= mx &&
+        !(hasBots && effectiveHumans < mx && (base.total > mx || effectiveHumans == 0));
+    final cert = botsCertain(_rec) ||
+        _rec.playersExcludeBots ||
+        _rec.bots > _rec.players ||
+        (inferredBots > 0 && effectiveBots > 0);
+    return (
+      humans: effectiveHumans,
+      bots: effectiveBots,
+      total: base.total,
+      full: full,
+      certainBots: cert,
+    );
+  }
 
   ServerRow _buildRow() {
-    final botsCert = botsCertain(_rec);
-    final occ = serverOccupancy(_rec, online: online);
+    final occ = _effectiveOccupancy();
+    final mx = _rec.max < 0 ? 0 : _rec.max;
+    final playersStr = occ.bots > 0 ? '${occ.humans} (${occ.total}) / $mx' : '${occ.humans} / $mx';
     int? slotsCur;
     int? slotsMax;
     int? humansVal;
@@ -239,7 +427,7 @@ class ListRow {
     return ServerRow(
       name: _rec.name.isEmpty ? address : _rec.name,
       game: _rec.game,
-      players: asked ? playersText(_rec) : '?',
+      players: asked ? playersStr : '?',
       map: _rec.map,
       latency: effectivePing > 0 ? '$effectivePing' : '',
       online: online,
@@ -257,7 +445,7 @@ class ListRow {
       proto: _rec.proto,
       invite: _rec.invite,
       joinCode: _rec.joinCode,
-      botsByServer: botsCert || _rec.playersExcludeBots || _rec.bots > _rec.players,
+      botsByServer: occ.certainBots,
       bots: asked ? occ.bots : 0,
       playerNames: playerNames,
       rehldsWon: _rec.rehldsWon,
@@ -269,10 +457,10 @@ class ListRow {
     );
   }
 
-  /// Players without bots, bots, slots (canonical occupancy matching [playersText] and [ServerRow]).
-  int get humans => serverOccupancy(_rec, online: online).humans;
-  int get bots => serverOccupancy(_rec, online: online).bots;
-  int get total => serverOccupancy(_rec, online: online).total;
+  /// Players without bots, bots, slots (canonical occupancy with transient live fake-bot overlay).
+  int get humans => _effectiveOccupancy().humans;
+  int get bots => _effectiveOccupancy().bots;
+  int get total => _effectiveOccupancy().total;
   int get slots => _rec.max;
   bool get empty => asked && total == 0;
 
@@ -431,6 +619,22 @@ class ListRow {
         }
       }
     }
+    if (_liveRosterHidden > 0) {
+      final incomingMap = f.map.trim().toLowerCase();
+      final mapChanged = !_liveRosterExemptMapClear &&
+          incomingMap.isNotEmpty &&
+          _liveRosterMap.isNotEmpty &&
+          incomingMap != _liveRosterMap;
+      final maxChanged = !_liveRosterExemptMapClear &&
+          f.max > 0 &&
+          _liveRosterMaxSlots > 0 &&
+          f.max != _liveRosterMaxSlots;
+      final age = _liveRosterMono != null ? (nowMono - _liveRosterMono!) : liveRosterHiddenTtl;
+      final ttlExpired = _liveRosterMono == null || age < Duration.zero || age >= liveRosterHiddenTtl;
+      if (f.players == 0 || mapChanged || maxChanged || ttlExpired) {
+        _clearLiveOverlayFields();
+      }
+    }
     rec = f.copyWith(
       host: _rec.host,
       port: byQuery ? f.port : _rec.port,
@@ -486,6 +690,7 @@ class ListRow {
     consecutiveSilent++;
     askedAt = at ?? askedAt;
     askedMono = mono ?? askedMono;
+    _clearLiveOverlayFields();
     _row = null;
   }
 }

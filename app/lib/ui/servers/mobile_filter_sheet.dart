@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/host_caps.dart' show hostHasQueries;
 import '../../core/servers_model.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -241,6 +242,13 @@ class _MobileFilterSheetState extends State<MobileFilterSheet> {
                             label: 'Hide fake servers',
                             checked: md.hideFake,
                             onChanged: (v) => md.setFilters(fake: v),
+                          ),
+                        if (hostHasQueries || md.tab == ServersTab.internet)
+                          _TouchCheckRow(
+                            key: const ValueKey<String>('mobile-filter:hide-fake-players'),
+                            label: 'Hide fake players',
+                            checked: md.hideFakePlayers,
+                            onChanged: md.setHideFakePlayers,
                           ),
                       ],
                     ],

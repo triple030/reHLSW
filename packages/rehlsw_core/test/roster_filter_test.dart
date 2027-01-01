@@ -454,12 +454,11 @@ void main() {
       expect(confirmedMapChange.filtering, isFalse);
       expect(confirmedMapChange.hidden, 0);
 
-      // 1-tick map flicker bouncing back to original map keeps swap/proof accumulation intact.
+      // 1-tick map flicker bouncing back to original map never learns spoof evidence on mismatched-map ticks
+      // (blocks alternating A -> B -> A cached snapshots from proving a clean server).
       filter.reset();
       filter.apply(_a2sTick(wave('A', 400), map: 'aim_map'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
-      // Flicker tick on swap 1 -> pending map recorded, swap 1 still tracked.
       filter.apply(_a2sTick(wave('B', 800), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
-      // Bounce back to original map on swap 2 -> clears pending map and proves server.
       final bounced = filter.apply(
         _a2sTick(wave('A', 1200), map: 'aim_map'),
         family: 'goldsrc',
@@ -468,8 +467,8 @@ void main() {
         tv: false,
         commit: true,
       );
-      expect(bounced.filtering, isTrue);
-      expect(bounced.hidden, 8);
+      expect(bounced.filtering, isFalse);
+      expect(bounced.hidden, 0);
 
       // 1-tick map change with simultaneous play-time reset (>= 4 surviving, >= 75% < 10s or regress > 5s) resets immediately.
       filter.reset();
@@ -947,6 +946,455 @@ void main() {
       }
       expect(filter.trackedGhostCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
       expect(filter.trackedVanishedCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+    });
+  });
+
+  group('RosterFilter v2 precision, eligibility, split-clock, fast Q3, and adversarial suite', () {
+    test('wire float32 duration plumbing preserves valid floats, fails closed on invalid floats, and omits JSON', () async {
+      final infoPkt = BytesBuilder()
+        ..add([0xFF, 0xFF, 0xFF, 0xFF, 0x49, 48])
+        ..add('Float Wire Server\x00de_dust2\x00cstrike\x00Counter-Strike\x00'.codeUnits)
+        ..add([10, 0, 5, 32, 0, 0x64, 0x6C, 0, 1])
+        ..add('1.1.2.7\x00'.codeUnits);
+      final plPkt = _a2sPlayerPacket(5, [
+        ('Valid', 4, 123.75),
+        ('NanPlayer', 1, double.nan),
+        ('InfPlayer', 1, double.infinity),
+        ('NegPlayer', 1, -5.0),
+        ('HugePlayer', 1, 2e9),
+      ]);
+
+      final r = Rig();
+      final def = r.env.catalog.byKey('counterstrike16')!;
+      const ep = Endpoint('198.51.100.77', 27015);
+      r.fake.udpServer(ep.host, ep.port)
+        ..onPrefix([...ff4, 0x54], [infoPkt.toBytes()])
+        ..onPrefix([...ff4, 0x55], [plPkt])
+        ..onPrefix([...ff4, 0x56], [[...ff4, 0x45, 0, 0]]);
+      final res = await r.clock.run(() => r.q.live(def, ep.host, ep.port));
+      expect(res.players.length, 5);
+      expect(res.players[0].durationSec, closeTo(123.75, 0.01));
+      expect(res.players[1].durationSec!.isNaN, isTrue);
+      expect(res.players[2].durationSec!.isNaN, isTrue);
+      expect(res.players[3].durationSec!.isNaN, isTrue);
+      expect(res.players[4].durationSec!.isNaN, isTrue);
+
+      // copyWith and LiveResult.clean preserve durationSec; toJson omits it.
+      final copied = res.players[0].copyWith(score: 9);
+      expect(copied.durationSec, closeTo(123.75, 0.01));
+      expect(copied.toJson().containsKey('durationSec'), isFalse);
+      res.clean();
+      expect(res.players[0].durationSec, closeTo(123.75, 0.01));
+      expect(res.players[2].durationSec!.isNaN, isTrue);
+
+      // T5: invalid wire floats fail closed in RosterFilter (never trigger impossible arrivals).
+      final filter = RosterFilter();
+      for (var step = 0; step < 5; step++) {
+        final badPlayers = <PlayerInfo>[
+          for (var i = 0; i < 8; i++)
+            PlayerInfo('Bad_${step}_$i', i, '16666666:40:00', durationSec: double.nan),
+        ];
+        final v = filter.apply(
+          _a2sTick(badPlayers),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: 1000 + step * 2000,
+          tv: false,
+          commit: true,
+        );
+        expect(v.hidden, 0);
+        expect(filter.trackedGhostCount, 0);
+      }
+    });
+
+    test('supportsA2s and supports cover goldsrc/source, exclude rust, and cover q3', () {
+      expect(RosterFilter.supportsA2s('goldsrc', 'counterstrike16'), isTrue);
+      expect(RosterFilter.supportsA2s('source', 'teamfortress2'), isTrue);
+      expect(RosterFilter.supportsA2s('goldsrc', 'rust'), isFalse);
+      expect(RosterFilter.supportsA2s('source', 'Rust'), isFalse);
+      expect(RosterFilter.supports('q3', 'callofduty4'), isTrue);
+      expect(RosterFilter.supports('gs1', 'ut99'), isFalse);
+
+      // Rust never filters even under bulk rotating arrivals.
+      final filter = RosterFilter();
+      List<PlayerInfo> wave(String w, int base) => [
+            for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(base + i * 31)),
+          ];
+      filter.apply(_a2sTick(wave('A', 400)), family: 'goldsrc', gameKey: 'rust', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_a2sTick(wave('B', 900)), family: 'goldsrc', gameKey: 'rust', nowMs: 3000, tv: false, commit: true);
+      final v = filter.apply(_a2sTick(wave('A', 1400)), family: 'goldsrc', gameKey: 'rust', nowMs: 5000, tv: false, commit: true);
+      expect(v.filtering, isFalse);
+      expect(v.hidden, 0);
+    });
+
+    test('A2S split-clock propagation locks 100% of proxy suffix at both 1.05s and 2.0s polling with 0 real FP', () {
+      for (final stepMs in const <int>[1050, 2000]) {
+        final filter = RosterFilter();
+        final realNames = [for (var i = 0; i < 8; i++) 'Real_$i'];
+        final proxyPool = [for (var i = 0; i < 24; i++) 'Proxy_$i'];
+        final realBase = [for (var i = 0; i < 8; i++) 400.0 + i * 37.5];
+        final proxyBase = [for (var i = 0; i < 24; i++) 800.0 + i * 19.25];
+
+        var nowMs = 1000;
+        var lastHidden = 0;
+        var lastVisibleNames = <String>[];
+        for (var tick = 0; tick < 15; tick++) {
+          final elapsed = (nowMs - 1000) / 1000.0;
+          // Real players advance smoothly; proxy suffix steps on 4s epochs and drops/regrows 4 ghosts periodically.
+          final proxyEpoch = (elapsed / 4.0).floor() * 4.0;
+          final activeProxyCount = (tick % 4 == 1) ? 18 : 24;
+          final players = <PlayerInfo>[
+            for (var i = 0; i < realNames.length; i++)
+              PlayerInfo(
+                realNames[i],
+                10 + i,
+                _fmtTime((realBase[i] + elapsed).floor()),
+                durationSec: realBase[i] + elapsed,
+              ),
+            for (var i = 0; i < activeProxyCount; i++)
+              PlayerInfo(
+                proxyPool[i],
+                i,
+                _fmtTime((proxyBase[i] + proxyEpoch).floor()),
+                durationSec: proxyBase[i] + proxyEpoch,
+              ),
+          ];
+          final v = filter.apply(
+            _a2sTick(players),
+            family: 'goldsrc',
+            gameKey: 'counterstrike16',
+            nowMs: nowMs,
+            tv: false,
+            commit: true,
+          );
+          for (final real in realNames) {
+            expect(v.visible.any((p) => p.name == real), isTrue, reason: 'stepMs=$stepMs tick=$tick hid $real');
+          }
+          lastHidden = v.hidden;
+          lastVisibleNames = v.visible.map((p) => p.name).toList();
+          nowMs += stepMs;
+        }
+        expect(lastHidden, 24, reason: 'stepMs=$stepMs should lock all 24 proxy ghosts');
+        expect(lastVisibleNames, realNames);
+
+        // Hard 180s expiry without new arrival/return events expires proof even if split-clock continues.
+        for (var q = 0; q < 20; q++) {
+          nowMs += 10000;
+          final elapsed = (nowMs - 1000) / 1000.0;
+          final proxyEpoch = (elapsed / 4.0).floor() * 4.0;
+          final players = <PlayerInfo>[
+            for (var i = 0; i < realNames.length; i++)
+              PlayerInfo(
+                realNames[i],
+                10 + i,
+                _fmtTime((realBase[i] + elapsed).floor()),
+                durationSec: realBase[i] + elapsed,
+              ),
+            for (var i = 0; i < proxyPool.length; i++)
+              PlayerInfo(
+                proxyPool[i],
+                i,
+                _fmtTime((proxyBase[i] + proxyEpoch).floor()),
+                durationSec: proxyBase[i] + proxyEpoch,
+              ),
+          ];
+          final v = filter.apply(
+            _a2sTick(players),
+            family: 'goldsrc',
+            gameKey: 'counterstrike16',
+            nowMs: nowMs,
+            tv: false,
+            commit: true,
+          );
+          if (q == 19) {
+            expect(v.filtering, isFalse);
+            expect(v.hidden, 0);
+          }
+        }
+      }
+    });
+
+    test('A2S adversarial clean controls T1 short-list, T2 stale-cache bounce, and T3 duplicate/blank resolution', () {
+      // T1: Clean short-list 20 -> 5 -> 20 with claimed=20 and continuous clocks.
+      final f1 = RosterFilter();
+      List<PlayerInfo> mkClean(int count, double dt) => [
+            for (var i = 0; i < count; i++)
+              PlayerInfo('Clean_$i', i, _fmtTime((600 + i * 25 + dt).floor()), durationSec: 600.0 + i * 25 + dt),
+          ];
+      expect(f1.apply(_a2sTick(mkClean(20, 0), claimed: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true).hidden, 0);
+      expect(f1.apply(_a2sTick(mkClean(5, 2), claimed: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true).hidden, 0);
+      expect(f1.apply(_a2sTick(mkClean(20, 4), claimed: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true).hidden, 0);
+      expect(f1.apply(_a2sTick(mkClean(5, 6), claimed: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true).hidden, 0);
+      final t1Final = f1.apply(_a2sTick(mkClean(20, 8), claimed: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 9000, tv: false, commit: true);
+      expect(t1Final.hidden, 0);
+      expect(t1Final.filtering, isFalse);
+
+      // T2: Uniform -13.98s stale-cache bounce + fresh recovery.
+      final f2 = RosterFilter();
+      List<PlayerInfo> mkBounce(double offset) => [
+            for (var i = 0; i < 8; i++)
+              PlayerInfo('Coop_$i', i, _fmtTime((500 + i * 40 + offset).floor()), durationSec: 500.0 + i * 40 + offset),
+          ];
+      expect(f2.apply(_a2sTick(mkBounce(0)), family: 'goldsrc', gameKey: 'svencoop', nowMs: 1000, tv: false, commit: true).hidden, 0);
+      expect(f2.apply(_a2sTick(mkBounce(-13.98)), family: 'goldsrc', gameKey: 'svencoop', nowMs: 3000, tv: false, commit: true).hidden, 0);
+      expect(f2.apply(_a2sTick(mkBounce(4.0)), family: 'goldsrc', gameKey: 'svencoop', nowMs: 5000, tv: false, commit: true).hidden, 0);
+      expect(f2.apply(_a2sTick(mkBounce(-13.98 + 4.0)), family: 'goldsrc', gameKey: 'svencoop', nowMs: 7000, tv: false, commit: true).hidden, 0);
+      final t2Final = f2.apply(_a2sTick(mkBounce(8.0)), family: 'goldsrc', gameKey: 'svencoop', nowMs: 9000, tv: false, commit: true);
+      expect(t2Final.hidden, 0);
+      expect(f2.trackedGhostCount, 0);
+
+      // T3: Duplicate "Player" x2 -> x1 (3600s) + blank "" -> "Named" (1800s) cancelled via prevAllDurs.
+      final f3 = RosterFilter();
+      final t3a = <PlayerInfo>[
+        const PlayerInfo('Player', 5, '1:00:00', durationSec: 3600.0),
+        const PlayerInfo('Player', 2, '1:01:00', durationSec: 3660.0),
+        const PlayerInfo('', 0, '30:00', durationSec: 1800.0),
+        const PlayerInfo('', 0, '31:00', durationSec: 1860.0),
+        const PlayerInfo('Regular', 8, '15:00', durationSec: 900.0),
+      ];
+      final t3b = <PlayerInfo>[
+        const PlayerInfo('Player', 5, '1:00:02', durationSec: 3602.0),
+        const PlayerInfo('NamedA', 0, '30:02', durationSec: 1802.0),
+        const PlayerInfo('NamedB', 0, '31:02', durationSec: 1862.0),
+        const PlayerInfo('Regular', 8, '15:02', durationSec: 902.0),
+      ];
+      f3.apply(_a2sTick(t3a), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      final t3Res = f3.apply(_a2sTick(t3b), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(t3Res.hidden, 0);
+      expect(f3.trackedGhostCount, 0);
+    });
+
+    test('Q3 v2 fast convergence, T6 mixed-human guards (zero-drop, 2x -1, dup loopholes), and 8-tick self-heal', () {
+      final filter = RosterFilter();
+      List<PlayerInfo> mk({
+        required List<int> bots,
+        required int zeroHuman,
+        required int suicideHuman,
+        required int healHuman,
+        required List<int> dupUnit,
+        required List<int> dupLeave,
+      }) =>
+          [
+            for (var i = 0; i < bots.length; i++) PlayerInfo('Bot_$i', bots[i], '40'),
+            PlayerInfo('ZeroHuman', zeroHuman, '25'),
+            PlayerInfo('SuicideHuman', suicideHuman, '28'),
+            PlayerInfo('HealHuman', healHuman, '22'),
+            for (final s in dupUnit) PlayerInfo('DupUnit', s, '35'),
+            for (final s in dupLeave) PlayerInfo('DupLeave', s, '36'),
+          ];
+
+      // Tick 0: baseline.
+      filter.apply(
+        _q3Tick(mk(bots: [15, 14, 16, 12, 10], zeroHuman: 8, suicideHuman: 6, healHuman: 10, dupUnit: [4, 8], dupLeave: [3, 8])),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      // Tick 1: bots drop unambiguously; mixed humans suffer 8->0, -1, accidental -4 (10->6), dup [4,8]->[3,7], dup [3,8]->[0,3].
+      filter.apply(
+        _q3Tick(mk(bots: [11, 18, 12, 15, 8], zeroHuman: 0, suicideHuman: 5, healHuman: 6, dupUnit: [3, 7], dupLeave: [0, 3])),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      // Tick 2: proves server; SuicideHuman takes 2nd -1 (5->4); Bot_4 had only 10->8 (cur >= 1 secPos) -> hidden immediately!
+      final v2 = filter.apply(
+        _q3Tick(mk(bots: [17, 11, 18, 11, 9], zeroHuman: 1, suicideHuman: 4, healHuman: 7, dupUnit: [3, 7], dupLeave: [0, 3])),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(v2.filtering, isTrue);
+      // All 5 bots (including Bot_4 with 10->8 single cur>=1 secondary drop) hidden.
+      for (var i = 0; i < 5; i++) {
+        expect(v2.visible.any((p) => p.name == 'Bot_$i'), isFalse);
+      }
+      // Mixed humans (single 8->0, 2x -1, dup [4,8]->[3,7], dup [3,8]->[0,3]) remain visible!
+      expect(v2.visible.any((p) => p.name == 'ZeroHuman'), isTrue);
+      expect(v2.visible.any((p) => p.name == 'SuicideHuman'), isTrue);
+      expect(v2.visible.where((p) => p.name == 'DupUnit').length, 2);
+      expect(v2.visible.where((p) => p.name == 'DupLeave').length, 2);
+      // HealHuman had accidental -4 drop on tick 1 -> temporarily hidden at tick 2.
+      expect(v2.visible.any((p) => p.name == 'HealHuman'), isFalse);
+
+      // 8 subsequent reroll ticks without HealHuman dropping -> HealHuman self-heals back to visible!
+      var nowMs = 5000;
+      late RosterView healed;
+      for (var step = 0; step < 8; step++) {
+        nowMs += 2000;
+        final b = step.isEven ? [10, 17, 11, 18, 7] : [16, 10, 17, 11, 12];
+        healed = filter.apply(
+          _q3Tick(mk(bots: b, zeroHuman: 2 + step, suicideHuman: 5 + step, healHuman: 8 + step, dupUnit: [4, 8], dupLeave: [1, 4])),
+          family: 'q3',
+          gameKey: 'callofduty4',
+          nowMs: nowMs,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(healed.filtering, isTrue);
+      expect(healed.visible.any((p) => p.name == 'HealHuman'), isTrue);
+    });
+
+    test('Q3 rapid map+score reroller catches high-score rerollers, expires after 90s, and ignores T7 A->B->A->B replays', () {
+      // Rapid map+score reroller (surviving non-zero humans >= 5 across map & maxSlots changes).
+      final filter = RosterFilter();
+      List<PlayerInfo> mkRapid(List<int> scores) => [
+            for (var i = 0; i < scores.length; i++) PlayerInfo('Rapid_$i', scores[i], '45'),
+          ];
+      filter.apply(_q3Tick(mkRapid([120, 95, 84, 73, 62, 51]), map: 'mp_map1', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_q3Tick(mkRapid([40, 28, 35, 19, 44, 31]), map: 'mp_map2', max: 28), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      final proven = filter.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_map3', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true);
+      expect(proven.filtering, isTrue);
+      expect(filter.rapidMapMode, isTrue);
+      expect(proven.hidden, greaterThanOrEqualTo(4));
+
+      // Read-only projection on another map with >= 5 matching names keeps hiding without flashing.
+      final ro = filter.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_map4', max: 30), family: 'q3', gameKey: 'cod2', nowMs: 8000, tv: false, commit: false);
+      expect(ro.hidden, greaterThanOrEqualTo(4));
+
+      // Quiet ticks for > 90s expire rapid-map proof cleanly.
+      var nowMs = 7000;
+      late RosterView expired;
+      for (var i = 0; i < 11; i++) {
+        nowMs += 9500;
+        expired = filter.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_map3', max: 32), family: 'q3', gameKey: 'cod2', nowMs: nowMs, tv: false, commit: true);
+      }
+      expect(expired.filtering, isFalse);
+      expect(expired.hidden, 0);
+
+      // T7: Cached alternating A -> B -> A -> B snapshot replay never proves rapid-map mode.
+      final replayFilter = RosterFilter();
+      final snapA = _q3Tick(mkRapid([120, 95, 84, 73, 62, 51]), map: 'mp_a', max: 24);
+      final snapB = _q3Tick(mkRapid([40, 28, 35, 19, 44, 31]), map: 'mp_b', max: 24);
+      for (var step = 0; step < 6; step++) {
+        final v = replayFilter.apply(
+          step.isEven ? snapA : snapB,
+          family: 'q3',
+          gameKey: 'cod2',
+          nowMs: 1000 + step * 3000,
+          tv: false,
+          commit: true,
+        );
+        expect(v.hidden, 0);
+        expect(replayFilter.rapidMapMode, isFalse);
+      }
+
+      // Rapid-map proof must NOT self-renew on non-qualifying score rises within the 45s window.
+      final noRenew = RosterFilter();
+      noRenew.apply(_q3Tick(mkRapid([120, 95, 84, 73, 62, 51]), map: 'mp_1', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
+      noRenew.apply(_q3Tick(mkRapid([40, 28, 35, 19, 44, 31]), map: 'mp_2', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
+      final p0 = noRenew.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_3', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true);
+      expect(p0.filtering, isTrue);
+      // Distinct non-qualifying rising scores every 5s must expire at >90s from t=7000 (not extend to 135s).
+      var t = 7000;
+      late RosterView after95s;
+      for (var step = 1; step <= 20; step++) {
+        t += 5000;
+        after95s = noRenew.apply(
+          _q3Tick(mkRapid([90 + step, 12 + step, 18 + step, 80 + step, 21 + step, 11 + step]), map: 'mp_3', max: 24),
+          family: 'q3',
+          gameKey: 'cod2',
+          nowMs: t,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(after95s.filtering, isFalse);
+      expect(after95s.hidden, 0);
+    });
+
+    test('clean-control hardening: mixed NaN A2S, <3-survivor bounce, Q3 cross-map isolation, zero-drop isolation, and dup [3,9]->[0,3]', () {
+      // 1. A2S mixed valid/NaN wire durations never manufacture vanished/returning ghosts.
+      final fNan = RosterFilter();
+      for (var tick = 0; tick < 6; tick++) {
+        final badNow = tick.isOdd;
+        final dt = tick * 2.0;
+        final players = <PlayerInfo>[
+          for (var i = 0; i < 5; i++)
+            PlayerInfo('Stable_$i', i, _fmtTime((600 + i * 30 + dt).floor()), durationSec: 600.0 + i * 30 + dt),
+          for (var i = 0; i < 3; i++)
+            PlayerInfo(
+              'Flaky_$i',
+              i,
+              badNow ? '0:00' : _fmtTime((900 + i * 40 + dt).floor()),
+              durationSec: badNow ? double.nan : (900.0 + i * 40 + dt),
+            ),
+        ];
+        final v = fNan.apply(_a2sTick(players), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000 + tick * 2000, tv: false, commit: true);
+        expect(v.hidden, 0);
+        expect(fNan.trackedGhostCount, 0);
+      }
+
+      // 2. A2S stale-cache bounce with only 2 survivors + 3 returning leavers never proves in 1 event.
+      final fSmallBounce = RosterFilter();
+      fSmallBounce.apply(
+        _a2sTick([
+          for (var i = 0; i < 5; i++) PlayerInfo('P_$i', i, _fmtTime(600 + i * 20), durationSec: 600.0 + i * 20),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fSmallBounce.apply(
+        _a2sTick([
+          for (var i = 0; i < 2; i++) PlayerInfo('P_$i', i, _fmtTime(602 + i * 20), durationSec: 602.0 + i * 20),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      final smallBounceRes = fSmallBounce.apply(
+        _a2sTick([
+          for (var i = 0; i < 5; i++) PlayerInfo('P_$i', i, _fmtTime(588 + i * 20), durationSec: 588.0 + i * 20),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(smallBounceRes.filtering, isFalse);
+      expect(smallBounceRes.hidden, 0);
+
+      // 3. Q3 cross-map transition with >= 5 non-zero survivors never contaminates ordinary 0..20 proof.
+      final fCrossMap = RosterFilter();
+      List<PlayerInfo> q3Players(List<int> s) => [for (var i = 0; i < s.length; i++) PlayerInfo('H_$i', s[i], '30')];
+      fCrossMap.apply(_q3Tick(q3Players([10, 11, 12, 15, 16]), map: 'mp_a'), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
+      fCrossMap.apply(_q3Tick(q3Players([7, 8, 12, 15, 16]), map: 'mp_b'), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
+      final cmRes = fCrossMap.apply(_q3Tick(q3Players([8, 9, 9, 15, 16]), map: 'mp_b'), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
+      expect(cmRes.filtering, isFalse);
+      expect(cmRes.hidden, 0);
+
+      // 4. Q3 zero-drops never satisfy the ordinary 0..20 server proof gate.
+      final fZero = RosterFilter();
+      fZero.apply(_q3Tick(q3Players([10, 11, 12, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
+      fZero.apply(_q3Tick(q3Players([7, 8, 12, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
+      final zeroRes = fZero.apply(_q3Tick(q3Players([0, 0, 9, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
+      expect(zeroRes.filtering, isFalse);
+      expect(zeroRes.hidden, 0);
+
+      // 5. Q3 duplicate leave/join [3, 9] -> [0, 3] never hides humans on an already-proven server.
+      final fDup = RosterFilter();
+      List<PlayerInfo> mkDup(List<int> bots, List<int> dup) => [
+            for (var i = 0; i < bots.length; i++) PlayerInfo('B_$i', bots[i], '40'),
+            for (final s in dup) PlayerInfo('SameName', s, '25'),
+          ];
+      fDup.apply(_q3Tick(mkDup([15, 14, 16, 12], [3, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
+      fDup.apply(_q3Tick(mkDup([11, 18, 12, 15], [3, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
+      final dupRes = fDup.apply(_q3Tick(mkDup([17, 11, 18, 11], [0, 3])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
+      expect(dupRes.filtering, isTrue);
+      expect(dupRes.visible.where((p) => p.name == 'SameName').length, 2);
     });
   });
 }

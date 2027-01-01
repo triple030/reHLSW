@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Egyéni Steam-szerverfeed használata
 Steam server feed disabled. Check above to re-enable. => A Steam-szerverfeed ki van kapcsolva. Jelöld be felül az újraaktiváláshoz.
 Custom feed URL active. => Egyéni csatorna URL aktív.
+Checking players... => Játékosok ellenőrzése...
+Hide fake players => Hamis játékosok elrejtése

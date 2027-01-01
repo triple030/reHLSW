@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Použiť vlastný zdroj Steam serverov
 Steam server feed disabled. Check above to re-enable. => Zdroj Steam serverov je vypnutý. Zaškrtnutím vyššie ho znova zapnete.
 Custom feed URL active. => Aktívna je vlastná URL zdroja.
+Checking players... => Kontrola hráčov...
+Hide fake players => Skryť falošných hráčov

@@ -234,7 +234,7 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
           final narrow = outer.maxWidth < 480;
           final stacked = outer.maxWidth - m.px(40) < m.px(262) + m.px(16) + m.px(180);
           final langRowH = narrow ? math.max(32.0, m.px(32)) : m.px(17);
-          final langBoxH = narrow ? math.max(180.0, m.px(180)) : m.px(160);
+          final langBoxH = narrow ? math.max(180.0, m.px(180)) : m.px(136);
           return SingleChildScrollView(
         controller: sc,
         padding: EdgeInsets.fromLTRB(m.px(narrow ? 12 : 20), m.px(10), m.px(narrow ? 12 : 20), m.px(10)),
@@ -453,6 +453,13 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
                         value: ctl.resetFiltersOnGameSwitch,
                         label: 'Reset filters when switching games',
                         onChanged: ctl.setResetFiltersOnGameSwitch,
+                      ),
+                      SizedBox(height: m.px(6)),
+                      ToggleSwitch(
+                        key: const ValueKey<String>('settings:hide-fake-players'),
+                        value: ctl.hideFakePlayers,
+                        label: 'Hide fake players',
+                        onChanged: ctl.setHideFakePlayers,
                       ),
                     ],
                   ),

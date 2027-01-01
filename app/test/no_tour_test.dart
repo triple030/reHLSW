@@ -67,8 +67,8 @@ void main() {
     }
   }
 
-  testWidgets('2003 Original Settings: 560 x 550, balanced two-column layout', (t) async {
-    expect(SettingsWindow.size2003, const Size(560, 550));
+  testWidgets('2003 Original Settings: 560 x 570, balanced two-column layout', (t) async {
+    expect(SettingsWindow.size2003, const Size(560, 570));
     await settings(t, '2003', '2003 Original');
     expect(t.getTopLeft(key('settings:theme-customize')), const Offset(284, 159));
     expect(t.getTopLeft(key('settings:theme-import')), const Offset(446, 159));

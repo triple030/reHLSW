@@ -242,8 +242,8 @@ class SettingsWindow extends StatelessWidget {
 
   static const Size defaultSize = Size(580, 596);
 
-  /// 2003 Original: fits the Interface bottom row (y 480 + 16 px) with breathing room above the Apply/Close bar.
-  static const Size size2003 = Size(560, 550);
+  /// 2003 Original: fits the Interface bottom row (y 498 + 16 px) with breathing room above the Apply/Close bar across zoom steps.
+  static const Size size2003 = Size(560, 570);
 
   /// 13 S19g: the size of the window under the look and text step of [ui], as the runner shows it. The old window of
   /// 2003 keeps its size, wider only where the language in use needs it (13 S65h); the others are the design at the

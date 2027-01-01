@@ -1579,6 +1579,108 @@ abstract class _ServersModelBase extends ChangeNotifier {
   /// True when non-WARDOGS Region filter filters by individual country instead of region.
   bool get filterByCountry => settings.getBool(GeoService.filterByCountrySettingKey, false);
 
+  /// Setting key controlling whether fake/spoofed players are hidden across the list, details, and preview (`1` on by default).
+  static const String hideFakePlayersKey = 'srv.hideFakePlayers';
+
+  /// True when fake/spoofed players are hidden in occupancy and live preview rosters.
+  bool hideFakePlayers = true;
+
+  /// Narrow tick fired when [hideFakePlayers] changes so DetailsController and open info windows rebuild immediately.
+  final ValueNotifier<int> hideFakePlayersTick = ValueNotifier<int>(0);
+
+  final Set<ListRow> _liveOverlayRows = Set<ListRow>.identity();
+  Timer? _liveOverlayTimer;
+  String? _anchoredOccupancyKey;
+
+  /// Updates `srv.hideFakePlayers` (`1` / `0`), persists it immediately, and updates all list and preview views.
+  void setHideFakePlayers(bool value) {
+    if (_disposed) {
+      return;
+    }
+    final changed = hideFakePlayers != value || ListRow.hideFakePlayersGlobal != value;
+    hideFakePlayers = value;
+    ListRow.setHideFakePlayersGlobal(value);
+    _setting(hideFakePlayersKey, value ? '1' : '0');
+    if (!changed) {
+      return;
+    }
+    hideFakePlayersTick.value++;
+    _anchoredOccupancyKey = null;
+    _viewRebuildReason = 'hideFakePlayers';
+    _changed(rows: false);
+  }
+
+  /// Re-syncs [hideFakePlayers] from [settings] (used after global reset-to-defaults).
+  void syncHideFakePlayers({bool persist = false}) {
+    if (_disposed) {
+      return;
+    }
+    final next = settings.getBool(hideFakePlayersKey, true);
+    final changed = hideFakePlayers != next || ListRow.hideFakePlayersGlobal != next;
+    hideFakePlayers = next;
+    ListRow.setHideFakePlayersGlobal(next);
+    if (persist) {
+      _setting(hideFakePlayersKey, next ? '1' : '0');
+    }
+    if (!changed) {
+      return;
+    }
+    hideFakePlayersTick.value++;
+    _anchoredOccupancyKey = null;
+    _viewRebuildReason = 'hideFakePlayers';
+    _changed(rows: false);
+  }
+
+  /// Registers or unregisters [r] for shared 60s transient live fake-bot overlay expiry.
+  void trackLiveOverlayRow(ListRow r) {
+    if (_disposed) {
+      return;
+    }
+    if (r.liveRosterHidden > 0 && r.liveRosterMono != null) {
+      _liveOverlayRows.add(r);
+      _scheduleLiveOverlayExpiry();
+    } else {
+      _liveOverlayRows.remove(r);
+      if (_liveOverlayRows.isEmpty) {
+        _liveOverlayTimer?.cancel();
+        _liveOverlayTimer = null;
+      }
+    }
+  }
+
+  void _scheduleLiveOverlayExpiry() {
+    _liveOverlayTimer?.cancel();
+    _liveOverlayTimer = null;
+    if (_disposed || _liveOverlayRows.isEmpty) {
+      return;
+    }
+    final now = _mono();
+    Duration? soonest;
+    final expired = <ListRow>[];
+    for (final r in _liveOverlayRows) {
+      final at = r.liveRosterMono;
+      if (r.liveRosterHidden <= 0 || at == null) {
+        expired.add(r);
+        continue;
+      }
+      final rem = ListRow.liveRosterHiddenTtl - (now - at);
+      if (rem <= Duration.zero) {
+        expired.add(r);
+      } else if (soonest == null || rem < soonest) {
+        soonest = rem;
+      }
+    }
+    for (final r in expired) {
+      _liveOverlayRows.remove(r);
+      if (r.clearLiveRosterHidden()) {
+        rowTouched(r, occupancyChanged: true);
+      }
+    }
+    if (soonest != null && _liveOverlayRows.isNotEmpty) {
+      _liveOverlayTimer = Timer(soonest + const Duration(milliseconds: 50), _scheduleLiveOverlayExpiry);
+    }
+  }
+
   /// Setting key controlling whether switching games resets all filters back to defaults (`0` off by default).
   static const String resetFiltersOnGameSwitchKey = 'srv.resetFiltersOnGameSwitch';
 
@@ -1995,9 +2097,11 @@ abstract class _ServersModelBase extends ChangeNotifier {
       _sel[x] = s.isEmpty ? null : s;
       scroll[x] = int.tryParse(settings.get('srv.scroll.${x.id}')) ?? 0;
     }
-    // Hide fake servers defaults to on, and other server-list filter checkboxes default to off.
+    // Hide fake servers and hide fake players default to on; other server-list filter checkboxes default to off.
     hideDead = settings.getBool('srv.hideDead', false);
     hideFake = settings.getBool('srv.hideFake', true);
+    hideFakePlayers = settings.getBool(hideFakePlayersKey, true);
+    ListRow.setHideFakePlayersGlobal(hideFakePlayers);
     fName = settings.get('srv.f.name');
     fMap = settings.get('srv.f.map');
     final savedVer = settings.get('srv.f.version');
@@ -4849,11 +4953,21 @@ abstract class _ServersModelBase extends ChangeNotifier {
   }
 
   void select(ListRow? r) {
+    final prevAnchored = _anchoredOccupancyKey;
+    final releaseAnchored = prevAnchored != null && prevAnchored != r?.key;
+    if (releaseAnchored) {
+      _anchoredOccupancyKey = null;
+    }
     _sel[tab] = r?.key;
     _multi[tab] = {?r?.key};
     _anchor[tab] = r?.key;
     _setting('srv.sel.${tab.id}', r?.key ?? '');
-    _changed(view: false);
+    if (releaseAnchored) {
+      _viewRebuildReason = 'occupancy';
+      _changed(rows: false);
+    } else {
+      _changed(view: false);
+    }
     if (r != null && isWardogsRow(r)) {
       unawaited(fetchWardogsDetail(r));
     }
@@ -5276,7 +5390,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
 
   /// A single row changed in place (details tracker tick): when the active view already holds [r], updates it in place
   /// without re-sorting, moving, or evicting the selected row under the cursor.
-  void rowTouched(ListRow r, {bool fakeChanged = false}) {
+  void rowTouched(ListRow r, {bool fakeChanged = false, bool occupancyChanged = false}) {
     if (_disposed) {
       return;
     }
@@ -5304,7 +5418,14 @@ abstract class _ServersModelBase extends ChangeNotifier {
       r.versionDirty = false;
       _versions = null;
     }
-    if (!fakeChanged && !_viewDirty) {
+    final isSelectedRow = r.key == _sel[tab];
+    if (occupancyChanged && isSelectedRow) {
+      _anchoredOccupancyKey = r.key;
+    }
+    final reevalUnselectedOccupancy = occupancyChanged &&
+        !isSelectedRow &&
+        (fHasPlayers || fNoBots || fNotFull || sortColumn == 'players');
+    if (!fakeChanged && !reevalUnselectedOccupancy && !_viewDirty) {
       if (_visibleStatsDirty) {
         _recomputeVisibleStats();
       }
@@ -5428,6 +5549,10 @@ abstract class _ServersModelBase extends ChangeNotifier {
       ls.timer = null;
       lan._stream = null;
     }
+    _liveOverlayTimer?.cancel();
+    _liveOverlayTimer = null;
+    _liveOverlayRows.clear();
+    hideFakePlayersTick.dispose();
     rowsTick.dispose();
     progressTick.dispose();
     super.dispose();
@@ -5457,6 +5582,7 @@ class ServersModel extends _ServersModelBase with _ServersModelFilter, _ServersM
   static int get viewWork => _ServersModelBase.viewWork;
   static set viewWork(int v) => _ServersModelBase.viewWork = v;
   static const String notKept = _ServersModelBase.notKept;
+  static const String hideFakePlayersKey = _ServersModelBase.hideFakePlayersKey;
   static const String resetFiltersOnGameSwitchKey = _ServersModelBase.resetFiltersOnGameSwitchKey;
   static const int cacheSlice = _ServersModelBase.cacheSlice;
   static List<int>? get cacheTurns => _ServersModelBase.cacheTurns;

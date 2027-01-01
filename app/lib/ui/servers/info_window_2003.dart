@@ -86,6 +86,7 @@ class InfoBody2003 extends StatelessWidget {
     this.playerLastHeader = 'Ping',
     required this.playersHint,
     this.hiddenFake = 0,
+    this.checking = false,
     required this.cvarsOpen,
     required this.cvars,
     required this.cvarsHint,
@@ -115,6 +116,7 @@ class InfoBody2003 extends StatelessWidget {
   final String playerLastHeader;
   final String playersHint;
   final int hiddenFake;
+  final bool checking;
   final bool cvarsOpen;
   final List<List<String>> cvars;
   final String cvarsHint;
@@ -269,6 +271,8 @@ class InfoBody2003 extends StatelessWidget {
                 showLatency,
                 detH,
                 labelTop,
+                hiddenFake,
+                checking,
                 s,
                 Px.look,
                 Lang.changes.value,
@@ -319,9 +323,25 @@ class InfoBody2003 extends StatelessWidget {
                 }
                 canvas.restore();
                 Px.draw(canvas, 'Players on this server:', s.base, 20, labelTop + 12);
-                if (hiddenFake > 0) {
-                  final xHidden = 20 + Px.measure('Players on this server:') + 8;
-                  Px.draw(canvas, tr('$hiddenFake fake hidden'), s.dim, xHidden, labelTop + 12, size: 11, raw: true);
+                if (hiddenFake > 0 || checking) {
+                  final xStatus = 20 + Px.measure('Players on this server:') + 8;
+                  final availW = (mainW - 20) - xStatus;
+                  if (availW > 8) {
+                    final hiddenStr = hiddenFake > 0 ? tr('$hiddenFake fake hidden') : '';
+                    final checkStr = checking ? tr('Checking players...') : '';
+                    var status = <String>[
+                      if (hiddenStr.isNotEmpty) hiddenStr,
+                      if (checkStr.isNotEmpty) checkStr,
+                    ].join(', ');
+                    if (hiddenStr.isNotEmpty && checkStr.isNotEmpty && Px.measure(status, size: 11, raw: true) > availW) {
+                      status = hiddenStr;
+                    }
+                    canvas
+                      ..save()
+                      ..clipRect(Rect.fromLTWH(xStatus, labelTop - 2, availW, 18));
+                    Px.draw(canvas, status, s.dim, xStatus, labelTop + 12, size: 11, raw: true);
+                    canvas.restore();
+                  }
                 }
               },
             ),

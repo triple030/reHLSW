@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Aangepaste Steam-serverfeed gebruiken
 Steam server feed disabled. Check above to re-enable. => Steam-serverfeed uitgeschakeld. Vink hierboven aan om opnieuw in te schakelen.
 Custom feed URL active. => Aangepaste feed-URL actief.
+Checking players... => Spelers controleren...
+Hide fake players => Nepspelers verbergen

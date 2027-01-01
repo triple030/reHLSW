@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Kasuta kohandatud Steam serverivoogu
 Steam server feed disabled. Check above to re-enable. => Steam serverivoog on keelatud. Uuesti lubamiseks märgi ülalolev ruut.
 Custom feed URL active. => Kohandatud voo URL on aktiivne.
+Checking players... => Mängijate kontrollimine...
+Hide fake players => Peida võltsmängijad

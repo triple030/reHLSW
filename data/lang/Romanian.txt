@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Folosește un flux personalizat de servere Steam
 Steam server feed disabled. Check above to re-enable. => Fluxul de servere Steam este dezactivat. Bifează mai sus pentru a reactiva.
 Custom feed URL active. => URL de flux personalizat activ.
+Checking players... => Se verifică jucătorii...
+Hide fake players => Ascunde jucători falși

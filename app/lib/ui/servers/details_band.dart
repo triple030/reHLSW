@@ -574,6 +574,7 @@ class _BodyState extends State<DetailsBody> {
 
   void _panelMenu(Offset at) {
     final p = _ui.playersPanel, cv = _ui.cvarsPanel, mp = _ui.mapPreviewPanel;
+    final model = widget.controller.model;
     final game = _previewGameId();
     final showMapToggle = hostHasGames && MapPreviewLoader.supportsGame(game);
     showMenuAt(context, at, <MenuEntry>[
@@ -581,7 +582,14 @@ class _BodyState extends State<DetailsBody> {
       MenuEntry('Cvars', key: const ValueKey<String>('panel:Cvars'), checked: cv, enabled: !cv || p, onTap: () => _ui.setCvarsPanel(!cv)),
       if (showMapToggle)
         MenuEntry('Map', key: const ValueKey<String>('panel:Map'), checked: mp, onTap: () => _ui.setMapPreviewPanel(!mp)),
-    ], minWidth: 150);
+      const MenuEntry.separator(),
+      MenuEntry(
+        'Hide fake players',
+        key: const ValueKey<String>('panel:Hide fake players'),
+        checked: model.hideFakePlayers,
+        onTap: () => model.setHideFakePlayers(!model.hideFakePlayers),
+      ),
+    ], minWidth: 165);
   }
 
   /// 06 S12: Connect, Copy IP address and Favorite at the foot of the info column.
@@ -778,13 +786,14 @@ class _BodyState extends State<DetailsBody> {
     };
     final teams = teamLine(cells, trTeam: trTeam);
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
+    final classifiedBotRows = cells.where((p) => p.kind == PlayerKind.bot).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
     // 06 S8a: an empty list (no answer, players not listed) is no sign of anyone connecting
     final connecting = (rawPlayers.isEmpty || roster.hidden > 0)
         ? ''
         : connectingText(
             f.players,
-            f.bots,
+            r.bots,
             listedHumans,
             playersExcludeBots: f.playersExcludeBots,
             listedExcludesBots: hasClassifiedNonHumans,
@@ -865,24 +874,27 @@ class _BodyState extends State<DetailsBody> {
     final noPlayerProto = !useRconPlayers && rawPlayers.isEmpty && (family.isEmpty || !hasDirectEndpoint(r));
     final serverOffline = !r.online || (controller.tried && !controller.answered);
     final waitingFirstQuery = !controller.tried && controller.queries && controller.misses == 0 && !r.online && withPingLine;
-    final shownHumans = f.bots == 0 && !hasClassifiedNonHumans && listedHumans > r.humans ? listedHumans : r.humans;
-    final filteredHumans = (!hasClassifiedNonHumans && !f.playersExcludeBots && f.bots > 0)
-        ? math.max(0, listedHumans - f.bots)
-        : listedHumans;
+    final headerSummary = playersHeaderSummary(
+      rec: f,
+      rowHumans: r.humans,
+      rowBots: r.bots,
+      listedHumans: listedHumans,
+      classifiedBotRows: classifiedBotRows,
+      hiddenFake: roster.hidden,
+      validLiveHidden: r.liveRosterHiddenAt(controller.model.mono()),
+      hideFakePlayers: controller.model.hideFakePlayers,
+    );
     final playersHead = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
         : serverOffline
         ? ''
         : <String>[
             if (r.asked)
-              roster.hidden > 0
-                  ? (f.bots > 0
-                      ? tr('$filteredHumans + ${counted(f.bots, 'bot')}')
-                      : '$filteredHumans')
-                  : (f.bots > 0
-                      ? tr('${r.humans} + ${counted(f.bots, 'bot')}')
-                      : '$shownHumans'),
-            if (roster.hidden > 0) tr('${roster.hidden} fake hidden'),
+              headerSummary.nonHiddenBots > 0
+                  ? tr('${headerSummary.shownHumans} + ${counted(headerSummary.nonHiddenBots, 'bot')}')
+                  : '${headerSummary.shownHumans}',
+            if (headerSummary.hiddenFake > 0) tr('${headerSummary.hiddenFake} fake hidden'),
+            if (roster.checking) tr('Checking players...'),
             if (connecting.isNotEmpty) tr(connecting.replaceAll(RegExp(r' (are|is) connecting'), ' connecting')),
           ].join(', ');
     final gameKey = d?.key ?? '';

@@ -1653,7 +1653,8 @@ class GoldsrcFamily extends QueryFamily {
         }
         final score = rd.i32le();
         final t = rd.f32le();
-        res.players.add(PlayerInfo(name, score, _playTime(t)));
+        final validDur = t.isFinite && t >= 0.0 && t <= 1e9;
+        res.players.add(PlayerInfo(name, score, _playTime(t), durationSec: validDur ? t : double.nan));
       }
     } on PacketError {
       // the list ends at a cut

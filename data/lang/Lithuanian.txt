@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Naudoti pasirinktinį Steam serverių srautą
 Steam server feed disabled. Check above to re-enable. => Steam serverių srautas išjungtas. Pažymėkite viršuje, kad vėl įjungtumėte.
 Custom feed URL active. => Aktyvus pasirinktinis srauto URL.
+Checking players... => Tikrinami žaidėjai...
+Hide fake players => Slėpti netikrus žaidėjus

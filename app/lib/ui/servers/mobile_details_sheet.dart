@@ -193,7 +193,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
         ? ''
         : connectingText(
             f.players,
-            f.bots,
+            r.bots,
             listedHumans,
             playersExcludeBots: f.playersExcludeBots,
             listedExcludesBots: hasClassifiedNonHumans,
@@ -412,6 +412,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
                 withScore: withScore,
                 caretCodes: caretCodes,
                 hiddenFake: roster.hidden,
+                checking: roster.checking,
               ),
               _ => _buildCvarsTab(
                 c,
@@ -517,7 +518,12 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     required bool withScore,
     required bool caretCodes,
     int hiddenFake = 0,
+    bool checking = false,
   }) {
+    final statusLine = <String>[
+      if (hiddenFake > 0) tr('$hiddenFake fake hidden'),
+      if (checking) tr('Checking players...'),
+    ].join(', ');
     if (cells.isEmpty) {
       if (!queries && !wardogs || hint == needsDesktopQueriesNote) {
         return _buildEmptyHint(const DesktopQueryHint());
@@ -528,9 +534,9 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
-            if (hiddenFake > 0) ...<Widget>[
+            if (statusLine.isNotEmpty) ...<Widget>[
               const SizedBox(height: 6),
-              Label(tr('$hiddenFake fake hidden'), style: t.secondary, color: compactMutedInk(c), raw: true),
+              Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
             ],
           ],
         ),
@@ -539,23 +545,24 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     final withPing = pingColumn(family, players);
     final withTeam = teamColumn(cells);
     final withDeaths = deathsColumn(cells);
-    final extraTail = (hiddenFake > 0 ? 1 : 0) + (connecting.isNotEmpty ? 1 : 0);
+    final tailRows = <Widget>[
+      if (statusLine.isNotEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+        ),
+      if (connecting.isNotEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Label(connecting, style: t.secondary, color: compactMutedInk(c)),
+        ),
+    ];
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      itemCount: cells.length + extraTail,
+      itemCount: cells.length + tailRows.length,
       itemBuilder: (context, i) {
         if (i >= cells.length) {
-          final tailIdx = i - cells.length;
-          if (hiddenFake > 0 && tailIdx == 0) {
-            return Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Label(tr('$hiddenFake fake hidden'), style: t.secondary, color: compactMutedInk(c), raw: true),
-            );
-          }
-          return Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Label(connecting, style: t.secondary, color: compactMutedInk(c)),
-          );
+          return tailRows[i - cells.length];
         }
         final p = cells[i];
         final dimRow = p.kind != PlayerKind.human;

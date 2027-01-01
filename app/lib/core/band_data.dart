@@ -2,6 +2,33 @@ import 'dart:math' as math;
 
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+/// Summary counts for the Preview band's Players header, avoiding double-counting between
+/// declared server bots, feed `extraBots`, classified bot rows, and live-hidden fake rows.
+({int shownHumans, int nonHiddenBots, int hiddenFake}) playersHeaderSummary({
+  required ServerRecord rec,
+  required int rowHumans,
+  required int rowBots,
+  required int listedHumans,
+  required int classifiedBotRows,
+  required int hiddenFake,
+  required int validLiveHidden,
+  required bool hideFakePlayers,
+}) {
+  final base = serverOccupancy(rec);
+  final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
+  final inferredTotal = hideFakePlayers ? math.max(rec.extraBots, validLiveHidden) : 0;
+  final effectiveHidden = hideFakePlayers ? hiddenFake : 0;
+  final remainingInferred = math.max(0, inferredTotal - effectiveHidden);
+  final nonHiddenBots = declaredBots + remainingInferred;
+  if (effectiveHidden > 0) {
+    final subtractDeclared = (classifiedBotRows > 0 || rec.playersExcludeBots) ? 0 : declaredBots;
+    final shownHumans = math.max(0, listedHumans - subtractDeclared - remainingInferred);
+    return (shownHumans: shownHumans, nonHiddenBots: nonHiddenBots, hiddenFake: effectiveHidden);
+  }
+  final shownHumans = rowBots == 0 && classifiedBotRows == 0 && listedHumans > rowHumans ? listedHumans : rowHumans;
+  return (shownHumans: shownHumans, nonHiddenBots: rowBots, hiddenFake: 0);
+}
+
 /// Texts of the Preview band (06 S0, S8, S10, S13) without widgets.
 
 /// h:mm:ss, or m:ss below an hour.

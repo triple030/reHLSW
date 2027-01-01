@@ -5,11 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/band_data.dart';
 import 'package:rehlsw/core/rcon.dart';
 import 'package:rehlsw/core/rows.dart';
+import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/core/ui_settings.dart';
+import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
+import 'package:rehlsw/ui/classic/px2003.dart';
 import 'package:rehlsw/ui/servers/country_flag.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
 import 'package:rehlsw/ui/servers/info_window.dart';
+import 'package:rehlsw/ui/servers/info_window_2003.dart';
 import 'package:rehlsw/ui/servers/lists_parts.dart' show showFakeReport;
 import 'package:rehlsw/ui/servers/mobile_details_sheet.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
@@ -1837,6 +1841,23 @@ void main() {
     expect(row.liveRosterFake, isNull);
     expect(row.fake, isNull);
     expect(bans.why(rawLive.host, rawLive.port, game: 'counterstrike16'), isNull);
+    // During warm-up (< 6 live commits with feed extraBots > 0 and hidden == 0), Checking players... is shown.
+    expect(
+      find.descendant(of: find.byType(DetailsBand), matching: find.text('4 + 16 bots, Checking players...')),
+      findsOneWidget,
+    );
+    // Once 6 live commits complete without hiding anyone, Checking players... clears cleanly.
+    for (var tick = 0; tick < 3; tick++) {
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = rawLive
+          ..protocol = 48
+          ..playersReceived = true
+          ..players = botHeavyRoster,
+        true,
+      );
+    }
+    await tester.pump();
     expect(find.descendant(of: find.byType(DetailsBand), matching: find.text('4 + 16 bots')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -1902,14 +1923,15 @@ void main() {
     tracker.emitAnswer(wave('WaveA', 1400), true);
     await tester.pump();
 
-    // DetailsBand hides the 8 ghosts, keeps the 2 real humans, shows "2, 8 fake hidden", and suppresses "connecting".
+    // DetailsBand hides the 8 ghosts, keeps the 2 real humans, shows Checking players... while converging, and suppresses "connecting".
     expect(find.descendant(of: band, matching: find.text('RealHuman1')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('RealHuman2')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
-    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden, Checking players...')), findsOneWidget);
     expect(find.descendant(of: band, matching: find.textContaining('connecting')), findsNothing);
-    // Raw live players remain intact on ListRow.
+    // Raw live players remain intact on ListRow, and transient live bot overlay updates ListRow occupancy.
     expect(row.playerNames.length, 10);
+    expect((row.humans, row.bots, row.row.players), (2, 8, '2 (10) / 32'));
 
     // Consecutive info-only partial updates and fallback ticks reusing previous raw players
     // must NEVER flicker hidden ghosts back.
@@ -1922,7 +1944,7 @@ void main() {
     );
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
-    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden, Checking players...')), findsOneWidget);
 
     // Second consecutive info-only partial (previous `live` was itself a partial with playersReceived=false).
     monoMs += 1000;
@@ -1934,7 +1956,7 @@ void main() {
     );
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
-    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden, Checking players...')), findsOneWidget);
 
     // Tracker fallback complete tick reusing raw players (playersReceived=false).
     monoMs += 1000;
@@ -1948,7 +1970,7 @@ void main() {
     );
     await tester.pump();
     expect(find.descendant(of: band, matching: find.text('WaveA_0')), findsNothing);
-    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('2, 8 fake hidden, Checking players...')), findsOneWidget);
 
     // When all players are hidden (0 visible, 8 hidden), DetailsBand shows "Nobody is playing." and does NOT fall back to RCON.
     final rcon = RconController(
@@ -2009,11 +2031,12 @@ void main() {
     await tester.pump();
     expect(find.text('RealHuman1'), findsOneWidget);
     expect(find.text('WaveA_0'), findsNothing);
-    expect(find.text('8 fake hidden'), findsOneWidget);
+    expect(find.text('8 fake hidden, Checking players...'), findsOneWidget);
     monoMs += 2000;
     infoTracker.emitAnswer(wave('WaveB', 1900, includeReal: false), true);
     await tester.pump();
     expect(find.text('Nobody is playing.'), findsOneWidget);
+    expect(find.text('8 fake hidden'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
 
     // MobileDetailsSheet filters ghosts, updates Players tab count, and shows "Nobody is playing." when all hidden.
@@ -2050,7 +2073,7 @@ void main() {
     expect(find.text('Players (2)'), findsWidgets);
     expect(find.text('RealHuman1'), findsOneWidget);
     expect(find.text('WaveA_0'), findsNothing);
-    expect(find.text('8 fake hidden'), findsOneWidget);
+    expect(find.text('8 fake hidden, Checking players...'), findsOneWidget);
     expect(find.textContaining('connecting'), findsNothing);
 
     monoMs += 2000;
@@ -2061,5 +2084,329 @@ void main() {
     expect(find.text('8 fake hidden'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('playersHeaderSummary avoids double-counting across declared bots, feed extraBots, and live-hidden rows', () {
+    // 1. Proven Q3 all-fake server: 23 total, 0 declared, 0 feed extra, 23 hidden, 0 visible.
+    const q3Rec = ServerRecord(name: 'Q3', game: 'Call of Duty 4', players: 23, max: 46, map: 'mp_crash', pingMs: 30, host: '198.51.100.30', port: 28960);
+    final s1 = playersHeaderSummary(
+      rec: q3Rec,
+      rowHumans: 0,
+      rowBots: 23,
+      listedHumans: 0,
+      classifiedBotRows: 0,
+      hiddenFake: 23,
+      validLiveHidden: 23,
+      hideFakePlayers: true,
+    );
+    expect((s1.shownHumans, s1.nonHiddenBots, s1.hiddenFake), (0, 0, 23));
+
+    // 2. A2S server with feed extraBots=31, 24 hidden live, 8 listed -> 1 + 7 bots, 24 fake hidden.
+    const a2sRec = ServerRecord(
+      name: 'A2S',
+      game: 'Counter-Strike 1.6',
+      players: 32,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.31',
+      port: 27015,
+      bots: 31,
+      extraBots: 31,
+      botsByServer: true,
+      appId: 10,
+    );
+    final s2 = playersHeaderSummary(
+      rec: a2sRec,
+      rowHumans: 1,
+      rowBots: 31,
+      listedHumans: 8,
+      classifiedBotRows: 0,
+      hiddenFake: 24,
+      validLiveHidden: 24,
+      hideFakePlayers: true,
+    );
+    expect((s2.shownHumans, s2.nonHiddenBots, s2.hiddenFake), (1, 7, 24));
+
+    // 3. Toggle Hide fake players OFF -> raw 32 humans, 0 bots, 0 hidden.
+    final s3 = playersHeaderSummary(
+      rec: a2sRec,
+      rowHumans: 32,
+      rowBots: 0,
+      listedHumans: 32,
+      classifiedBotRows: 0,
+      hiddenFake: 0,
+      validLiveHidden: 24,
+      hideFakePlayers: false,
+    );
+    expect((s3.shownHumans, s3.nonHiddenBots, s3.hiddenFake), (32, 0, 0));
+
+    // 4. Declared bots preserved with classified bot rows and live-hidden ghosts.
+    const mixedRec = ServerRecord(
+      name: 'Mixed',
+      game: 'Counter-Strike 1.6',
+      players: 18,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 20,
+      host: '198.51.100.32',
+      port: 27015,
+      bots: 4,
+      extraBots: 0,
+      botsByServer: true,
+      appId: 10,
+    );
+    final s4 = playersHeaderSummary(
+      rec: mixedRec,
+      rowHumans: 8,
+      rowBots: 10,
+      listedHumans: 8,
+      classifiedBotRows: 4,
+      hiddenFake: 6,
+      validLiveHidden: 6,
+      hideFakePlayers: true,
+    );
+    expect((s4.shownHumans, s4.nonHiddenBots, s4.hiddenFake), (8, 4, 6));
+  });
+
+  testWidgets('Q3 live fake-bot overlay syncs Players, Details, and ServerList, honors Hide fake players toggle, and guards multi-controller', (tester) async {
+    final cod4 = catalog.byKey('callofduty4')!.name;
+    final srv = ServerRecord(
+      name: 'Randomized Q3 Server',
+      game: cod4,
+      players: 6,
+      max: 46,
+      map: 'mp_crash',
+      pingMs: 32,
+      host: '198.51.100.201',
+      port: 28960,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(
+      internet: <String, List<ServerRecord>>{cod4: <ServerRecord>[srv]},
+    );
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cod4);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult q3Res(List<int> scores) => LiveResult()
+      ..info = srv.copyWith(players: scores.length)
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        for (var i = 0; i < scores.length; i++) PlayerInfo('Ghost_$i', scores[i], '40'),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+
+    // Tick 0..2: prove all 6 Q3 fake players hidden.
+    tracker.emitAnswer(q3Res([15, 14, 16, 12, 13, 17]), true);
+    monoMs += 2500;
+    tracker.emitAnswer(q3Res([11, 18, 12, 16, 9, 10]), true);
+    monoMs += 2500;
+    tracker.emitAnswer(q3Res([17, 11, 18, 10, 15, 16]), true);
+    await tester.pump();
+
+    // All three surfaces match: middle Players, left Details, and upper ServerList row!
+    final band = find.byType(DetailsBand);
+    expect(find.descendant(of: band, matching: find.text('0, 6 fake hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('Nobody is playing.')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('0 (6) / 46')), findsOneWidget);
+    expect((row.humans, row.bots, row.total, row.row.players, row.row.botsByServer), (0, 6, 6, '0 (6) / 46', true));
+    // Non-destructive: raw ServerRecord.bots and extraBots remain untouched (0).
+    expect((row.rec.bots, row.rec.extraBots), (0, 0));
+
+    // Multi-controller safety: a newly opened unproven ServerInfoWindow AND a partially converged
+    // second controller must NOT downgrade the existing 6-bot overlay!
+    final infoCtl = DetailsController(m, tick: const Duration(hours: 1));
+    addTearDown(infoCtl.dispose);
+    infoCtl.pin(row);
+    final infoTracker = net.trackers.last;
+    monoMs += 2000;
+    infoTracker.emitAnswer(q3Res([12, 15, 14, 16, 11, 13]), true);
+    await tester.pump();
+    expect((row.humans, row.bots, row.row.players), (0, 6, '0 (6) / 46'));
+
+    // Toggling Hide fake players OFF immediately reveals all 6 raw rows and restores 6 / 46 across Details & List.
+    m.setHideFakePlayers(false);
+    await tester.pump();
+    expect(m.settings.getBool(ServersModel.hideFakePlayersKey, true), isFalse);
+    expect((row.humans, row.bots, row.row.players), (6, 0, '6 / 46'));
+    expect(find.descendant(of: band, matching: find.text('6 / 46')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('Ghost_0')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('fake hidden')), findsNothing);
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    // Filter Reset must NOT reset srv.hideFakePlayers.
+    m.setFilters(hasPlayers: true);
+    m.resetFilters();
+    expect(m.hideFakePlayers, isFalse);
+
+    // Background learning continues while OFF; toggling back ON hides instantaneously!
+    monoMs += 2500;
+    tracker.emitAnswer(q3Res([8, 12, 9, 13, 18, 9]), true);
+    await tester.pump();
+    m.setHideFakePlayers(true);
+    await tester.pump();
+    expect((row.humans, row.bots, row.row.players), (0, 6, '0 (6) / 46'));
+    expect(find.descendant(of: band, matching: find.text('0, 6 fake hidden')), findsOneWidget);
+
+    // Max-slot change on the same map clears the stale live overlay immediately.
+    monoMs += 2000;
+    tracker.emitAnswer(
+      LiveResult()
+        ..info = srv.copyWith(players: 6, max: 32)
+        ..playersReceived = true
+        ..players = const <PlayerInfo>[
+          PlayerInfo('Clean_0', 10, '25'),
+          PlayerInfo('Clean_1', 8, '30'),
+        ],
+      true,
+    );
+    await tester.pump();
+    expect((row.humans, row.bots, row.row.players), (6, 0, '6 / 32'));
+
+    // Re-establish overlay, deselect under Has users playing filter, and verify 60s TTL expiry clears overlay & re-evaluates filter.
+    row.setLiveRosterHidden(6, mono: Duration(milliseconds: monoMs), map: 'mp_crash', maxSlots: 32);
+    m.trackLiveOverlayRow(row);
+    m.setFilters(hasPlayers: true);
+    m.select(null);
+    await tester.pump();
+    expect(m.view, isEmpty);
+    monoMs += 61000;
+    await tester.pump(const Duration(seconds: 61));
+    expect((row.humans, row.bots, row.row.players), (6, 0, '6 / 32'));
+    expect(m.view.length, 1);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Checking players... clears immediately on pause, offline, and 12s staleness', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Warmup Check Server',
+      game: cs,
+      players: 4,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 0,
+      host: '198.51.100.205',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+      bots: 16,
+      extraBots: 16,
+      botsByServer: true,
+      playersExcludeBots: true,
+    );
+    var monoMs = 1000;
+    var isPaused = false;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ctl = DetailsController(m, paused: (_) => isPaused);
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final tracker = net.trackers.last;
+
+    final warmupRoster = <PlayerInfo>[
+      for (var i = 0; i < 20; i++) PlayerInfo('P$i', i, '${5 + i}:${'${(i * 13) % 60}'.padLeft(2, '0')}'),
+    ];
+    LiveResult tickRes() => LiveResult()
+      ..info = srv.copyWith(players: 20, pingMs: 25, bots: 0, extraBots: 0, botsByServer: false, playersExcludeBots: false)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = warmupRoster;
+
+    tracker.emitAnswer(tickRes(), true);
+    expect(ctl.roster.checking, isTrue);
+
+    // 1. Pausing tracking clears Checking players... immediately.
+    isPaused = true;
+    ctl.follow(true);
+    expect(ctl.roster.checking, isFalse);
+
+    // 2. Resuming and receiving a fresh tick restores Checking players..., then 12s staleness expires it.
+    isPaused = false;
+    ctl.follow(true);
+    monoMs += 2000;
+    net.trackers.last.emitAnswer(tickRes(), true);
+    expect(ctl.roster.checking, isTrue);
+    monoMs += 13000;
+    await tester.pump(const Duration(seconds: 13));
+    expect(ctl.roster.checking, isFalse);
+
+    // 3. Confirmed offline (2 silent ticks) clears Checking players... immediately.
+    monoMs += 1000;
+    net.trackers.last.emitAnswer(tickRes(), true);
+    expect(ctl.roster.checking, isTrue);
+    monoMs += 1000;
+    net.trackers.last.emitAnswer(LiveResult(), false);
+    monoMs += 1000;
+    net.trackers.last.emitAnswer(LiveResult(), false);
+    expect(ctl.answered, isFalse);
+    expect(ctl.roster.checking, isFalse);
+  });
+
+  testWidgets('InfoBody2003 includes hiddenFake and checking in PxCanvas sig for live repaints', (tester) async {
+    final state = ValueNotifier<(int, bool)>((0, true));
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      RehlswHost(
+        colors: classicSkinThemes['2003 Original']!,
+        child: SizedBox(
+          width: 480,
+          height: 520,
+          child: ValueListenableBuilder<(int, bool)>(
+            valueListenable: state,
+            builder: (_, v, _) => InfoBody2003(
+              width: 480,
+              height: 500,
+              titleBar: 20,
+              name: 'Test Server',
+              game: 'Call of Duty 4',
+              address: '198.51.100.50:28960',
+              map: 'mp_crash',
+              players: '0 (12) / 32',
+              latency: '30 ms',
+              locked: false,
+              pings: const <int>[30],
+              lines: const <(String, String)>[],
+              playerRows: const <(String, String, String)>[],
+              playersHint: 'Nobody is playing.',
+              hiddenFake: v.$1,
+              checking: v.$2,
+              cvarsOpen: false,
+              cvars: const <List<String>>[],
+              cvarsHint: '',
+              autoRetry: false,
+              onAutoRetry: null,
+              onCvars: () {},
+              onJoin: null,
+              onRefresh: null,
+              onClose: () {},
+              nameRuns: (s, {bool keepWhite = false}) => <(String, String?)>[(s, null)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final sig1 = tester.widget<PxCanvas>(find.byType(PxCanvas).first).sig;
+    state.value = (12, false);
+    await tester.pump();
+    final sig2 = tester.widget<PxCanvas>(find.byType(PxCanvas).first).sig;
+    expect(sig2, isNot(equals(sig1)));
+    expect(tester.takeException(), isNull);
   });
 }

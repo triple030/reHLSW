@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/desktop.dart';
 import 'package:rehlsw/core/feed_auth.dart';
 import 'package:rehlsw/core/lang.dart';
+import 'package:rehlsw/core/rows.dart';
 import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/core/settings_controller.dart';
 import 'package:rehlsw/core/ui_settings.dart';
@@ -1169,6 +1170,96 @@ void main() {
     expect(floating.height, lessThanOrEqualTo(440), reason: 'Overlay clamps to short viewport height');
     expect(floating.bottom, lessThanOrEqualTo(460), reason: 'Overlay stays inside viewport');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Hide fake players setting defaults on, toggles in Modern & 2003 Settings (zoom 0 & +2), persists, and resets on resetToDefaults', (t) async {
+    await t.runAsync(loadRealFonts);
+    addTearDown(() => NativeWindow.heightShift = 0);
+    final m = model(net: q3Net());
+    addTearDown(m.dispose);
+    final ui = UiSettings(m.settings);
+    final ctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user', servers: m);
+    addTearDown(ctl.dispose);
+
+    expect(ctl.hideFakePlayers, isTrue);
+    expect(m.hideFakePlayers, isTrue);
+
+    // 1. Modern Settings: toggle OFF, verify persistence.
+    final size = SettingsWindow.visibleSizeFor(ui);
+    await t.binding.setSurfaceSize(Size(size.width + 40, size.height + 40));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      RehlswHost(
+        child: SizedBox(
+          width: size.width,
+          height: size.height,
+          child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey<String>('settings:hide-fake-players'));
+    expect(toggle, findsOneWidget);
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(ctl.hideFakePlayers, isFalse);
+    expect(m.hideFakePlayers, isFalse);
+    expect(m.settings.getBool(ServersModel.hideFakePlayersKey, true), isFalse);
+
+    // 2. 2003 Classic Settings at zoom 0 and zoom +2: checkbox is visible, unclipped above frame bottom, and interactive.
+    for (final (zoomStep, shift) in const <(int, double)>[(0, 1.0), (2, 7.0)]) {
+      NativeWindow.heightShift = shift;
+      m.settings.zoomStep = zoomStep;
+      final ui2003 = UiSettings(m.settings)..setSkin('2003');
+      final ctl2003 = SettingsController(ui: ui2003, catalog: catalog, fs: plat.MemFs(), userDir: '/user', servers: m);
+      addTearDown(ctl2003.dispose);
+      final size2003 = SettingsWindow.visibleSizeFor(ui2003);
+      await t.binding.setSurfaceSize(Size(size2003.width + 80, size2003.height + 80));
+      await t.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Skin(
+            ui: ui2003,
+            child: Overlay(
+              initialEntries: <OverlayEntry>[
+                OverlayEntry(
+                  builder: (_) => Center(
+                    child: SizedBox(
+                      width: size2003.width,
+                      height: size2003.height,
+                      child: SettingsWindow(ctl: ctl2003, iconOf: (_) => 'quake3', onClose: () {}),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final winRect = t.getRect(find.byKey(const ValueKey<String>('settings-window')));
+      final resetRect = t.getRect(find.byKey(const ValueKey<String>('settings:reset-filters-game-switch')));
+      final hideRect = t.getRect(find.byKey(const ValueKey<String>('settings:hide-fake-players')));
+      final frameBottom = winRect.bottom - 38;
+      expect(hideRect.top, greaterThanOrEqualTo(resetRect.bottom), reason: 'No overlap at zoomStep=$zoomStep');
+      expect(frameBottom - hideRect.bottom, greaterThanOrEqualTo(10), reason: 'Unclipped above 2003 frame at zoomStep=$zoomStep');
+      if (zoomStep == 0) {
+        await t.tap(find.byKey(const ValueKey<String>('settings:hide-fake-players')));
+        await t.pumpAndSettle();
+        expect(m.hideFakePlayers, isTrue);
+        await t.tap(find.byKey(const ValueKey<String>('settings:hide-fake-players')));
+        await t.pumpAndSettle();
+        expect(m.hideFakePlayers, isFalse);
+      }
+      await t.pumpWidget(const SizedBox());
+    }
+
+    // 3. Global resetToDefaults restores Hide fake players to true (including syncHideFakePlayers path).
+    ctl.resetToDefaults();
+    expect(ctl.hideFakePlayers, isTrue);
+    expect(m.hideFakePlayers, isTrue);
+    expect(ListRow.hideFakePlayersGlobal, isTrue);
   });
 }
 

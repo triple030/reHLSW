@@ -32,6 +32,7 @@ const List<KeyDef> keyTable = [
   KeyDef('srv.autoRefreshSeconds', KeyKind.choice, '0', values: ['0', '30', '60', '120', '300']),
   KeyDef('srv.hideDead', KeyKind.boolean, '0'),
   KeyDef('srv.hideFake', KeyKind.boolean, '1'),
+  KeyDef('srv.hideFakePlayers', KeyKind.boolean, '1'),
   KeyDef('srv.tab', KeyKind.integer, '-1', min: -1, max: 1000),
   KeyDef('srv.game.', KeyKind.text, ''),
   KeyDef('srv.scroll.', KeyKind.text, ''), KeyDef('srv.sel.', KeyKind.text, ''),

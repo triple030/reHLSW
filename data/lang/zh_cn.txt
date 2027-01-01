@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => 使用自定义 Steam 服务器源
 Steam server feed disabled. Check above to re-enable. => Steam 服务器源已禁用。勾选上方以重新启用。
 Custom feed URL active. => 已启用自定义订阅源 URL。
+Checking players... => 正在检查玩家...
+Hide fake players => 隐藏虚假玩家

@@ -270,6 +270,7 @@ class PlayerInfo {
     this.team = '',
     this.deaths,
     this.kind = PlayerKind.human,
+    this.durationSec,
   });
   final String name;
   final int score;
@@ -286,6 +287,9 @@ class PlayerInfo {
   /// Classified player kind (defaults to [PlayerKind.human]).
   final PlayerKind kind;
 
+  /// Raw wire duration in seconds for A2S players (`double.nan` when wire float is invalid; null when unavailable).
+  final double? durationSec;
+
   PlayerInfo copyWith({
     String? name,
     int? score,
@@ -293,6 +297,7 @@ class PlayerInfo {
     String? team,
     int? deaths,
     PlayerKind? kind,
+    double? durationSec,
   }) =>
       PlayerInfo(
         name ?? this.name,
@@ -301,6 +306,7 @@ class PlayerInfo {
         team: team ?? this.team,
         deaths: deaths ?? this.deaths,
         kind: kind ?? this.kind,
+        durationSec: durationSec ?? this.durationSec,
       );
 
   Map<String, Object?> toJson() => {
@@ -371,6 +377,7 @@ class LiveResult {
           team: TextSafe.clean(p.team, 32),
           deaths: p.deaths,
           kind: p.kind,
+          durationSec: p.durationSec,
         ),
     ];
     rules = [for (final r in rules) (TextSafe.clean(r.$1, TextLimits.ruleKey), TextSafe.clean(r.$2, TextLimits.ruleValue))];

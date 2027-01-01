@@ -1251,3 +1251,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed =>
 Steam server feed disabled. Check above to re-enable. =>
 Custom feed URL active. =>
+Checking players... =>
+Hide fake players =>

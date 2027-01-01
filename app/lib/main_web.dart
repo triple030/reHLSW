@@ -140,6 +140,7 @@ Future<void> main() async {
         ..setPreviewScheme(null)
         ..notifyThemesChanged();
       model.syncGeoSettings(persist: false);
+      model.syncHideFakePlayers(persist: false);
     } finally {
       suppressSave = false;
     }
@@ -181,6 +182,7 @@ Future<void> main() async {
       Lang.load(langs, settings.language);
     }
     GeoService.instance.setEnabled(settings.getBool(GeoService.enabledSettingKey, true));
+    model.syncHideFakePlayers(persist: false);
     ui.notifyThemesChanged();
     model.touched();
   };

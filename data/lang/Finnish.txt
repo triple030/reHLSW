@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Käytä mukautettua Steam-palvelinsyötettä
 Steam server feed disabled. Check above to re-enable. => Steam-palvelinsyöte on poistettu käytöstä. Ota se takaisin käyttöön valitsemalla yllä.
 Custom feed URL active. => Mukautettu syötteen URL käytössä.
+Checking players... => Tarkistetaan pelaajia...
+Hide fake players => Piilota valepelaajat

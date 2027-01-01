@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Използвай собствен списък със Steam сървъри
 Steam server feed disabled. Check above to re-enable. => Списъкът със Steam сървъри е изключен. Отметнете по-горе, за да го включите отново.
 Custom feed URL active. => Активен е собствен URL за списък.
+Checking players... => Проверка на играчите...
+Hide fake players => Скрий фалшивите играчи

@@ -557,7 +557,7 @@ class ServerListController extends ChangeNotifier {
             mapW = w;
           }
         }
-        if ((rec.queue > 0 || rec.bots > 0) && playersW < playersCap) {
+        if ((rec.queue > 0 || r.bots > 0) && playersW < playersCap) {
           // the room beside the text: the capacity bar, in a classic look the cell's edges only
           final w = measure(r.row.playersWithQueue) + (classic ? 10.0 : (56.0 * scale).roundToDouble());
           if (w > playersW) {

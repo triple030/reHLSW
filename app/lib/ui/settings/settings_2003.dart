@@ -226,6 +226,7 @@ class SettingsInterface2003 extends StatefulWidget {
       check('Close all windows when a game starts'),
       check('Auto-refresh visible servers') + 6 + 64,
       check('Reset filters when switching games'),
+      check('Hide fake players'),
       check('Offline GeoIP (Country & Region)'),
       check('Split EU region into sub-regions'),
       check('Filter by country instead of region'),
@@ -364,7 +365,7 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
         if (desktop)
           Positioned(
             left: 21,
-            top: 459,
+            top: 457,
             width: math.max(40, col - 70),
             child: ClipRect(
               child: Align(
@@ -381,7 +382,7 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
         if (desktop)
           Positioned(
             left: 21 + col - 64,
-            top: 456,
+            top: 455,
             child: ChoiceBox(
               key: const ValueKey<String>('settings:auto-refresh-seconds'),
               value: ctl.autoRefreshSeconds,
@@ -397,9 +398,17 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
           'settings:reset-filters-game-switch',
           'Reset filters when switching games',
           21,
-          desktop ? 480 : 394,
+          desktop ? 479 : 394,
           ctl.resetFiltersOnGameSwitch,
           ctl.setResetFiltersOnGameSwitch,
+        ),
+        check(
+          'settings:hide-fake-players',
+          'Hide fake players',
+          21,
+          desktop ? 498 : 414,
+          ctl.hideFakePlayers,
+          ctl.setHideFakePlayers,
         ),
         if (widget.webLite)
           button(

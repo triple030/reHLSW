@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Koristi prilagođeni popis Steam poslužitelja
 Steam server feed disabled. Check above to re-enable. => Popis Steam poslužitelja je isključen. Označite iznad za ponovno uključivanje.
 Custom feed URL active. => Aktivan je prilagođeni URL izvora.
+Checking players... => Provjera igrača...
+Hide fake players => Sakrij lažne igrače

@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Izmantot pielāgotu Steam serveru plūsmu
 Steam server feed disabled. Check above to re-enable. => Steam serveru plūsma ir atspējota. Atzīmējiet augstāk, lai ieslēgtu vēlreiz.
 Custom feed URL active. => Aktīva pielāgota plūsmas URL.
+Checking players... => Pārbauda spēlētājus...
+Hide fake players => Slēpt viltus spēlētājus

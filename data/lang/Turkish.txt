@@ -1250,3 +1250,5 @@ Built-in feed is unavailable in self-builds. Add a Steam Web API key (domain: lo
 Use custom Steam server feed => Özel Steam sunucu akışını kullan
 Steam server feed disabled. Check above to re-enable. => Steam sunucu akışı devre dışı. Yeniden etkinleştirmek için yukarıyı işaretleyin.
 Custom feed URL active. => Özel akış URL adresi etkin.
+Checking players... => Oyuncular denetleniyor...
+Hide fake players => Sahte oyuncuları gizle

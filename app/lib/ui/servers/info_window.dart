@@ -215,6 +215,13 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
           key: const ValueKey<String>('info-menu:refresh'),
           onTap: () => unawaited(_details.refresh()),
         ),
+      const MenuEntry.separator(),
+      MenuEntry(
+        'Hide fake players',
+        key: const ValueKey<String>('info-menu:hide-fake-players'),
+        checked: widget.model.hideFakePlayers,
+        onTap: () => widget.model.setHideFakePlayers(!widget.model.hideFakePlayers),
+      ),
     ];
   }
 
@@ -268,6 +275,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
     List<PlayerInfo> players,
     List<PlayerCells> cells,
     int hidden,
+    bool checking,
   }) _infoData() {
     final r = widget.row;
     final f = r.rec;
@@ -334,6 +342,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       players: players,
       cells: cells,
       hidden: roster.hidden,
+      checking: roster.checking,
     );
   }
 
@@ -365,6 +374,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       playerLastHeader: data.withTime ? 'Time' : 'Ping',
       playersHint: data.players.isEmpty ? _details.playersHint(f.players) ?? '' : '',
       hiddenFake: data.hidden,
+      checking: data.checking,
       cvarsOpen: _cvarsOpen,
       cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[]),
       cvarsHint: _details.cvarsHint() ?? '',
@@ -571,11 +581,14 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
                   child: Row(
                     children: <Widget>[
                       Label('Players on this server:', style: t.body, color: c.textSecondary),
-                      if (data.hidden > 0) ...<Widget>[
+                      if (data.hidden > 0 || data.checking) ...<Widget>[
                         SizedBox(width: m.px(6)),
                         Flexible(
                           child: Label(
-                            tr('${data.hidden} fake hidden'),
+                            <String>[
+                              if (data.hidden > 0) tr('${data.hidden} fake hidden'),
+                              if (data.checking) tr('Checking players...'),
+                            ].join(', '),
                             style: t.secondary,
                             color: c.textMuted,
                             ellipsis: true,
