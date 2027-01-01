@@ -1,0 +1,1190 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:rehlsw_core/rehlsw_core.dart';
+
+import '../../core/band_data.dart';
+import '../../core/host_caps.dart';
+import '../../core/rows.dart';
+import '../../core/servers_model.dart';
+
+/// The empty Cvars panel of the band (06 S9, design band-long-name).
+const String bandNoCvars = 'This server sends no cvars.';
+
+/// True when [r] has a direct host:port endpoint (false for invite-only or hub URI rows like WARDOGS or SS14).
+bool hasDirectEndpoint(ListRow r) => r.rec.host.isNotEmpty && r.rec.port > 0;
+
+/// True when [d] only provides a player username roster without scores (e.g. Luanti HTTPS API).
+bool rosterOnlyPlayers(GameDef? d) => d != null && d.key == 'luanti';
+
+class _CachedDetail {
+  const _CachedDetail(this.live, this.at, this.times, [this.livePings = const <int>[]]);
+  final LiveResult live;
+  final Duration at;
+  final PlayerTimes? times;
+  final List<int> livePings;
+}
+
+/// The server of the details band (area 06 S13): follows the selection and tracks it while the band is open and the window
+/// shown: a tick 1 s after each answer (the core's [ServerTracker], through the gate), slower when silent, the rules every 30 s.
+/// Nothing while [paused] says so (Auto-retry on the same server, a game started from here runs on it).
+class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
+  DetailsController(this.model, {this.tick = const Duration(seconds: detailsTickSeconds), this.paused, this.queries = hostHasQueries}) {
+    _active.add(this);
+    WidgetsBinding.instance.addObserver(this);
+    model.rowsTick.addListener(_onModelRowsTick);
+  }
+
+  void _onModelRowsTick() {
+    if (_disposed) return;
+    final r = row;
+    if (r == null || !model.isWardogsRow(r)) return;
+    final cur = r.rec;
+    final prev = live?.info;
+    final raw = cur.raw;
+    final nextRules = <(String, String)>[
+      if (raw != null)
+        for (final kv in raw.entries)
+          if (kv.key != 'wardogs_sky' && kv.key.trim().isNotEmpty && kv.value.trim().isNotEmpty) (kv.key, kv.value),
+    ];
+    final prevRules = live?.rules ?? const <(String, String)>[];
+    var rulesChanged = false;
+    if (nextRules.isNotEmpty) {
+      if (prevRules.length != nextRules.length) {
+        rulesChanged = true;
+      } else {
+        for (var i = 0; i < nextRules.length; i++) {
+          if (prevRules[i].$1 != nextRules[i].$1 || prevRules[i].$2 != nextRules[i].$2) {
+            rulesChanged = true;
+            break;
+          }
+        }
+      }
+    }
+    final changed = prev == null ||
+        prev.map != cur.map ||
+        prev.players != cur.players ||
+        prev.max != cur.max ||
+        prev.queue != cur.queue ||
+        prev.password != cur.password ||
+        prev.joinCode != cur.joinCode ||
+        rulesChanged;
+    if (!changed) return;
+    final res = LiveResult()
+      ..info = cur
+      ..rules = nextRules.isNotEmpty ? nextRules : List<(String, String)>.of(live?.rules ?? const <(String, String)>[]);
+    live = res;
+    _setRoster(r, game, res, commit: false);
+    answered = true;
+    tried = true;
+    _cachePut(r.key, res);
+    _notify();
+  }
+
+  static final Set<DetailsController> _active = <DetailsController>{};
+  static final Expando<LinkedHashMap<String, _CachedDetail>> _modelCaches = Expando<LinkedHashMap<String, _CachedDetail>>();
+
+  static LinkedHashMap<String, _CachedDetail> _cacheFor(ServersModel m) =>
+      _modelCaches[m] ??= LinkedHashMap<String, _CachedDetail>();
+
+  /// Delivers an external live result (e.g. Auto-retry) to the shared cache and every active controller for [r.key].
+  static void deliverExternal(ServersModel model, ListRow r, LiveResult res) {
+    if (res.info != null) {
+      final cache = _cacheFor(model);
+      final prev = cache[r.key];
+      final nextPings = <int>[...?prev?.livePings, if (res.info!.pingMs > 0) res.info!.pingMs];
+      if (nextPings.length > 200) {
+        nextPings.removeRange(0, nextPings.length - 200);
+      }
+      cache.remove(r.key);
+      cache[r.key] = _CachedDetail(res, model.mono(), prev?.times, nextPings);
+      while (cache.length > liveCacheCapacity) {
+        cache.remove(cache.keys.first);
+      }
+    }
+    for (final c in _active.toList()) {
+      if (!c._disposed && identical(c.model, model) && c.row?.key == r.key && c.row != null) {
+        c.took(c.row!, res);
+      }
+    }
+  }
+
+  final ServersModel model;
+
+  /// The host sends queries of its own ([hostHasQueries]). A page does not: its rows come out of a feed.
+  final bool queries;
+
+  /// Ticks of a network without tracking (tests).
+  final Duration tick;
+
+  /// True: no query for this row now.
+  final bool Function(ListRow row)? paused;
+  ListRow? row;
+  LiveResult? live;
+  bool answered = false;
+
+  /// The first query of the shown row has ended, answered or not (06 S9b); until then the tables say nothing.
+  bool tried = false;
+
+  /// Number of live query misses recorded for the currently selected row (reset on answer or row change).
+  int misses = 0;
+  bool asking = false;
+  bool _polling = false;
+  int _ticks = 0;
+  Timer? _timer;
+  Timer? _pauseTimer;
+  Timer? _slowTimer;
+  bool _slowPending = false;
+  int _trackerSilentInRow = 0;
+  int _trackerTicks = 0;
+  int _syntheticRosterStreak = 0;
+  int? _initialListedPlayers;
+  bool _syntheticBannedThisRow = false;
+  bool _reused = false;
+  bool _resolvingCarrier = false;
+  bool _carrierResolved = false;
+  int _carrierGen = 0;
+  bool _open = false;
+  bool _shown = true;
+  bool _disposed = false;
+  ServerTracker? _tracker;
+  PlayerTimes? _cachedTimes;
+  final List<int> _livePings = <int>[];
+  final RosterFilter _rosterFilter = RosterFilter();
+  RosterView _roster = const RosterView(<PlayerInfo>[]);
+  LiveResult? _rosterLive;
+  LiveResult? _lastValidRosterSource;
+
+  static bool _sameRosterScope(LiveResult a, LiveResult b) =>
+      (a.info?.map.trim().toLowerCase() ?? '') == (b.info?.map.trim().toLowerCase() ?? '') &&
+      (a.info?.max ?? 0) == (b.info?.max ?? 0);
+
+  static bool _samePlayerList(List<PlayerInfo> a, List<PlayerInfo> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final pa = a[i];
+      final pb = b[i];
+      if (pa.name != pb.name || pa.score != pb.score || pa.ping != pb.ping || pa.kind != pb.kind) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Filtered player roster for the currently selected server.
+  RosterView get roster {
+    final curLive = live;
+    if (curLive == null) {
+      return const RosterView(<PlayerInfo>[]);
+    }
+    if (!identical(curLive, _rosterLive)) {
+      final r = row;
+      if (r == null) {
+        return RosterView(curLive.players);
+      }
+      return _rosterOf(r, game, curLive, commit: false);
+    }
+    return _roster;
+  }
+
+  void _clearRoster() {
+    _roster = const RosterView(<PlayerInfo>[]);
+    _rosterLive = null;
+    _lastValidRosterSource = null;
+  }
+
+  void _setRoster(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+    _rosterLive = res;
+    if (res == null) {
+      _roster = const RosterView(<PlayerInfo>[]);
+      return;
+    }
+    final validSource = res.playersReceived && !res.infoOnlyFallback && !res.playersTruncated;
+    if (validSource) {
+      _roster = _rosterOf(r, d, res, commit: commit);
+      _lastValidRosterSource = res;
+      return;
+    }
+    final src = _lastValidRosterSource;
+    if (src != null &&
+        res.players.isNotEmpty &&
+        _sameRosterScope(src, res) &&
+        _samePlayerList(src.players, res.players)) {
+      // Reused raw roster (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply):
+      // re-project read-only against the last valid source without committing fallback evidence.
+      _roster = _rosterOf(r, d, src, commit: false);
+      return;
+    }
+    _roster = _rosterOf(r, d, res, commit: commit);
+  }
+
+  RosterView _rosterOf(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+    if (res == null) {
+      return const RosterView(<PlayerInfo>[]);
+    }
+    return _rosterFilter.apply(
+      res,
+      family: d?.family ?? '',
+      gameKey: d?.key ?? r.rec.gameKey,
+      nowMs: model.mono().inMilliseconds,
+      tv: r.rec.tv || (res.info?.tv ?? false),
+      commit: commit,
+    );
+  }
+
+  static const int liveCacheCapacity = 64;
+  static const Duration liveCacheTtl = Duration(seconds: 60);
+  LinkedHashMap<String, _CachedDetail> get _cache => _cacheFor(model);
+  bool _tickSampled = false;
+
+  /// Live-measured ping samples for the currently selected row (excludes stale bulk-scan pings).
+  List<int> get livePings => _livePings;
+
+  /// True once at least one positive live ping has been measured for the selected row.
+  bool get hasLivePing => _livePings.any((p) => p > 0);
+
+  void _recordLivePing(int ms) {
+    _livePings.add(ms);
+    if (_livePings.length > 200) {
+      _livePings.removeRange(0, _livePings.length - 200);
+    }
+  }
+
+  /// True while the first live query is still genuinely in flight after a short grace period (~350 ms).
+  bool get queryingSlow => _slowPending && !tried && !answered && misses == 0 && queries && row != null && _wanted;
+
+  /// True when [r] supports live queries (direct UDP query on desktop, HTTPS live fallback, or WARDOGS detail fetch).
+  bool canLiveQuery(ListRow r) {
+    if (model.isWardogsRow(r)) {
+      return true;
+    }
+    if (!queries) {
+      return false;
+    }
+    if (!unpinged(r)) {
+      return true;
+    }
+    final d = model.catalog.byName(r.rec.game);
+    return d != null && hasDirectEndpoint(r) && hasHttpsLiveFallback(d);
+  }
+
+  void _clearSlowTimer() {
+    _slowTimer?.cancel();
+    _slowTimer = null;
+    _slowPending = false;
+  }
+
+  void clearCache() => _cache.clear();
+  void evictCache(String key) => _cache.remove(key);
+
+  void _cachePut(String key, LiveResult res, {PlayerTimes? times}) {
+    if (res.info == null) {
+      return;
+    }
+    final keepTimes = times ?? _tracker?.times ?? _cachedTimes ?? _cache[key]?.times;
+    final keepPings = _livePings.isNotEmpty ? List<int>.of(_livePings) : (_cache[key]?.livePings ?? const <int>[]);
+    _cache.remove(key);
+    _cache[key] = _CachedDetail(res, model.mono(), keepTimes, keepPings);
+    while (_cache.length > liveCacheCapacity) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
+  _CachedDetail? _cacheGet(String key) {
+    final hit = _cache[key];
+    if (hit == null) {
+      return null;
+    }
+    final age = model.mono() - hit.at;
+    if (age < Duration.zero || age > liveCacheTtl) {
+      _cache.remove(key);
+      return null;
+    }
+    _cache.remove(key);
+    _cache[key] = hit;
+    return hit;
+  }
+
+  GameDef? get game => row == null ? null : model.catalog.byName(row!.rec.game);
+
+  static const Set<String> _multiPacketPlayerFamilies = <String>{'goldsrc', 'gs1', 'q3'};
+
+  /// The hint of an empty Players table, or null while the first query is out (06 S9b).
+  String? playersHint(int players) {
+    if (!tried) {
+      return queryingSlow ? 'Querying...' : null;
+    }
+    final rv = roster;
+    if (rv.hidden > 0 && rv.visible.isEmpty) {
+      return 'Nobody is playing.';
+    }
+    if (row != null && model.isWardogsRow(row!)) {
+      return 'The server does not list its players.';
+    }
+    if (row != null && !hasDirectEndpoint(row!) && queries) {
+      return players == 0 ? 'Nobody is playing.' : 'The server does not list its players.';
+    }
+    if (!queries) {
+      return needsDesktopQueriesNote;
+    }
+    if (answered && players > 0 && live != null && !live!.playersReceived) {
+      if (_reused) {
+        return null;
+      }
+      final t = _tracker;
+      final fam = t?.d.family ?? game?.family ?? '';
+      if (t != null && _multiPacketPlayerFamilies.contains(fam)) {
+        final seenTicks = math.max(t.ticks, _trackerTicks);
+        if (seenTicks <= 1) {
+          return null;
+        }
+      }
+    }
+    return playerListHint(answered: answered, players: players);
+  }
+
+  /// The hint of an empty Cvars table, null while the first query is out (06 S9b).
+  String? cvarsHint() => !tried
+      ? (queryingSlow ? 'Querying...' : null)
+      : !queries && !(row != null && model.isWardogsRow(row!))
+      ? needsDesktopQueriesNote
+      : (!answered ? cvarHintNoAnswer : bandNoCvars);
+
+  /// Nobody pings [r] here: a row of a page, WARDOGS, a hub-URI/invite row without host:port, or a non-UDP/HTTPS game.
+  bool unpinged(ListRow r) {
+    if (!queries || model.isWardogsRow(r) || !hasDirectEndpoint(r)) {
+      return true;
+    }
+    final d = model.catalog.byName(r.rec.game);
+    return d != null && !model.hasUdpQuery(d);
+  }
+
+  /// The player times of the tracked server (S13); falls back to the seeded cache while paused.
+  PlayerTimes? get times => _tracker?.times ?? _cachedTimes;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // minimized or hidden: no tracking (S13); a window without focus stays tracked
+    final shown = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+    if (shown != _shown) {
+      _shown = shown;
+      _check();
+    }
+  }
+
+  bool _pinned = false;
+
+  String _lastDetailSig = '';
+
+  void _logDetailUpdate(ListRow r, GameDef d, LiveResult res) {
+    if (!DebugLog.enabled || res.info == null) return;
+    final lines = detailLines(model.catalog, d, res);
+    String pick(String key) => lines.where((x) => x.$1 == key).map((x) => x.$2).firstOrNull ?? '';
+    final addons = DebugLog.safeVal('addons', pick('AddOns'), maxLen: 48);
+    final limits = DebugLog.safeVal('limits', pick('Limits'), maxLen: 48);
+    final sig = '${r.key}|${res.players.length}|${res.rules.length}|$addons|$limits';
+    if (sig == _lastDetailSig) return;
+    _lastDetailSig = sig;
+    DebugLog.log(
+      'detail',
+      'update ${r.rec.host}:${r.rec.port} game=${d.key} players=${res.players.length} cvars=${res.rules.length} '
+      'addons=${addons.isEmpty ? 'none' : addons} limits=${limits.isEmpty ? 'none' : limits}',
+    );
+  }
+
+  void _logSilent(ListRow r, GameDef? d, String reason) {
+    if (!DebugLog.enabled) return;
+    final lastPing = r.pings.isNotEmpty ? r.pings.last : r.rec.pingMs;
+    DebugLog.log(
+      'ui',
+      'silent ${r.rec.host}:${r.rec.port} game=${d?.key ?? r.rec.game} wasOnline=${r.online} lastPing=${lastPing}ms reason=$reason',
+    );
+  }
+
+  static LiveResult _snapshotLiveResult(ServerRecord rec, {required bool includeRawRules}) {
+    final res = LiveResult()..info = rec;
+    if (!includeRawRules) {
+      return res;
+    }
+    final raw = rec.raw;
+    if (raw != null && raw.isNotEmpty) {
+      final seen = <String>{};
+      for (final kv in raw.entries) {
+        final k = kv.key.trim();
+        final v = kv.value.trim();
+        if (k.isNotEmpty && v.isNotEmpty && seen.add(k.toLowerCase())) {
+          res.rules.add((k, v));
+        }
+      }
+      if (rec.region.isNotEmpty && seen.add('region')) {
+        res.rules.add(('region', rec.region));
+      }
+      if (rec.queue > 0 && seen.add('queue')) {
+        res.rules.add(('queue', '${rec.queue}'));
+      }
+      res.clean();
+    }
+    return res;
+  }
+
+  static int effectiveLiveBots(ListRow r, LiveResult res) {
+    final info = res.info;
+    if (info == null) {
+      return r.rec.bots;
+    }
+    final liveBots = info.bots;
+    if (r.rec.extraBots > 0 && r.rec.bots > liveBots && r.rec.bots <= info.players) {
+      final liveMap = info.map.trim().toLowerCase();
+      final recMap = r.rec.map.trim().toLowerCase();
+      if (liveMap.isEmpty || recMap.isEmpty || liveMap == recMap) {
+        return r.rec.bots;
+      }
+    }
+    return liveBots;
+  }
+
+  bool _updateLiveRosterFake(ListRow r, GameDef d, LiveResult res, {bool isCompleteTick = true}) {
+    final isTv = r.rec.tv || (res.info?.tv ?? false);
+    if (d.family != 'goldsrc' || isTv || !res.playersReceived) {
+      return false;
+    }
+    final claimed = res.info?.players ?? r.rec.players;
+    final maxSlots = res.info?.max ?? r.rec.max;
+    final playerState = classifyLiveA2sPlayers(res, max: maxSlots);
+    final prev = r.liveRosterFake;
+    if (playerState == A2sPlayerState.privacySummary) {
+      _syntheticRosterStreak = 0;
+      r.liveRosterFake = null;
+      final before = r.fake;
+      if (prev != null && r.fake == prev) {
+        r.fake = null;
+      }
+      return r.fake != before;
+    }
+    final proto = res.protocol > 0 ? res.protocol : (res.info?.proto ?? r.rec.proto);
+    final appId = res.info?.appId ?? r.rec.appId;
+    final isGenuineGoldSrc = (proto >= 47 && proto <= 48) || goldSrcEngineApps.contains(appId);
+    final next = livePlayerRosterFakeReason(
+      claimed,
+      res.players,
+      playersReceived: res.playersReceived,
+      checkCountMismatch: isGenuineGoldSrc,
+      tv: isTv,
+      bots: effectiveLiveBots(r, res),
+    );
+    r.liveRosterFake = next;
+    final before = r.fake;
+    final allowed = model.net.bans?.isAllowed(r.rec.host, r.rec.port) == true;
+    if (next != null && !allowed) {
+      r.fake ??= next;
+    } else if (next == null && prev != null && r.fake == prev) {
+      r.fake = null;
+    }
+    if (isCompleteTick) {
+      if (next == syntheticRosterReason) {
+        _syntheticRosterStreak++;
+        final countDiscrepancy = claimed - res.players.length >= 10;
+        final feedInflation = _initialListedPlayers != null && _initialListedPlayers! <= 2 && claimed >= 20;
+        final corroborated = _syntheticRosterStreak >= 2 || countDiscrepancy || feedInflation;
+        final bans = model.net.bans;
+        if (!allowed && corroborated && !_syntheticBannedThisRow && bans != null) {
+          final ev = 'live preview: $claimed/$maxSlots (${res.players.length} listed), streak=$_syntheticRosterStreak';
+          final look = Look(
+            r.rec.host,
+            r.rec.port,
+            syntheticRosterReason,
+            ev,
+            false,
+            _syntheticRosterStreak,
+            res.rules.length,
+            res.players.length,
+          );
+          if (bans.record(look, model.now().toUtc(), game: d.key)) {
+            bans.save();
+          }
+          _syntheticBannedThisRow = true;
+        }
+      } else {
+        _syntheticRosterStreak = 0;
+      }
+    }
+    return r.fake != before;
+  }
+
+  bool _sameRowTarget(ListRow a, ListRow? b) =>
+      b != null && a.key == b.key && a.query == b.query && a.rec.game == b.rec.game;
+
+  void _selectRow(ListRow? next) {
+    _stopTracking();
+    _clearSlowTimer();
+    _refreshGen++;
+    asking = false;
+    misses = 0;
+    _livePings.clear();
+    _tickSampled = false;
+    _trackerSilentInRow = 0;
+    _trackerTicks = 0;
+    _syntheticRosterStreak = 0;
+    _initialListedPlayers = (next != null && next.asked && next.rec.pingMs == 0) ? next.rec.players : null;
+    _syntheticBannedThisRow = false;
+    _reused = false;
+    _resolvingCarrier = false;
+    _carrierResolved = false;
+    _lastDetailSig = '';
+    _rosterFilter.reset();
+    _clearRoster();
+    row = next;
+    final noEndpoint = next != null && !hasDirectEndpoint(next);
+    final wardogs = next != null && model.isWardogsRow(next);
+    final cached = next == null ? null : _cacheGet(next.key);
+    if (noEndpoint) {
+      live = cached?.live ?? _snapshotLiveResult(next.rec, includeRawRules: !wardogs);
+      _setRoster(next, game, live, commit: false);
+      _cachedTimes = cached?.times;
+      answered = true;
+      tried = !wardogs || cached != null;
+    } else if (cached != null) {
+      live = cached.live;
+      _setRoster(next!, game, live, commit: false);
+      _cachedTimes = cached.times;
+      _livePings.addAll(cached.livePings);
+      answered = true;
+      tried = true;
+    } else {
+      live = null;
+      _cachedTimes = null;
+      answered = false;
+      tried = game == null;
+    }
+    _ticks = 0;
+    if (next != null && !tried && queries && hasDirectEndpoint(next)) {
+      _slowTimer = Timer(const Duration(milliseconds: 350), () {
+        if (!_disposed && !tried && !answered && misses == 0 && _sameRowTarget(next, row)) {
+          _slowPending = true;
+          _notify();
+        }
+      });
+    }
+    if (next != null && hasDirectEndpoint(next) && DebugLog.enabled) {
+      DebugLog.log(
+        'live',
+        'select ${next.rec.host}:${next.rec.port} qport=${next.rec.queryPort} game=${game?.key ?? next.rec.game} cached=${cached != null}',
+      );
+    }
+    _notify();
+    if (wardogs) {
+      unawaited(_fetchWardogs(next, gen: _refreshGen));
+    }
+  }
+
+  Future<void> _fetchWardogs(ListRow r, {required int gen, bool forceRefresh = false}) async {
+    try {
+      final detail = await model.fetchWardogsDetail(r, forceRefresh: forceRefresh);
+      if (_disposed || gen != _refreshGen || !_sameRowTarget(r, row)) {
+        return;
+      }
+      final cur = row!;
+      if (detail != null) {
+        final res = detail.toLiveResult()..info = cur.rec;
+        live = res;
+        _setRoster(cur, game, res, commit: false);
+        answered = true;
+        _cachePut(cur.key, res);
+      }
+    } finally {
+      if (!_disposed && gen == _refreshGen && _sameRowTarget(r, row)) {
+        tried = true;
+        _clearSlowTimer();
+        _notify();
+      }
+    }
+  }
+
+  /// A Server info window (06 S0): this row only, tracked while the window is open, the selection is not followed.
+  void pin(ListRow r) {
+    _pinned = true;
+    if (!identical(r, row)) {
+      _selectRow(r);
+    }
+    _open = true;
+    _check();
+  }
+
+  /// Called when the selection or the band changes.
+  int _refreshGen = 0;
+
+  void follow(bool open) {
+    if (_pinned) {
+      return;
+    }
+    _open = open;
+    final sel = open ? model.selected : null;
+    if (!identical(sel, row)) {
+      final cur = row;
+      if (sel != null && cur != null && _sameRowTarget(cur, sel)) {
+        row = sel;
+        _notify();
+      } else {
+        _selectRow(sel);
+      }
+    }
+    _check();
+  }
+
+  bool get _wanted =>
+      _open && _shown && row != null && hasDirectEndpoint(row!) && paused?.call(row!) != true;
+
+  /// Starts or stops the tracking as the state asks; a check every second sees pauses begin and end.
+  void _check() {
+    if (_disposed) {
+      return;
+    }
+    final r = row;
+    if (!_wanted) {
+      _stopTracking();
+      if (r != null && _open) {
+        _pauseTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => _check());
+      } else {
+        _pauseTimer?.cancel();
+        _pauseTimer = null;
+      }
+      return;
+    }
+    _pauseTimer?.cancel();
+    _pauseTimer = null;
+    if (_tracker != null || _resolvingCarrier) {
+      return;
+    }
+    final d = game;
+    GameDef? targetDef = d;
+    if (d != null && askedAs(model.catalog, d).length > 1) {
+      final rowHint = r!.rec.gameKey.trim().toLowerCase();
+      final knownHint = doomCarriers.contains(rowHint)
+          ? rowHint
+          : model.net.carrierOf(r.rec.host, r.rec.port);
+      if (doomCarriers.contains(knownHint)) {
+        targetDef = model.catalog.byKey(knownHint) ?? d;
+      } else if (!_carrierResolved && model.net.queries != null) {
+        _resolvingCarrier = true;
+        unawaited(_resolveCarrierAndTrack(r, d, _refreshGen, _carrierGen));
+        return;
+      }
+    }
+    final bound = r!;
+    final t = targetDef == null
+        ? null
+        : model.net.tracker(
+            targetDef,
+            bound.rec.host,
+            bound.rec.port,
+            bound.rec.queryPort,
+            onPartial: (partial) {
+              final cur = row;
+              if (cur != null && _sameRowTarget(bound, cur)) {
+                _tookPartial(cur, partial);
+              }
+            },
+          );
+    if (t != null) {
+      _tracker = t;
+      t.onPartial ??= (partial) {
+        final cur = row;
+        if (cur != null && _sameRowTarget(bound, cur)) {
+          _tookPartial(cur, partial);
+        }
+      };
+      t.onAnswer = (res, ok) {
+        final cur = row;
+        if (cur != null && _sameRowTarget(bound, cur)) {
+          _took(cur, res, ok);
+        }
+      };
+      unawaited(
+        t.start().catchError((Object _) {
+          if (!_disposed && identical(_tracker, t) && _sameRowTarget(bound, row) && !tried) {
+            tried = true;
+            answered = false;
+            misses++;
+            _clearSlowTimer();
+            _notify();
+          }
+        }),
+      );
+      _timer?.cancel();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _check());
+      return;
+    }
+    // a network without tracking: the old ticks
+    if (_timer == null) {
+      if (model.net.canAsk(d)) {
+        unawaited(refresh());
+      } else {
+        tried = true;
+        _clearSlowTimer();
+        _notify();
+      }
+      // without queries the row is looked up once, its feed changes every few minutes
+      _timer = queries ? Timer.periodic(tick, (_) => unawaited(_tick())) : Timer.periodic(const Duration(seconds: 1), (_) => _check());
+    }
+  }
+
+  Future<void> _resolveCarrierAndTrack(ListRow r, GameDef d, int gen, int cgen) async {
+    try {
+      final f = await model.net.probe(d, r.rec.host, r.rec.port, r.rec.queryPort);
+      if (_disposed || gen != _refreshGen || cgen != _carrierGen || !_sameRowTarget(r, row)) {
+        return;
+      }
+      final cur = row!;
+      if (f != null) {
+        final carrierKey = doomCarriers.contains(f.gameKey)
+            ? f.gameKey
+            : model.net.carrierOf(cur.rec.host, cur.rec.port);
+        cur.answer(
+          f.copyWith(
+            game: d.name,
+            gameKey: carrierKey.isNotEmpty ? carrierKey : f.gameKey,
+          ),
+          at: model.now(),
+          mono: model.mono(),
+        );
+        model.rowTouched(cur);
+      }
+    } on Object {
+      // Fall through and start the tracker with the default carrier.
+    } finally {
+      if (!_disposed && gen == _refreshGen && cgen == _carrierGen && _sameRowTarget(r, row)) {
+        _resolvingCarrier = false;
+        _carrierResolved = true;
+        _check();
+      }
+    }
+  }
+
+  void _stopTracking() {
+    _carrierGen++;
+    _resolvingCarrier = false;
+    _tracker?.stop();
+    _tracker = null;
+    _timer?.cancel();
+    _timer = null;
+    _pauseTimer?.cancel();
+    _pauseTimer = null;
+  }
+
+  /// Zandronum answers one query per address in 10 s (06 S13a): a silent detail query within 10 s of the row's last
+  /// answer shows that answer, no error and the row stays online.
+  bool _reuse(ListRow r, GameDef? d) {
+    // running time (05 L32a): a clock set back must not hold a detail back for the size of the correction
+    final at = r.answeredMono;
+    if (d == null || at == null || (model.mono() - at).inMilliseconds >= zanQuietMs) {
+      return false;
+    }
+    final activeTracker = _tracker;
+    if (activeTracker != null) {
+      if (activeTracker.d.family != 'zandronum') {
+        return false;
+      }
+    } else {
+      final knownCarrier = doomCarriers.contains(r.rec.gameKey)
+          ? r.rec.gameKey
+          : model.net.carrierOf(r.rec.host, r.rec.port);
+      if (knownCarrier.isNotEmpty && knownCarrier != 'zandronum') {
+        return false;
+      }
+      if (!askedAs(model.catalog, d).any((g) => g.family == 'zandronum')) {
+        return false;
+      }
+    }
+    if (live == null) {
+      live = LiveResult()
+        ..info = r.rec
+        ..playersReceived = false;
+      _setRoster(r, d, live, commit: false);
+      _reused = true;
+    }
+    answered = true;
+    tried = true;
+    _clearSlowTimer();
+    return true;
+  }
+
+  void _tookPartial(ListRow r, LiveResult partial) {
+    if (_disposed || !identical(r, row) || partial.info == null) {
+      return;
+    }
+    final d = game;
+    if (d == null) {
+      return;
+    }
+    final prev = live;
+    if (tried && prev != null) {
+      if (partial.players.isEmpty && prev.players.isNotEmpty) {
+        partial.players = prev.players;
+      }
+      if (partial.rules.isEmpty && prev.rules.isNotEmpty) {
+        partial.rules = prev.rules;
+      }
+    }
+    _clearSlowTimer();
+    _trackerSilentInRow = 0;
+    _reused = false;
+    misses = 0;
+    live = partial;
+    _setRoster(r, d, partial, commit: false);
+    answered = true;
+    final recordPing = !_tickSampled;
+    _tickSampled = true;
+    if (recordPing && partial.info!.pingMs > 0) {
+      _recordLivePing(partial.info!.pingMs);
+    }
+    final activeCarrier = _tracker != null && doomCarriers.contains(_tracker!.d.key) ? _tracker!.d.key : '';
+    final keepGameKey = partial.info!.gameKey.isNotEmpty
+        ? partial.info!.gameKey
+        : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
+    r.answer(
+      partial.info!.copyWith(
+        game: d.name,
+        gameKey: keepGameKey,
+        rehldsWon: partial.info!.rehldsWon ?? partial.rehldsWon,
+      ),
+      at: model.now(),
+      mono: model.mono(),
+      recordPing: recordPing,
+      fromFeed: false,
+    );
+    var fakeChanged = false;
+    if (partial.players.isNotEmpty) {
+      r.setPlayers(partial.players, reportedCount: partial.info!.players);
+      fakeChanged = _updateLiveRosterFake(r, d, partial, isCompleteTick: false);
+    }
+    model.rowTouched(r, fakeChanged: fakeChanged);
+    _notify();
+  }
+
+  void _took(ListRow r, LiveResult res, bool ok) {
+    if (_disposed || !identical(r, row)) {
+      return;
+    }
+    final wasTried = tried;
+    final alreadySampled = _tickSampled;
+    _tickSampled = false;
+    _trackerTicks++;
+    tried = true;
+    _clearSlowTimer();
+    final d = game;
+    if (!ok && _reuse(r, d)) {
+      _notify();
+      return;
+    }
+    var fakeChanged = false;
+    if (ok && d != null && res.info != null) {
+      _trackerSilentInRow = 0;
+      _reused = false;
+      misses = 0;
+      live = res;
+      _setRoster(r, d, res, commit: queries);
+      answered = true;
+      if (!alreadySampled && res.info!.pingMs > 0) {
+        _recordLivePing(res.info!.pingMs);
+      }
+      _cachePut(r.key, res);
+      final activeCarrier = _tracker != null && doomCarriers.contains(_tracker!.d.key) ? _tracker!.d.key : '';
+      final keepGameKey = res.info!.gameKey.isNotEmpty
+          ? res.info!.gameKey
+          : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
+      r.answer(
+        res.info!.copyWith(
+          game: d.name,
+          gameKey: keepGameKey,
+          rehldsWon: res.info!.rehldsWon ?? res.rehldsWon,
+        ),
+        at: model.now(),
+        mono: model.mono(),
+        recordPing: !alreadySampled,
+        fromFeed: false,
+      );
+      r.setPlayers(res.players, reportedCount: res.info!.players);
+      fakeChanged = _updateLiveRosterFake(r, d, res);
+      _logDetailUpdate(r, d, res);
+    } else {
+      _trackerSilentInRow++;
+      final answerAge = r.answeredMono == null ? null : (model.mono() - r.answeredMono!);
+      final recentlyOnline = !wasTried &&
+          r.online &&
+          r.consecutiveSilent == 0 &&
+          r.rec.pingMs > 0 &&
+          answerAge != null &&
+          answerAge >= Duration.zero &&
+          answerAge.inSeconds < 60;
+      // 1-tick transient miss guard: keep live data and online state intact on a single miss after a real answer
+      // or right after a recent scan answer while waiting for tick 2.
+      if (_trackerSilentInRow < 2 && ((wasTried && live != null) || recentlyOnline)) {
+        if (recentlyOnline) {
+          tried = false;
+          _slowPending = true;
+        }
+        _notify();
+        return;
+      }
+      misses++;
+      if (!wasTried) {
+        live = null;
+        _clearRoster();
+      }
+      _cache.remove(r.key);
+      answered = false;
+      if (!alreadySampled) {
+        _recordLivePing(0);
+        if (r.online) {
+          _logSilent(r, d, 'tracker');
+        }
+        r.silent(at: model.now(), mono: model.mono());
+      }
+    }
+    model.rowTouched(r, fakeChanged: fakeChanged);
+    _notify();
+  }
+
+  Future<void> _tick() async {
+    final r = row;
+    if (!_wanted || r == null || asking || _polling) {
+      return;
+    }
+    _ticks++;
+    if (fullDetailsAt(_ticks)) {
+      await refresh();
+    } else {
+      _polling = true;
+      try {
+        await refreshRow(r, full: false);
+      } finally {
+        _polling = false;
+      }
+    }
+  }
+
+  /// Refresh: the full details at once (players, cvars); while tracking the next tick now, with the rules.
+  Future<void> refresh() async {
+    final r = row;
+    final d = game;
+    if (r == null || d == null) {
+      return;
+    }
+    if (model.isWardogsRow(r)) {
+      final gen = ++_refreshGen;
+      asking = true;
+      _notify();
+      try {
+        await _fetchWardogs(r, gen: gen, forceRefresh: true);
+      } finally {
+        if (!_disposed && gen == _refreshGen) {
+          asking = false;
+          _notify();
+        }
+      }
+      return;
+    }
+    if (!hasDirectEndpoint(r)) {
+      return;
+    }
+    final t = _tracker;
+    if (t != null) {
+      t.now();
+      return;
+    }
+    final gen = ++_refreshGen;
+    asking = true;
+    _notify();
+    try {
+      final res = await model.net.live(d, r.rec.host, r.rec.port, r.rec.queryPort);
+      if (_disposed || gen != _refreshGen || !_sameRowTarget(r, row)) {
+        return;
+      }
+      final cur = row!;
+      final info = res.info;
+      if (info == null && _reuse(cur, d)) {
+        return;
+      }
+      tried = true;
+      _clearSlowTimer();
+      live = res;
+      answered = info != null;
+      var fakeChanged = false;
+      if (info != null) {
+        _trackerSilentInRow = 0;
+        _reused = false;
+        misses = 0;
+        _setRoster(cur, d, res, commit: queries);
+        if (info.pingMs > 0) {
+          _recordLivePing(info.pingMs);
+        }
+        _cachePut(cur.key, res);
+        cur.answer(
+          info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon),
+          at: model.now(),
+          mono: model.mono(),
+          fromFeed: !queries,
+        );
+        cur.setPlayers(res.players, reportedCount: info.players);
+        fakeChanged = _updateLiveRosterFake(cur, d, res);
+        _logDetailUpdate(cur, d, res);
+      } else {
+        misses++;
+        _setRoster(cur, d, res, commit: false);
+        _cache.remove(cur.key);
+        if (queries) {
+          _recordLivePing(0);
+          if (cur.online) {
+            _logSilent(cur, d, 'refresh');
+          }
+          cur.silent(at: model.now(), mono: model.mono());
+        }
+      }
+      if (info != null || queries) {
+        model.rowTouched(cur, fakeChanged: fakeChanged);
+      }
+    } on Object {
+      if (_disposed || gen != _refreshGen || !_sameRowTarget(r, row)) {
+        return;
+      }
+      final cur = row!;
+      tried = true;
+      _clearSlowTimer();
+      // without queries the feed failed, not the server: its row stays as it was
+      if (!_reuse(cur, d) && queries) {
+        misses++;
+        answered = false;
+        _recordLivePing(0);
+        if (cur.online) {
+          _logSilent(cur, d, 'refresh_err');
+        }
+        cur.silent(at: model.now(), mono: model.mono());
+      }
+    } finally {
+      if (!_disposed && gen == _refreshGen) {
+        asking = false;
+        _notify();
+      }
+    }
+  }
+
+  /// Another part asked the row's server (Auto-retry): its detail shows here without a query of its own.
+  void took(ListRow r, LiveResult res) {
+    if (!identical(r, row) || res.info == null) {
+      return;
+    }
+    tried = true;
+    _clearSlowTimer();
+    _trackerSilentInRow = 0;
+    _reused = false;
+    misses = 0;
+    live = res;
+    _setRoster(r, game, res, commit: queries);
+    answered = true;
+    if (res.info!.pingMs > 0) {
+      _recordLivePing(res.info!.pingMs);
+    }
+    _cachePut(r.key, res);
+    r.setPlayers(res.players, reportedCount: res.info?.players ?? -1);
+    final d = game;
+    if (d != null && _updateLiveRosterFake(r, d, res)) {
+      model.rowTouched(r, fakeChanged: true);
+    }
+    _notify();
+  }
+
+  /// A status query of one row (graph, Refresh server of the row menu).
+  Future<void> refreshRow(ListRow r, {bool full = true}) async {
+    if (full && identical(r, row)) {
+      return refresh();
+    }
+    if (model.isWardogsRow(r)) {
+      await model.fetchWardogsDetail(r, forceRefresh: true);
+      if (identical(r, row) || r.key == row?.key) {
+        _notify();
+      }
+      return;
+    }
+    if (!hasDirectEndpoint(r)) {
+      return;
+    }
+    final d = model.catalog.byName(r.rec.game);
+    try {
+      final f = await model.net.probe(d, r.rec.host, r.rec.port, r.rec.queryPort);
+      if (_disposed) {
+        return;
+      }
+      if (f != null) {
+        r.answer(f.copyWith(game: d?.name ?? f.game), at: model.now(), mono: model.mono(), fromFeed: !queries);
+      } else if (queries) {
+        if (r.online) {
+          _logSilent(r, d, 'refresh');
+        }
+        r.silent(at: model.now(), mono: model.mono());
+      }
+    } on Object {
+      if (_disposed) {
+        return;
+      }
+      if (queries) {
+        if (r.online) {
+          _logSilent(r, d, 'refresh_err');
+        }
+        r.silent(at: model.now(), mono: model.mono());
+      }
+    }
+    model.rowTouched(r);
+    if (identical(r, row) || r.key == row?.key) {
+      _notify();
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _active.remove(this);
+    model.rowsTick.removeListener(_onModelRowsTick);
+    _clearSlowTimer();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopTracking();
+    _rosterFilter.reset();
+    _clearRoster();
+    super.dispose();
+  }
+}
+
+/// The answers a ping graph [width] wide shows for [r]. Nobody pings a WARDOGS row, a non-UDP/HTTPS game, or any row
+/// of a browser: the zeros such a row carries are no lost answers, its graph stays empty.
+List<int> shownPings(ServersModel model, ListRow r, double width, {bool queries = hostHasQueries}) {
+  if (!queries || model.isWardogsRow(r) || !hasDirectEndpoint(r)) {
+    return const <int>[];
+  }
+  final d = model.catalog.byName(r.rec.game);
+  if (d != null && !model.hasUdpQuery(d)) {
+    return const <int>[];
+  }
+  return visiblePings(r.pings, width);
+}
+
+/// The band content (06 S0): info column, Players and Cvars with their grips; the band and the Server info window.
+/// The Game row of the band (06 S0): "Game - mod" when the server runs a mod (the Mod line, else the Mode line, else the
+/// row's mode), named by the mod table; the game's own folder is no mod.
+String bandGameText(Catalog c, GameDef? d, String game, String mod, String mode, String rowMode) {
+  if (d?.key == 'wardogs') return game;
+  final rawPicked = mod.isNotEmpty ? mod : (mode.isNotEmpty ? mode : rowMode);
+  final raw = Q3Text.plain(rawPicked).trim();
+  final jt = JoinTemplates(c);
+  if (raw.isEmpty || jt.isBaseFolder(d, raw)) return game;
+  final sub = Q3Text.plain(jt.modNameFor(d, raw)).trim();
+  final plainGame = Q3Text.plain(game).trim().toLowerCase();
+  return sub.isEmpty || plainGame.contains(sub.toLowerCase()) ? game : '$game - $sub';
+}

@@ -24,7 +24,7 @@ import '../widgets/menus.dart';
 import '../widgets/scroll_lane.dart';
 import '../window/window_frame.dart';
 import 'bottom_parts.dart' show ChoiceBox;
-import 'details_band.dart' show InfoText;
+import 'details_tables.dart' show InfoText;
 import 'export_dialog.dart' show showExportDialog;
 import 'join_dialogs.dart' show AppJoinUi, Dialog2003;
 import 'list_files_io.dart' if (dart.library.js_interop) 'list_files_web.dart';

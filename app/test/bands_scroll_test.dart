@@ -42,7 +42,13 @@ void main() {
           for (final scene in const <String>['servers-info', 'servers-filters']) {
             FlutterError.onError = (d) {
               final s = d.toString();
-              if (s.contains('servers_window.dart') || s.contains('server_list.dart') || s.contains('details_band.dart') || s.contains('filter_band.dart')) {
+              if (s.contains('servers_window.dart') ||
+                  s.contains('server_list.dart') ||
+                  s.contains('details_band.dart') ||
+                  s.contains('details_controller.dart') ||
+                  s.contains('details_tables.dart') ||
+                  s.contains('details_ping_graph.dart') ||
+                  s.contains('filter_band.dart')) {
                 errs.add('step $step $scene: ${s.split(String.fromCharCode(10)).first}');
               }
             };

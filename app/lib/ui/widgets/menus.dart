@@ -12,11 +12,11 @@ import '../../core/mono.dart';
 import '../../theme/shadows.dart';
 import '../../theme/theme.dart';
 import '../classic/px2003_menu.dart';
-import '../window/dialog_window.dart' show ReportSize;
 import '../window/native_popup.dart';
 import 'controls.dart';
 import 'kit_box.dart';
 import 'paint.dart';
+import 'report_size.dart';
 import 'scroll_lane.dart';
 
 export '../../core/letter_jump.dart';

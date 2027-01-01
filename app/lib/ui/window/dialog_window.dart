@@ -10,6 +10,8 @@ import 'window_ready.dart';
 import 'window_timing.dart';
 import 'window_views.dart';
 
+export '../widgets/report_size.dart';
+
 /// True in the program: dialogs (Game Options, Add a game, the install windows) open as their own windows in the middle of
 /// the screen. Tests and check runs keep them inside the calling window.
 bool dialogWindows = false;
@@ -276,32 +278,5 @@ class _DialogHostViewState extends State<DialogHostView> {
       centre: WindowViews.instance.dialogCentres(widget.kind),
       child: ColoredBox(key: _inner, color: RehlswTheme.of(context).content),
     );
-  }
-}
-
-/// Tells the size of [child] after layout, each time it changes (a dialog as tall as its content sizes its window).
-class ReportSize extends StatefulWidget {
-  const ReportSize({super.key, required this.onSize, required this.child});
-
-  final ValueChanged<Size> onSize;
-  final Widget child;
-
-  @override
-  State<ReportSize> createState() => _ReportSizeState();
-}
-
-class _ReportSizeState extends State<ReportSize> {
-  Size? _last;
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final s = mounted ? context.size : null;
-      if (s != null && s != _last && s.height > 0) {
-        _last = s;
-        widget.onSize(s);
-      }
-    });
-    return widget.child;
   }
 }
