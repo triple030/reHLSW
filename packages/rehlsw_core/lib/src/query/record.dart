@@ -212,37 +212,51 @@ class ServerRecord {
     return d;
   }
 
+  static bool _shouldCacheKeywords(String gameKey, String game, int appId, String version) {
+    final v = version.trim();
+    if (v != '1.0.0.0' && !v.startsWith('1.0.0.0 (P')) return false;
+    final k = gameKey.trim().toLowerCase();
+    if (k.isNotEmpty) return k == 'valheim' || k == 'projectzomboid' || k == 'natselection2';
+    final g = game.trim().toLowerCase();
+    if (g.isNotEmpty) return g == 'valheim' || g == 'project zomboid' || g == 'natural selection 2';
+    return appId == 892970 || appId == 108600 || appId == 4920;
+  }
+
   /// Compact JSON for servers.cache.json (omits redundant game and default fields).
-  Map<String, Object?> toCacheJson() => <String, Object?>{
-        'host': host,
-        'port': port,
-        if (name.isNotEmpty) 'name': name,
-        if (players != 0) 'players': players,
-        if (max != 0) 'max': max,
-        if (map.isNotEmpty) 'map': map,
-        if (pingMs != 0) 'pingMs': pingMs,
-        if (password) 'password': true,
-        if (folder.isNotEmpty) 'folder': folder,
-        if (proto != 0) 'proto': proto,
-        if (mode.isNotEmpty) 'mode': mode,
-        if (region.isNotEmpty) 'region': region,
-        if (queue > 0) 'queue': queue,
-        if (queryPort > 0 && queryPort != port) 'queryPort': queryPort,
-        if (bots != 0) 'bots': bots,
-        if (extraBots > 0) 'extraBots': extraBots,
-        if (botsByServer) 'botsByServer': true,
-        if (playersExcludeBots && bots > 0) 'playersExcludeBots': true,
-        if (version.isNotEmpty) 'version': version,
-        if (appId != 0) 'appId': appId,
-        if (invite.isNotEmpty) 'invite': invite,
-        if (joinCode.isNotEmpty) 'joinCode': joinCode,
-        if (gameKey.isNotEmpty) 'gameKey': gameKey,
-        if (listed >= 0) 'listed': listed,
-        if (tv) 'tv': true,
-        if (infoOnly) 'infoOnly': true,
-        if (rosterHash.isNotEmpty) 'rosterHash': rosterHash,
-        if (rehldsWon != null && rehldsWon!.isNotEmpty) 'rehldsWon': rehldsWon!.toJson(),
-      };
+  Map<String, Object?> toCacheJson() {
+    final kw = _shouldCacheKeywords(gameKey, game, appId, version) ? (raw?['keywords'] ?? '') : '';
+    return <String, Object?>{
+      'host': host,
+      'port': port,
+      if (name.isNotEmpty) 'name': name,
+      if (players != 0) 'players': players,
+      if (max != 0) 'max': max,
+      if (map.isNotEmpty) 'map': map,
+      if (pingMs != 0) 'pingMs': pingMs,
+      if (password) 'password': true,
+      if (folder.isNotEmpty) 'folder': folder,
+      if (proto != 0) 'proto': proto,
+      if (mode.isNotEmpty) 'mode': mode,
+      if (region.isNotEmpty) 'region': region,
+      if (queue > 0) 'queue': queue,
+      if (queryPort > 0 && queryPort != port) 'queryPort': queryPort,
+      if (bots != 0) 'bots': bots,
+      if (extraBots > 0) 'extraBots': extraBots,
+      if (botsByServer) 'botsByServer': true,
+      if (playersExcludeBots && bots > 0) 'playersExcludeBots': true,
+      if (version.isNotEmpty) 'version': version,
+      if (kw.isNotEmpty) 'keywords': kw,
+      if (appId != 0) 'appId': appId,
+      if (invite.isNotEmpty) 'invite': invite,
+      if (joinCode.isNotEmpty) 'joinCode': joinCode,
+      if (gameKey.isNotEmpty) 'gameKey': gameKey,
+      if (listed >= 0) 'listed': listed,
+      if (tv) 'tv': true,
+      if (infoOnly) 'infoOnly': true,
+      if (rosterHash.isNotEmpty) 'rosterHash': rosterHash,
+      if (rehldsWon != null && rehldsWon!.isNotEmpty) 'rehldsWon': rehldsWon!.toJson(),
+    };
+  }
 }
 
 /// Classification of one player row in a live server roster.

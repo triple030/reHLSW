@@ -2390,6 +2390,23 @@ mixin _ServersModelScan on _ServersModelBase {
       scheduleFlush();
     }
 
+    bool consumeChoicesDirty() {
+      var changed = false;
+      for (final r in mutatedRows) {
+        if (r.modeDirty) {
+          r.modeDirty = false;
+          _modes = null;
+          changed = true;
+        }
+        if (r.versionDirty) {
+          r.versionDirty = false;
+          _versions = null;
+          changed = true;
+        }
+      }
+      return changed;
+    }
+
     try {
       final got = await net.viewportRequery(
         d,
@@ -2406,13 +2423,22 @@ mixin _ServersModelScan on _ServersModelBase {
       flushTimer = null;
       if (cancelled()) {
         if (!_disposed) {
+          final choicesChanged = consumeChoicesDirty();
           if (mutatedRows.isNotEmpty &&
               (sortDirty || filter.active || hideDead) &&
               tab == ServersTab.internet &&
               identical(internetList, g)) {
             _rowsChanged(mutatedRows, reason: 'viewport');
-          } else if (flushDirty) {
-            rowsTick.value++;
+            if (choicesChanged) {
+              notifyListeners();
+            }
+          } else {
+            if (flushDirty) {
+              rowsTick.value++;
+            }
+            if (choicesChanged) {
+              notifyListeners();
+            }
           }
         }
         return;
@@ -2467,10 +2493,14 @@ mixin _ServersModelScan on _ServersModelBase {
         g.at = at;
         flushDirty = true;
       }
+      final choicesChanged = consumeChoicesDirty();
       if (!_disposed && (sortDirty || _orderDirty || (anyUpdated && (filter.active || hideDead)))) {
         _reanchorGuardMono = _mono();
         if (mutatedRows.isNotEmpty && !_orderDirty) {
           _rowsChanged(mutatedRows, reason: 'viewport');
+          if (choicesChanged) {
+            notifyListeners();
+          }
         } else {
           _viewRebuildReason = 'viewport';
           if (filter.active || hideDead) {
@@ -2482,8 +2512,13 @@ mixin _ServersModelScan on _ServersModelBase {
             rowsTick.value++;
           }
         }
-      } else if (flushDirty && !_disposed) {
-        rowsTick.value++;
+      } else if (!_disposed) {
+        if (flushDirty) {
+          rowsTick.value++;
+        }
+        if (choicesChanged) {
+          notifyListeners();
+        }
       }
       if (anyUpdated && !_disposed) {
         _markViewportCacheDirty();
@@ -2498,6 +2533,9 @@ mixin _ServersModelScan on _ServersModelBase {
         );
       }
     } on Object catch (e) {
+      if (!_disposed && consumeChoicesDirty()) {
+        notifyListeners();
+      }
       if (DebugLog.enabled) {
         final elapsedMs = (_mono() - vpStartMono).inMilliseconds;
         DebugLog.log(

@@ -297,7 +297,39 @@ void main() {
         ..protocol = 17
         ..os = 'Linux'
         ..type = 'Listen';
-      expect(_line(detailLines(cat, ns2, ns2Linux), 'Version'), '1.0.0.0 (Linux, Dedicated, Protocol 17)');
+      final ns2Lines = detailLines(cat, ns2, ns2Linux);
+      expect(_line(ns2Lines, 'Version'), 'Linux, Dedicated, Protocol 17');
+      expect(_line(ns2Lines, 'Server version'), isNull);
+
+      final ns2WithKeywords = LiveResult()
+        ..info = ns2Linux.info!.copyWith(raw: const {'keywords': '347|ns2|R|1|0'})
+        ..protocol = 17
+        ..os = 'Linux'
+        ..type = 'Listen';
+      final ns2KwLines = detailLines(cat, ns2, ns2WithKeywords);
+      expect(_line(ns2KwLines, 'Version'), '347 (Linux, Dedicated, Protocol 17)');
+      expect(_line(ns2KwLines, 'Server version'), '347');
+
+      // Suppressed Steamworks dummy with protocol >= 35 must not fall back to a GoldSrc Half-Life version.
+      final ark = cat.byKey('ark_evolved')!;
+      final arkProto48 = LiveResult()
+        ..info = const ServerRecord(
+          name: 'Truncated ARK Cluster Name Without Version Suffix',
+          game: 'ARK: Survival Evolved',
+          players: 10,
+          max: 70,
+          map: 'TheIsland',
+          pingMs: 30,
+          host: '198.51.100.29',
+          port: 27015,
+          appId: 346110,
+          proto: 48,
+          version: '1.0.0.0 (P48)',
+        )
+        ..protocol = 48
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      expect(_line(detailLines(cat, ark, arkProto48), 'Version'), 'Linux, Dedicated, Protocol 48');
 
       // Genuine GoldSrc/Source Listen and HLTV types remain unchanged.
       final cs16 = cat.byKey('counterstrike16')!;

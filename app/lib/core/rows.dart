@@ -167,10 +167,16 @@ class ListRow {
   /// True when the last [rec] update changed [ServerRecord.mode] and mode dropdown choices should refresh.
   bool modeDirty = false;
 
+  /// True when the last [rec] update changed [effectiveRecordVersion] and version dropdown choices should refresh.
+  bool versionDirty = false;
+
   ServerRecord get rec => _rec;
   set rec(ServerRecord r) {
     if (r.mode != _rec.mode) {
       modeDirty = true;
+    }
+    if (effectiveRecordVersion(r) != effectiveRecordVersion(_rec)) {
+      versionDirty = true;
     }
     if (r.host != _rec.host || r.port != _rec.port) {
       _key = null;
@@ -246,7 +252,7 @@ class ListRow {
       region: _rec.region,
       queue: _rec.queue,
       qport: _rec.queryPort,
-      version: _rec.version,
+      version: effectiveRecordVersion(_rec),
       folder: _rec.folder,
       proto: _rec.proto,
       invite: _rec.invite,
@@ -373,6 +379,22 @@ class ListRow {
         (f.map.isEmpty || _rec.map.isEmpty || f.map == _rec.map);
     final nextMode = _resolveAnswerMode(f, _rec);
     final sameFolder = f.folder.isEmpty || _rec.folder.isEmpty || f.folder.toLowerCase() == _rec.folder.toLowerCase();
+    final sameGame = f.game.isEmpty || _rec.game.isEmpty || f.game.toLowerCase() == _rec.game.toLowerCase();
+    final prevKeywords = _rec.raw?['keywords'] ?? '';
+    final incomingKeywords = f.raw?['keywords'] ?? '';
+    Map<String, String>? nextRaw = f.raw;
+    if (incomingKeywords.isEmpty &&
+        prevKeywords.isNotEmpty &&
+        sameFolder &&
+        sameGame &&
+        recordUsesKeywordsForVersion(_rec)) {
+      final merged = ciMap<String>();
+      if (f.raw != null) {
+        merged.addAll(f.raw!);
+      }
+      merged['keywords'] = prevKeywords;
+      nextRaw = merged;
+    }
     final nowMono = mono ?? _monoFallback.elapsed;
     final isFreshFeed = _isFreshFeedRecord(f, fromFeed: fromFeed);
     var nextBots = f.bots;
@@ -422,6 +444,7 @@ class ListRow {
       extraBots: nextExtraBots,
       botsByServer: nextBotsByServer,
       version: nextVer,
+      raw: nextRaw,
       folder: f.folder.isEmpty ? _rec.folder : f.folder,
       desc: f.desc.isEmpty ? _rec.desc : f.desc,
       appId: f.appId > 0 ? f.appId : (sameFolder ? _rec.appId : 0),
@@ -653,6 +676,7 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
   final rawMode = s('mode');
   final cleanMode = rawMode.isEmpty ? '' : sanitizeMode(gameDef ?? _modeGameDef(game, gameKey, appId), rawMode);
   final cleanBots = n('bots').clamp(0, 100000);
+  final cachedKeywords = s('keywords');
   return ServerRecord(
     name: s('name'),
     game: game,
@@ -675,6 +699,7 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
     playersExcludeBots: j['playersExcludeBots'] == true,
     version: s('version'),
     appId: appId,
+    raw: cachedKeywords.isEmpty ? null : (ciMap<String>()..['keywords'] = cachedKeywords),
     invite: s('invite'),
     joinCode: s('joinCode'),
     listed: j['listed'] is int ? (j['listed'] as int).clamp(-1, 100000) : -1,

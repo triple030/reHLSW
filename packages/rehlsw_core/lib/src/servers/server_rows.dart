@@ -947,6 +947,112 @@ class ServerFilter {
   }
 }
 
+final RegExp _dummyVerProtoTailRx = RegExp(r'\s*\(P\d{1,9}\)$');
+final RegExp _valheimKwGRx = RegExp(r'(?:^|,)g=([0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)');
+final RegExp _valheimKwGameVerRx = RegExp(
+  r'(?:^|,)\s*"?gameversion"?\s*=\s*"?([0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)"?',
+  caseSensitive: false,
+);
+final RegExp _valheimKwBareRx = RegExp(r'^([0-9]+\.[0-9]+\.[0-9]+)(?:[@-]|$)');
+final RegExp _pzKwVerRx = RegExp(r'(?:^|;)VERSION:([^;,\s]+)', caseSensitive: false);
+final RegExp _ns2KwBuildRx = RegExp(r'^(\d{2,5})\|');
+final RegExp _arkNameVerRx = RegExp(r'\(v(\d{3,4}\.\d{1,3}(?:\.\d{1,3})?)\)', caseSensitive: false);
+
+String _steamDummyGameKey(String gameKey, String game, int appId) {
+  String canonical(String raw) => switch (raw.trim().toLowerCase()) {
+    'valheim' => 'valheim',
+    'projectzomboid' || 'project zomboid' => 'projectzomboid',
+    'natselection2' || 'natural selection 2' => 'natselection2',
+    'ark_evolved' || 'ark: survival evolved' => 'ark_evolved',
+    'unturned' => 'unturned',
+    'barotrauma' => 'barotrauma',
+    'synergy' => 'synergy',
+    'dinodday' || 'dino d-day' => 'dinodday',
+    'vrising' || 'v rising' => 'vrising',
+    _ => '',
+  };
+  final k = gameKey.trim();
+  if (k.isNotEmpty) return canonical(k);
+  final g = game.trim();
+  if (g.isNotEmpty) return canonical(g);
+  return switch (appId) {
+    892970 => 'valheim',
+    108600 => 'projectzomboid',
+    4920 => 'natselection2',
+    346110 => 'ark_evolved',
+    304930 => 'unturned',
+    602960 => 'barotrauma',
+    17520 => 'synergy',
+    70000 => 'dinodday',
+    1604030 => 'vrising',
+    _ => '',
+  };
+}
+
+/// Resolves real game versions for Steamworks titles that hardcode dummy A2S/Steam versions (`1.0.0.0` or V Rising `0.0.0.1`),
+/// returning the recovered bare version (capped to [TextLimits.version]), `''` when no real version exists,
+/// or [version] unchanged for non-dummy versions and all other games.
+String effectiveServerVersion(
+  String gameKey,
+  String version, {
+  String game = '',
+  int appId = 0,
+  String keywords = '',
+  String name = '',
+}) {
+  if (version.isEmpty) return '';
+  final target = _steamDummyGameKey(gameKey, game, appId);
+  if (target.isEmpty) return version;
+  final trimmed = version.trim();
+  final bare = trimmed.endsWith(')') ? trimmed.replaceFirst(_dummyVerProtoTailRx, '').trim() : trimmed;
+  if (target == 'vrising') {
+    return bare == '0.0.0.1' ? '' : version;
+  }
+  if (bare != '1.0.0.0') return version;
+  String? extracted;
+  switch (target) {
+    case 'valheim':
+      if (keywords.isNotEmpty) {
+        extracted = _valheimKwGRx.firstMatch(keywords)?.group(1) ??
+            _valheimKwGameVerRx.firstMatch(keywords)?.group(1) ??
+            _valheimKwBareRx.firstMatch(keywords.trim())?.group(1);
+      }
+    case 'projectzomboid':
+      if (keywords.isNotEmpty) {
+        extracted = _pzKwVerRx.firstMatch(keywords)?.group(1);
+      }
+    case 'natselection2':
+      if (keywords.isNotEmpty) {
+        extracted = _ns2KwBuildRx.firstMatch(keywords.trim())?.group(1);
+      }
+    case 'ark_evolved':
+      if (name.isNotEmpty) {
+        final matches = _arkNameVerRx.allMatches(name);
+        if (matches.isNotEmpty) extracted = matches.last.group(1);
+      }
+    default:
+      return '';
+  }
+  if (extracted == null || extracted.isEmpty) return '';
+  return TextSafe.clean(extracted, TextLimits.version);
+}
+
+/// True when [f] belongs to a Steamworks title whose real version is recovered from A2S/Steam `keywords`.
+bool recordUsesKeywordsForVersion(ServerRecord f) {
+  final target = _steamDummyGameKey(f.gameKey, f.game, f.appId);
+  return target == 'valheim' || target == 'projectzomboid' || target == 'natselection2';
+}
+
+/// Resolves [effectiveServerVersion] from a [ServerRecord] without mutating raw [ServerRecord.version].
+String effectiveRecordVersion(ServerRecord f) => effectiveServerVersion(
+  f.gameKey,
+  f.version,
+  game: f.game,
+  appId: f.appId,
+  keywords: f.raw?['keywords'] ?? '',
+  name: f.name,
+);
+
 bool _isQuake2Game(String game) {
   final g = game.trim().toLowerCase();
   return g == 'quake 2' || g == 'quake2';

@@ -116,4 +116,120 @@ void main() {
       expect((List.of(rows)..sort(rowComparator('players', false, catalog))).map((r) => r.no).toList(), desc.map((r) => r.no).toList());
     });
   });
+
+  group('effectiveServerVersion and effectiveRecordVersion', () {
+    test('recovers real versions for Valheim, Project Zomboid, Natural Selection 2, and ARK', () {
+      // Valheim: g=, legacy "gameversion"=, bare legacy tags, and blank fallback.
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: 'g=1.0.32,n=42,m=0'), '1.0.32');
+      expect(effectiveServerVersion('valheim', '1.0.0.0 (P17)', keywords: 'n=42,g=0.219.16'), '0.219.16');
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: '"gameversion"="0.215.2","networkversion"="1"'), '0.215.2');
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: '0.147.3'), '0.147.3');
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: '0.146.11@0.9'), '0.146.11');
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: '0.209.10-ServerCharacters'), '0.209.10');
+      expect(effectiveServerVersion('valheim', '1.0.0.0', keywords: 'n=42'), '');
+      expect(effectiveServerVersion('valheim', '1.0.0.0'), '');
+
+      // Project Zomboid: VERSION:<ver> case-insensitive.
+      expect(effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';VERSION:42.23.0;pvp'), '42.23.0');
+      expect(effectiveServerVersion('projectzomboid', '1.0.0.0 (P17)', keywords: 'version:42.23.0-RC4;modded'), '42.23.0-RC4');
+      expect(effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: 'hidden;hosted'), '');
+
+      // Natural Selection 2: leading pipe-delimited numeric build.
+      expect(effectiveServerVersion('natselection2', '1.0.0.0', keywords: '347|ns2|R|1|0'), '347');
+      expect(effectiveServerVersion('natselection2', '1.0.0.0 (P17)', keywords: '345|ns2|R'), '345');
+      expect(effectiveServerVersion('natselection2', '1.0.0.0', keywords: 'ns2|R'), '');
+
+      // ARK: Survival Evolved: trailing (vX.Y) / (vX.Y.Z) with realistic 3-4 digit major.
+      expect(effectiveServerVersion('ark_evolved', '1.0.0.0', name: 'EU-PvP-TheIsland - (v361.7)'), '361.7');
+      expect(effectiveServerVersion('ark_evolved', '1.0.0.0 (P17)', name: 'Cluster (v358.24) - (v361.7.1)'), '361.7.1');
+      expect(effectiveServerVersion('ark_evolved', '1.0.0.0', name: 'My Cluster (v2.0) PvE'), '');
+      expect(effectiveServerVersion('ark_evolved', '1.0.0.0', name: 'My Cluster (vanilla) PvE'), '');
+      expect(effectiveServerVersion('ark_evolved', '1.0.0.0', name: 'Truncated Server Name - (v361.'), '');
+      // Non-dummy ARK farm spoofed version passes through untouched.
+      expect(effectiveServerVersion('ark_evolved', '361.7 (P17)', name: 'Spoofed - (v358.24)'), '361.7 (P17)');
+    });
+
+    test('suppresses pure dummy versions on allowlisted games only and keeps unrelated games untouched', () {
+      for (final g in const ['unturned', 'barotrauma', 'synergy', 'dinodday']) {
+        expect(effectiveServerVersion(g, '1.0.0.0'), '', reason: g);
+        expect(effectiveServerVersion(g, '1.0.0.0 (P17)'), '', reason: g);
+        expect(effectiveServerVersion(g, '0.0.0.1'), '0.0.0.1', reason: g);
+        expect(effectiveServerVersion(g, '3.24.0.0'), '3.24.0.0', reason: g);
+      }
+
+      // V Rising suppresses only 0.0.0.1, never 1.0.0.0 or real versions.
+      expect(effectiveServerVersion('vrising', '0.0.0.1'), '');
+      expect(effectiveServerVersion('vrising', '0.0.0.1 (P17)'), '');
+      expect(effectiveServerVersion('vrising', '1.0.0.0'), '1.0.0.0');
+      expect(effectiveServerVersion('vrising', '1.1.0.0'), '1.1.0.0');
+
+      // Title and appId matching (appId only used when gameKey and game are empty).
+      expect(effectiveServerVersion('', '1.0.0.0', game: 'Dino D-Day'), '');
+      expect(effectiveServerVersion('', '0.0.0.1', game: 'V Rising'), '');
+      expect(effectiveServerVersion('', '1.0.0.0', appId: 892970, keywords: 'g=1.0.32'), '1.0.32');
+      // Explicit other game must never be overridden by a colliding appId.
+      expect(effectiveServerVersion('halflife_won', '1.0.0.0', appId: 4920), '1.0.0.0');
+      expect(effectiveServerVersion('', '1.0.0.0', game: 'Half-Life (WON)', appId: 4920), '1.0.0.0');
+
+      // Untouched games: Half-Life (WON), 7 Days to Die, Jedi Academy / Q3.
+      expect(effectiveServerVersion('halflife_won', '1.0.0.0'), '1.0.0.0');
+      expect(effectiveServerVersion('halflife_won', '1.0.0.0 (P31)'), '1.0.0.0 (P31)');
+      expect(effectiveServerVersion('7daystodie', '1.0.0.0'), '1.0.0.0');
+      expect(effectiveServerVersion('jediacademy', '1.0.0.0 (P25)'), '1.0.0.0 (P25)');
+      expect(effectiveServerVersion('quake3', '1.0.0.0'), '1.0.0.0');
+    });
+
+    test('caps extracted version length and preserves raw ServerRecord.version for ARK farm detection', () {
+      final longVer = '42.${'9' * 80}';
+      final got = effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';VERSION:$longVer');
+      expect(got.length, TextLimits.version);
+
+      const arkRec = ServerRecord(
+        name: 'Real ARK Cluster - (v361.7)',
+        game: 'ARK: Survival Evolved',
+        players: 10,
+        max: 70,
+        map: 'TheIsland',
+        pingMs: 25,
+        host: '198.51.100.55',
+        port: 27015,
+        appId: 346110,
+        version: '1.0.0.0',
+      );
+      expect(effectiveRecordVersion(arkRec), '361.7');
+      expect(arkRec.version, '1.0.0.0');
+
+      // toCacheJson persists keywords only for keyword-version dummy games (Valheim, PZ, NS2).
+      const pzRec = ServerRecord(
+        name: 'PZ Server',
+        game: 'Project Zomboid',
+        players: 4,
+        max: 32,
+        map: 'Muldraugh, KY',
+        pingMs: 20,
+        host: '198.51.100.56',
+        port: 16261,
+        appId: 108600,
+        version: '1.0.0.0',
+        raw: {'keywords': ';VERSION:42.23.0;pvp'},
+      );
+      expect(pzRec.toCacheJson()['keywords'], ';VERSION:42.23.0;pvp');
+      expect(pzRec.toCacheJson()['version'], '1.0.0.0');
+
+      const rustRec = ServerRecord(
+        name: 'Rust Server',
+        game: 'Rust',
+        players: 50,
+        max: 100,
+        map: 'Procedural Map',
+        pingMs: 20,
+        host: '198.51.100.57',
+        port: 28015,
+        appId: 252490,
+        version: '2595',
+        raw: {'keywords': 'mp100,cp50'},
+      );
+      expect(rustRec.toCacheJson().containsKey('keywords'), isFalse);
+    });
+  });
 }

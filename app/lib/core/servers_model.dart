@@ -2001,7 +2001,13 @@ abstract class _ServersModelBase extends ChangeNotifier {
     fName = settings.get('srv.f.name');
     fMap = settings.get('srv.f.map');
     final savedVer = settings.get('srv.f.version');
-    fVersion = savedVer.isEmpty ? '' : normalizeFilterVersion(savedVer, catalog, game: realOf(game).$1);
+    if (savedVer.isEmpty) {
+      fVersion = '';
+    } else {
+      final selectedGame = realOf(_game[tab] ?? '').$1;
+      final effSavedVer = effectiveServerVersion('', savedVer, game: selectedGame);
+      fVersion = effSavedVer.isEmpty ? '' : normalizeFilterVersion(effSavedVer, catalog, game: selectedGame);
+    }
     fMode = settings.get('srv.f.mode');
     fGeoRegion = settings.get('srv.f.geoRegion');
     fGeoCountry = settings.get('srv.f.geoCountry').trim();
@@ -5147,6 +5153,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
           r.silent(at: at, mono: monoAt);
         }
         r.modeDirty = false;
+        r.versionDirty = false;
       }
     }
 
@@ -5292,6 +5299,11 @@ abstract class _ServersModelBase extends ChangeNotifier {
       r.modeDirty = false;
       _modes = null;
     }
+    final versionChanged = r.versionDirty;
+    if (versionChanged) {
+      r.versionDirty = false;
+      _versions = null;
+    }
     if (!fakeChanged && !_viewDirty) {
       if (_visibleStatsDirty) {
         _recomputeVisibleStats();
@@ -5301,14 +5313,14 @@ abstract class _ServersModelBase extends ChangeNotifier {
         _syncRowVisibleStats(r);
         r.touchGen = ++_touchGen;
         rowsTick.value++;
-        if (modeChanged) {
+        if (modeChanged || versionChanged) {
           notifyListeners();
         }
         return;
       }
     }
     _rowsChanged(<ListRow>[r]);
-    if (modeChanged || fakeChanged) {
+    if (modeChanged || versionChanged || fakeChanged) {
       notifyListeners();
     }
   }

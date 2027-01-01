@@ -688,7 +688,7 @@ mixin _ServersModelFilter on _ServersModelBase {
       final rec = source[i].rec;
       final isQ2 = rec.game == 'Quake 2' || rec.gameKey == 'quake2';
       if (isQ2) hasQuake2 = true;
-      final v = rec.version;
+      final v = effectiveRecordVersion(rec);
       if (v.isNotEmpty && seenRaw.add(isQ2 ? 'q2\u0000$v' : v)) {
         normalized.add(normalizeFilterVersion(v, catalog, game: isQ2 ? 'Quake 2' : ''));
       }

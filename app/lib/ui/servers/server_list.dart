@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart'
-    show DebugLog, Q3Text, ServerRecord, TextSafe, cleanQ2Version, detailMapName, formatWonBaseVersion, l4d1MapInfo, l4d2MapInfo, rehldsWonTooltip, rowDim, stripStdioVersion, usesCaretColorCodes;
+    show DebugLog, Q3Text, ServerRecord, TextSafe, cleanQ2Version, detailMapName, effectiveRecordVersion, formatWonBaseVersion, l4d1MapInfo, l4d2MapInfo, rehldsWonTooltip, rowDim, stripStdioVersion, usesCaretColorCodes;
 
 import '../../core/geo_service.dart';
 import '../../core/host_caps.dart';
@@ -3300,7 +3300,7 @@ String listVersion(String v) {
 /// stripping GoldSrc `/Stdio`, cleaning recognized Quake 2 compiler banners,
 /// and appending `(WON/Steam)` only when crossplay is active.
 String listVersionFor(ServerRecord f) {
-  final v = f.version;
+  final v = effectiveRecordVersion(f);
   final String rawClean;
   if (!v.contains('(')) {
     rawClean = v.trim();

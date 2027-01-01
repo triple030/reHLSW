@@ -890,7 +890,6 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       if (!alreadySampled && res.info!.pingMs > 0) {
         _recordLivePing(res.info!.pingMs);
       }
-      _cachePut(r.key, res);
       final activeCarrier = _tracker != null && doomCarriers.contains(_tracker!.d.key) ? _tracker!.d.key : '';
       final keepGameKey = res.info!.gameKey.isNotEmpty
           ? res.info!.gameKey
@@ -906,6 +905,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         recordPing: !alreadySampled,
         fromFeed: false,
       );
+      if ((res.info!.raw?['keywords'] ?? '').isEmpty && (r.rec.raw?['keywords'] ?? '').isNotEmpty) {
+        res.info = res.info!.copyWith(raw: r.rec.raw);
+      }
+      _cachePut(r.key, res);
       r.setPlayers(res.players, reportedCount: res.info!.players);
       fakeChanged = _updateLiveRosterFake(r, d, res);
       _logDetailUpdate(r, d, res);

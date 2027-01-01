@@ -13,6 +13,7 @@ import '../query/l4d2.dart'
 import '../query/q3.dart' show Q3Text;
 import '../query/record.dart';
 import '../query/rehldswon.dart';
+import 'server_rows.dart' show effectiveRecordVersion;
 
 /// S7: a number above 0 with at most 2 decimals (invariant), else null.
 String? detailNum(String? v) {
@@ -86,10 +87,13 @@ List<(String, String)> detailLines(
         limit('timeleft', 'min left', 'min left');
       }
       add('Friendly Fire', yesNo(rr('mp_friendlyfire')));
-      final infoGv = (r.info?.version ?? '').replaceAll(RegExp(r'\s*\(P\d+\)$|^P\d+$'), '').trim();
+      final rawInfoVer = r.info?.version ?? '';
+      final effInfoVer = r.info == null ? '' : effectiveRecordVersion(r.info!);
+      final dummySuppressed = rawInfoVer.isNotEmpty && effInfoVer.isEmpty;
+      final infoGv = effInfoVer.replaceAll(RegExp(r'\s*\(P\d+\)$|^P\d+$'), '').trim();
       final gp = r.protocol > 0 ? r.protocol : (r.info?.proto ?? 0);
       var gv = rconVersion.isNotEmpty ? rconVersion : infoGv;
-      if (gv.isEmpty && gp >= 35) gv = c.goldVersion(gp).replaceAll(RegExp(r'\s*\(P\d+\)$'), '');
+      if (gv.isEmpty && !dummySuppressed && gp >= 35) gv = c.goldVersion(gp).replaceAll(RegExp(r'\s*\(P\d+\)$'), '');
       final rwInfo = r.rehldsWon ?? RehldsWonInfo.fromRuleLookup(rr);
       final rwon = rwInfo == null ? '' : cleanRehldsWonEngine(rwInfo.engineVersion);
       final isRwon = rwInfo != null || RegExp(r'\(reHLDSWON(?:\s+[^)]+)?\)', caseSensitive: false).hasMatch(infoGv);
@@ -165,7 +169,7 @@ List<(String, String)> detailLines(
         add('Server', l4d2OfficialServerHint);
       }
       final p = r.info?.proto ?? 0;
-      if (p > 0 && p < 40) add('Server version', r.info!.version);
+      if (p > 0 && p < 40) add('Server version', effInfoVer);
     case 'q3':
       final q3Tl = detailNum(rr('timelimit'));
       if (q3Tl != null) {

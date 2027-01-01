@@ -296,7 +296,7 @@ List<(String, String)> baselineDetailLines(
     ver = lines.where((x) => x.$1 == 'Version').map((x) => x.$2).firstOrNull ?? '';
   }
   if (ver.isEmpty) {
-    ver = f.version.trim();
+    ver = effectiveRecordVersion(f).trim();
   }
   if (ver == 'P0' || ver == '(P0)') {
     ver = '';

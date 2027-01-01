@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rehlsw/core/band_data.dart';
 import 'package:rehlsw/core/rows.dart';
 import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
+import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
 
 import 'support.dart';
 
@@ -663,5 +665,191 @@ void main() {
     expect(m.versions, <String>['All', '1.32b Linux', 'Q2PRO r1~6ac4e22']);
     m.setFilters(version: 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar');
     expect(m.versions, <String>['All', '1.32b Linux', 'Q2PRO r1~6ac4e22']);
+  });
+
+  test('Steamworks dummy 1.0.0.0 / 0.0.0.1 recovery stays consistent across display, filter, cache, details, and refresh', () async {
+    const valheimRec = ServerRecord(
+      name: 'Valheim EU',
+      game: 'Valheim',
+      players: 5,
+      max: 10,
+      map: 'Valheim',
+      pingMs: 25,
+      host: '198.51.100.60',
+      port: 2456,
+      appId: 892970,
+      version: '1.0.0.0',
+      raw: <String, String>{'keywords': 'g=1.0.32,n=42'},
+    );
+    const pzRec = ServerRecord(
+      name: 'Zomboid RP',
+      game: 'Project Zomboid',
+      players: 12,
+      max: 32,
+      map: 'Muldraugh, KY',
+      pingMs: 30,
+      host: '198.51.100.61',
+      port: 16261,
+      appId: 108600,
+      version: '1.0.0.0 (P17)',
+      raw: <String, String>{'keywords': ';VERSION:42.23.0;pvp'},
+    );
+    const arkRec = ServerRecord(
+      name: 'EU-PvP-TheIsland - (v361.7)',
+      game: 'ARK: Survival Evolved',
+      players: 18,
+      max: 70,
+      map: 'TheIsland',
+      pingMs: 35,
+      host: '198.51.100.62',
+      port: 7777,
+      appId: 346110,
+      version: '1.0.0.0',
+    );
+    const arkTruncRec = ServerRecord(
+      name: 'EU-PvP-TheIsland Very Long Truncated Hostname Without Suffix',
+      game: 'ARK: Survival Evolved',
+      players: 4,
+      max: 70,
+      map: 'TheIsland',
+      pingMs: 40,
+      host: '198.51.100.63',
+      port: 7777,
+      appId: 346110,
+      version: '1.0.0.0',
+    );
+    const unturnedRec = ServerRecord(
+      name: 'Unturned Vanilla',
+      game: 'Unturned',
+      players: 8,
+      max: 24,
+      map: 'PEI',
+      pingMs: 22,
+      host: '198.51.100.64',
+      port: 27015,
+      appId: 304930,
+      version: '1.0.0.0',
+    );
+    const vrisingRec = ServerRecord(
+      name: 'V Rising Official',
+      game: 'V Rising',
+      players: 20,
+      max: 40,
+      map: 'world',
+      pingMs: 28,
+      host: '198.51.100.65',
+      port: 9876,
+      appId: 1604030,
+      version: '0.0.0.1',
+    );
+
+    expect(listVersionFor(valheimRec), '1.0.32');
+    expect(listVersionFor(pzRec), '42.23.0');
+    expect(listVersionFor(arkRec), '361.7');
+    expect(listVersionFor(arkTruncRec), '');
+    expect(listVersionFor(unturnedRec), '');
+    expect(listVersionFor(vrisingRec), '');
+
+    // Raw version stays intact on every record.
+    expect(arkRec.version, '1.0.0.0');
+    expect(valheimRec.version, '1.0.0.0');
+    expect(vrisingRec.version, '0.0.0.1');
+
+    // Baseline details never leak dummy 1.0.0.0 or 0.0.0.1 on feed rows (proto=0).
+    expect(
+      baselineDetailLines(catalog, catalog.byKey('valheim'), valheimRec).where((x) => x.$1 == 'Version').map((x) => x.$2).single,
+      '1.0.32',
+    );
+    expect(
+      baselineDetailLines(catalog, catalog.byKey('unturned'), unturnedRec).where((x) => x.$1 == 'Version'),
+      isEmpty,
+    );
+    expect(
+      baselineDetailLines(catalog, catalog.byKey('vrising'), vrisingRec).where((x) => x.$1 == 'Version'),
+      isEmpty,
+    );
+
+    // Cache round-trip preserves recovered version via keywords for Valheim / PZ while keeping raw version 1.0.0.0.
+    final cachedPz = recordFromJson(<String, Object?>{...pzRec.toCacheJson(), 'game': pzRec.game});
+    expect(cachedPz, isNotNull);
+    expect(cachedPz!.version, '1.0.0.0 (P17)');
+    expect(effectiveRecordVersion(cachedPz), '42.23.0');
+
+    // ListRow.answer preserves prior keywords on keyword-version games only, not on unrelated games like DayZ.
+    final valheimRow = ListRow(valheimRec, query: const Endpoint('198.51.100.60', 2457));
+    expect(valheimRow.row.version, '1.0.32');
+    valheimRow.answer(
+      valheimRec.copyWith(players: 6, pingMs: 21, version: '1.0.0.0 (P17)', raw: const <String, String>{'version': '1.0.0.0'}),
+    );
+    expect(valheimRow.rec.version, '1.0.0.0 (P17)');
+    expect(valheimRow.row.version, '1.0.32');
+    expect(listVersionFor(valheimRow.rec), '1.0.32');
+
+    const dayzRec = ServerRecord(
+      name: 'DayZ BE',
+      game: 'DayZ',
+      players: 20,
+      max: 60,
+      map: 'chernarusplus',
+      pingMs: 30,
+      host: '198.51.100.66',
+      port: 2302,
+      appId: 221100,
+      version: '1.26',
+      raw: <String, String>{'keywords': 'battleye'},
+    );
+    final dayzRow = ListRow(dayzRec, query: const Endpoint('198.51.100.66', 27016));
+    dayzRow.answer(dayzRec.copyWith(players: 21, raw: const <String, String>{'version': '1.26'}));
+    expect(dayzRow.rec.raw?['keywords'], isNull);
+
+    // Model version dropdown, filtering, and rowTouched invalidation.
+    final net = FakeNet(
+      internet: <String, List<ServerRecord>>{
+        'ARK: Survival Evolved': <ServerRecord>[arkRec, arkTruncRec],
+        'Project Zomboid': <ServerRecord>[pzRec],
+        'Unturned': <ServerRecord>[unturnedRec],
+      },
+    );
+    final savedSettings = plat.Settings()
+      ..set('srv.game.${ServersTab.internet.id}', 'Project Zomboid')
+      ..set('srv.f.version', '1.0.0.0 (P17)')
+      ..setBool('srv.hideDead', false);
+    final m = model(net: net, settings: savedSettings)..setTab(ServersTab.internet);
+    addTearDown(m.dispose);
+    // Stale saved dummy filter 1.0.0.0 (P17) is cleared automatically on load.
+    expect(m.fVersion, '');
+
+    m.chooseGame('Project Zomboid');
+    await pumpEventQueue();
+    expect(m.versions, <String>['All', '42.23.0']);
+    m.setFilters(version: '42.23.0');
+    expect(m.view.length, 1);
+
+    // While a version filter is active, rowTouched keeps the visible row in place for selection stability,
+    // invalidates versions, and notifies listeners; re-filtering reconciles membership cleanly.
+    var notified = 0;
+    m.addListener(() => notified++);
+    final pzRow = m.view.single;
+    pzRow.answer(pzRec.copyWith(raw: const <String, String>{'keywords': ';VERSION:42.24.0;pvp'}));
+    m.rowTouched(pzRow);
+    expect(notified, greaterThan(0));
+    expect(m.view.length, 1);
+    expect(m.versions, <String>['All', '42.23.0', '42.24.0']);
+    m.setFilters(version: '42.24.0');
+    expect(m.view.length, 1);
+    expect(m.versions, <String>['All', '42.24.0']);
+
+    m.setFilters(version: '');
+    m.chooseGame('ARK: Survival Evolved');
+    await pumpEventQueue();
+    expect(m.versions, <String>['All', '361.7']);
+    m.setFilters(version: '361.7');
+    expect(m.view.length, 1);
+    expect(m.view.single.rec.host, '198.51.100.62');
+
+    m.setFilters(version: '');
+    m.chooseGame('Unturned');
+    await pumpEventQueue();
+    expect(m.versions, <String>['All']);
   });
 }
