@@ -695,12 +695,14 @@ class ListRow {
         }
       }
     }
+    final mtaNoneMap = f.map.isEmpty && (f.raw?['map']?.trim().toLowerCase() == 'none');
+    final nextMap = mtaNoneMap ? '' : (f.map.isEmpty ? _rec.map : f.map);
     rec = f.copyWith(
       host: _rec.host,
       port: byQuery ? f.port : _rec.port,
       name: f.name.isEmpty ? _rec.name : f.name,
       max: f.max,
-      map: f.map.isEmpty ? _rec.map : f.map,
+      map: nextMap,
       mode: nextMode,
       region: f.region.isEmpty ? _rec.region : f.region,
       queue: f.queue,
@@ -903,6 +905,11 @@ GameDef? _modeGameDef(String game, String gameKey, int appId) {
 }
 
 String _resolveAnswerMode(ServerRecord f, ServerRecord cur) {
+  final mtaGenericMode = f.mode.isEmpty &&
+      const {'mta', 'mta:sa', 'multi theft auto'}.contains((f.raw?['gametype'] ?? '').trim().toLowerCase());
+  if (mtaGenericMode) {
+    return '';
+  }
   if (f.mode.isEmpty && cur.mode.isEmpty) {
     return '';
   }

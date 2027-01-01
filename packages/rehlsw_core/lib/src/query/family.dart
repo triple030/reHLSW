@@ -274,7 +274,8 @@ Future<ServerRecord?> defaultProbe(QueryFamily fam, QueryEnv env, GameDef d, End
         if (finish) f = (await fam.finish(env, d, f, udp)).cleaned();
         // rule 5b: a crossplay HLDS answers details as WON and A2S_INFO as Steam; the Steam answer comes second
         if (listKeeps(env.catalog, d, f)) {
-          if (!fam.isFallbackAnswer(d, f)) return f;
+          final canUpgrade = fam.probesFor(d, ep).length > 1 || fam.mayChallenge;
+          if (!canUpgrade || !fam.isFallbackAnswer(d, f)) return f;
           fallback ??= f;
           if (!last) {
             final more = fam.lastProbes(d);

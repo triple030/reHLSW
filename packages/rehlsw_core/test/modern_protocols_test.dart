@@ -377,6 +377,7 @@ void main() {
       expect(probed.players, 2);
       expect(probed.max, 100);
       expect(probed.mode, 'LS-RP v3');
+      expect(probed.map, isEmpty);
 
       final live = await clock.run(() => q.live(d, ip, port));
       expect(live.info?.version, 'open.mp 1.2');

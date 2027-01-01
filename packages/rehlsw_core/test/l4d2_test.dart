@@ -775,7 +775,12 @@ void main() {
       final cs2Empty = ServerRow(name: 'CS2 Idle', game: 'Counter-Strike 2', map: '<empty>', folder: 'csgo');
       expect(cs2Empty.displayMap, '');
       expect(cs2Empty.map, '<empty>');
-      expect(detailMapName('Counter-Strike 2', '<empty>'), '<empty>');
+      expect(detailMapName('Counter-Strike 2', '<empty>'), '');
+      expect(detailMapName('Counter-Strike 2', ' <EMPTY> '), '');
+      expect(detailMapName('OpenRA: Red Alert', 'd7b94438'), '');
+      expect(detailMapName('OpenRA: Combined Arms', '53ff4313'), '');
+      expect(detailMapName('OpenHV', '101e1448'), '');
+      expect(detailMapName('OpenRA: Red Alert', 'Ore Lord'), 'Ore Lord');
 
       final csgoBare = ServerRow(
         name: 'CSGO Bare WS',

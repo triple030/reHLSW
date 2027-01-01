@@ -2587,6 +2587,66 @@ void main() {
       expect(probeCustom.ok, isTrue);
       expect(hits, ['$_feedBase/index.json.gz']);
     });
+
+    test('decodeFeedRow parses WON protocol from v and Insurgency/NMRiH modes from keywords', () {
+      final won = cat.byKey('halflife_won')!;
+      final cs15 = decodeFeedRow(won, {
+        'a': '128.140.39.234:27016',
+        'n': 'Berlin Deathmatch CS 1.5',
+        'm': 'de_dust2',
+        'g': 'cstrike',
+        'v': '1.1.1.0 (P46)',
+        'p': 6,
+        'x': 20,
+      })!;
+      expect(cs15.proto, 46);
+      expect(
+        gameCell(ServerRow(name: cs15.name, game: cs15.game, folder: cs15.folder, version: cs15.version, proto: cs15.proto), cat),
+        'Counter-Strike 1.5 (cstrike)',
+      );
+
+      final hl1108 = decodeFeedRow(won, {
+        'a': '128.140.39.235:27015',
+        'n': 'Old WON',
+        'm': 'crossfire',
+        'g': 'valve',
+        'v': '1.1.0.8 (P45)',
+      })!;
+      expect(hl1108.proto, 45);
+
+      final hl1016 = decodeFeedRow(won, {
+        'a': '128.140.39.236:27015',
+        'n': 'Classic WON',
+        'm': 'boot_camp',
+        'g': 'valve',
+        'v': '1.0.1.6 (P40)',
+      })!;
+      expect(hl1016.proto, 40);
+
+      final ins = cat.byKey('insurgency')!;
+      final insRow = decodeFeedRow(ins, {
+        'a': '193.221.192.5:27015',
+        'n': 'Ins Push',
+        'm': 'sinjar',
+        'g': 'insurgency',
+        'i': 222880,
+        'd': 'Insurgency',
+        'k': 'g:push,p:nwi/pvp_sustained,battleye,noff',
+      })!;
+      expect(insRow.mode, 'Push');
+
+      final nmrih = cat.byKey('nmrih')!;
+      final nmrihRow = decodeFeedRow(nmrih, {
+        'a': '212.64.5.85:27070',
+        'n': 'NMRiH Pub',
+        'm': 'nmo_broadway',
+        'g': 'nmrih',
+        'i': 224260,
+        'd': 'No More Room in Hell',
+        'k': 'objective,classic,ff:off',
+      })!;
+      expect(nmrihRow.mode, 'Objective');
+    });
   });
 }
 

@@ -81,8 +81,14 @@ Future<List<(String, List<ServerRecord>)>> deepScan(QueryEnv env, List<GameDef> 
   final fams = Families(env.clock);
   final probes = <Uint8List>[];
   for (final r in reps) {
-    for (final p in fams.of(r)?.probes(r) ?? const <Uint8List>[]) {
+    final fam = fams.of(r);
+    for (final p in fam?.probes(r) ?? const <Uint8List>[]) {
       if (p.isNotEmpty && !probes.any((x) => bytesEqual(x, p))) probes.add(p);
+    }
+    if (fam?.name == 'teeworlds') {
+      for (final p in fam?.lastProbes(r) ?? const <Uint8List>[]) {
+        if (p.isNotEmpty && !probes.any((x) => bytesEqual(x, p))) probes.add(p);
+      }
     }
   }
   final udp = await env.net.bulkUdp();
@@ -233,13 +239,19 @@ class LanRows {
   }
 
   /// Adds the answers of a family; returns the new rows.
-  List<ServerRecord> assign(Catalog c, List<GameDef> family, List<ServerRecord> raw) {
+  List<ServerRecord> assign(
+    Catalog c,
+    List<GameDef> family,
+    List<ServerRecord> raw, {
+    bool Function(GameDef owner, ServerRecord prev, ServerRecord next)? canUpgrade,
+  }) {
     final mine = <ServerRecord>[];
     for (final f in raw) {
       final (owner, sure) = lanOwnerSure(c, family, f);
       final at = '${f.host}:${f.port}';
       final had = _rows[at];
-      if (owner == null || (had != null && (had.$2 || !sure))) continue;
+      final upgrades = owner != null && had != null && (canUpgrade?.call(owner, had.$1, f) ?? false);
+      if (owner == null || (had != null && !upgrades && (had.$2 || !sure))) continue;
       // Cap per-host and total rows so one computer answering from every port (or with forged addresses) cannot fill the list
       if (had == null) {
         final n = _perHost[f.host] ?? 0;

@@ -69,7 +69,10 @@ NativeAnswer? buildNwn(GameDef d, List<Uint8List?> r, Endpoint from, int ping) {
     'module': TextSafe.clean(module, 64),
     'pvp': switch (b[13]) { 0 => 'none', 1 => 'party', 2 => 'full', _ => '' },
     'levels': '${b[8]} - ${b[9]}',
-    'description': TextSafe.clean(desc, 300),
+    'description': TextSafe.clean(
+      desc.replaceAll(RegExp(r'[\r\n]+'), ' ').replaceAll(RegExp(r' {2,}'), ' ').trim(),
+      300,
+    ),
     'expansions': x & 1 != 0 ? (x & 2 != 0 ? 'XP1, XP2' : 'XP1') : (x & 2 != 0 ? 'XP2' : ''),
     'elc': b[16] != 0 ? 'yes' : 'no',
     'pause allowed': b[14] != 0 ? 'yes' : 'no',

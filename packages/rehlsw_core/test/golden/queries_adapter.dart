@@ -155,6 +155,8 @@ class QueriesAdapter extends AreaAdapter {
         m(m(m(e)['result'])['info'])['version'] = '1.36 (P68)';
         m(m(m(e)['result'])['info'])['rosterHash'] = '277944c704634bd3';
         m(m(m(e)['result'])['info'])['bots'] = 0;
+      case 'live-qw-status': // QW live keeps mode strictly from `mode` rule (no *gamedir duplication)
+        m(m(m(e)['result'])['info'])['mode'] = '';
       case 'live-q3-urt-mode': // fix rule 36: the game's modes table and version in the detail
         m(m(m(e)['result'])['info'])['mode'] = 'Team Survivor';
         m(m(m(e)['result'])['info'])['version'] = '4.3.4 (P68)';

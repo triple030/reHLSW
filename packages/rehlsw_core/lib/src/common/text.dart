@@ -488,3 +488,37 @@ String stripSampColorTags(String s) {
   if (!s.contains('{')) return s;
   return s.replaceAll(_sampColorTagRx, '');
 }
+
+final RegExp _htmlEntityRx = RegExp(r'&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]{2,8}));');
+
+bool _validHtmlEntityCodePoint(int cp) =>
+    cp >= 0x20 && cp <= 0x10FFFF && !(cp >= 0x7F && cp <= 0x9F) && !(cp >= 0xD800 && cp <= 0xDFFF);
+
+/// Decodes common named and numeric HTML entities in a single pass without double-decoding.
+String decodeHtmlEntities(String s) {
+  if (!s.contains('&')) return s;
+  final cut = s.length > TextSafe.maxIn ? s.substring(0, TextSafe.maxIn) : s;
+  return cut.replaceAllMapped(_htmlEntityRx, (m) {
+    final dec = m.group(1);
+    if (dec != null) {
+      final cp = int.tryParse(dec);
+      if (cp != null && _validHtmlEntityCodePoint(cp)) return String.fromCharCode(cp);
+      return m.group(0)!;
+    }
+    final hex = m.group(2);
+    if (hex != null) {
+      final cp = int.tryParse(hex, radix: 16);
+      if (cp != null && _validHtmlEntityCodePoint(cp)) return String.fromCharCode(cp);
+      return m.group(0)!;
+    }
+    return switch (m.group(3)!.toLowerCase()) {
+      'amp' => '&',
+      'lt' => '<',
+      'gt' => '>',
+      'quot' => '"',
+      'apos' => "'",
+      'nbsp' => ' ',
+      _ => m.group(0)!,
+    };
+  });
+}

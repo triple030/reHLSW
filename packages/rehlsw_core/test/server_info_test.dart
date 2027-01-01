@@ -1549,5 +1549,122 @@ void main() {
       expect(vrDupStandalone.length, 1);
       expect(vrDupStandalone.single[2], 'Primary');
     });
+
+    test('Classic/Source/Indie detailLines: QW mode, Q2 gamedir, QL Clan Arena roundlimit, NMRiH/Sven/Q3/Renegade FF, Arma 3 AddOns, CS2 noMod', () {
+      // QuakeWorld prefers mode rule over deathmatch fallback.
+      final qw = cat.byKey('quakeworld')!;
+      final qwFfa = LiveResult()
+        ..rules = const [('*version', 'MVDSV HBE 1.2.1'), ('mode', 'ffa'), ('deathmatch', '3')];
+      expect(_line(detailLines(cat, qw, qwFfa), 'Mode'), 'ffa');
+      final qwDm = LiveResult()..rules = const [('deathmatch', '3')];
+      expect(_line(detailLines(cat, qw, qwDm), 'Mode'), 'Deathmatch 3');
+
+      // Quake 2 prefers gamedir over version-like gamename (e.g. Rocket Arena 2), and falls back to game when gamedir is blank.
+      final q2 = cat.byKey('quake2')!;
+      final q2Ra2 = LiveResult()
+        ..rules = const [('gamedir', 'arena'), ('gamename', 'v2.210')];
+      expect(_line(detailLines(cat, q2, q2Ra2), 'Mod'), 'Arena');
+      final q2BlankDir = LiveResult()
+        ..rules = const [('gamedir', '  '), ('game', 'arena'), ('gamename', 'v2.210')];
+      expect(_line(detailLines(cat, q2, q2BlankDir), 'Mod'), 'Arena');
+      final q2VerOnly = LiveResult()..rules = const [('gamename', 'v2.210')];
+      expect(_line(detailLines(cat, q2, q2VerOnly), 'Mod'), isNull);
+
+      // Quake Live Clan Arena and Attack and Defend use roundlimit instead of stale fraglimit/capturelimit.
+      final ql = cat.byKey('quakelive')!;
+      final qlCa = LiveResult()
+        ..info = const ServerRecord(
+          name: 'QL CA',
+          game: 'Quake Live',
+          players: 8,
+          max: 16,
+          map: 'campgrounds',
+          pingMs: 20,
+          host: '198.51.100.60',
+          port: 27961,
+          raw: {'g_gametype': '4', 'g_factory': 'ca', 'roundlimit': '10', 'fraglimit': '50', 'capturelimit': '8'},
+        )
+        ..rules = const [
+          ('g_gametype', '4'),
+          ('g_factory', 'ca'),
+          ('roundlimit', '10'),
+          ('fraglimit', '50'),
+          ('capturelimit', '8'),
+          ('timelimit', '0'),
+        ];
+      expect(_line(detailLines(cat, ql, qlCa), 'Limits'), '10 rounds');
+      expect(baselineLimitsOf(ql, qlCa.info!), '10 rounds');
+      final qlAd = LiveResult()
+        ..info = const ServerRecord(
+          name: 'QL AD',
+          game: 'Quake Live',
+          players: 6,
+          max: 16,
+          map: 'ironworks',
+          pingMs: 20,
+          host: '198.51.100.62',
+          port: 27961,
+          mode: 'Attack and Defend',
+          raw: {'roundlimit': '8', 'fraglimit': '50', 'capturelimit': '8'},
+        )
+        ..rules = const [('roundlimit', '8'), ('fraglimit', '50'), ('capturelimit', '8')];
+      expect(_line(detailLines(cat, ql, qlAd), 'Limits'), '8 rounds');
+      expect(baselineLimitsOf(ql, qlAd.info!), '8 rounds');
+
+      // NMRiH falls back to keywords ff:on/ff:off for Friendly Fire.
+      final nmrih = cat.byKey('nmrih')!;
+      final nmrihOff = LiveResult()
+        ..info = const ServerRecord(
+          name: 'NMRiH Off',
+          game: 'No More Room in Hell',
+          players: 4,
+          max: 8,
+          map: 'nmo_broadway',
+          pingMs: 20,
+          host: '198.51.100.61',
+          port: 27015,
+          appId: 224260,
+          raw: {'keywords': 'objective,classic,ff:off'},
+        );
+      expect(_line(detailLines(cat, nmrih, nmrihOff), 'Friendly Fire'), 'No');
+      final nmrihOn = LiveResult()
+        ..info = nmrihOff.info!.copyWith(raw: const {'keywords': 'survival,ff:on'});
+      expect(_line(detailLines(cat, nmrih, nmrihOn), 'Friendly Fire'), 'Yes');
+
+      // Sven Co-op, Quake 3, and Renegade omit Friendly Fire: Not set when rule is absent.
+      final sven = cat.byKey('svencoop')!;
+      expect(_line(detailLines(cat, sven, LiveResult()), 'Friendly Fire'), isNull);
+      expect(_line(detailLines(cat, sven, LiveResult()..rules = const [('mp_friendlyfire', '1')]), 'Friendly Fire'), 'Yes');
+
+      final q3 = cat.byKey('quake3')!;
+      expect(_line(detailLines(cat, q3, LiveResult()..rules = const [('g_gametype', '0')]), 'Friendly Fire'), isNull);
+      expect(_line(detailLines(cat, q3, LiveResult()..rules = const [('g_friendlyFire', '1')]), 'Friendly Fire'), 'Yes');
+
+      final ren = cat.byKey('renegade')!;
+      expect(_line(detailLines(cat, ren, LiveResult()..rules = const [('source', 'W3D Hub (HTTPS)')]), 'Friendly Fire'), isNull);
+      expect(_line(detailLines(cat, ren, LiveResult()..rules = const [('friendlyfire', '1')]), 'Friendly Fire'), 'Yes');
+
+      // Arma 3 AddOns parses mod 0 / mod 1..N / dlc 1..N rules.
+      final arma3 = cat.byKey('arma3')!;
+      final a3Modded = LiveResult()
+        ..rules = const [
+          ('mod 0', '4 required, 1 missing'),
+          ('mod 1 (installed)', '@CBA_A3'),
+          ('mod 2 (missing)', '@ace'),
+          ('mod 3 (installed)', '@TFAR'),
+          ('dlc 4', 'Global Mobilization'),
+        ];
+      expect(_line(detailLines(cat, arma3, a3Modded), 'AddOns'), '@CBA_A3, @ace, @TFAR (+1 more)');
+      final a3None = LiveResult()..rules = const [('mod 0', 'none required')];
+      expect(_line(detailLines(cat, arma3, a3None), 'AddOns'), 'None');
+
+      // CS2 direct join omits -game csgo because noMod is csgo.
+      final cs2 = cat.byKey('counterstrike2')!;
+      expect(jt.build(cs2, '110.42.9.139', 27035, mod: 'csgo'), ['+connect', '110.42.9.139:27035']);
+      expect(
+        jt.build(cs2, '110.42.9.139', 27035, mod: 'csgo', password: 'pw'),
+        ['+password', 'pw', '+connect', '110.42.9.139:27035'],
+      );
+    });
   });
 }

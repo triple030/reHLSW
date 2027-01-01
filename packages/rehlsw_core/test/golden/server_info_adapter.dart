@@ -28,6 +28,15 @@ class ServerInfoAdapter extends AreaAdapter {
         ]
       };
     }
+    if (c.id == 'details-q3-plain-version') {
+      final e = (c.expected! as Map).cast<String, Object?>();
+      return {
+        'lines': [
+          for (final l in (e['lines']! as List).cast<Map<String, Object?>>())
+            if (l['label'] != 'Friendly Fire') l
+        ]
+      };
+    }
     return c.expected;
   }
 

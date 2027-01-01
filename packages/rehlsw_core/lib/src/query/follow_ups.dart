@@ -190,7 +190,7 @@ Future<List<ServerRecord>> listFollowUps(
 }) async {
   bool stopped() => cancelled?.call() ?? false;
   if (stopped()) return rows;
-  final odd = recheckSet(rows, asked);
+  final odd = d.family == 'goldsrc' ? recheckSet(rows, asked) : const <ServerRecord>[];
   final claims = playerClaims(q, d, rows, asked);
   final claimSet = claims.toSet();
   final obsOnly = onPlayers == null

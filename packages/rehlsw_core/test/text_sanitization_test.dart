@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:rehlsw_core/src/common/legacy_text.dart' show decodeQuakeCharset;
 import 'package:rehlsw_core/src/query/ase.dart' show parseAse;
+import 'package:rehlsw_core/src/query/nwn.dart' show buildNwn;
 import 'package:rehlsw_core/src/query/d3.dart' show IdTech4Family;
 import 'package:rehlsw_core/src/query/desc_mode.dart' show descMode, sanitizeMode;
 import 'package:rehlsw_core/src/query/goldsrc.dart' show ff4, parseDetails, parseSourceInfo;
@@ -275,6 +276,7 @@ void main() {
       final rec = parseSampInfo(samp, pkt, const Endpoint('198.51.100.71', 7777), 30)!;
       expect(rec.name, 'Lumo Online / \u0421\u0435\u0440\u0432\u0435\u0440: 01');
       expect(rec.mode, 'Freeroam');
+      expect(rec.map, isEmpty);
     });
   });
 
@@ -374,6 +376,46 @@ void main() {
           .takeBytes();
       final aseRec = parseAse(mta, asePkt, const Endpoint('198.51.100.80', 22126), 15)!;
       expect(aseRec.mode, '');
+
+      // MTA literal "None" map and generic "MTA:SA" mode suppressed; real map/mode preserved.
+      final mtaPlaceholder = (BytesBuilder(copy: false)
+            ..add(latin1Bytes('EYE1'))
+            ..add(_aseStr('mta'))
+            ..add(_aseStr('22003'))
+            ..add(_aseStr('MTA Placeholder'))
+            ..add(_aseStr('MTA:SA'))
+            ..add(_aseStr('None'))
+            ..add(_aseStr('1.6'))
+            ..add(_aseStr('0'))
+            ..add(_aseStr('10'))
+            ..add(_aseStr('100')))
+          .takeBytes();
+      final mtaRec = parseAse(mta, mtaPlaceholder, const Endpoint('198.51.100.82', 22126), 15)!;
+      expect(mtaRec.map, '');
+      expect(mtaRec.mode, '');
+
+      // NWN EE multi-line description replaces line breaks with spaces so words stay separated.
+      final nwn = cat.byKey('neverwinter_ee')!;
+      final bnxi = Uint8List.fromList([
+        ...latin1Bytes('BNXR'),
+        0, 0, 0, 0, 1, 40, 2, 32, 0, 1, 1, 0, 1, 0, 3,
+        5, ...latin1Bytes('Sigil'),
+        ...latin1Bytes('8193.36.12'),
+      ]);
+      List<int> nwnStr(String s) {
+        final b = latin1Bytes(s);
+        return [b.length & 0xFF, (b.length >> 8) & 0xFF, (b.length >> 16) & 0xFF, (b.length >> 24) & 0xFF, ...b];
+      }
+      final bndr = Uint8List.fromList([
+        ...latin1Bytes('BNDR'),
+        0, 0,
+        ...nwnStr(''),
+        ...nwnStr('Heartlands\r\nType: Roleplay\nForum: https://example.org'),
+        ...nwnStr('8193.36.12'),
+        3, 0,
+      ]);
+      final nwnAns = buildNwn(nwn, [bnxi, null, bndr], const Endpoint('198.51.100.83', 5121), 20)!;
+      expect(nwnAns.info?.raw?['description'], 'Heartlands Type: Roleplay Forum: https://example.org');
 
       // Teeworlds pure digit mode
       final tw = cat.byKey('teeworlds')!;

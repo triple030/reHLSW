@@ -159,7 +159,7 @@ const Map<String, Map<String, String>> _deliberate = {
   'halflife_won': {'buildAll': _gsPw, 'preview': _gsPw, 'params': _r15},
   'halflife_steam': {'params': _r15, 'buildAll': _paramNamesBuildAll},
   'halflife_xash3d': {'template': _xash3d, 'rawKey': _xash3d, 'exe': _xash3d, 'params': _xash3d, 'defaultArgs': _xash3d, 'build': _xash3d, 'buildAll': _xash3d, 'buildBadName': _xash3d, 'preview': _xash3d},
-  'counterstrike2': {'params': _r15, 'template': _cs2, 'rawKey': _cs2, 'exe': _cs2Fix, 'defaultArgs': _cs2Fix, 'buildAll': _paramNamesBuildAll},
+  'counterstrike2': {'params': _r15, 'template': _cs2, 'defaultMod': _cs2Fix, 'rawKey': _cs2, 'exe': _cs2Fix, 'defaultArgs': _cs2Fix, 'buildAll': _paramNamesBuildAll},
   'counterstrike_go': {'params': _r15, 'buildAll': _paramNamesBuildAll},
   'cs_source': {'params': _r15, 'buildAll': _paramNamesBuildAll},
   'garrysmod': {'params': _r15, 'buildAll': _paramNamesBuildAll},
@@ -228,9 +228,10 @@ void main() {
       final want = tables['builtInTemplates']! as Map<String, Object?>;
       for (final e in want.entries) {
         final w = _ls(e.value)!;
-        // 07 J1p (deliberate): Counter-Strike 2 has its own template; the old app sent it to HL2
+        // 07 J1p (deliberate): Counter-Strike 2 has its own template (cs2.exe, noMod: csgo); the old app sent it to HL2
         final key = e.key == 'counterstrike2' ? 'CS2' : w[0];
-        expect(t.keyFor(cat.byKey(e.key)), (key, w[1]), reason: e.key);
+        final mod = e.key == 'counterstrike2' ? '' : w[1];
+        expect(t.keyFor(cat.byKey(e.key)), (key, mod), reason: e.key);
       }
     });
   });

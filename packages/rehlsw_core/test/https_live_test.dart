@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:rehlsw_core/io.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
+import 'package:rehlsw_core/src/query/teeworlds.dart' show teeExtToken, teeInfoExtRequest, teeInfoRequest;
 import 'package:rehlsw_core/testing.dart';
 import 'package:test/test.dart';
 
@@ -695,6 +696,27 @@ void main() {
     expect(omp, hasLength(1));
     expect(omp.single.name, 'Lumo \u0421\u0435\u0440\u0432\u0435\u0440 01');
     expect(omp.single.mode, 'Roleplay');
+    expect(omp.single.map, isEmpty);
+
+    final ompWithMap = parseOpenMp(
+      jsonEncode([
+        {
+          'core': {
+            'ip': '51.75.44.11:7777',
+            'hn': 'San Andreas Server',
+            'gm': 'Freeroam',
+            'la': 'EN',
+            'pc': 4,
+            'pm': 50,
+            'pa': false,
+            'vn': 'open.mp 1.4',
+          },
+          'ru': {'mapname': 'San Andreas'},
+        },
+      ]),
+      'SA-MP',
+    );
+    expect(ompWithMap.single.map, 'San Andreas');
 
     final soldatRows = parseSoldat(
       jsonEncode({
@@ -857,5 +879,252 @@ void main() {
     expect(first?.info?.name, 'Server One');
     expect(second?.info?.name, 'Server Two');
     expect(miss, isNull);
+  });
+
+  test('Teeworlds live uses DDNet extended iext/iex+ for >16 slots and falls back to legacy inf3', () async {
+    final tw = catalog.byKey('teeworlds')!;
+    final clock = FakeClock();
+    final net = FakeNetwork(clock, replyDelayMs: 20);
+
+    Uint8List extPkt(String head, List<String> fields) => Uint8List.fromList([
+      ...List<int>.filled(10, 0xFF),
+      ...latin1.encode(head),
+      for (final f in fields) ...[...utf8.encode(f), 0],
+    ]);
+
+    final iext = extPkt('iext', [
+      '$teeExtToken',
+      '0.6, 20.4',
+      'DDNet GER - Novice',
+      'Linear',
+      '-282168629',
+      '187165',
+      'DDraceNetwork',
+      '0',
+      '20',
+      '127',
+      '20',
+      '127',
+      '',
+      for (var i = 0; i < 12; i++) ...['Player$i', '', '276', '10', '1', ''],
+    ]);
+    final iexMore = extPkt('iex+', [
+      '$teeExtToken',
+      '1',
+      '',
+      for (var i = 12; i < 20; i++) ...['Player$i', '', '276', '12', '1', ''],
+    ]);
+    net.udpServer('45.141.57.22', 8322).on(teeInfoExtRequest, [iext, iexMore]);
+
+    final env = QueryEnv(catalog: catalog, net: net, clock: clock);
+    final ddLive = await clock.run(() => Queries(env).live(tw, '45.141.57.22', 8322));
+    expect(ddLive.info?.name, 'DDNet GER - Novice');
+    expect(ddLive.info?.players, 20);
+    expect(ddLive.info?.max, 127);
+    expect(ddLive.players, hasLength(20));
+    expect(ddLive.players.last.name, 'Player19');
+
+    // Vanilla 0.6 server or mock that only replies to legacy gie3 falls back cleanly.
+    final inf3 = extPkt('inf3', [
+      '42',
+      '0.6.4',
+      'Vanilla TW',
+      'dm1',
+      'DM',
+      '0',
+      '2',
+      '16',
+      '2',
+      '16',
+      'Alice',
+      '',
+      '0',
+      '5',
+      '1',
+      'Bob',
+      '',
+      '0',
+      '3',
+      '0',
+    ]);
+    net.udpServer('45.141.57.23', 8303).on(teeInfoRequest, [inf3]);
+    final vanillaLive = await clock.run(() => Queries(env).live(tw, '45.141.57.23', 8303));
+    expect(vanillaLive.info?.name, 'Vanilla TW');
+    expect(vanillaLive.info?.players, 2);
+    expect(vanillaLive.info?.max, 16);
+    expect(vanillaLive.players.map((p) => p.name).toList(), ['Alice', 'Bob']);
+
+    // DDNet extended validation: rejects packetNo 64, incomplete 5-field extended client, caps roster to declared count,
+    // and preserves bot matches inside the accepted prefix of an oversized continuation.
+    final iextStrict = extPkt('iext', [
+      '$teeExtToken',
+      '0.6, 20.4',
+      'DDNet Strict',
+      'Linear',
+      '1',
+      '100',
+      'DDraceNetwork',
+      '0',
+      '2',
+      '64',
+      '2',
+      '64',
+      '',
+      'Bot_0', '', '0', '10', '1', '',
+      'TruncatedOnlyFiveFields', '', '276', '10', '1',
+    ]);
+    final badPkt64 = extPkt('iex+', ['$teeExtToken', '64', '', 'Bad64', '', '276', '0', '1', '']);
+    final extraPkt1 = extPkt('iex+', [
+      '$teeExtToken',
+      '1',
+      '',
+      'Bot_1', '', '0', '11', '1', '',
+      'ThirdOverCount', '', '276', '12', '1', '',
+    ]);
+    net.udpServer('45.141.57.24', 8322).on(teeInfoExtRequest, [iextStrict, badPkt64, extraPkt1]);
+    final strictLive = await clock.run(() => Queries(env).live(tw, '45.141.57.24', 8322));
+    expect(strictLive.players.map((p) => p.name).toList(), ['Bot_0', 'Bot_1']);
+    expect(strictLive.info?.bots, 2);
+    expect(strictLive.info?.botsByServer, isTrue);
+
+    // Vanilla Teeworlds 0.6 server stays discoverable on LAN deepScan (sends legacy gie3 alongside extended xe),
+    // and DDNet LAN discovery prefers iext (20/127) over inf3 (15/16) regardless of packet arrival order.
+    net.udpServer('192.168.1.50', 8303).on(teeInfoRequest, [inf3]);
+    final scanned = await clock.run(() => deepScan(env, [tw], const ['192.168.1.50'], const [8303]));
+    expect(scanned.expand((e) => e.$2).map((r) => r.name), contains('Vanilla TW'));
+
+    final inf3Capped = extPkt('inf3', ['42', '0.6.4', 'DDNet GER - Novice [20/127]', 'Linear', 'DDraceNetwork', '0', '15', '16', '15', '16']);
+    // Arrival order 1: legacy inf3 arrives before extended iext on deepScan and LanRows.assign.
+    net.udpServer('192.168.1.51', 8303)
+      ..on(teeInfoExtRequest, [inf3Capped, iext])
+      ..on(teeInfoRequest, [inf3Capped]);
+    final scanInfFirst = await clock.run(() => deepScan(env, [tw], const ['192.168.1.51'], const [8303]));
+    final rowInfFirst = scanInfFirst.expand((e) => e.$2).singleWhere((r) => r.host == '192.168.1.51');
+    expect(rowInfFirst.players, 20);
+    expect(rowInfFirst.max, 127);
+    expect(rowInfFirst.name, 'DDNet GER - Novice');
+
+    // Arrival order 2: extended iext arrives before legacy inf3.
+    net.udpServer('192.168.1.52', 8303)
+      ..on(teeInfoExtRequest, [iext, inf3Capped])
+      ..on(teeInfoRequest, [inf3Capped]);
+    final scanExtFirst = await clock.run(() => deepScan(env, [tw], const ['192.168.1.52'], const [8303]));
+    final rowExtFirst = scanExtFirst.expand((e) => e.$2).singleWhere((r) => r.host == '192.168.1.52');
+    expect(rowExtFirst.players, 20);
+    expect(rowExtFirst.max, 127);
+    expect(rowExtFirst.name, 'DDNet GER - Novice');
+
+    // LanRows.assign upgrades fallback inf3 row to iext when inf3 arrives before iext.
+    final twFam = Families().byName('teeworlds')!;
+    final infRec = twFam.parse(tw, inf3Capped, const Endpoint('192.168.1.53', 8303), 10)!;
+    final extRec = twFam.parse(tw, iext, const Endpoint('192.168.1.53', 8303), 10)!;
+    expect(twFam.isFallbackAnswer(tw, infRec), isTrue);
+    expect(twFam.isFallbackAnswer(tw, extRec), isFalse);
+    final lanRows = LanRows();
+    lanRows.assign(catalog, [tw], [infRec]);
+    expect(lanRows.rows.single.max, 16);
+    final upgraded = lanRows.assign(
+      catalog,
+      [tw],
+      [extRec],
+      canUpgrade: (owner, prev, next) => twFam.isFallbackAnswer(owner, prev) && !twFam.isFallbackAnswer(owner, next),
+    );
+    expect(upgraded, hasLength(1));
+    expect(lanRows.rows.single.players, 20);
+    expect(lanRows.rows.single.max, 127);
+    expect(lanRows.rows.single.name, 'DDNet GER - Novice');
+
+    // Reverse arrival order: LanRows.assign keeps iext when inf3 arrives second.
+    final lanRowsRev = LanRows();
+    lanRowsRev.assign(catalog, [tw], [extRec]);
+    final ignoredFallback = lanRowsRev.assign(
+      catalog,
+      [tw],
+      [infRec],
+      canUpgrade: (owner, prev, next) => twFam.isFallbackAnswer(owner, prev) && !twFam.isFallbackAnswer(owner, next),
+    );
+    expect(ignoredFallback, isEmpty);
+    expect(lanRowsRev.rows.single.players, 20);
+    expect(lanRowsRev.rows.single.max, 127);
+    expect(lanRowsRev.rows.single.name, 'DDNet GER - Novice');
+
+    // Single-probe vanilla inf3 reply to teeInfoExtRequest returns immediately without holding or F7 mirror recheck.
+    net.udpServer('45.141.57.25', 8303).on(teeInfoExtRequest, [inf3]);
+    final sentBefore = net.sentTo.length;
+    final vanillaProbed = await clock.run(() => Queries(env).probe(tw, const Endpoint('45.141.57.25', 8303)));
+    expect(vanillaProbed?.name, 'Vanilla TW');
+    expect(net.sentTo.length - sentBefore, 1, reason: 'no redundant gie3 retry after inf3 reply');
+
+    final sentBeforeFollow = net.sentTo.length;
+    final mirrors = MirrorNotes(clock);
+    await clock.run(() => listFollowUps(Queries(env), tw, [vanillaProbed!, vanillaProbed], 2, mirrors));
+    expect(net.sentTo.length, sentBeforeFollow, reason: 'Teeworlds inf3 rows skip GoldSrc F7 mirror recheck');
+  });
+
+  test('OpenRA decodes HTML entities, OpenRCT2 strips provider/website tags, W3D strips .lsd map suffix', () {
+    final openRaJson = jsonEncode([
+      {
+        'name': 'C&amp;C Marathon &#039;27 &quot;RA&quot; &lt;EU&gt; &amp;lt;kept',
+        'address': '87.106.231.100:1235',
+        'mods': 'ra@C&amp;C Marathon',
+        'map': 'd7b94438abcdef0123456789abcdef0123456789',
+        'state': 1,
+        'players': 2,
+        'maxplayers': 8,
+        'bots': 0,
+        'protected': false,
+        'location': 'EU &amp; US',
+      },
+    ]);
+    final ra = catalog.byKey('openra_ra')!;
+    final raRows = parseOpenRa(openRaJson, 'ra', ra.name, ra.key);
+    expect(raRows.single.name, 'C&C Marathon \'27 "RA" <EU> &lt;kept');
+    expect(raRows.single.version, 'C&C Marathon');
+    final raLive = parseOpenRaLive(openRaJson, 'ra', ra, '87.106.231.100', '87.106.231.100', 1235)!;
+    expect(raLive.info?.name, 'C&C Marathon \'27 "RA" <EU> &lt;kept');
+    expect(raLive.info?.version, 'C&C Marathon');
+    expect(raLive.rule('location'), 'EU & US');
+
+    final rctJson = jsonEncode({
+      'servers': [
+        {
+          'ip': {'v4': ['70.59.43.205'], 'v6': <String>[]},
+          'port': 11760,
+          'version': '0.5.8-0',
+          'requiresPassword': false,
+          'players': 2,
+          'maxPlayers': 20,
+          'name': 'Mozar FFA',
+          'description': '',
+          'provider': {
+            'name': '{TOPAZ}All Hail Mozar',
+            'website': '{YELLOW}https://discord.gg/example',
+          },
+        },
+      ],
+    });
+    final rct = catalog.byKey('openrct2')!;
+    final rctLive = parseOpenRct2Live(rctJson, rct, '70.59.43.205', '70.59.43.205', 11760)!;
+    expect(rctLive.rule('provider'), 'All Hail Mozar');
+    expect(rctLive.rule('website'), 'https://discord.gg/example');
+
+    final w3dJson = jsonEncode([
+      {
+        'game': 'ren',
+        'address': '51.222.10.72',
+        'port': 5001,
+        'status': {
+          'name': 'W3D Hub',
+          'map': 'astrogade.lsd',
+          'numplayers': 3,
+          'maxplayers': 40,
+          'password': false,
+          'version': '4.8',
+        },
+      },
+    ]);
+    final ren = catalog.byKey('renegade')!;
+    expect(parseW3d(w3dJson, 'ren', ren.name).single.map, 'astrogade');
+    expect(parseW3dLive(w3dJson, 'ren', ren, '51.222.10.72', '51.222.10.72', 5001)?.info?.map, 'astrogade');
   });
 }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/band_data.dart';
 import 'package:rehlsw/core/rows.dart';
@@ -869,5 +872,75 @@ void main() {
     m.chooseGame('Unturned');
     await pumpEventQueue();
     expect(m.versions, <String>['All']);
+  });
+
+  test('ListRow.answer clears MTA None/MTA:SA transitions and cache load drops legacy SA-MP language maps', () async {
+    const mtaInitial = ServerRecord(
+      name: 'MTA Race',
+      game: 'Multi Theft Auto',
+      gameKey: 'multitheftauto',
+      players: 12,
+      max: 64,
+      map: 'race-foo',
+      mode: 'Race',
+      pingMs: 25,
+      host: '198.51.100.70',
+      port: 22003,
+    );
+    final mtaRow = ListRow(mtaInitial, query: const Endpoint('198.51.100.70', 22126));
+    expect(mtaRow.rec.map, 'race-foo');
+    expect(mtaRow.rec.mode, 'Race');
+    mtaRow.answer(
+      const ServerRecord(
+        name: 'MTA Race',
+        game: 'Multi Theft Auto',
+        gameKey: 'multitheftauto',
+        players: 8,
+        max: 64,
+        map: '',
+        mode: '',
+        pingMs: 20,
+        host: '198.51.100.70',
+        port: 22003,
+        raw: <String, String>{'game': 'mta', 'map': 'None', 'gametype': 'MTA:SA'},
+      ),
+    );
+    expect(mtaRow.rec.map, '');
+    expect(mtaRow.rec.mode, '');
+    expect(mtaRow.row.displayMap, '');
+
+    // Legacy cached SA-MP rows with language stored in `map` clear `map` on cache load.
+    const sampTitle = 'San Andreas Multiplayer (SA-MP)';
+    final fs = plat.MemFs();
+    final cacheJson = jsonEncode(<String, Object?>{
+      'Schema': 2,
+      'Lists': <Object?>[
+        <String, Object?>{
+          'Game': sampTitle,
+          'At': '2027-01-01T12:00:00Z',
+          'LeftOut': 0,
+          'Rows': <Object?>[
+            <String, Object?>{
+              'host': '51.75.44.10',
+              'port': 7777,
+              'name': 'Legacy Cached SAMP',
+              'game': sampTitle,
+              'gameKey': 'samp',
+              'players': 20,
+              'max': 100,
+              'map': 'Russian',
+              'mode': 'Roleplay',
+              'pingMs': 30,
+            },
+          ],
+        },
+      ],
+    });
+    fs.files['/user/servers.cache.json'] = Uint8List.fromList(utf8.encode(cacheJson));
+    final m = model(fs: fs, net: FakeNet());
+    m.chooseGame(sampTitle);
+    await pumpEventQueue();
+    expect(m.view, hasLength(1));
+    expect(m.view.single.rec.map, '');
   });
 }

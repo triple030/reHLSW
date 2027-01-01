@@ -18,7 +18,7 @@ const Map<String, (String, String)> builtInTemplates = {
   'cs_source': ('HL2', 'cstrike'),
   'counterstrike_go': ('HL2', 'csgo'),
   // 07 J1p: its own template (the Source 2 parameter list), not the Source one
-  'counterstrike2': ('CS2', 'csgo'),
+  'counterstrike2': ('CS2', ''),
   'garrysmod': ('HL2', 'garrysmod'),
 };
 

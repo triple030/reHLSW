@@ -34,16 +34,45 @@ const Map<String, String> _nmrihLocModes = {
   '#nmrih_difficulty_realism': 'Realism',
 };
 
-const Map<String, String> _nmrihAllowModes = {
+const Map<String, String> _nmrihPrimaryModes = {
   'objective': 'Objective',
   'survival': 'Survival',
+  'extraction': 'Extraction',
+  'runners': 'Runners',
+  'pvp': 'PVP',
+};
+
+const Map<String, String> _nmrihDifficultyModes = {
   'classic': 'Classic',
   'casual': 'Casual',
   'nightmare': 'Nightmare',
   'realism': 'Realism',
-  'extraction': 'Extraction',
-  'runners': 'Runners',
-  'pvp': 'PVP',
+};
+
+const Map<String, String> _nmrihAllowModes = {
+  ..._nmrihPrimaryModes,
+  ..._nmrihDifficultyModes,
+};
+
+const Map<String, String> _insurgencyModes = {
+  'checkpoint': 'Checkpoint',
+  'push': 'Push',
+  'occupy': 'Occupy',
+  'firefight': 'Firefight',
+  'skirmish': 'Skirmish',
+  'ambush': 'Ambush',
+  'hunt': 'Hunt',
+  'outpost': 'Outpost',
+  'conquer': 'Conquer',
+  'survival': 'Survival',
+  'eliminate': 'Eliminate',
+  'flashpoint': 'Flashpoint',
+  'strike': 'Strike',
+  'infiltrate': 'Infiltrate',
+  'vendetta': 'Vendetta',
+  'battle': 'Battle',
+  'vip': 'VIP',
+  'coop': 'Co-op',
 };
 
 const Map<String, String> _l4d1Modes = {
@@ -102,6 +131,48 @@ String nmrihNormalizeMode(String raw) {
   final loc2 = _nmrihLocModes[t.toLowerCase()];
   if (loc2 != null) return loc2;
   return _nmrihAllowModes[t.toLowerCase()] ?? '';
+}
+
+/// No More Room in Hell mode from A2S keywords, preferring gamemode tokens over difficulty tokens.
+String nmrihModeFromKeywords(String keywords) {
+  if (keywords.isEmpty) return '';
+  String? fallback;
+  for (final raw in keywords.split(_kwSplitRx)) {
+    final t = raw.trim().toLowerCase();
+    if (t.isEmpty) continue;
+    final primary = _nmrihPrimaryModes[t];
+    if (primary != null) return primary;
+    fallback ??= _nmrihDifficultyModes[t];
+  }
+  return fallback ?? '';
+}
+
+bool _isNmrihPrimaryMode(String normalized) => _nmrihPrimaryModes.containsValue(normalized);
+
+/// Unified No More Room in Hell mode resolver across live A2S, feed, and list display.
+/// Always prefers a primary gamemode (Objective, Survival, Extraction, Runners, PVP) over a difficulty fallback.
+String nmrihMode({String mode = '', String desc = '', String keywords = ''}) {
+  final mNorm = nmrihNormalizeMode(mode);
+  if (_isNmrihPrimaryMode(mNorm)) return mNorm;
+  final dNorm = nmrihNormalizeMode(desc);
+  if (_isNmrihPrimaryMode(dNorm)) return dNorm;
+  final kNorm = nmrihModeFromKeywords(keywords);
+  if (_isNmrihPrimaryMode(kNorm)) return kNorm;
+  if (mNorm.isNotEmpty) return mNorm;
+  if (dNorm.isNotEmpty) return dNorm;
+  return kNorm;
+}
+
+/// Insurgency (2014) mode from A2S keywords (`g:<mode>`).
+String insurgencyModeFromKeywords(String keywords) {
+  if (keywords.isEmpty) return '';
+  for (final raw in keywords.split(',')) {
+    final t = raw.trim().toLowerCase();
+    if (!t.startsWith('g:')) continue;
+    final mode = _insurgencyModes[t.substring(2).trim()];
+    if (mode != null) return mode;
+  }
+  return '';
 }
 
 /// Space Engineers mode from A2S keywords (`gamemodeS` -> Survival, `gamemodeC` -> Creative).
@@ -243,6 +314,9 @@ final RegExp _modeUrlRx = RegExp(
   caseSensitive: false,
 );
 final RegExp _ipPortRx = RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}:\d{2,5}\b');
+final RegExp _bareIpv4Rx = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?$');
+final RegExp _synergyVerDescRx = RegExp(r'^synergy\s+v?\d+(?:\.\d+)+(?:[.-][0-9a-z]+)*$', caseSensitive: false);
+final RegExp _svenCoopVerDescRx = RegExp(r'^sven\s*co-?op\s+v?\d+(?:\.\d+)+(?:[.-][0-9a-z]+)*$', caseSensitive: false);
 final RegExp _blockArtRx = RegExp(r'[\u2588\u2593\u2592\u2591]{3,}');
 final RegExp _pctHexRx = RegExp(r'%([0-9A-Fa-f]{2})');
 
@@ -337,7 +411,10 @@ String sanitizeMode(GameDef? d, String raw) {
   if (_digitsOnlyRx.hasMatch(s)) return '';
   if (_modeUrlRx.hasMatch(s)) return '';
   if (_ipPortRx.hasMatch(s)) return '';
+  if (_bareIpv4Rx.hasMatch(s)) return '';
   if (_blockArtRx.hasMatch(s)) return '';
+  if ((key == 'synergy' || app == 17520) && _synergyVerDescRx.hasMatch(s)) return '';
+  if ((key == 'svencoop' || app == 225840) && _svenCoopVerDescRx.hasMatch(s)) return '';
   if (key == 'vrising' || app == 1604030) {
     return _vrisingAllowModes[_norm(s)] ?? '';
   }
@@ -346,6 +423,9 @@ String sanitizeMode(GameDef? d, String raw) {
   }
   if (key == 'unturned' || app == 304930) {
     return _unturnedAllowModes[_norm(s)] ?? '';
+  }
+  if (key == 'multitheftauto' && const {'mta', 'mta:sa', 'multi theft auto'}.contains(_norm(s))) {
+    return '';
   }
   if (_spamProneModeGames.contains(key) && s.runes.length > 40) return '';
   return s.runes.length > 64 ? String.fromCharCodes(s.runes.take(64)) : s;
@@ -362,8 +442,12 @@ String descMode(Catalog c, GameDef d, ServerRecord f) {
     return kf2ModeFromKeywords(keywords);
   }
   if (key == 'nmrih' || app == 224260) {
-    if (f.mode.isNotEmpty) return nmrihNormalizeMode(f.mode);
-    return nmrihNormalizeMode(f.desc);
+    return nmrihMode(mode: f.mode, desc: f.desc, keywords: keywords);
+  }
+  if (key == 'insurgency' || app == 222880) {
+    if (f.mode.isNotEmpty) return sanitizeMode(d, f.mode);
+    final kwMode = insurgencyModeFromKeywords(keywords);
+    if (kwMode.isNotEmpty) return kwMode;
   }
   if (key == 'spaceengineers' || app == 244850) {
     if (f.mode.isNotEmpty) return f.mode;
@@ -424,5 +508,7 @@ String descMode(Catalog c, GameDef d, ServerRecord f) {
   }
 
   if (matchesGameName(d.name) || (f.game != d.name && matchesGameName(f.game))) return '';
+  if ((key == 'synergy' || app == 17520) && _synergyVerDescRx.hasMatch(n)) return '';
+  if ((key == 'svencoop' || app == 225840) && _svenCoopVerDescRx.hasMatch(n)) return '';
   return sanitizeMode(d, desc);
 }

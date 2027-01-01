@@ -82,17 +82,24 @@ ServerRecord? parseAse(GameDef d, Uint8List r, Endpoint from, int pingMs) {
   final f = a.facts;
   final gp = _num(f['port']!);
   final pw = f['password']!;
+  final isMta = d.key == 'multitheftauto' || f['game']!.trim().toLowerCase() == 'mta';
+  var map = TextSafe.clean(f['map'], 64);
+  if (isMta && map.trim().toLowerCase() == 'none') map = '';
+  var mode = sanitizeMode(d, TextSafe.clean(f['gametype'], 128));
+  if (isMta && const {'mta', 'mta:sa', 'multi theft auto'}.contains(mode.trim().toLowerCase())) {
+    mode = '';
+  }
   return ServerRecord(
     name: TextSafe.clean(_noColour(f['game']!, f['name']!), 120),
     game: d.name,
     players: _num(f['players']!),
     max: _num(f['max']!),
-    map: TextSafe.clean(f['map'], 64),
+    map: map,
     pingMs: pingMs,
     host: from.host,
     port: gp > 0 && gp <= 65535 ? gp : (from.port > 123 ? from.port - 123 : from.port),
     password: pw == '1' || pw == 'true' || pw == 'True',
-    mode: sanitizeMode(d, TextSafe.clean(f['gametype'], 128)),
+    mode: mode,
     queryPort: from.port,
     version: TextSafe.clean(f['version'], 40),
     desc: f['game']!,

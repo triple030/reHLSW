@@ -23,7 +23,7 @@ void main() {
   testWidgets('Server info... opens Server info in the 2003 arrangement: fields, lines, players table, Auto-retry, Cvars >> widens', (t) async {
     // the real faces: the buttons' widths as on Windows (the test face is wider: the footer would take two rows, 13 S34a)
     await t.runAsync(loadRealFonts);
-    final net = q3Net();
+    final net = q3Net()..moreRules = const [('g_friendlyFire', '0')];
     final m = model(net: net);
     m.chooseGame(q3);
     await t.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -110,7 +110,7 @@ void main() {
     await t.runAsync(loadRealFonts);
     const version = '1.8.1.3746 with MetaMod 1.21p38, YAPB Bot 4.8.1435, StatsMe 2.8.3, ClanMod 1.81, Podbot 3.0, HLGuard 1.9, AdminMod 2.50.61, the last word';
     Future<({Rect addons, Rect anticheat, Rect playersLabel, Rect table, Rect retry, Size window, RenderParagraph text})> open(List<(String, String)> more) async {
-      final net = q3Net()..moreRules = more;
+      final net = q3Net()..moreRules = [('g_friendlyFire', '0'), ...more];
       final m = model(net: net);
       m.chooseGame(q3);
       await t.runAsync(() => Future<void>.delayed(Duration.zero));

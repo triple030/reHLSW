@@ -299,6 +299,27 @@ void main() {
       );
       expect(effectiveRecordVersion(pzNoKwVer, ruleVersion: '42.23.0'), '42.23.0');
       expect(pzNoKwVer.version, '1.0.0.0');
+
+      // Synergy recovers real version from desc ("Synergy 26.12.2") when A2S version is dummy 1.0.0.0, empty, or bare P17.
+      expect(effectiveServerVersion('synergy', '1.0.0.0 (P17)', desc: 'Synergy 26.12.2'), '26.12.2');
+      expect(effectiveServerVersion('synergy', 'P17', desc: 'Synergy 26.12.2'), '26.12.2');
+      expect(effectiveServerVersion('synergy', '', desc: 'Synergy 24.12.1'), '24.12.1');
+      expect(effectiveServerVersion('synergy', '1.0.0.0', desc: 'Half-Life 2 Coop'), '');
+      const synRec = ServerRecord(
+        name: 'Synergy Coop',
+        game: 'Synergy',
+        players: 4,
+        max: 16,
+        map: 'd1_trainstation_01',
+        pingMs: 25,
+        host: '198.51.100.59',
+        port: 27015,
+        appId: 17520,
+        version: '1.0.0.0 (P17)',
+        desc: 'Synergy 26.12.2',
+      );
+      expect(effectiveRecordVersion(synRec), '26.12.2');
+      expect(effectiveRecordVersion(synRec.copyWith(version: 'P17')), '26.12.2');
     });
   });
 }

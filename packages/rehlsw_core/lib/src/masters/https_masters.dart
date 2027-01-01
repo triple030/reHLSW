@@ -650,12 +650,14 @@ List<ServerRecord> parseOpenMp(String json, String gameName) {
     String sColor(Object? v, int max) =>
         v is String ? TextSafe.clean(stripSampColorTags(rawText(v, RawText.latin1)), max) : '';
     int n(Object? v) => v is int && v >= 0 && v <= 10000 ? v : 0;
+    final ru = item['ru'] is Map ? item['ru'] as Map : null;
+    final rawMap = ru?['mapname'] ?? core['mapname'] ?? item['mapname'];
     out.add(ServerRecord(
       name: sColor(core['hn'], 128),
       game: gameName,
       players: n(core['pc']),
       max: n(core['pm']),
-      map: sColor(core['la'], 64),
+      map: sColor(rawMap, 64),
       mode: sColor(core['gm'], 64),
       password: core['pa'] == true,
       version: s(core['vn'], 32),

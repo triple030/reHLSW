@@ -119,10 +119,10 @@ class QuakeWorldFamily extends QueryFamily {
       port: c.port,
       password: iOf(kq, 'needpass') > 0,
       folder: sOf(kq, '*gamedir'),
-      // rule 38: `mode` as in the list, else the folder
-      mode: sOf(kq, 'mode').isNotEmpty ? sOf(kq, 'mode') : sOf(kq, '*gamedir'),
+      mode: sOf(kq, 'mode'),
       bots: parsed.bots,
       botsByServer: parsed.botsByServer,
+      version: sOf(kq, '*version'),
       queryPort: c.qport,
     );
   }

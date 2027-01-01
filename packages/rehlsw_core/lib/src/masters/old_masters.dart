@@ -241,7 +241,8 @@ List<ServerRecord> parseW3d(String json, String game, String gameName) {
     if (ip is! String || v4Bytes(ip) == null || !publicV4(ip) || port is! int || port < 1 || port > 65535) continue;
     final st = e['status'] is Map ? e['status'] as Map : const <Object?, Object?>{};
     var map = _clean(st['map'], 64);
-    if (map.toLowerCase().endsWith('.mix')) map = map.substring(0, map.length - 4);
+    final mapLower = map.toLowerCase();
+    if (mapLower.endsWith('.mix') || mapLower.endsWith('.lsd')) map = map.substring(0, map.length - 4);
     final pl = st['players'];
     final ver = _clean(st['version'] ?? e['version'], 32);
     out.add(ServerRecord(

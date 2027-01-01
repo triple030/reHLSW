@@ -348,7 +348,7 @@ List<ServerRecord> parseOpenRa(String json, String mod, String gameName, String 
   String str(Map<dynamic, dynamic> e, String k, int max) {
     final v = e[k];
     // the one display cleaner first (16 X10), then no control character at all
-    final s = v is String ? TextSafe.clean(v, TextSafe.maxIn) : (v is num || v is bool ? '$v' : '');
+    final s = v is String ? TextSafe.clean(decodeHtmlEntities(v), TextSafe.maxIn) : (v is num || v is bool ? '$v' : '');
     final sb = StringBuffer();
     var n = 0;
     for (final c in s.runes) {

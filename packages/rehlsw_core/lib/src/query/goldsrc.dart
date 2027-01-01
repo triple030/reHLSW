@@ -258,6 +258,10 @@ ServerRecord? parseSourceInfo(GameDef d, Uint8List r, Endpoint from, int pingMs)
       mode = l4d1ModeFromKeywords(keywords);
     } else if (d.key == 'unturned' || real == 304930) {
       mode = unturnedModeFromKeywords(keywords);
+    } else if (d.key == 'insurgency' || real == 222880) {
+      mode = insurgencyModeFromKeywords(keywords);
+    } else if (d.key == 'nmrih' || real == 224260) {
+      mode = nmrihMode(desc: desc, keywords: keywords);
     }
   }
   if (caret && mode.isNotEmpty) {

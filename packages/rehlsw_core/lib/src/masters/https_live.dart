@@ -171,7 +171,8 @@ List<ServerRecord> parsePlutoniumRows(String json, String game, GameDef d) {
 LiveResult _w3dEntryToLive(Map<dynamic, dynamic> e, GameDef d, String host, int port) {
   final st = e['status'] is Map ? e['status'] as Map : const <Object?, Object?>{};
   var map = _cleanStr(st['map'], 64);
-  if (map.toLowerCase().endsWith('.mix')) map = map.substring(0, map.length - 4);
+  final mapLower = map.toLowerCase();
+  if (mapLower.endsWith('.mix') || mapLower.endsWith('.lsd')) map = map.substring(0, map.length - 4);
   final pl = st['players'];
   final ver = _cleanStr(st['version'] ?? e['version'], 32);
   final res = LiveResult()
@@ -387,7 +388,8 @@ LiveResult? parsePlutoniumLive(String json, String game, GameDef d, String host,
 }
 
 LiveResult _openRaEntryToLive(Map<dynamic, dynamic> e, GameDef d, String host, int port) {
-  final mods = _cleanStr(e['mods'], 80);
+  String cleanHtml(Object? v, int max) => _cleanStr(v is String ? decodeHtmlEntities(v) : v, max);
+  final mods = cleanHtml(e['mods'], 80);
   final at = mods.indexOf('@');
   final m = at >= 0 ? mods.substring(0, at) : mods;
   final state = _clampInt(e['state'], 0, 9);
@@ -395,7 +397,7 @@ LiveResult _openRaEntryToLive(Map<dynamic, dynamic> e, GameDef d, String host, i
   final mode = switch (state) { 1 => 'Waiting', 2 => 'Playing', 3 => 'Over', _ => '' };
   final res = LiveResult()
     ..info = ServerRecord(
-      name: _cleanStr(e['name'], 80),
+      name: cleanHtml(e['name'], 80),
       game: d.name,
       players: _clampInt(e['players'], 0, 1000),
       max: _clampInt(e['maxplayers'], 0, 1000),
@@ -414,7 +416,7 @@ LiveResult _openRaEntryToLive(Map<dynamic, dynamic> e, GameDef d, String host, i
   res.rules.add(('source', 'OpenRA Master (HTTPS)'));
   if (mods.isNotEmpty) res.rules.add(('mods', mods));
   if (mode.isNotEmpty) res.rules.add(('state', mode));
-  final loc = _cleanStr(e['location'], 64);
+  final loc = cleanHtml(e['location'], 64);
   if (loc.isNotEmpty) res.rules.add(('location', loc));
   res.rules.add(('spectators', '${_clampInt(e['spectators'], 0, 1000)}'));
   res.rules.add(('bots', '${_clampInt(e['bots'], 0, 1000)}'));
@@ -836,8 +838,8 @@ LiveResult _openRct2EntryToLive(Map<dynamic, dynamic> e, GameDef d, String host,
   }
   final prov = e['provider'];
   if (prov is Map) {
-    final pn = _cleanStr(prov['name'], 64);
-    final pw = _cleanStr(prov['website'], 128);
+    final pn = _cleanStr(stripOpenRct2Format(prov['name'] is String ? prov['name'] as String : ''), 64);
+    final pw = _cleanStr(stripOpenRct2Format(prov['website'] is String ? prov['website'] as String : ''), 128);
     if (pn.isNotEmpty) res.rules.add(('provider', pn));
     if (pw.isNotEmpty) res.rules.add(('website', pw));
   }

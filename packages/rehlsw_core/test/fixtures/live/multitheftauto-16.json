@@ -81,11 +81,11 @@
   "probe": {
    "game": "Multi Theft Auto",
    "name": "QA MTA Größe ü #1",
-   "map": "None",
+   "map": "",
    "players": 0,
    "max": 17,
    "password": true,
-   "mode": "MTA:SA",
+   "mode": "",
    "version": "1.6"
   },
   "live": {

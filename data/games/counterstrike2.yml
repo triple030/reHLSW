@@ -32,7 +32,7 @@ join-templates:
     CS2:
       name: Counter-Strike 2
       type: HL
-      noMod: valve
+      noMod: csgo
       file: cs2.exe
       game: [-game, <GAMEDIR>]
       password: [+password, <PASSWORD>]

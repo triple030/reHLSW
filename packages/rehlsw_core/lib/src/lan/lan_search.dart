@@ -226,8 +226,13 @@ class LanSearch {
       return n == null && v == null ? f : f.copyWith(gameKey: n ?? f.gameKey, version: v ?? f.version);
     }
 
+    bool upgradesFallback(GameDef owner, ServerRecord prev, ServerRecord next) {
+      final fam = fams.of(owner);
+      return fam != null && fam.isFallbackAnswer(owner, prev) && !fam.isFallbackAnswer(owner, next);
+    }
+
     void take(String family, ServerRecord f) {
-      for (final row in rows.assign(env.catalog, lanFamily(env.catalog, family), [f])) {
+      for (final row in rows.assign(env.catalog, lanFamily(env.catalog, family), [f], canUpgrade: upgradesFallback)) {
         fresh.removeWhere((x) => x.host == row.host && x.port == row.port);
         fresh.add(row);
         found?.call(row);
@@ -235,7 +240,7 @@ class LanSearch {
     }
 
     void takeLoopback(String family, ServerRecord f) {
-      if (loopbackRows.assign(env.catalog, lanFamily(env.catalog, family), [f]).isNotEmpty) {
+      if (loopbackRows.assign(env.catalog, lanFamily(env.catalog, family), [f], canUpgrade: upgradesFallback).isNotEmpty) {
         loopbackAccepted['${f.host}:${f.port}'] = (family, f);
       }
     }
@@ -341,7 +346,7 @@ class LanSearch {
           for (final p in fam?.probes(g) ?? const <Uint8List>[]) {
             if (p.isNotEmpty && !probes.any((x) => bytesEqual(x, p))) probes.add(p);
           }
-          if (kv.key == 'gs3') {
+          if (kv.key == 'gs3' || kv.key == 'teeworlds') {
             for (final p in fam?.lastProbes(g) ?? const <Uint8List>[]) {
               if (p.isNotEmpty && !probes.any((x) => bytesEqual(x, p))) probes.add(p);
             }

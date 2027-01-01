@@ -1169,13 +1169,19 @@ String l4dChapterStage(GameDef? d, String map) {
 /// User-facing campaign + chapter label (e.g. `Dark Carnival 1/5`), or null if unknown.
 String? l4d2MapLabel(String map) => l4d2MapInfo(map)?.label ?? _l4d2CnCampaignOnlyLabel(map);
 
+bool _isMtaGameName(String game) {
+  final g = game.trim().toLowerCase();
+  return g == 'multi theft auto' || g == 'multitheftauto' || g == 'mta';
+}
+
 /// Display map name for list columns: human-readable labels for L4D1, L4D2, and Hell Let Loose,
 /// cleaned paths for Project Zomboid, suppressed duplicate server names for Valheim,
-/// hidden `<empty>` placeholders, and stripped Workshop prefixes otherwise.
+/// hidden `<empty>` placeholders, MTA `None` placeholders, and stripped Workshop prefixes otherwise.
 String displayMapName(String game, String map, {String folder = '', String name = ''}) {
   final trimmed = map.trim();
   if (trimmed.isEmpty) return '';
   if (trimmed.toLowerCase() == '<empty>') return '';
+  if (_isMtaGameName(game) && trimmed.toLowerCase() == 'none') return '';
   if (isL4d2Server(game: game, folder: folder)) {
     return l4d2MapLabel(trimmed) ?? stripWorkshopPrefix(trimmed);
   }
@@ -1194,10 +1200,20 @@ String displayMapName(String game, String map, {String folder = '', String name 
   return stripWorkshopPrefix(trimmed, allowBareSlashId: _isCsWorkshopBareGame(game));
 }
 
+final RegExp _openRaHexHashRx = RegExp(r'^(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{40})$');
+
 /// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose,
-/// cleaned primary map for Project Zomboid, suppressed duplicate server names for Valheim, raw [map] otherwise.
+/// cleaned primary map for Project Zomboid, suppressed duplicate server names for Valheim,
+/// hidden `<empty>` placeholders and OpenRA SHA-1 hashes, raw [map] otherwise.
 String detailMapName(String game, String map, {String folder = '', String name = ''}) {
-  if (map.isEmpty) return map;
+  final trimmed = map.trim();
+  if (trimmed.isEmpty) return '';
+  if (trimmed.toLowerCase() == '<empty>') return '';
+  if (_isMtaGameName(game) && trimmed.toLowerCase() == 'none') return '';
+  final gameLower = game.trim().toLowerCase();
+  if ((gameLower.startsWith('openra') || gameLower == 'openhv') && _openRaHexHashRx.hasMatch(trimmed)) {
+    return '';
+  }
   if (isL4d2GameName(game)) {
     final label = l4d2MapLabel(map);
     return label == null ? map : '$label ($map)';

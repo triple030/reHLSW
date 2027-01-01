@@ -458,6 +458,7 @@ Future<BulkResult> bulkProbe(
       'inFlight=$inFlight rateRxPps=$rateRxPps round=$currentRound sockErr=$socketErrors unsent=$dUnsent rebinds=$dRebinds',
     );
   }
+  final multiProbe = family.probes(d).length > 1 || family.mayChallenge;
   Future<void> rxLoop() async {
     while (!stop && !isAborted()) {
       try {
@@ -625,7 +626,7 @@ Future<BulkResult> bulkProbe(
         if (f == null) continue;
         f = family.quickFinish(env, d, f.copyWith(queryPort: ep.port));
         if (!found.containsKey(ep) && listKeeps(env.catalog, d, f)) {
-          if (family.isFallbackAnswer(d, f)) {
+          if (multiProbe && family.isFallbackAnswer(d, f)) {
             fallback[ep] ??= f;
           } else {
             fallback.remove(ep);

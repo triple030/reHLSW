@@ -324,9 +324,9 @@ void main() {
       expect(f?.mode, 'Objective');
     });
 
-    // 02 rule 38 fix: the QuakeWorld detail mode is `mode` when sent (mvdsv 1.10 with KTX), else *gamedir
-    for (final (line, want) in [(r'\mode\2on2\*gamedir\qw\map\dm4', '2on2'), (r'\*gamedir\ktx\map\dm4', 'ktx')]) {
-      test('qw-detail-mode: $want', () async {
+    // QuakeWorld live mode comes strictly from `mode` (never duplicating *gamedir) and preserves *version
+    for (final (line, want) in [(r'\mode\2on2\*gamedir\qw\map\dm4\*version\MVDSV 0.36', '2on2'), (r'\*gamedir\ktx\map\dm4\*version\MVDSV 0.36', '')]) {
+      test('qw-detail-mode: ${want.isEmpty ? "empty" : want}', () async {
         final clock = FakeClock();
         final net = FakeNetwork(clock);
         net.udpServer('198.51.100.11', 27500).on([...ff4, ...latin1.encode('status 23\n')], [
@@ -335,6 +335,7 @@ void main() {
         final env = QueryEnv(catalog: shippedCatalog(), net: net, clock: clock);
         final r = await clock.run(() => Queries(env).live(shippedCatalog().byKey('quakeworld')!, '198.51.100.11', 27500));
         expect(r.info?.mode, want);
+        expect(r.info?.version, 'MVDSV 0.36');
       });
     }
 

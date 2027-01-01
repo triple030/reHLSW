@@ -60,7 +60,7 @@ ServerRecord? parseSampInfo(GameDef d, Uint8List r, Endpoint from, int pingMs) {
     game: d.name,
     players: players,
     max: max,
-    map: lang,
+    map: '',
     pingMs: pingMs,
     host: from.host,
     port: from.port,

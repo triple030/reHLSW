@@ -413,10 +413,15 @@ class _CacheJob {
     return null;
   }
   final leftOut = e['LeftOut'] is int ? (e['LeftOut'] as int).clamp(0, 1000000) : 0;
+  final cacheGame = (e['Game'] as String).trim().toLowerCase();
+  final isSampCache = cacheGame == 'sa-mp' || cacheGame == 'samp' || cacheGame.startsWith('san andreas multiplayer');
   final recs = <ServerRecord>[];
   for (final r in (e['Rows'] as List).take(150000)) {
-    final f = r is ServerRecord ? r : recordFromJson(r);
+    var f = r is ServerRecord ? r : recordFromJson(r);
     if (f != null) {
+      if (isSampCache && f.map.isNotEmpty) {
+        f = f.copyWith(map: '');
+      }
       recs.add(f);
     }
   }

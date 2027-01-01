@@ -195,4 +195,108 @@ void main() {
     });
     expect(utFeed?.mode, 'PvE');
   });
+
+  test('Insurgency g: keywords, NMRiH keywords, Synergy/Sven Co-op version desc suppression, bare IPv4 rejection', () {
+    final ins = c.byKey('insurgency')!;
+    expect(insurgencyModeFromKeywords('g:checkpoint,p:custom,battleye'), 'Checkpoint');
+    expect(insurgencyModeFromKeywords('g:push,p:nwi/pvp_sustained,noff'), 'Push');
+    expect(insurgencyModeFromKeywords('g:firefight'), 'Firefight');
+    expect(insurgencyModeFromKeywords('g:vendetta'), 'Vendetta');
+    expect(insurgencyModeFromKeywords('battleye,noff'), '');
+    expect(
+      descMode(
+        c,
+        ins,
+        const ServerRecord(
+          name: 'Ins 2014',
+          game: 'Insurgency',
+          players: 10,
+          max: 32,
+          map: 'sinjar',
+          pingMs: 25,
+          host: '198.51.100.10',
+          port: 27015,
+          folder: 'insurgency',
+          desc: 'Insurgency',
+          appId: 222880,
+          raw: {'keywords': 'g:occupy,battleye,noff'},
+        ),
+      ),
+      'Occupy',
+    );
+
+    final nmrih = c.byKey('nmrih')!;
+    expect(nmrihModeFromKeywords('objective,classic,ff:off'), 'Objective');
+    expect(nmrihModeFromKeywords('classic,survival,ff:on'), 'Survival');
+    expect(nmrihModeFromKeywords('nightmare,ff:off'), 'Nightmare');
+    expect(nmrihModeFromKeywords('ff:off,custom'), '');
+    expect(
+      descMode(
+        c,
+        nmrih,
+        const ServerRecord(
+          name: 'NMRiH Server',
+          game: 'No More Room in Hell',
+          players: 6,
+          max: 8,
+          map: 'nmo_broadway',
+          pingMs: 30,
+          host: '198.51.100.11',
+          port: 27015,
+          folder: 'nmrih',
+          desc: 'No More Room in Hell',
+          appId: 224260,
+          raw: {'keywords': 'objective,classic,ff:off'},
+        ),
+      ),
+      'Objective',
+    );
+    // Primary gamemode in keywords wins over difficulty-only description consistently across descMode and static feed.
+    expect(
+      descMode(
+        c,
+        nmrih,
+        const ServerRecord(
+          name: 'NMRiH Precedence',
+          game: 'No More Room in Hell',
+          players: 4,
+          max: 8,
+          map: 'nmo_broadway',
+          pingMs: 30,
+          host: '198.51.100.12',
+          port: 27015,
+          folder: 'nmrih',
+          desc: '#NMRiH_Difficulty_Classic',
+          appId: 224260,
+          raw: {'keywords': 'objective,classic,ff:off'},
+        ),
+      ),
+      'Objective',
+    );
+    expect(
+      decodeFeedRow(nmrih, {
+        'a': '93.184.216.34:27015',
+        'n': 'NMRiH Precedence',
+        'm': 'nmo_broadway',
+        'g': 'nmrih',
+        'i': 224260,
+        'd': '#NMRiH_Difficulty_Classic',
+        'k': 'objective,classic,ff:off',
+      })?.mode,
+      'Objective',
+    );
+
+    final syn = c.byKey('synergy')!;
+    expect(descMode(c, syn, rec(syn.name, 'Synergy 26.12.2', folder: 'synergy')), '');
+    expect(descMode(c, syn, rec(syn.name, 'Synergy', folder: 'synergy', mode: 'Synergy 26.12.1')), '');
+    expect(descMode(c, syn, rec(syn.name, 'Half-Life 2 Coop', folder: 'synergy')), 'Half-Life 2 Coop');
+
+    final sven = c.byKey('svencoop')!;
+    expect(descMode(c, sven, rec(sven.name, 'Sven Co-op 5.26', folder: 'svencoop')), '');
+    expect(descMode(c, sven, rec(sven.name, 'Sven Co-op', folder: 'svencoop', mode: 'Sven Co-op 5.26')), '');
+    expect(descMode(c, sven, rec(sven.name, 'Survival Horror', folder: 'svencoop')), 'Survival Horror');
+
+    expect(hl('95.173.174.194', folder: 'cstrike'), '');
+    expect(sanitizeMode(c.byKey('halflife_steam'), '95.173.174.194'), '');
+  });
 }

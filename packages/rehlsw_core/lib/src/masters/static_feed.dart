@@ -424,6 +424,8 @@ Uint8List encodeStaticFeedGzipBytes({
   return out.takeBytes();
 }
 
+final RegExp _feedProtoTailRx = RegExp(r'(?:^|\s)\(?P(\d{1,2})\)?$');
+
 /// Decodes one compact v1 row into a [ServerRecord], strictly validating IP and port via [targetOk].
 ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
   if (rawRow is! Map) return null;
@@ -447,15 +449,23 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
   final rawVer = _cleanField(rawRow['v'], 40);
   var ver = rawVer;
   var proto = 0;
-  if (d.family == 'goldsrc' &&
-      d.key != 'halflife_won' &&
-      d.key != 'halflife_xash3d' &&
-      (app == 0 || goldSrcEngineApps.contains(app))) {
-    if (ver.endsWith(' (P48)')) {
-      proto = 48;
-    } else if (_goldVerRx.hasMatch(ver)) {
-      proto = 48;
-      ver = '$ver (P48)';
+  if (d.family == 'goldsrc') {
+    if (d.key != 'halflife_won' &&
+        d.key != 'halflife_xash3d' &&
+        (app == 0 || goldSrcEngineApps.contains(app))) {
+      if (ver.endsWith(' (P48)')) {
+        proto = 48;
+      } else if (_goldVerRx.hasMatch(ver)) {
+        proto = 48;
+        ver = '$ver (P48)';
+      }
+    }
+    if (proto == 0 && ver.isNotEmpty) {
+      final pm = _feedProtoTailRx.firstMatch(ver);
+      if (pm != null) {
+        final p = int.tryParse(pm.group(1)!) ?? 0;
+        if (p >= 1 && p <= 99) proto = p;
+      }
     }
   }
   final unityBare = isUnityRichTextGame(d.key, appId: app);
@@ -516,7 +526,13 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
     final kwMode = kf2ModeFromKeywords(keywords);
     mode = kwMode;
   } else if (d.key == 'nmrih' || app == 224260) {
-    mode = nmrihNormalizeMode(mode.isNotEmpty ? mode : desc);
+    mode = nmrihMode(mode: mode, desc: desc, keywords: keywords);
+  } else if (d.key == 'insurgency' || app == 222880) {
+    if (mode.isEmpty) {
+      mode = insurgencyModeFromKeywords(keywords);
+    } else {
+      mode = sanitizeMode(d, mode);
+    }
   } else if (d.key == 'spaceengineers' || app == 244850) {
     if (mode.isEmpty) mode = spaceEngineersModeFromKeywords(keywords);
   } else if (d.key == 'left4dead' || app == 500) {

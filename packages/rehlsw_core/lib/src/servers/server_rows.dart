@@ -954,6 +954,7 @@ class ServerFilter {
 }
 
 final RegExp _dummyVerProtoTailRx = RegExp(r'\s*\(P\d{1,9}\)$');
+final RegExp _bareProtoOnlyRx = RegExp(r'^P\d{1,9}$');
 final RegExp _valheimKwGRx = RegExp(r'(?:^|,)g=([0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)');
 final RegExp _valheimKwGameVerRx = RegExp(
   r'(?:^|,)\s*"?gameversion"?\s*=\s*"?([0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)"?',
@@ -963,6 +964,7 @@ final RegExp _valheimKwBareRx = RegExp(r'^([0-9]+\.[0-9]+\.[0-9]+)(?:[@-]|$)');
 final RegExp _pzKwVerRx = RegExp(r'(?:^|;)VERSION:([^;,\s]+)', caseSensitive: false);
 final RegExp _ns2KwBuildRx = RegExp(r'^(\d{2,5})\|');
 final RegExp _arkNameVerRx = RegExp(r'\(v(\d{3,4}\.\d{1,3}(?:\.\d{1,3})?)\)', caseSensitive: false);
+final RegExp _synergyDescVerRx = RegExp(r'^synergy\s+v?(\d+(?:\.\d+)+(?:[.-][0-9A-Za-z]+)*)$', caseSensitive: false);
 
 String _steamDummyGameKey(String gameKey, String game, int appId) {
   String canonical(String raw) => switch (raw.trim().toLowerCase()) {
@@ -1011,6 +1013,7 @@ String effectiveServerVersion(
   int appId = 0,
   String keywords = '',
   String name = '',
+  String desc = '',
   String ruleVersion = '',
 }) {
   final target = _steamDummyGameKey(gameKey, game, appId);
@@ -1020,6 +1023,9 @@ String effectiveServerVersion(
       if (rv.isNotEmpty && rv != '1.0.0.0' && _pzRuleVerDigitRx.hasMatch(rv)) {
         return TextSafe.clean(rv, TextLimits.version);
       }
+    } else if (target == 'synergy' && desc.isNotEmpty) {
+      final sv = _synergyDescVerRx.firstMatch(desc.trim())?.group(1);
+      if (sv != null && sv.isNotEmpty) return TextSafe.clean(sv, TextLimits.version);
     }
     return '';
   }
@@ -1031,6 +1037,11 @@ String effectiveServerVersion(
   }
   if (target == 'hellletloose') {
     return bare == '0.1.1.0' ? '' : version;
+  }
+  if (target == 'synergy' && _bareProtoOnlyRx.hasMatch(bare)) {
+    final sv = desc.isNotEmpty ? _synergyDescVerRx.firstMatch(desc.trim())?.group(1) : null;
+    if (sv != null && sv.isNotEmpty) return TextSafe.clean(sv, TextLimits.version);
+    return version;
   }
   if (bare != '1.0.0.0') return version;
   String? extracted;
@@ -1063,6 +1074,10 @@ String effectiveServerVersion(
         final matches = _arkNameVerRx.allMatches(name);
         if (matches.isNotEmpty) extracted = matches.last.group(1);
       }
+    case 'synergy':
+      if (desc.isNotEmpty) {
+        extracted = _synergyDescVerRx.firstMatch(desc.trim())?.group(1);
+      }
     default:
       return '';
   }
@@ -1084,6 +1099,7 @@ String effectiveRecordVersion(ServerRecord f, {String ruleVersion = ''}) => effe
   appId: f.appId,
   keywords: f.raw?['keywords'] ?? '',
   name: f.name,
+  desc: f.desc,
   ruleVersion: ruleVersion,
 );
 

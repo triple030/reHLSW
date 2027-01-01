@@ -79,11 +79,16 @@ List<(String, String)> detailLines(
       limit('mp_maxrounds', 'round');
       if (d.key == 'quakelive') {
         limit('timelimit', 'min', 'min');
-        limit('fraglimit', 'frag');
         final qlGt = (rr('g_gametype') ?? '').trim();
         final qlMode = (r.info?.mode ?? '').trim().toLowerCase();
-        final qlFfa = qlGt == '0' || qlMode == 'free for all' || qlMode == 'ffa';
-        if (!qlFfa) limit('capturelimit', 'cap');
+        final qlFactory = (rr('g_factory') ?? '').trim().toLowerCase();
+        if (_isQuakeLiveRoundBased(qlGt, qlFactory, qlMode, detailNum(rr('roundlimit')) != null)) {
+          limit('roundlimit', 'round');
+        } else {
+          limit('fraglimit', 'frag');
+          final qlFfa = qlGt == '0' || qlMode == 'free for all' || qlMode == 'ffa';
+          if (!qlFfa) limit('capturelimit', 'cap');
+        }
       } else if (d.key == 'arma2') {
         limit('timeleft', 'min left', 'min left');
       }
@@ -109,6 +114,13 @@ List<(String, String)> detailLines(
         final mpFf = rr('mp_friendlyfire');
         if (mpFf != null && mpFf.trim().isNotEmpty) {
           add('Friendly Fire', yesNo(mpFf));
+        } else if (d.key == 'nmrih' || r.info?.appId == 224260) {
+          final kwFf = _nmrihFriendlyFire(r.info?.raw?['keywords']);
+          if (kwFf != null) {
+            add('Friendly Fire', kwFf);
+          } else {
+            add('Friendly Fire', 'Not set');
+          }
         } else if (_mpFriendlyFireGameKeys.contains(d.key)) {
           add('Friendly Fire', 'Not set');
         }
@@ -229,8 +241,11 @@ List<(String, String)> detailLines(
       final q3Ffa = q3Gt == '0' || q3Mode == 'free for all';
       if (!q3Ffa) limit('capturelimit', 'cap');
       limit('roundlimit', 'round');
-      // S2: Call of Duty names it scr_friendlyfire
-      add('Friendly Fire', yesNo(rr('g_friendlyFire') ?? rr('scr_friendlyfire')));
+      // S2: Call of Duty names it scr_friendlyfire; omit when neither rule is sent
+      final q3Ff = rr('g_friendlyFire') ?? rr('scr_friendlyfire');
+      if (q3Ff != null && q3Ff.trim().isNotEmpty) {
+        add('Friendly Fire', yesNo(q3Ff));
+      }
       final fg = Q3Text.plain(rr('fs_game') ?? '').trim();
       final gn = Q3Text.plain(rr('gamename') ?? '').trim();
       final cg = Q3Text.plain(rr('com_gamename') ?? '').trim();
@@ -275,16 +290,21 @@ List<(String, String)> detailLines(
       final qwVer = (rr('*version') ?? '').trim();
       final qwVer2 = (rr('version') ?? '').trim();
       add('Version', qwVer.isNotEmpty ? qwVer : (qwVer2.isNotEmpty ? qwVer2 : r.info?.version));
+      final qwMode = (rr('mode') ?? '').trim();
       final dm = rr('deathmatch');
-      add('Mode', const {'1', '2', '3', '4', '5'}.contains(dm) ? 'Deathmatch $dm' : '');
+      add('Mode', qwMode.isNotEmpty ? qwMode : (const {'1', '2', '3', '4', '5'}.contains(dm) ? 'Deathmatch $dm' : ''));
     case 'mc' || 'mcpe':
       add('Version', r.info?.version);
       add('Mode', r.info?.mode);
     case 'q2':
       limit('timelimit', 'min', 'min');
       limit('fraglimit', 'frag');
-      final g2 = rr('gamename') ?? '';
-      final q2Mod = (g2.isNotEmpty ? g2 : (rr('gamedir') ?? '')).trim();
+      final gdirRaw = (rr('gamedir') ?? '').trim();
+      final gdir = gdirRaw.isNotEmpty ? gdirRaw : (rr('game') ?? '').trim();
+      final gname = (rr('gamename') ?? '').trim();
+      final q2Mod = gdir.isNotEmpty
+          ? gdir
+          : (gname.isNotEmpty && !_q2VersionLikeModRx.hasMatch(gname) ? gname : '');
       if (q2Mod.isNotEmpty) {
         final q2Jt = JoinTemplates(c);
         add('Mod', q2Jt.isBaseFolder(d, q2Mod) ? q2Mod : q2Jt.modNameFor(d, q2Mod));
@@ -347,7 +367,12 @@ List<(String, String)> detailLines(
         limit('scorelimit', gs1ScoreOne);
       }
       limit('goalteamscore', 'team score', 'team score');
-      add('Friendly Fire', yesNo(rr('friendlyfire')));
+      final gs1Ff = rr('friendlyfire');
+      if (gs1Ff != null && gs1Ff.trim().isNotEmpty) {
+        add('Friendly Fire', yesNo(gs1Ff));
+      } else if (d.key != 'renegade' && !d.onlineSource.startsWith('w3d:')) {
+        add('Friendly Fire', 'Not set');
+      }
       // S3a: Medal of Honor answered on its game port sends its status keys
       final mohStatus = rr('gametype') == null && rr('g_gametypestring') != null;
       add('Mode', mohStatus ? rr('g_gametypestring') : tableMode(d, rr('gametype') ?? ''));
@@ -442,13 +467,19 @@ String baselineLimitsOf(GameDef? d, ServerRecord r) {
     }
   }
 
+  final qlOrQ3Gt = (rr('g_gametype') ?? '').trim();
+  final qlFactory = (rr('g_factory') ?? '').trim().toLowerCase();
+  final modeLower = r.mode.trim().toLowerCase();
+  final qlRoundBased = key == 'quakelive' &&
+      _isQuakeLiveRoundBased(qlOrQ3Gt, qlFactory, modeLower, detailNum(rr('roundlimit')) != null);
+
   if (bf2) {
     final n = detailNum(rr('roundtime'));
     if (n != null) lim.add(_formatLimit(n, 'round/map', 'rounds/map'));
   } else if (key == 'bfvietnam') {
     final n = detailNum(rr('number_of_rounds'));
     if (n != null) lim.add(_formatLimit(n, 'round/map', 'rounds/map'));
-  } else {
+  } else if (key != 'quakelive' || qlRoundBased) {
     for (final k in const <String>['mp_maxrounds', 'roundlimit']) {
       final n = detailNum(rr(k));
       if (n != null) {
@@ -460,21 +491,22 @@ String baselineLimitsOf(GameDef? d, ServerRecord r) {
 
   final gt = (rr('gametype') ?? r.mode).toLowerCase();
   final scoreOne = gt.contains('ctf') || gt.contains('capture the flag') ? 'capture' : 'frag';
-  for (final k in const <String>['mp_fraglimit', 'fraglimit', 'si_fragLimit', 'goalscore', 'scorelimit']) {
-    final n = detailNum(rr(k));
-    if (n != null) {
-      final one = (k == 'goalscore' || k == 'scorelimit') ? scoreOne : 'frag';
-      lim.add(_formatLimit(n, one));
-      break;
+  if (!qlRoundBased) {
+    for (final k in const <String>['mp_fraglimit', 'fraglimit', 'si_fragLimit', 'goalscore', 'scorelimit']) {
+      final n = detailNum(rr(k));
+      if (n != null) {
+        final one = (k == 'goalscore' || k == 'scorelimit') ? scoreOne : 'frag';
+        lim.add(_formatLimit(n, one));
+        break;
+      }
     }
   }
 
   final win = detailNum(rr('mp_winlimit'));
   if (win != null) lim.add(_formatLimit(win, 'win'));
 
-  final qlOrQ3Gt = (rr('g_gametype') ?? '').trim();
-  final ffa = qlOrQ3Gt == '0' || r.mode.trim().toLowerCase() == 'free for all' || r.mode.trim().toLowerCase() == 'ffa';
-  if (!ffa) {
+  final ffa = qlOrQ3Gt == '0' || modeLower == 'free for all' || modeLower == 'ffa';
+  if (!ffa && !qlRoundBased) {
     for (final k in const <String>['capturelimit', 'si_captureLimit']) {
       final n = detailNum(rr(k));
       if (n != null) {
@@ -509,6 +541,45 @@ String _cleanRehldsVersion(String? raw) {
   return s;
 }
 
+bool _isQuakeLiveRoundBased(String gt, String factory, String modeLower, bool hasRoundLimit) {
+  if (modeLower == 'capture the flag' || modeLower == 'ctf' || factory == 'ctf') return false;
+  if (const {'ca', 'ft', 'ad', 'rr'}.contains(factory)) return true;
+  if (const {
+    'clan arena',
+    'ca',
+    'freeze tag',
+    'ft',
+    'attack & defend',
+    'attack and defend',
+    'ad',
+    'red rover',
+    'rr',
+  }.contains(modeLower)) {
+    return true;
+  }
+  return const {'4', '9', '11', '12'}.contains(gt) && hasRoundLimit;
+}
+
+final RegExp _q2VersionLikeModRx = RegExp(r'^v?\d+\.\d+', caseSensitive: false);
+final RegExp _nmrihKwSplitRx = RegExp(r'[\s,]+');
+
+String? _nmrihFriendlyFire(String? keywords) {
+  if (keywords == null || keywords.isEmpty) return null;
+  var on = false;
+  var off = false;
+  for (final raw in keywords.split(_nmrihKwSplitRx)) {
+    final t = raw.trim().toLowerCase();
+    if (t == 'ff:on') {
+      on = true;
+    } else if (t == 'ff:off') {
+      off = true;
+    }
+  }
+  if (on && !off) return 'Yes';
+  if (off && !on) return 'No';
+  return null;
+}
+
 const Set<int> _goldSrcAppIds = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 130, 225840};
 final RegExp _valveAppIdRx = RegExp(r'^valve:appid=(\d+)');
 
@@ -520,7 +591,6 @@ const Set<String> _mpFriendlyFireGameKeys = {
   'halflife_steam',
   'halflife_won',
   'halflife_xash3d',
-  'svencoop',
   'tfc',
   'ageofchivalry',
   'blackmesa',
@@ -1039,6 +1109,38 @@ String _barotraumaAddOnsLabel(LiveResult r) {
   return '';
 }
 
+final RegExp _arma3ModKeyRx = RegExp(r'^(?:mod|dlc)\s+([1-9]\d*)(?:\s+\([^)]+\))?$', caseSensitive: false);
+final RegExp _arma3ModSummaryRx = RegExp(r'^(\d+)\s+required\b', caseSensitive: false);
+
+String _arma3AddOnsLabel(LiveResult r) {
+  final mods = <String>[];
+  final seen = <String>{};
+  var requiredCount = 0;
+  for (final kv in r.rules) {
+    final key = kv.$1.trim();
+    final val = kv.$2.trim();
+    if (key.toLowerCase() == 'mod 0') {
+      final m = _arma3ModSummaryRx.firstMatch(val);
+      if (m != null) requiredCount = int.tryParse(m.group(1)!) ?? 0;
+      continue;
+    }
+    if (_arma3ModKeyRx.hasMatch(key) && val.isNotEmpty) {
+      final clean = TextSafe.clean(val, 80).trim();
+      if (clean.isNotEmpty && seen.add(clean.toLowerCase())) mods.add(clean);
+    }
+  }
+  if (mods.isNotEmpty) {
+    final total = max(requiredCount, mods.length);
+    final shown = mods.take(3).toList();
+    final extra = total - shown.length;
+    return extra > 0 ? '${shown.join(', ')} (+$extra more)' : shown.join(', ');
+  }
+  if (requiredCount > 0) {
+    return requiredCount == 1 ? '1 mod' : '$requiredCount mods';
+  }
+  return '';
+}
+
 List<String> _alienArenaMods(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const <String>[];
   final out = <String>[];
@@ -1208,6 +1310,13 @@ Map<String, List<String>> addOnsOf(Catalog c, GameDef d, LiveResult r) {
   }
   if (d.key == 'barotrauma' || r.info?.appId == 602960) {
     final label = _barotraumaAddOnsLabel(r);
+    if (label.isNotEmpty) {
+      final plugins = found.putIfAbsent('Plugin', () => []);
+      if (!plugins.contains(label)) plugins.add(label);
+    }
+  }
+  if (d.key == 'arma3' || r.info?.appId == 107410) {
+    final label = _arma3AddOnsLabel(r);
     if (label.isNotEmpty) {
       final plugins = found.putIfAbsent('Plugin', () => []);
       if (!plugins.contains(label)) plugins.add(label);
