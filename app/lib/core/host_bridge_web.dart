@@ -105,8 +105,10 @@ class RconController extends ChangeNotifier {
 
   ListRow? get row => null;
   String get password => '';
+  String get protocol => '';
   bool get busy => false;
   bool get connected => false;
+  bool get canEditCvars => false;
   List<RconPlayer> get players => const <RconPlayer>[];
   void follow(ListRow? r) {}
   void prefill({String password = '', String draft = '', int tab = 0}) {}

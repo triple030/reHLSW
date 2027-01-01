@@ -148,11 +148,30 @@ class _ActiveRconRegistry extends ChangeNotifier {
 
 /// Extension holding admin actions, tab completion, auto-status, live chat, and CVAR editing on [RconController].
 extension RconControllerAdmin on RconController {
+  static const Set<String> _genericMultiModHlKeys = <String>{
+    'halflife_steam',
+    'halflife_won',
+    'halflife_xash3d',
+  };
+
   /// All maps for the Maps tab: server maps merged with known VPK/stock maps (server maps first, deduplicated).
+  /// Rotation-indexed (`BF2`, `BF3`) and TrackMania (`GBX`) map lists preserve exact server order, indices, and filenames.
   List<(String, String)> get allMaps {
+    if (protocol == 'BF2' || protocol == 'BF3' || protocol == 'GBX') {
+      return List<(String, String)>.of(maps);
+    }
     final folder = row?.rec.folder ?? '';
     final appId = row?.rec.appId ?? 0;
-    final gKey = (folder.isNotEmpty && stockMapsForGame(folder).isNotEmpty) ? folder : _gameIdOf(row);
+    final gameId = _gameIdOf(row);
+    final isGenericHl = _genericMultiModHlKeys.contains(gameId);
+    final String gKey;
+    if (!isGenericHl && hasStockMapsForKey(gameId)) {
+      gKey = gameId;
+    } else if (folder.isNotEmpty && hasStockMapsForKey(folder)) {
+      gKey = folder;
+    } else {
+      gKey = gameId;
+    }
     final merged = mergeServerAndStockMaps([for (final m in maps) m.$2], gameOrMod: gKey, appId: appId);
     final byLow = <String, (String, String)>{for (final m in maps) m.$2.toLowerCase(): m};
     return <(String, String)>[
@@ -208,7 +227,7 @@ extension RconControllerAdmin on RconController {
       setKey: activeSetKey,
       history: _historyStore.history.entries,
       serverCommands: _serverCommands,
-      maps: [for (final m in allMaps) m.$2],
+      maps: [for (final m in allMaps) protocol == 'GBX' ? m.$1 : m.$2],
     );
     return completer.complete(input);
   }
@@ -312,11 +331,12 @@ extension RconControllerAdmin on RconController {
     return kicked;
   }
 
-  /// Bans one or more players by ID or IP, optionally kicking them, then refreshes the players list once.
+  /// Bans one or more players by ID or IP (or automatic ID-then-IP fallback when [byIp] is null), optionally kicking them,
+  /// then refreshes the players list once.
   Future<void> banPlayers(
     List<RconPlayer> list,
     int minutes, {
-    required bool byIp,
+    required bool? byIp,
     required bool kick,
     String reason = '',
   }) async {
@@ -333,6 +353,9 @@ extension RconControllerAdmin on RconController {
     }
     final min = minutes;
     final rev0 = _playersRev;
+    final set = activeSet;
+    final autoKick = set != null && rconBanAutoKicks(set, setKey: activeSetKey);
+    final effKick = kick && !autoKick;
     await _guard((l) async {
       final targets = _playersRev == rev0 ? list : <RconPlayer>[for (final p in list) if (_playerStillPresent(p)) p];
       if (targets.isEmpty) {
@@ -342,16 +365,33 @@ extension RconControllerAdmin on RconController {
       final skipped = <String>[];
       for (final p in targets) {
         try {
+          var usedIp = byIp ?? false;
           if (l is RconBanAdvanced) {
             final adv = l as RconBanAdvanced;
-            if (byIp) {
-              await adv.banIp(p, min, kick: kick, reason: reason);
+            if (byIp == null && set != null) {
+              final planned = planRconBan(
+                set,
+                p,
+                min,
+                kick: effKick,
+                forceIp: null,
+                reason: reason,
+                protocolOverride: protocol,
+                gameKey: activeGameKey,
+              );
+              if (planned == null) {
+                throw const RconError('This game cannot ban this player from here (no ID or IP known).');
+              }
+              usedIp = !planned.$2;
+            }
+            if (usedIp) {
+              await adv.banIp(p, min, kick: effKick, reason: reason);
             } else {
-              await adv.banId(p, min, kick: kick, reason: reason);
+              await adv.banId(p, min, kick: effKick, reason: reason);
             }
           } else {
             await l.ban(p, min);
-            if (kick) {
+            if (effKick) {
               try {
                 await l.kick(p, reason: reason);
               } on RconError {
@@ -360,7 +400,7 @@ extension RconControllerAdmin on RconController {
             }
           }
           final how = min == 0 ? 'permanent' : '$min min';
-          _consoleAdd('Banned ${Q3Text.plain(p.name)} by ${byIp ? 'IP' : 'ID'} ($how)${kick ? ' + kick' : ''}.');
+          _consoleAdd('Banned ${Q3Text.plain(p.name)} by ${usedIp ? 'IP' : 'ID'} ($how)${effKick ? ' + kick' : ''}.');
         } on RconError catch (e) {
           if (e.message == rconLostMessage || targets.length == 1) {
             rethrow;
@@ -512,6 +552,35 @@ extension RconControllerAdmin on RconController {
     return planRconManualUnban(set, target, byIp: byIp, protocolOverride: protocol);
   }
 
+  String _resolveMapArg(String map, {required bool forPreview}) {
+    final trimmed = map.trim();
+    if (protocol == 'GBX') {
+      for (final m in maps) {
+        if (m.$2 == trimmed || m.$1 == trimmed) return m.$1;
+      }
+      final low = trimmed.toLowerCase();
+      for (final m in maps) {
+        if (m.$2.toLowerCase() == low || m.$1.toLowerCase() == low) return m.$1;
+      }
+      return trimmed;
+    }
+    if ((protocol == 'BF2' || protocol == 'BF3') && !RegExp(r'^\d{1,4}$').hasMatch(trimmed)) {
+      for (var i = 0; i < maps.length; i++) {
+        if (maps[i].$2 == trimmed) {
+          return RegExp(r'^\d{1,4}$').hasMatch(maps[i].$1) ? maps[i].$1 : '$i';
+        }
+      }
+      final low = trimmed.toLowerCase();
+      for (var i = 0; i < maps.length; i++) {
+        if (maps[i].$2.toLowerCase() == low) {
+          return RegExp(r'^\d{1,4}$').hasMatch(maps[i].$1) ? maps[i].$1 : '$i';
+        }
+      }
+      return forPreview ? '<index>' : trimmed;
+    }
+    return trimmed;
+  }
+
   RconCommandPlan? planChangeMap(String map, {bool kickAll = false, String? overrideCmd}) {
     final set = activeSet;
     if (set == null) {
@@ -524,12 +593,13 @@ extension RconControllerAdmin on RconController {
         effectiveOverride = detected;
       }
     }
-    var arg = map;
-    if (effectiveOverride.isEmpty && (protocol == 'BF2' || protocol == 'BF3') && !RegExp(r'^\d{1,4}$').hasMatch(map.trim())) {
-      final want = map.trim().toLowerCase();
-      final idx = maps.indexWhere((m) => m.$2.toLowerCase() == want);
-      arg = idx >= 0 ? '$idx' : '<index>';
+    if (protocol == 'GBX' && effectiveOverride.isEmpty) {
+      final file = _resolveMapArg(map, forPreview: true);
+      if (file.isEmpty || file.codeUnits.any((c) => c < 32)) return null;
+      final cmd = 'changemap $file';
+      return RconCommandPlan([cmd], preview: cmd);
     }
+    final arg = effectiveOverride.isEmpty ? _resolveMapArg(map, forPreview: true) : map;
     return planRconChangeMap(set, arg, kickAll: kickAll, overrideCmd: effectiveOverride.isEmpty ? null : effectiveOverride);
   }
 
@@ -629,7 +699,16 @@ extension RconControllerAdmin on RconController {
 
   /// Changes the map using [overrideCmd] (`amx_map` / `sm_map` / `changelevel` / `map`), or auto-detected admin-mod command.
   Future<void> changeMap(String map, {bool kickAll = false, String? overrideCmd}) async {
-    final cleanMap = rconSafe(map);
+    if (protocol == 'GBX' && (overrideCmd ?? '').trim().isEmpty) {
+      final targetFile = _resolveMapArg(map, forPreview: false);
+      if (targetFile.isEmpty || targetFile.codeUnits.any((c) => c < 32)) {
+        return;
+      }
+      await changeLevel(targetFile, kickAll: false);
+      return;
+    }
+    final resolved = (overrideCmd ?? '').trim().isEmpty ? _resolveMapArg(map, forPreview: false) : map;
+    final cleanMap = rconSafe(resolved);
     if (cleanMap.isEmpty) {
       return;
     }
@@ -660,8 +739,15 @@ extension RconControllerAdmin on RconController {
     await changeLevel(cleanMap, kickAll: kickAll);
   }
 
+  /// True when the active RCON protocol supports writing server CVARs directly (`<name> "<value>"` or Frostbite `vars.<name> "<value>"`).
+  bool get canEditCvars => (activeSet?.knowsStatus ?? false) || protocol == 'BF3';
+
   /// Sets a server CVAR via RCON, masking secret CVARs in console/status, and triggers a rules refresh.
   Future<bool> setCvar(String name, String value) async {
+    if (!canEditCvars) {
+      _say('This game does not support editing cvars from here.', bad: true);
+      return false;
+    }
     final cleanName = name.trim();
     if (!rconValidCvarName.hasMatch(cleanName)) {
       _say('Invalid cvar name.', bad: true);
@@ -670,8 +756,20 @@ extension RconControllerAdmin on RconController {
     final cleanVal = rconSafe(value, allowSemicolon: false);
     final hideVal = isSecretCvarName(cleanName) || (password.isNotEmpty && cleanVal.contains(password));
     final ok = await _guard((l) async {
-      final cmd = l.protocol == 'BF3' ? 'vars.$cleanName $cleanVal' : '$cleanName "$cleanVal"';
-      await l.exec(cmd);
+      final String cmd;
+      if (l.protocol == 'BF3') {
+        final fbName = cleanName.toLowerCase().startsWith('vars.')
+            ? 'vars.${cleanName.substring(5)}'
+            : 'vars.$cleanName';
+        cmd = '$fbName "$cleanVal"';
+      } else {
+        cmd = '$cleanName "$cleanVal"';
+      }
+      final reply = await l.exec(cmd);
+      if (l.protocol == 'BF3' && reply.trim().toUpperCase() != 'OK') {
+        final reason = reply.trim().isEmpty ? 'no OK acknowledgement' : reply.trim();
+        throw RconError('The server rejected the cvar change ($reason).');
+      }
       _consoleAdd(hideVal ? 'Set $cleanName = "****".' : _redactLine('Set $cleanName = "$cleanVal".'));
       _changed();
     });

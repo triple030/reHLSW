@@ -260,10 +260,10 @@ void main() {
     expect(c.status, 'Ban minutes: a number, 0 = permanent.');
     expect(hlCommands(s), isEmpty);
     await clock.run(() => c.ban(hex, '30'));
-    expect(hlCommands(s), ['banid 30 STEAM_0:1:4242', 'writeid', 'kick #12', 'status']);
+    expect(hlCommands(s), ['banid 30 STEAM_0:1:4242 kick', 'writeid', 'status']);
     s.got.clear();
     await clock.run(() => c.ban(lan, '0'));
-    expect(hlCommands(s).take(2), ['addip 0 192.0.2.8', 'writeip']);
+    expect(hlCommands(s).take(3), ['addip 0 192.0.2.8', 'kick #13', 'writeip']);
 
     await clock.run(c.loadMaps);
     expect([for (final m in c.maps) m.$2], ['cs_office', 'de_dust2']);

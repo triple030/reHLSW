@@ -685,6 +685,45 @@ extension _RconModern on RconClient {
     return '$v';
   }
 
+  static bool _isGbxUnknownMethod(GbxRpcResult res) {
+    if (!res.isFault) return false;
+    final f = '${res.fault ?? ''}'.toLowerCase();
+    return f.contains('unknown') || f.contains('not defined') || f.contains('-506') || f.contains('method');
+  }
+
+  Future<String> _gbxChangeMap(String fileName) async {
+    final clean = fileName.trim();
+    if (clean.isEmpty || clean.codeUnits.any((c) => c < 32)) {
+      throw const RconError('Invalid track file name.');
+    }
+    final t = await _ensureGbx();
+    _resetReadBudget();
+    try {
+      var choose = await _gbxRpc(t, 'ChooseNextChallenge', [clean]);
+      if (_isGbxUnknownMethod(choose)) {
+        choose = await _gbxRpc(t, 'ChooseNextMap', [clean]);
+      }
+      if (choose.isFault || choose.value != true) {
+        final reason = choose.isFault ? '${choose.fault}' : 'Track not found in server rotation.';
+        throw RconError('Could not select track: $reason');
+      }
+      var next = await _gbxRpc(t, 'NextChallenge');
+      if (_isGbxUnknownMethod(next)) {
+        next = await _gbxRpc(t, 'NextMap');
+      }
+      if (next.isFault || next.value == false) {
+        final reason = next.isFault ? '${next.fault}' : 'Server refused to advance track.';
+        throw RconError('Could not switch track: $reason');
+      }
+      return _gbxFormatResult(next);
+    } on RconError {
+      rethrow;
+    } on Object {
+      close();
+      throw const RconError(rconLostMessage);
+    }
+  }
+
   Future<String> _gbx(String cmd) async {
     final t = await _ensureGbx();
     _resetReadBudget();
@@ -698,14 +737,17 @@ extension _RconModern on RconClient {
       if (low == 'say' && rest.isNotEmpty) {
         return _gbxFormatResult(await _gbxRpc(t, 'ChatSendServerMessage', [rest]));
       }
+      if (low == 'changemap' && rest.isNotEmpty) {
+        return await _gbxChangeMap(rest);
+      }
       if (low == 'next') {
         var r = await _gbxRpc(t, 'NextChallenge');
-        if (r.isFault) r = await _gbxRpc(t, 'NextMap');
+        if (_isGbxUnknownMethod(r)) r = await _gbxRpc(t, 'NextMap');
         return _gbxFormatResult(r);
       }
       if (low == 'restart') {
         var r = await _gbxRpc(t, 'RestartChallenge');
-        if (r.isFault) r = await _gbxRpc(t, 'RestartMap');
+        if (_isGbxUnknownMethod(r)) r = await _gbxRpc(t, 'RestartMap');
         return _gbxFormatResult(r);
       }
       if (low == 'kick' && rest.isNotEmpty) {
@@ -746,16 +788,21 @@ extension _RconModern on RconClient {
         return jsonEncode(rows);
       }
       if (low == 'maps') {
-        var r = await _gbxRpc(t, 'GetChallengeList', const [255, 0]);
-        if (r.isFault) r = await _gbxRpc(t, 'GetMapList', const [255, 0]);
+        var r = await _gbxRpc(t, 'GetChallengeList', const [512, 0]);
+        if (_isGbxUnknownMethod(r)) r = await _gbxRpc(t, 'GetMapList', const [512, 0]);
         if (r.isFault) return '${r.fault}';
         final rows = <Map<String, Object?>>[];
         if (r.value is List) {
           for (final item in (r.value as List).take(512)) {
             if (item is! Map) continue;
-            final name = stripTrackmaniaCodes('${item['Name'] ?? ''}');
+            final name = stripTrackmaniaCodes('${item['Name'] ?? ''}').trim();
             final file = '${item['FileName'] ?? ''}'.trim();
-            rows.add({'id': name.isNotEmpty ? name : file, 'name': file.isNotEmpty ? file : name});
+            if (file.isEmpty && name.isEmpty) continue;
+            rows.add({
+              'file': file.isNotEmpty ? file : name,
+              'name': name.isNotEmpty ? name : file,
+              'id': name.isNotEmpty ? name : file,
+            });
           }
         }
         return jsonEncode(rows);

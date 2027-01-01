@@ -19,6 +19,19 @@ games:
         - version: Medal\ of\ Honor\ Allied\ Assault.*
         - version: Medal\ of\ Honor:\ Breakthrough.*
         - version: Medal\ of\ Honor\ Spearhead.*
+    modes:
+      '1': Free For All
+      '2': Team Match
+      '3': Round Based Match
+      '4': Objective
+      '5': Tug of War
+      '6': Liberation
+      ffa: Free For All
+      tdm: Team Match
+      rbm: Round Based Match
+      obj: Objective
+      tow: Tug of War
+      lib: Liberation
 
 join-templates:
   games:

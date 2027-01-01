@@ -99,9 +99,12 @@ String? _steamLink(Catalog catalog, GameDef d, ServerRecord r) {
       return null;
     }
     final t = JoinTemplates(catalog);
-    return steamRunUrl(app, joinArgsFor(t, d, r.host, r.port, mod: r.folder.isNotEmpty ? r.folder : t.defaultMod(d), qport: r.queryPort));
+    final rawArgs = joinArgsFor(t, d, r.host, r.port, mod: r.folder.isNotEmpty ? r.folder : t.defaultMod(d), qport: r.queryPort);
+    return steamRunUrl(app, stripOwnSteamGameArg(app, rawArgs));
   }
   final connectPort = r.queryPort >= 1 && r.queryPort <= 65535 ? r.queryPort : r.port;
-  final url = 'steam://connect/${r.host}:$connectPort';
+  final v6 = parseIPv6(r.host);
+  final hostText = v6 != null ? '[${formatIPv6(v6)}]' : r.host;
+  final url = 'steam://connect/$hostText:$connectPort';
   return steamUrlRx.hasMatch(url) ? url : null;
 }

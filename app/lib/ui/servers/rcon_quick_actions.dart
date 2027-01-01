@@ -180,6 +180,7 @@ List<MenuEntry> buildRconQuickActionsMenu(BuildContext context, RconController c
 
   final restartRoundPlan = controller.planQuickAction(RconQuickAction.restartRound);
   final restartMapPlan = controller.planQuickAction(RconQuickAction.restartMap);
+  final endWarmupPlan = controller.planQuickAction(RconQuickAction.endWarmup);
   final ffOnPlan = controller.planQuickAction(RconQuickAction.friendlyFireOn);
   final ffOffPlan = controller.planQuickAction(RconQuickAction.friendlyFireOff);
   final kickBotsPlan = controller.planQuickAction(RconQuickAction.kickAllBots);
@@ -212,6 +213,20 @@ List<MenuEntry> buildRconQuickActionsMenu(BuildContext context, RconController c
             'Restart Map',
             'Restart the current map on $serverLabel?',
             'Restart Map',
+          ),
+        ),
+      ),
+    if (endWarmupPlan != null)
+      MenuEntry(
+        'End Warmup',
+        key: const ValueKey<String>('rcon-action:end-warmup'),
+        enabled: on,
+        onTap: () => unawaited(
+          runConfirmed(
+            RconQuickAction.endWarmup,
+            'End Warmup',
+            'End the warmup on $serverLabel?',
+            'End Warmup',
           ),
         ),
       ),

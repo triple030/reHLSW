@@ -398,7 +398,7 @@ void main() {
       expect(live.info!.players, 48);
       expect(live.info!.max, 64);
       expect(live.info!.map, 'MP_Subway');
-      expect(live.info!.mode, 'ConquestLarge0');
+      expect(live.info!.mode, 'Conquest Large');
       expect(live.info!.password, isFalse);
       expect(live.info!.version, '1149977');
       expect(live.info!.port, 25200);

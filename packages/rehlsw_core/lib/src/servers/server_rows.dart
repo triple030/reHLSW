@@ -1126,7 +1126,14 @@ String gameCell(ServerRow r, Catalog c) {
     return JoinTemplates(c).modDisplay(r.folder, proto: r.proto, serverName: r.name);
   }
   final d = c.byName(r.game);
-  if (d != null && (d.family == 'q3' || d.family == 'q2' || d.key == 'cs_source') && r.folder.isNotEmpty) {
+  final showModInGameCell = d != null &&
+      (d.family == 'q3' ||
+          d.family == 'q2' ||
+          d.family == 'd3' ||
+          d.family == 'qw' ||
+          d.key == 'cs_source' ||
+          const <String>{'battlefield1942', 'battlefield2', 'battlefield2142', 'bfvietnam'}.contains(d.key));
+  if (showModInGameCell && r.folder.isNotEmpty) {
     final jt = JoinTemplates(c);
     if (!jt.isBaseFolder(d, r.folder)) {
       final sub = jt.modNameFor(d, r.folder);

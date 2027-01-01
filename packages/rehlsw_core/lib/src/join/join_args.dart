@@ -4,7 +4,7 @@ library;
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
-import '../common/ip.dart' show parseIPv6;
+import '../common/ip.dart' show formatIPv6, parseIPv6;
 import '../common/text.dart';
 import '../query/rehldswon.dart';
 import '../servers/server_rows.dart' show compareGameNames;
@@ -333,7 +333,16 @@ const List<String> steamTitles = [
   'counter-strike 1.6 (steam)', 'half-life (steam)'
 ];
 final RegExp steamUrlRx = RegExp(
-    r'^steam://(connect/[A-Za-z0-9][A-Za-z0-9.\-]{0,98}:\d{1,5}(/[A-Za-z0-9_\-]{1,32})?|rungameid/\d{1,10}|run/\d{1,10}//(?:[A-Za-z0-9%_.\-]{1,1500}|connect=[A-Za-z0-9_\-]{1,64})/|url/CommunityFilePage/\d{1,12}|store/\d{1,10}|install/\d{1,10})$');
+    r'^steam://(connect/(?:[A-Za-z0-9][A-Za-z0-9.\-]{0,98}|\[[0-9A-Fa-f:.]{2,45}\]):\d{1,5}(/[A-Za-z0-9_\-]{1,32})?|rungameid/\d{1,10}|run/\d{1,10}//(?:[A-Za-z0-9%_.\-]{1,1500}|connect=[A-Za-z0-9_\-]{1,64})/|url/CommunityFilePage/\d{1,12}|store/\d{1,10}|install/\d{1,10})$');
+
+/// Formats a validated IPv4 or IPv6 host + port (`1..65535`) for `steam://connect/<endpoint>`, or null if invalid.
+String? _steamConnectEndpoint(String? host, int port) {
+  if (host == null || port < 1 || port > 65535) return null;
+  if (_ipv4.hasMatch(host)) return '$host:$port';
+  final v6 = parseIPv6(host);
+  if (v6 != null) return '[${formatIPv6(v6)}]:$port';
+  return null;
+}
 
 /// A Steam game by its definition, never by a title (Xash3D and WON servers show "Counter-Strike 1.6" too).
 bool isSteamDef(GameDef? d) => d != null && (d.steamApp > 0 || d.onlineSource.startsWith('valve:'));
@@ -355,8 +364,9 @@ String? steamUrl(GameDef? def, String title, String? ipv4, int port, {String pas
   if (title.toLowerCase().contains('1.5')) return null;
   if (def != null) {
     if (!isSteamDef(def) || steamRuns(def) || steamNoConnect.contains(def.key)) return null;
-    if (def.family == 'goldsrc' && ipv4 != null && _ipv4.hasMatch(ipv4)) {
-      final url = 'steam://connect/$ipv4:$port${password.isNotEmpty && plainPasswordRx.hasMatch(password) ? '/$password' : ''}';
+    final ep = _steamConnectEndpoint(ipv4, port);
+    if (def.family == 'goldsrc' && ep != null) {
+      final url = 'steam://connect/$ep${password.isNotEmpty && plainPasswordRx.hasMatch(password) ? '/$password' : ''}';
       return steamUrlRx.hasMatch(url) ? url : null;
     }
     return null;
@@ -372,8 +382,9 @@ String? steamUrlByTitle(String title, String? ipv4, int port, {String password =
       !(k == 'insurgency' && t.contains('sandstorm')))) {
     return null;
   }
-  if (ipv4 == null || !_ipv4.hasMatch(ipv4)) return null;
-  final url = 'steam://connect/$ipv4:$port${password.isNotEmpty && plainPasswordRx.hasMatch(password) ? '/$password' : ''}';
+  final ep = _steamConnectEndpoint(ipv4, port);
+  if (ep == null) return null;
+  final url = 'steam://connect/$ep${password.isNotEmpty && plainPasswordRx.hasMatch(password) ? '/$password' : ''}';
   return steamUrlRx.hasMatch(url) ? url : null;
 }
 

@@ -353,9 +353,31 @@ class CatalogAdapter extends AreaAdapter {
         if (g['Key'] == 'xonotic') g['Modes'] = cat.byKey('xonotic')!.modes;
         // data fix (02 rule 35b, public servers): the Soldier of Fortune II modes
         if (g['Key'] == 'soldierfortune2') g['Modes'] = cat.byKey('soldierfortune2')!.modes;
-        // data fix: modes added for Q3-family and Dino D-Day; Halo display title and keywords
-        if (const {'jediknight2', 'jediacademy', 'padman', 'eliteforce2', 'warfork', 'dinodday'}.contains(g['Key'])) {
+        // data fix: modes added for Q3-family, Unreal, Frostbite, MoH, KF1, and Dino D-Day; Halo display title and keywords
+        if (const {
+          'jediknight2',
+          'jediacademy',
+          'padman',
+          'eliteforce2',
+          'warfork',
+          'warsow',
+          'dinodday',
+          'killingfloor',
+          'battlefield3',
+          'battlefield4',
+          'battlefield_bc2',
+          'ut3',
+          'ut2003',
+          'moh_allied',
+          'moh_pacific',
+        }.contains(g['Key'])) {
           g['Modes'] = cat.byKey(g['Key']! as String)!.modes;
+        }
+        if (const {'odamex', 'zandronum', 'quakeworld'}.contains(g['Key'])) {
+          g['Titles'] = cat.byKey(g['Key']! as String)!.titles;
+        }
+        if (g['Key'] == 'moh_airborne') {
+          g['JoinArgs'] = cat.byKey('moh_airborne')!.toJson()['JoinArgs'];
         }
         if (g['Key'] == 'halo') {
           final h = cat.byKey('halo')!;

@@ -15,6 +15,13 @@ games:
       priority: 130
       match:
         - version: Medal\ of\ Honor\ Pacific\ Assault.*
+    modes:
+      '1': Free For All
+      '2': Team Deathmatch
+      '6': Invader
+      ffa: Free For All
+      tdm: Team Deathmatch
+      inv: Invader
 
 join-templates:
   games:

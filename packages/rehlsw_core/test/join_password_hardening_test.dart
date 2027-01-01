@@ -140,14 +140,14 @@ void main() {
       );
     }
 
-    // STALKER client(.../...) syntax must reject '/' and ')' so password cannot inject parameters.
+    // STALKER client(.../...) syntax must reject '/' and ')' so password cannot inject parameters (omits /psw= when invalid/empty).
     expect(
       templates.build(stalker, '1.2.3.4', 5445, password: 'bad/name=evil'),
-      ['-start', 'client(1.2.3.4/port=5445/psw=/name=Player)'],
+      ['-start', 'client(1.2.3.4/port=5445/name=Player)'],
     );
     expect(
       templates.build(stalker, '1.2.3.4', 5445, password: 'bad)extra'),
-      ['-start', 'client(1.2.3.4/port=5445/psw=/name=Player)'],
+      ['-start', 'client(1.2.3.4/port=5445/name=Player)'],
     );
 
     // SA-MP / open.mp launcher flags and executable name.

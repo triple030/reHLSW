@@ -154,5 +154,56 @@ void main() {
       ]);
       cl.close();
     });
+
+    test('BF2 and BF3 protocol-aware parseRconMapFiles preserves rotation order and indices, and BF3 aborts runNextRound on index rejection', () async {
+      final bf3Raw = [
+        '3',
+        '3',
+        'MP_Subway',
+        'ConquestLarge0',
+        '2',
+        'MP_001',
+        'RushLarge0',
+        '2',
+        'MP_Subway',
+        'TeamDeathMatch0',
+        '1',
+      ].join('\n');
+      expect(parseRconMapFiles('$bf3Raw\n', protocol: 'BF3'), [
+        ('0', 'MP_Subway (ConquestLarge0)'),
+        ('1', 'MP_001'),
+        ('2', 'MP_Subway (TeamDeathMatch0)'),
+      ]);
+
+      final bf2Raw = '3: "strike_at_karkand" gpm_cq 64\n0: "wake_island_2007" gpm_cq 64\n5: "strike_at_karkand" gpm_cq 32\n';
+      expect(parseRconMapFiles(bf2Raw, protocol: 'BF2'), [
+        ('3', 'strike_at_karkand (#3)'),
+        ('0', 'wake_island_2007'),
+        ('5', 'strike_at_karkand (#5)'),
+      ]);
+
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final seen = <List<String>>[];
+      net.tcpServer(
+        '127.0.0.1',
+        47201,
+        FakeTcpServer(answer: (pk) {
+          final w = _words(pk);
+          seen.add(w);
+          final seq = ByteData.sublistView(pk).getUint32(0, Endian.little) & 0x3FFFFFFF;
+          if (w[0] == 'login.hashed' && w.length == 1) return RconClient.frostbitePacket(seq, ['OK', '0011'], response: true);
+          if (w[0] == 'mapList.setNextMapIndex') return RconClient.frostbitePacket(seq, ['InvalidMapIndex'], response: true);
+          return RconClient.frostbitePacket(seq, ['OK'], response: true);
+        }),
+      );
+      final cl = RconClient(net, clock, '127.0.0.1', 47201, 'pw', _set('battlefield3'));
+      await expectLater(
+        clock.run(() => cl.changeLevel('99')),
+        throwsA(isA<RconError>().having((e) => e.message, 'm', contains('InvalidMapIndex'))),
+      );
+      expect(seen.where((w) => w[0] == 'mapList.runNextRound'), isEmpty);
+      cl.close();
+    });
   });
 }

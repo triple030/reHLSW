@@ -3,7 +3,7 @@ games:
     title: RedM (Red Dead Redemption 2)
     download: https://redm.net/
     icon: gtasa.png
-    keywords: redm, cfx, red dead redemption 2, rdr2
+    keywords: redm, red dead redemption 2, rdr2
     query:
       family: fivem
       lan-ports: 30120

@@ -1067,11 +1067,23 @@ class _BodyState extends State<DetailsBody> {
             rows: cvarTableRows,
             hint: cvars.isEmpty ? controller.cvarsHint() : null,
             copyRow: cvarRowText,
-            extraRowMenu: activeRcon == null
+            extraRowMenu: activeRcon == null || !activeRcon.canEditCvars
                 ? null
                 : (selectedRows) {
                     final one = selectedRows.length == 1 ? selectedRows.first : null;
-                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]);
+                    final isFbReadOnly = activeRcon.protocol == 'BF3' &&
+                        one != null &&
+                        const <String>{
+                          'roundsplayed',
+                          'roundstotal',
+                          'onlinestate',
+                          'ranked',
+                          'punkbuster',
+                          'password',
+                          'uptime',
+                          'roundtime',
+                        }.contains(one[0].toLowerCase());
+                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly;
                     return <MenuEntry>[
                       MenuEntry(
                         'Change value...',
@@ -1593,11 +1605,23 @@ class _BodyState extends State<DetailsBody> {
                   // S9: one centred dim line in the band
                   hint: cvars.isEmpty ? controller.cvarsHint() : null,
                   copyRow: cvarRowText,
-                  extraRowMenu: activeRcon == null
+                  extraRowMenu: activeRcon == null || !activeRcon.canEditCvars
                       ? null
                       : (selectedRows) {
                           final one = selectedRows.length == 1 ? selectedRows.first : null;
-                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]);
+                          final isFbReadOnly = activeRcon.protocol == 'BF3' &&
+                              one != null &&
+                              const <String>{
+                                'roundsplayed',
+                                'roundstotal',
+                                'onlinestate',
+                                'ranked',
+                                'punkbuster',
+                                'password',
+                                'uptime',
+                                'roundtime',
+                              }.contains(one[0].toLowerCase());
+                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly;
                           return <MenuEntry>[
                             MenuEntry(
                               'Change value...',

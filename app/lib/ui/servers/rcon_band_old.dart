@@ -424,13 +424,8 @@ class _OldRconBandState extends State<_OldRconBand> {
     final how = min == 0 ? 'permanently' : 'for $min minutes';
     if (chosen.length == 1) {
       final p = chosen.first;
-      final banPlan = ctl.planBan(p, min, kick: false);
-      final kickPlan = ctl.planKick(p);
-      final cmds = <String>[
-        ...?banPlan?.wireCommands,
-        ...?kickPlan?.wireCommands,
-      ];
-      final preview = cmds.isEmpty ? null : cmds.join('; ');
+      final banPlan = ctl.planBan(p, min, kick: true, forceIp: null);
+      final preview = banPlan?.displayPreview;
       if (await _ask('Ban player', 'Ban ${Q3Text.plain(p.name)} $how?', 'Ban', commandPreview: preview) &&
           _stillTarget(ctl, rowKey) &&
           _playerStillPresent(ctl, p)) {
@@ -438,16 +433,15 @@ class _OldRconBandState extends State<_OldRconBand> {
       }
       return;
     }
-    final byIp = !ctl.canBanId && ctl.canBanIp;
     final plans = <RconCommandPlan>[
       for (final p in chosen)
-        if (ctl.planBan(p, min, kick: true, forceIp: byIp) != null) ctl.planBan(p, min, kick: true, forceIp: byIp)!,
+        if (ctl.planBan(p, min, kick: true, forceIp: null) != null) ctl.planBan(p, min, kick: true, forceIp: null)!,
     ];
     if (await _ask('Ban player', 'Ban ${chosen.length} players $how and kick?', 'Ban', commandPreview: formatRconCommandPreview(plans)) &&
         _stillTarget(ctl, rowKey)) {
       final still = <RconPlayer>[for (final p in chosen) if (_playerStillPresent(ctl, p)) p];
       if (still.isNotEmpty) {
-        await ctl.banPlayers(still, min, byIp: byIp, kick: true);
+        await ctl.banPlayers(still, min, byIp: null, kick: true);
       }
     }
   }

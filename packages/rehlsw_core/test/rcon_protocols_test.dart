@@ -621,6 +621,175 @@ IP Bans:
       expect(pwPlan.displayPreview, 'g_password  "****"; si_usepass 1');
       final clearPlan = planRconServerPassword(d3, null)!;
       expect(clearPlan.wireCommands, ['g_password  ""', 'si_usepass 0']);
+
+      // CoD fast_restart, CS2/CS:GO mp_warmup_end, BFBC2 admin.restartRound, and MoHAA restart / g_teamdamage.
+      final bc2 = rconSetFor(cat, cat.byKey('battlefield_bc2'))!;
+      expect(bc2.$2, 'BFBC2');
+      expect(bc2.$1.defaultPort, 48888);
+      expect(bc2.$1.cmd('test'), 'serverInfo');
+      expect(bc2.$1.cmd('changemap'), r'mapList.nextLevelIndex <ARG>\nadmin.runNextRound');
+      expect(bc2.$1.cmd('rconpassword:get'), 'vars.adminPassword');
+      expect(planRconQuickAction(bc2.$1, RconQuickAction.restartRound, gameKey: 'battlefield_bc2', setKey: 'BFBC2')!.wireCommands, ['admin.restartRound']);
+      expect(planRconQuickAction(cod4, RconQuickAction.restartRound, gameKey: 'callofduty4', setKey: 'CoD4')!.wireCommands, ['fast_restart']);
+      expect(planRconQuickAction(cs2, RconQuickAction.endWarmup, gameKey: 'counterstrike2')!.wireCommands, ['mp_warmup_end']);
+      expect(planRconQuickAction(hl, RconQuickAction.endWarmup, gameKey: 'counterstrike16'), isNull);
+      final mohaa = rconSetFor(cat, cat.byKey('moh_allied'))!.$1;
+      expect(planRconQuickAction(mohaa, RconQuickAction.restartMap, gameKey: 'moh_allied')!.wireCommands, ['restart']);
+      expect(planRconQuickAction(mohaa, RconQuickAction.friendlyFireOn, gameKey: 'moh_allied')!.wireCommands, ['g_teamdamage 1']);
+      expect(planRconServerPassword(gbx, 'tm123')!.wireCommands, ['SetServerPassword "tm123"']);
+      expect(planRconServerPassword(gbx, null)!.wireCommands, ['SetServerPassword ""']);
+    });
+
+    test('CS:S and CS2 stock map separation, ARK EOS IDs, HLL/Frostbite ban reasons, Minecraft auto-kick, and Q2/GBX completion', () {
+      // RCON-1: explicit game key aliases separate CS:S from CS 1.6 and CS2 from CS:GO.
+      expect(hasStockMapsForKey('cs_source'), isTrue);
+      expect(hasStockMapsForKey('counterstrike_go'), isTrue);
+      expect(stockMapsForGame('cs_source'), contains('de_port'));
+      expect(stockMapsForGame('cs_source'), isNot(contains('as_oilrig')));
+      expect(stockMapsForGame('counterstrike2'), contains('ar_pool_day'));
+      expect(stockMapsForGame('counterstrike2'), isNot(contains('de_cache')));
+      expect(stockMapsForGame('counterstrike_go', appId: 4465480), contains('de_cache'));
+
+      // RCON-6: ARK accepts 32-hex Epic/EOS IDs alongside SteamID64.
+      final arkMixed = parseRconPlayers(
+        '0. SteamPlayer, 76561198012345678\n1. EpicPlayer, 0002a1b2c3d4e5f60123456789abcdef\n',
+        setKey: 'ARK',
+      );
+      expect(arkMixed.map((p) => '${p.name}:${p.id}'), [
+        'SteamPlayer:76561198012345678',
+        'EpicPlayer:0002a1b2c3d4e5f60123456789abcdef',
+      ]);
+
+      final cat = shippedCatalog();
+      // RCON-7: Minecraft auto-kick suppresses redundant separate kick command.
+      final mc = rconSetFor(cat, cat.byKey('minecraft'))!.$1;
+      expect(planRconBan(mc, const RconPlayer('Steve', 'Steve', 'Steve', '', ''), 0, kick: true)!.$1.wireCommands, ['ban Steve']);
+
+      // RCON-8: HLL and Frostbite forward optional ban reason; Frostbite omits empty reason.
+      final hll = rconSetFor(cat, cat.byKey('hellletloose'))!.$1;
+      expect(
+        planRconBan(hll, const RconPlayer('76561198000000001', 'Hans', '76561198000000001', '', ''), 0, reason: 'TK')!.$1.wireCommands,
+        ['permaban 76561198000000001 TK'],
+      );
+      final bf3 = rconSetFor(cat, cat.byKey('battlefield3'))!.$1;
+      const guid = 'EA_0123456789ABCDEF0123456789ABCDEF';
+      expect(
+        planRconBan(bf3, const RconPlayer('1', 'Alpha', guid, '30', ''), 60, reason: 'Team killing')!.$1.wireCommands,
+        ['banList.add guid "$guid" seconds 3600 "Team killing"'],
+      );
+      expect(
+        planRconBan(bf3, const RconPlayer('1', 'Alpha', guid, '30', ''), 0)!.$1.wireCommands,
+        ['banList.add guid "$guid" perm'],
+      );
+
+      // RCON-9: Q2 does not suggest Q3-only commands; GBX has built-in commands; map arg commands include #mission/spawnserver/si_map/changemap.
+      final q2Comp = RconCompleter(protocol: 'Q3', setKey: 'Q2');
+      expect(q2Comp.complete('sv ').candidates, ['sv addip', 'sv listip', 'sv removeip']);
+      expect(q2Comp.complete('clientkick').candidates, isEmpty);
+      final gbxComp = RconCompleter(protocol: 'GBX', setKey: 'GBX', maps: ['A01-Race']);
+      expect(gbxComp.complete('change').candidates, ['changemap']);
+      expect(gbxComp.complete('changemap A0').candidates, ['changemap A01-Race']);
+      expect(RconCompleter(protocol: 'BE', maps: ['altis_life']).complete('#mission alt').candidates, ['#mission altis_life']);
+      expect(RconCompleter(protocol: 'D3', maps: ['valley']).complete('spawnserver val').candidates, ['spawnserver valley']);
+      expect(RconCompleter(protocol: 'D3', maps: ['q4dm1']).complete('si_map q4').candidates, ['si_map q4dm1']);
+
+      // RCON-2: GBX map parser preserves FileName and disambiguates duplicate display names.
+      final gbxMaps = parseRconMapFiles(
+        jsonEncode([
+          {'file': r'Challenges\A01.Challenge.Gbx', 'name': 'A01-Race'},
+          {'file': r'Challenges\new\A01_alt.Challenge.Gbx', 'name': 'A01-Race'},
+        ]),
+        protocol: 'GBX',
+      );
+      expect(gbxMaps, [
+        (r'Challenges\A01.Challenge.Gbx', r'A01-Race (Challenges\A01.Challenge.Gbx)'),
+        (r'Challenges\new\A01_alt.Challenge.Gbx', r'A01-Race (Challenges\new\A01_alt.Challenge.Gbx)'),
+      ]);
+    });
+
+    test('GBX changeLevel selects track by FileName and aborts NextChallenge on failure', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      final called = <String>[];
+      var chooseOk = true;
+      Uint8List gbxFrame(int handle, String xml) {
+        final body = utf8.encode(xml);
+        final out = Uint8List(8 + body.length);
+        ByteData.sublistView(out)
+          ..setUint32(0, body.length, Endian.little)
+          ..setUint32(4, handle, Endian.little);
+        out.setRange(8, out.length, body);
+        return out;
+      }
+      final greet = BytesBuilder()
+        ..add((Uint8List(4)..buffer.asByteData().setUint32(0, trackmaniaHandshake.length, Endian.little)))
+        ..add(ascii.encode(trackmaniaHandshake));
+      net.tcpServer(
+        '127.0.0.1',
+        5000,
+        FakeTcpServer(
+          greeting: greet.takeBytes(),
+          answer: (pk) {
+            final handle = ByteData.sublistView(pk, 4, 8).getUint32(0, Endian.little);
+            final xml = utf8.decode(pk.sublist(8));
+            final m = RegExp(r'<methodName>([^<]+)</methodName>').firstMatch(xml)?.group(1) ?? '';
+            called.add(m);
+            if (m == 'Authenticate') {
+              return gbxFrame(handle, '<?xml version="1.0"?><methodResponse><params><param><value><boolean>1</boolean></value></param></params></methodResponse>');
+            }
+            if (m == 'ChooseNextChallenge') {
+              expect(xml, contains(r'Challenges\new track.Challenge.Gbx'));
+              return gbxFrame(
+                handle,
+                '<?xml version="1.0"?><methodResponse><params><param><value><boolean>${chooseOk ? 1 : 0}</boolean></value></param></params></methodResponse>',
+              );
+            }
+            if (m == 'NextChallenge') {
+              return gbxFrame(handle, '<?xml version="1.0"?><methodResponse><params><param><value><boolean>1</boolean></value></param></params></methodResponse>');
+            }
+            return gbxFrame(handle, '<?xml version="1.0"?><methodResponse><params><param><value><string>OK</string></value></param></params></methodResponse>');
+          },
+        ),
+      );
+      final gbxSet = rconSetFor(shippedCatalog(), shippedCatalog().byKey('trackmania_nf'))!.$1;
+      final cl = RconClient(net, clock, '127.0.0.1', 5000, 'pw', gbxSet);
+      await clock.run(() => cl.changeLevel(r'Challenges\new track.Challenge.Gbx'));
+      expect(called, ['Authenticate', 'ChooseNextChallenge', 'NextChallenge']);
+
+      called.clear();
+      chooseOk = false;
+      await expectLater(
+        clock.run(() => cl.changeLevel(r'Challenges\new track.Challenge.Gbx')),
+        throwsA(isA<RconError>()),
+      );
+      expect(called, ['ChooseNextChallenge']);
+      cl.close();
+    });
+
+    test('RconClient.copyWith preserves openUcon and updates gameKey/setKey', () async {
+      final clock = FakeClock();
+      final net = FakeNetwork(clock);
+      var uconOpened = false;
+      final uconSet = setOf('PBUCON', cmd: {'listplayers': 'pb_sv_plist'});
+      final orig = RconClient(
+        net,
+        clock,
+        '127.0.0.1',
+        27960,
+        'pw',
+        uconSet,
+        user: 'admin',
+        openUcon: (_) async {
+          uconOpened = true;
+          return null;
+        },
+      );
+      final copy = orig.copyWith(gameKey: 'battlefield_bc2', setKey: 'BFBC2');
+      expect(copy.gameKey, 'battlefield_bc2');
+      expect(copy.setKey, 'BFBC2');
+      expect(copy.port, 27960);
+      await expectLater(clock.run(copy.connect), throwsA(isA<RconError>()));
+      expect(uconOpened, isTrue);
     });
   });
 }

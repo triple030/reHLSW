@@ -7,7 +7,7 @@ games:
       family: gs1
       lan-ports: 12300
     join:
-      args: +connect <ADDRPORT>
+      args: <ADDRPORT>
       template: MoHA
 
 join-templates:

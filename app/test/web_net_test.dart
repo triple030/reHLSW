@@ -753,5 +753,68 @@ void main() {
       expect(plain401?.status, 401);
       expect((posts, gets), (0, 1));
     });
+
+    test('webJoinOf strips redundant own Steam -game arg and brackets IPv6 in steam://connect', () {
+      final runCat = Catalog.build(
+        MapCatalogFiles(
+          const <String, String>{
+            'games/index.yml': 'files:\n  - tf2_run_test.yml\n',
+            'games/tf2_run_test.yml': '''
+games:
+  tf2_run_test:
+    title: Team Fortress 2 Run Test
+    steam: 440
+    query:
+      family: goldsrc
+    masters: valve:appid=440
+    join:
+      steam-run: yes
+      template: HL2
+join-templates:
+  games:
+    HL2:
+      name: Half-Life 2
+      type: HL
+      game: [-game, <GAMEDIR>]
+      connect: [+connect, <CONNECTADDRPORT>]
+''',
+          },
+        ),
+      );
+      final tf2Run = runCat.byKey('tf2_run_test')!;
+      final tf2Join = webJoinOf(
+        runCat,
+        ServerRecord(
+          name: 'TF2 EU',
+          game: tf2Run.name,
+          folder: 'tf',
+          players: 12,
+          max: 24,
+          map: 'pl_upward',
+          pingMs: 25,
+          host: '198.51.100.40',
+          port: 27015,
+        ),
+      );
+      expect(tf2Join?.kind, WebJoinKind.steam);
+      expect(tf2Join?.url, startsWith('steam://run/440//'));
+      expect(tf2Join?.url, isNot(contains('-game')));
+
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final ipv6Join = webJoinOf(
+        catalog,
+        ServerRecord(
+          name: 'CS 1.6 IPv6',
+          game: cs16.name,
+          players: 4,
+          max: 16,
+          map: 'de_dust2',
+          pingMs: 20,
+          host: '2001:db8::1',
+          port: 27015,
+        ),
+      );
+      expect(ipv6Join, (kind: WebJoinKind.steam, url: 'steam://connect/[2001:db8::1]:27015'));
+    });
   });
 }

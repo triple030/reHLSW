@@ -801,8 +801,8 @@ class RconController extends ChangeNotifier {
     _notify();
   }
 
-  /// Ensures GoldSrc echo-sentinel, HL2->GoldSrc UDP fallback (only when `set.knowsStatus`), `gameKey` (MC-87863),
-  /// and `setKey` (isolated parsers) are configured on real [CoreRconLink] instances.
+  /// Ensures GoldSrc echo-sentinel, HL2->GoldSrc UDP fallback (only when `set.knowsStatus`), `gameKey`,
+  /// and `setKey` are configured on real [CoreRconLink] instances while preserving private hooks (such as `openUcon`).
   RconLink _upgradeLinkIfNeeded(
     RconLink link,
     RconSet set,
@@ -811,32 +811,29 @@ class RconController extends ChangeNotifier {
     String gameKey = '',
     String setKey = '',
   }) {
-    if (link.runtimeType == CoreRconLink &&
-        link is CoreRconLink &&
-        (set.protocol == 'HL' || set.protocol == 'HL2') &&
-        (!link.client.hlEchoSentinel ||
-            link.client.goldsrcFallback != set.knowsStatus ||
-            (gameKey.isNotEmpty && link.client.gameKey != gameKey) ||
-            (setKey.isNotEmpty && link.client.setKey != setKey))) {
-      return CoreRconLink(
-        RconClient(
-          link.client.net,
-          link.client.clock,
-          link.client.host,
-          link.client.port,
-          pw,
-          link.client.set,
-          user: usr,
-          hlEchoSentinel: true,
-          goldsrcFallback: set.knowsStatus,
-          gameKey: gameKey.isNotEmpty ? gameKey : link.client.gameKey,
-          setKey: setKey.isNotEmpty ? setKey : link.client.setKey,
-        ),
-        openLog: link.openLog,
-        openLogOnPort: link.openLogOnPort,
-        openHttpLog: link.openHttpLog,
-        advertiseAddress: link.advertiseAddress,
-      );
+    if (link.runtimeType == CoreRconLink && link is CoreRconLink) {
+      final isValve = set.protocol == 'HL' || set.protocol == 'HL2';
+      final wantEcho = isValve ? true : link.client.hlEchoSentinel;
+      final wantFallback = isValve ? set.knowsStatus : link.client.goldsrcFallback;
+      final wantGame = gameKey.isNotEmpty ? gameKey : link.client.gameKey;
+      final wantSet = setKey.isNotEmpty ? setKey : link.client.setKey;
+      if (wantEcho != link.client.hlEchoSentinel ||
+          wantFallback != link.client.goldsrcFallback ||
+          wantGame != link.client.gameKey ||
+          wantSet != link.client.setKey) {
+        return CoreRconLink(
+          link.client.copyWith(
+            hlEchoSentinel: wantEcho,
+            goldsrcFallback: wantFallback,
+            gameKey: wantGame,
+            setKey: wantSet,
+          ),
+          openLog: link.openLog,
+          openLogOnPort: link.openLogOnPort,
+          openHttpLog: link.openHttpLog,
+          advertiseAddress: link.advertiseAddress,
+        );
+      }
     }
     return link;
   }
@@ -1442,19 +1439,48 @@ class RconController extends ChangeNotifier {
     }
     final rev0 = _playersRev;
     var executed = false;
+    final set = activeSet;
+    final autoKick = set != null && rconBanAutoKicks(set, setKey: activeSetKey);
     final ok = await _guard((l) async {
       if (_playersRev != rev0 && !_playerStillPresent(p)) {
         _say('Player left before command ran.', bad: true);
+        return;
+      }
+      if (l is RconBanAdvanced && set != null) {
+        final planned = planRconBan(
+          set,
+          p,
+          min,
+          kick: !autoKick,
+          forceIp: null,
+          protocolOverride: protocol,
+          gameKey: activeGameKey,
+        );
+        if (planned == null) {
+          throw const RconError('This game cannot ban this player from here (no ID or IP known).');
+        }
+        final adv = l as RconBanAdvanced;
+        if (planned.$2) {
+          await adv.banId(p, min, kick: !autoKick);
+        } else {
+          await adv.banIp(p, min, kick: !autoKick);
+        }
+        executed = true;
+        _consoleAdd('Banned ${Q3Text.plain(p.name)} (${min == 0 ? 'permanent' : '$min min'}).');
+        _changed();
+        _playersOf(l, await l.players());
         return;
       }
       await l.ban(p, min);
       executed = true;
       _consoleAdd('Banned ${Q3Text.plain(p.name)} (${min == 0 ? 'permanent' : '$min min'}).');
       _changed();
-      try {
-        await l.kick(p);
-      } on RconError {
-        // already gone
+      if (!autoKick) {
+        try {
+          await l.kick(p);
+        } on RconError {
+          // already gone
+        }
       }
       _playersOf(l, await l.players());
     });
@@ -1516,11 +1542,11 @@ class RconController extends ChangeNotifier {
         for (final cmd in wireCommands) {
           final reply = await l.exec(cmd);
           final trimmed = reply.trim();
-          if (trimmed.isNotEmpty) {
-            final bf3Rejected = l.protocol == 'BF3' && trimmed.toUpperCase() != 'OK';
-            if (bf3Rejected || _sensitiveRejectRx.hasMatch(trimmed)) {
-              throw const RconError('The server rejected the password change.');
-            }
+          final bf3Rejected = l.protocol == 'BF3' && trimmed.toUpperCase() != 'OK';
+          final gbxRejected = l.protocol == 'GBX' &&
+              (trimmed.isEmpty || trimmed.toLowerCase() == 'false' || trimmed.toLowerCase().contains('fault'));
+          if (bf3Rejected || gbxRejected || (trimmed.isNotEmpty && _sensitiveRejectRx.hasMatch(trimmed))) {
+            throw const RconError('The server rejected the password change.');
           }
         }
       } on RconError catch (e) {

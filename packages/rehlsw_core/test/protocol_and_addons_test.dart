@@ -161,7 +161,7 @@ void main() {
     expect(live.players.first.name, 'Bob');
     expect(live.players.first.score, 19);
     final lines = detailLines(catalog, bf2, live);
-    expect(lines.where((x) => x.$1 == 'Mod').map((x) => x.$2), contains('pr'));
+    expect(lines.where((x) => x.$1 == 'Mod').map((x) => x.$2), contains('Project Reality'));
   });
 
   test('Quake 4 player parser consumes clan string so all players decode cleanly', () {

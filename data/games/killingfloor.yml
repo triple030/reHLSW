@@ -9,6 +9,9 @@ games:
     masters: ut2k4:KFGameType
     join:
       args: <ADDRPORT>
+    modes:
+      KFGameType: Survival
+      KFStoryGameInfo: Objective
 
 join-templates:
   games:

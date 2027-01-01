@@ -2,7 +2,7 @@ games:
   zandronum:
     title: Zandronum
     download: https://zandronum.com/
-    keywords: zandronum, skulltag, doom online, doom multiplayer
+    keywords: zandronum, skulltag, doom multiplayer
     query:
       family: zandronum
       lan-ports: 10666

@@ -138,7 +138,7 @@ const Map<String, Map<String, String>> _deliberate = {
   'renegade': {'isSteamDef': _b2NoSteam, 'steamRunUrl': _b2NoSteam, 'gameLink': _b2NoSteam},
   'jediacademy': {'buildAll': _q3ModFsGame, 'preview': _q3ModFsGame},
   'jediknight2': {'buildAll': _q3ModFsGame, 'preview': _q3ModFsGame},
-  'moh_airborne': {'exe': _mohaUe3, 'params': '07 J1p: Airborne runs on Unreal Engine 3, the MoHAA cvars are not offered', 'build': _mohaUe3, 'buildAll': _mohaUe3, 'buildBadName': _mohaUe3, 'preview': _mohaUe3},
+  'moh_airborne': {'exe': _mohaUe3, 'params': '07 J1p: Airborne runs on Unreal Engine 3, the MoHAA cvars are not offered', 'build': _mohaUe3, 'buildAll': _mohaUe3, 'buildBadName': _mohaUe3, 'preview': _mohaUe3, 'joinArgs': _mohaUe3, 'joinArgsPw': _mohaUe3, 'withPassword': _mohaUe3, 'withPasswordSemicolon': _mohaUe3, 'steamRunUrl': _mohaUe3},
   'moh_allied': {'defaultArgs': _g18, 'params': '07 J1p: the entry Skip titel screen is spelled Skip title screen'},
   'moh_pacific': {'defaultArgs': _g18},
   'neverwinter': {'build': _nwnPort, 'buildAll': _nwnPort, 'buildBadName': _nwnPort, 'preview': _nwnPort},

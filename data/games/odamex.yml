@@ -2,7 +2,7 @@ games:
   odamex:
     title: Odamex
     download: https://github.com/odamex/odamex/releases
-    keywords: odamex, doom multiplayer, doom online
+    keywords: odamex, doom online
     query:
       family: odamex
       lan-ports: 10666

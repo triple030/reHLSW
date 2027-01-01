@@ -9,3 +9,19 @@ games:
       query-ports: +22000, 47200
     join:
       password-mode: none
+    modes:
+      ConquestLarge0: Conquest Large
+      ConquestSmall0: Conquest Small
+      ConquestAssaultLarge0: Conquest Assault Large
+      ConquestAssaultSmall0: Conquest Assault Small
+      RushLarge0: Rush
+      SquadRush0: Squad Rush
+      SquadDeathMatch0: Squad Deathmatch
+      TeamDeathMatch0: Team Deathmatch
+      TeamDeathMatchC0: TDM Close Quarters
+      Domination0: Conquest Domination
+      GunMaster0: Gun Master
+      AirSuperiority0: Air Superiority
+      CaptureTheFlag0: Capture the Flag
+      TankSuperiority0: Tank Superiority
+      Scavenger0: Scavenger

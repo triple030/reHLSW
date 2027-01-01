@@ -94,10 +94,18 @@ class _FakeUdpLog implements LogSocket {
 }
 
 class _FakeLink implements RconLink, RconLogAdvertise, RconLogConfig, RconBanAdvanced {
-  _FakeLink();
+  _FakeLink({
+    this.protocol = 'HL',
+    this.customPlayers,
+    this.customMaps,
+    this.execReply,
+  });
 
   @override
-  final String protocol = 'HL';
+  final String protocol;
+  final List<RconPlayer>? customPlayers;
+  final List<(String, String)>? customMaps;
+  final String? execReply;
   @override
   final RconSet rconSet = const RconSet(
     protocol: 'HL',
@@ -165,6 +173,9 @@ class _FakeLink implements RconLink, RconLogAdvertise, RconLogConfig, RconBanAdv
       throw const RconError('Wrong Rcon password.');
     }
     sent.add(command);
+    if (execReply != null) {
+      return execReply!;
+    }
     return command == 'cmdlist' ? 'amx_who\nmp_timelimit\n' : 'ok\n';
   }
 
@@ -177,14 +188,16 @@ class _FakeLink implements RconLink, RconLogAdvertise, RconLogConfig, RconBanAdv
       throw const RconError('Wrong Rcon password.');
     }
     sent.add('status');
-    return const <RconPlayer>[
-      RconPlayer('1', 'Alice', 'STEAM_0:1:12345', '25', '203.0.113.10:27005'),
-      RconPlayer('2', 'Bob', 'STEAM_0:0:67890', '42', '203.0.113.20:27005'),
-    ];
+    return customPlayers ??
+        const <RconPlayer>[
+          RconPlayer('1', 'Alice', 'STEAM_0:1:12345', '25', '203.0.113.10:27005'),
+          RconPlayer('2', 'Bob', 'STEAM_0:0:67890', '42', '203.0.113.20:27005'),
+        ];
   }
 
   @override
-  Future<List<(String, String)>> mapFiles() async => const <(String, String)>[('de_dust2.bsp', 'de_dust2'), ('de_inferno.bsp', 'de_inferno')];
+  Future<List<(String, String)>> mapFiles() async =>
+      customMaps ?? const <(String, String)>[('de_dust2.bsp', 'de_dust2'), ('de_inferno.bsp', 'de_inferno')];
 
   @override
   Future<List<RconBan>> bans() async => const <RconBan>[RconBan('ID', 'STEAM_0:1:99999', 'permanent')];
@@ -669,5 +682,134 @@ void main() {
     main.follow(hlRow(host: '198.51.100.99'));
     expect(await pop.setCvar('mp_timelimit', '20'), isTrue);
     expect(refreshedRows, <ListRow>[row]);
+  });
+
+  test('allMaps separates CS:S from CS 1.6 and CS2 from CS:GO, Frostbite setCvar quotes spaced values without double vars., and non-CVAR sets block setCvar', () async {
+    final cssLink = _FakeLink(protocol: 'HL2');
+    final cssCtl = RconController(catalog: catalog, store: _MemStore(), open: (_, _, _, _, {user = ''}) => cssLink);
+    addTearDown(cssCtl.dispose);
+    final cssRow = ListRow(
+      const ServerRecord(
+        name: 'CS:S Public',
+        game: 'Counter-Strike: Source',
+        folder: 'cstrike',
+        appId: 240,
+        players: 4,
+        max: 24,
+        map: 'de_dust2',
+        pingMs: 12,
+        host: '198.51.100.10',
+        port: 27015,
+      ),
+      query: const Endpoint('198.51.100.10', 27015),
+    );
+    cssCtl
+      ..follow(cssRow)
+      ..password = 'pw';
+    await cssCtl.connect();
+    final cssMaps = [for (final m in cssCtl.allMaps) m.$2];
+    expect(cssMaps, contains('de_port'));
+    expect(cssMaps, isNot(contains('as_oilrig')));
+
+    final cs2Row = ListRow(
+      const ServerRecord(
+        name: 'CS2 Match',
+        game: 'Counter-Strike 2',
+        folder: 'csgo',
+        appId: 730,
+        players: 10,
+        max: 10,
+        map: 'de_mirage',
+        pingMs: 14,
+        host: '198.51.100.11',
+        port: 27015,
+      ),
+      query: const Endpoint('198.51.100.10', 27015),
+    );
+    final cs2Ctl = RconController(catalog: catalog, store: _MemStore(), open: (_, _, _, _, {user = ''}) => _FakeLink(protocol: 'HL2'));
+    addTearDown(cs2Ctl.dispose);
+    cs2Ctl
+      ..follow(cs2Row)
+      ..password = 'pw';
+    await cs2Ctl.connect();
+    final cs2Maps = [for (final m in cs2Ctl.allMaps) m.$2];
+    expect(cs2Maps, contains('ar_pool_day'));
+    expect(cs2Maps, isNot(contains('de_cache')));
+
+    // Frostbite setCvar quotes spaced values, avoids double vars., and planChangeMap uses rotation index from $1.
+    final bf3Link = _FakeLink(
+      protocol: 'BF3',
+      customMaps: const <(String, String)>[('2', 'MP_Subway'), ('0', 'MP_001')],
+      execReply: 'OK',
+    );
+    final bf3Ctl = RconController(catalog: catalog, store: _MemStore(), open: (_, _, _, _, {user = ''}) => bf3Link);
+    addTearDown(bf3Ctl.dispose);
+    final bf3Row = ListRow(
+      const ServerRecord(
+        name: 'BF3 Server',
+        game: 'Battlefield 3',
+        players: 12,
+        max: 64,
+        map: 'MP_Subway',
+        pingMs: 20,
+        host: '198.51.100.20',
+        port: 25200,
+      ),
+      query: const Endpoint('198.51.100.20', 47200),
+    );
+    bf3Ctl
+      ..follow(bf3Row)
+      ..password = 'pw';
+    await bf3Ctl.connect();
+    await bf3Ctl.loadMaps();
+    expect(bf3Ctl.canEditCvars, isTrue);
+    expect(bf3Ctl.planChangeMap('MP_Subway')!.wireCommands.first, 'mapList.setNextMapIndex 2');
+    expect(await bf3Ctl.setCvar('vars.serverName', 'My Clan Server'), isTrue);
+    expect(bf3Link.sent.last, 'vars.serverName "My Clan Server"');
+    expect(await bf3Ctl.setCvar('friendlyFire', 'true'), isTrue);
+    expect(bf3Link.sent.last, 'vars.friendlyFire "true"');
+
+    // Non-CVAR protocol (Minecraft) disables CVAR editing.
+    final mcCtl = RconController(catalog: catalog, store: _MemStore(), open: (_, _, _, _, {user = ''}) => _FakeLink(protocol: 'HL2'));
+    addTearDown(mcCtl.dispose);
+    mcCtl
+      ..follow(
+        ListRow(
+          const ServerRecord(
+            name: 'MC Survival',
+            game: 'Minecraft',
+            players: 3,
+            max: 20,
+            map: 'world',
+            pingMs: 18,
+            host: '198.51.100.30',
+            port: 25565,
+          ),
+          query: const Endpoint('198.51.100.30', 25565),
+        ),
+      )
+      ..password = 'pw';
+    await mcCtl.connect();
+    expect(mcCtl.canEditCvars, isFalse);
+    expect(await mcCtl.setCvar('difficulty', 'hard'), isFalse);
+  });
+
+  test('multi-select banPlayers with byIp: null uses ID when bannable and falls back to IP for STEAM_ID_LAN', () async {
+    final link = _FakeLink(
+      customPlayers: const <RconPlayer>[
+        RconPlayer('1', 'Alice', 'STEAM_0:1:11111', '15', '203.0.113.10:27005'),
+        RconPlayer('2', 'LanBob', 'STEAM_ID_LAN', '12', '203.0.113.11:27005'),
+      ],
+    );
+    final c = RconController(catalog: catalog, store: _MemStore(), open: (_, _, _, _, {user = ''}) => link);
+    addTearDown(c.dispose);
+    c
+      ..follow(hlRow())
+      ..password = 'pw';
+    await c.connect();
+    await c.loadPlayers();
+    link.sent.clear();
+    await c.banPlayers(c.players, 30, byIp: null, kick: true);
+    expect(link.sent, containsAllInOrder(<String>['banid 30 STEAM_0:1:11111', 'kick #1', 'addip 30 203.0.113.11', 'kick #2']));
   });
 }

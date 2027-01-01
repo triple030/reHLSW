@@ -322,6 +322,14 @@ List<MenuEntry> buildRconPlayerContextMenu({
       )
       ..add(
         MenuEntry(
+          'Copy slot',
+          key: const ValueKey<String>('rcon-menu:copy-slot'),
+          enabled: single.slot.isNotEmpty,
+          onTap: () => copyText(single.slot),
+        ),
+      )
+      ..add(
+        MenuEntry(
           'Copy IP',
           enabled: single.address.isNotEmpty,
           onTap: () => copyText(single.address),
@@ -400,8 +408,15 @@ class _RconPlayersTableState extends State<RconPlayersTable> {
     super.dispose();
   }
 
+  static String _displaySlot(RconPlayer p) {
+    final s = p.slot.trim();
+    if (s.isEmpty) return '';
+    if (s == p.id.trim() || s == p.name.trim()) return '';
+    return s;
+  }
+
   List<List<String>> _rows() => <List<String>>[
-    for (final p in widget.controller.players) <String>[p.name, p.id, p.ping, p.address],
+    for (final p in widget.controller.players) <String>[_displaySlot(p), p.name, p.id, p.ping, p.address],
   ];
 
   KeyEventResult _onKey(FocusNode n, KeyEvent e) {
@@ -545,15 +560,17 @@ class _RconPlayersTableState extends State<RconPlayersTable> {
         final laneW = scrollLaneOf(context);
         final availW = math.max(0.0, box.maxWidth - laneW);
         // Bounded Name width avoids a 900 px void on wide monitors, and generous Ping->Address spacing keeps columns clear.
-        // Under the least width of the four columns (526 px at Compact) they all shrink by one factor and never overflow.
-        final fit = math.min(1.0, availW / m.px(110 + 180 + 56 + 180));
+        // Under the least width of the five columns (550 px at Compact) they all shrink by one factor and never overflow.
+        final fit = math.min(1.0, availW / m.px(44 + 110 + 170 + 56 + 170));
         double part(double w) => fit < 1 ? (w * fit).floorToDouble() : w;
-        final idW = part(m.px(180));
+        final slotW = part(m.px(44));
+        final idW = part(m.px(170));
         final pingW = part(m.px(56));
-        final addrMinW = part(m.px(180));
-        final nameW = (availW - idW - pingW - addrMinW).clamp(part(m.px(110)), m.px(300));
-        final addrW = math.max(addrMinW, availW - nameW - idW - pingW);
+        final addrMinW = part(m.px(170));
+        final nameW = (availW - slotW - idW - pingW - addrMinW).clamp(part(m.px(110)), m.px(300));
+        final addrW = math.max(addrMinW, availW - slotW - nameW - idW - pingW);
         final columns = <(String, double, bool)>[
+          ('Slot', slotW, true),
           ('Name', nameW, false),
           ('ID', idW, false),
           ('Ping', pingW, true),
@@ -561,8 +578,8 @@ class _RconPlayersTableState extends State<RconPlayersTable> {
         ];
 
         Widget cell(int colIdx, String s, bool right, bool head, RehlswColors cc) {
-          final isPing = colIdx == 2;
-          final isAddress = colIdx == 3;
+          final isPing = colIdx == 3;
+          final isAddress = colIdx == 4;
           final leftPad = isAddress ? m.px(14) : m.spaceCellPad;
           final rightPad = isPing ? m.px(10) : m.spaceCellPad;
           Widget content;

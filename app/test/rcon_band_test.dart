@@ -725,10 +725,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey<String>('rcon:sort:Ping')));
         await tester.pump();
         expect(tester.takeException(), isNull, reason: 'width $w, sorted by Ping');
-        // the four titles stand side by side inside the table
+        // the five titles stand side by side inside the table
         final box = tester.getRect(table);
         var x = box.left;
-        for (final title in const <String>['Name', 'ID', 'Ping', 'Address']) {
+        for (final title in const <String>['Slot', 'Name', 'ID', 'Ping', 'Address']) {
           final r = tester.getRect(find.byKey(ValueKey<String>('rcon:sort:$title')));
           expect(r.left, closeTo(x, 0.01), reason: 'width $w, $title');
           x = r.right;

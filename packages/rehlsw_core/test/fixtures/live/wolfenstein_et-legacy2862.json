@@ -146,7 +146,7 @@
    "password": true
   },
   "lines": [
-   "Mod: legacy",
+   "Mod: ET: Legacy",
    "Version: ET Legacy v2.86.2 linux-i386 Oct 11 2026",
    "Limits: 30 min"
   ],

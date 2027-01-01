@@ -445,6 +445,36 @@ rcon:
         rconpassword:get: admin.password
         rconpassword:set: admin.password "<ARG>"
         complete: admin.help
+    BFBC2:
+      RconProtocol: BF3
+      SendInterval: 0
+      bSecondPortRcon: true
+      bBanIP: false
+      bBanID: true
+      bBanTime: true
+      bBanSave: false
+      bUsername: false
+      bExtraPort: true
+      DefaultPort: 48888
+      bUTF8: true
+      PermBanTime: perm
+      BanTimeMult: 60
+      Command:
+        test: serverInfo
+        say: admin.say "<ARG>" all
+        listplayers: admin.listPlayers all
+        listmaps: mapList.list
+        changemap: mapList.nextLevelIndex <ARG>\nadmin.runNextRound
+        kick: admin.kickPlayer "<PLAYERNAME>"
+        listidbans: banList.list
+        banid: banList.add guid "<BAN>" <BANTIME>
+        removebanid: banList.remove guid "<BAN>"
+        connectpassword:get: vars.gamePassword
+        connectpassword:set: vars.gamePassword "<ARG>"
+        connectpassword:clear: vars.gamePassword ""
+        rconpassword:get: vars.adminPassword
+        rconpassword:set: vars.adminPassword "<ARG>"
+        complete: admin.help
     QW:
       RconProtocol: QW
       SendInterval: 300
@@ -593,7 +623,7 @@ rcon:
         changemap: map <ARG>
         kick: kick <PLAYERSLOT>
         listidbans: get permabans
-        banid: permaban <BAN>
+        banid: permaban <BAN> <REASON>
         removebanid: unban <BAN>
     WEBRCON:
       RconProtocol: WEBRCON
@@ -706,7 +736,7 @@ rcon:
     BFV: BF1942
     BF3: BF3
     battlefield3: BF3
-    battlefield_bc2: BF3
+    battlefield_bc2: BFBC2
     CNQ3: Q3
     CoD: CoD
     CoD2: CoD2

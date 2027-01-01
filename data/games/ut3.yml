@@ -9,6 +9,15 @@ games:
     join:
       args: <ADDRPORT>
       template: UT3
+    modes:
+      UTGame.UTDeathmatch: Deathmatch
+      UTGame.UTTeamGame: Team Deathmatch
+      UTGame.UTCTFGame: Capture the Flag
+      UTGameContent.UTVehicleCTFGame_Content: Vehicle CTF
+      UTGameContent.UTOnslaughtGame_Content: Warfare
+      UTGame.UTDuelGame: Duel
+      UTGame.UTGreedGame: Greed
+      UTGame.UTBetrayalGame: Betrayal
 
 join-templates:
   games:

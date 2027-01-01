@@ -4,7 +4,7 @@ games:
     icon: qw.png
     download: https://ezquake.com/
     fetch: github:QW-Group/ezquake-source/ezQuake-windows-x64.zip
-    keywords: quakeworld, quake 1, quake
+    keywords: quakeworld, quake
     query:
       family: qw
       lan-ports: 27500-27505   # a second server on the next ports

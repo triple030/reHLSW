@@ -11,6 +11,14 @@ games:
     join:
       args: <ADDRPORT>
       template: UT2003
+    modes:
+      xDeathMatch: Deathmatch
+      xTeamGame: Team Deathmatch
+      xCTFGame: Capture the Flag
+      xDoubleDom: Double Domination
+      xBombingRun: Bombing Run
+      xLastManStandingGame: Last Man Standing
+      xMutantGame: Mutant
 
 join-templates:
   games:

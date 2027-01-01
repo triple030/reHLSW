@@ -10,6 +10,23 @@ games:
       query-ports: +22000, 47200
     join:
       password-mode: none
+    modes:
+      ConquestLarge0: Conquest Large
+      ConquestSmall0: Conquest Small
+      RushLarge0: Rush
+      SquadRush0: Squad Rush
+      TeamDeathMatch0: Team Deathmatch
+      SquadDeathMatch0: Squad Deathmatch
+      Domination0: Domination
+      Obliteration: Obliteration
+      SquadObliteration0: Squad Obliteration
+      Elimination0: Defuse
+      AirSuperiority0: Air Superiority
+      CaptureTheFlag0: Capture the Flag
+      CarrierAssaultLarge0: Carrier Assault Large
+      CarrierAssaultSmall0: Carrier Assault Small
+      Chainlink0: Chain Link
+      GunMaster0: Gun Master
 
 rcon:
   games:

@@ -48,7 +48,7 @@ final RegExp _blankRun = RegExp(r'\s{33}');
 
 final RegExp _mcPlayersHeader = RegExp(r'^There are (\d+)(?: of a max of |\/)(\d+) players online:\s*(.*)$', caseSensitive: false);
 final RegExp _mcPlayerName = RegExp(r'^[A-Za-z0-9_]{3,16}$');
-final RegExp _arkPlayerLine = RegExp(r'^\s*\d+\.\s+(.+?),\s*(\d{15,20})\s*$');
+final RegExp _arkPlayerLine = RegExp(r'^\s*\d+\.\s+(.+?),\s*(\d{15,20}|[0-9a-fA-F]{32})\s*$');
 final RegExp _zomboidPlayersHeader = RegExp(r'^Players connected \((\d+)\):\s*$', caseSensitive: false);
 final RegExp _zomboidLegacyLine = RegExp(r'^(\d+)\s+players online:\s*(.+)$', caseSensitive: false);
 
@@ -344,8 +344,8 @@ final RegExp _fbMapName = RegExp(r'^[A-Za-z0-9_/\-\.]{1,128}$');
 final RegExp _fbBc2Level = RegExp(r'^Levels/[A-Za-z0-9_/\-\.]{1,120}$', caseSensitive: false);
 
 /// Frostbite `mapList.list` (BF3/BF4: numMaps, wordsPerMap, map/mode/rounds tuples; BC2: `Levels/...` lines).
-/// Preserves 0-based order including duplicates so [bf3MapIndex] resolves exact list indices; null = not this layout.
-List<String>? _frostbiteMaps(String text) {
+/// Returns `(mapName, modeName)` entries in 0-based server rotation order; null = not this layout.
+List<(String, String)>? _frostbiteMapRows(String text) {
   final rawLines = text.split('\n');
   final lines = <String>[
     for (final raw in rawLines.take(20000)) raw.endsWith('\r') ? raw.substring(0, raw.length - 1).trim() : raw.trim(),
@@ -358,19 +358,26 @@ List<String>? _frostbiteMaps(String text) {
     final numMaps = int.parse(lines[0]);
     final wordsPerMap = int.parse(lines[1]);
     if (wordsPerMap >= 1 && wordsPerMap <= 16 && numMaps >= 0 && numMaps <= 2000 && lines.length == 2 + numMaps * wordsPerMap) {
-      final out = <String>[];
+      final out = <(String, String)>[];
       for (var i = 0; i < numMaps; i++) {
         final name = lines[2 + i * wordsPerMap];
         if (!_fbMapName.hasMatch(name)) return null;
-        out.add(name);
+        final mode = wordsPerMap >= 2 ? lines[2 + i * wordsPerMap + 1] : '';
+        out.add((name, mode));
       }
       return out;
     }
   }
   if (lines.length <= 2000 && lines.every((ln) => _fbBc2Level.hasMatch(ln))) {
-    return lines;
+    return [for (final ln in lines) (ln, '')];
   }
   return null;
+}
+
+/// Frostbite `mapList.list` map names in 0-based order including duplicates so [bf3MapIndex] resolves exact list indices.
+List<String>? _frostbiteMaps(String text) {
+  final rows = _frostbiteMapRows(text);
+  return rows == null ? null : [for (final r in rows) r.$1];
 }
 
 /// The 0-based index of [name] in a Frostbite `mapList.list` answer; null = not listed.
@@ -393,9 +400,89 @@ int? bf2MapIndex(String text, String name) {
   return null;
 }
 
-/// (file, name) of the map files, sorted by name.
-List<(String, String)> parseRconMapFiles(String text) {
+/// `(fileOrIndex, displayName)` of server maps.
+/// When [protocol] is `'BF2'` or `'BF3'`, preserves exact server rotation order and authoritative rotation indices in `$1`.
+/// When [protocol] is `'GBX'`, preserves TrackMania `FileName` in `$1` and display `Name` in `$2`.
+List<(String, String)> parseRconMapFiles(String text, {String protocol = ''}) {
   final capped = _cap(text);
+  final proto = protocol.trim().toUpperCase();
+  if (proto == 'BF2') {
+    final raw = <(String, String)>[];
+    final counts = <String, int>{};
+    for (final m in _bf2Map.allMatches(capped).take(20000)) {
+      final idx = m.group(1)!;
+      final name = m.group(2)!;
+      raw.add((idx, name));
+      final low = name.toLowerCase();
+      counts[low] = (counts[low] ?? 0) + 1;
+    }
+    if (raw.isNotEmpty) {
+      return [
+        for (final (idx, name) in raw)
+          (idx, (counts[name.toLowerCase()] ?? 0) > 1 ? '$name (#$idx)' : name),
+      ];
+    }
+  }
+  if (proto == 'BF3') {
+    final rows = _frostbiteMapRows(capped);
+    if (rows != null) {
+      final nameCounts = <String, int>{};
+      for (final (name, _) in rows) {
+        final low = name.toLowerCase();
+        nameCounts[low] = (nameCounts[low] ?? 0) + 1;
+      }
+      final labelCounts = <String, int>{};
+      final staged = <(String, String)>[];
+      for (var i = 0; i < rows.length; i++) {
+        final (name, mode) = rows[i];
+        final base = (nameCounts[name.toLowerCase()] ?? 0) > 1 && mode.isNotEmpty ? '$name ($mode)' : name;
+        staged.add(('$i', base));
+        final low = base.toLowerCase();
+        labelCounts[low] = (labelCounts[low] ?? 0) + 1;
+      }
+      return [
+        for (final (idx, label) in staged)
+          (idx, (labelCounts[label.toLowerCase()] ?? 0) > 1 ? '$label (#$idx)' : label),
+      ];
+    }
+  }
+  final tr = capped.trim();
+  if (tr.startsWith('{') || tr.startsWith('[')) {
+    final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);
+    final list = d is List ? d : (d is Map ? (d['mAPS'] ?? d['maps'] ?? d['Maps'] ?? d['mapRotation']) : null);
+    if (list is List) {
+      final gbxRows = <(String, String)>[];
+      var isGbxStructured = proto == 'GBX';
+      for (final item in list.take(512)) {
+        if (item is Map && (item.containsKey('file') || item.containsKey('FileName'))) {
+          isGbxStructured = true;
+          final file = '${item['file'] ?? item['FileName'] ?? ''}'.trim();
+          final name = '${item['name'] ?? item['Name'] ?? ''}'.trim();
+          if (file.isNotEmpty || name.isNotEmpty) {
+            gbxRows.add((file.isNotEmpty ? file : name, name.isNotEmpty ? name : file));
+          }
+        }
+      }
+      if (isGbxStructured && gbxRows.isNotEmpty) {
+        final nameCounts = <String, int>{};
+        for (final (_, name) in gbxRows) {
+          final low = name.toLowerCase();
+          nameCounts[low] = (nameCounts[low] ?? 0) + 1;
+        }
+        final out = <(String, String)>[];
+        final seenFiles = <String>{};
+        for (final (file, name) in gbxRows) {
+          if (!seenFiles.add(file.toLowerCase())) continue;
+          final label = (nameCounts[name.toLowerCase()] ?? 0) > 1 && name.toLowerCase() != file.toLowerCase()
+              ? '$name ($file)'
+              : name;
+          out.add((file, label));
+        }
+        return out;
+      }
+    }
+  }
+
   final out = <(String, String)>[];
   final seen = <String>{};
   for (final m in _wordMatches(_mapFile, capped).take(20000)) {
@@ -422,7 +509,6 @@ List<(String, String)> parseRconMapFiles(String text) {
       if (seen.add(n.toLowerCase())) out.add((n, n));
     }
   }
-  final tr = capped.trim();
   if (tr.startsWith('{') || tr.startsWith('[')) {
     final d = boundedJson(tr, maxChars: rconMaxAnswer, maxDepth: 16);
     final list = d is List ? d : (d is Map ? (d['mAPS'] ?? d['maps'] ?? d['Maps'] ?? d['mapRotation']) : null);

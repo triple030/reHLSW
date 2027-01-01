@@ -877,6 +877,49 @@ void main() {
         gameCell(ServerRow(name: 'CS:S', game: 'Counter-Strike: Source', folder: 'cstrike'), cat),
         'Counter-Strike: Source',
       );
+
+      // GAME-1/2: mode tables for KF1, BF3/BF4/BC2, UT3, UT2003, Warsow, MoHAA, MoHPA.
+      expect(tableMode(cat.byKey('killingfloor')!, 'KFGameType'), 'Survival');
+      expect(tableMode(cat.byKey('battlefield3')!, 'ConquestLarge0'), 'Conquest Large');
+      expect(tableMode(cat.byKey('battlefield4')!, 'Elimination0'), 'Defuse');
+      expect(tableMode(cat.byKey('battlefield_bc2')!, 'SQDM'), 'Squad Deathmatch');
+      expect(tableMode(cat.byKey('ut3')!, 'UTGameContent.UTVehicleCTFGame_Content'), 'Vehicle CTF');
+      expect(tableMode(cat.byKey('ut2003')!, 'xDoubleDom'), 'Double Domination');
+      expect(tableMode(cat.byKey('warsow')!, 'ca'), 'Clan Arena');
+      expect(tableMode(cat.byKey('moh_allied')!, '4'), 'Objective');
+      expect(tableMode(cat.byKey('moh_pacific')!, '6'), 'Invader');
+
+      // GAME-3: gameCell uses mod tables for BF1942/BF2/BF2142/BFV, Doom 3, Q4, ETQW, QW and suppresses vanilla base folders.
+      expect(gameCell(ServerRow(name: 'BF2', game: 'Battlefield 2', folder: 'fh2'), cat), 'Battlefield 2 - Forgotten Hope 2');
+      expect(gameCell(ServerRow(name: 'BF2', game: 'Battlefield 2', folder: 'bf2'), cat), 'Battlefield 2');
+      expect(gameCell(ServerRow(name: 'BF1942', game: 'Battlefield 1942', folder: 'dc_final'), cat), 'Battlefield 1942 - Desert Combat (Final)');
+      expect(gameCell(ServerRow(name: 'BF1942', game: 'Battlefield 1942', folder: 'bf1942'), cat), 'Battlefield 1942');
+      expect(gameCell(ServerRow(name: 'Q4', game: 'Quake 4', folder: 'q4max'), cat), 'Quake 4 - Q4MAX');
+      expect(gameCell(ServerRow(name: 'Q4', game: 'Quake 4', folder: 'q4base'), cat), 'Quake 4');
+      expect(gameCell(ServerRow(name: 'QW', game: 'QuakeWorld', folder: 'fortress'), cat), 'QuakeWorld - Fortress');
+      expect(gameCell(ServerRow(name: 'QW', game: 'QuakeWorld', folder: 'qw'), cat), 'QuakeWorld');
+
+      // GAME-5: steamUrl supports bracketed IPv6 and rejects malformed IPv6/zone IDs.
+      final cs16 = cat.byKey('counterstrike16')!;
+      expect(steamUrl(cs16, cs16.name, '2001:db8::1', 27015), 'steam://connect/[2001:db8::1]:27015');
+      expect(steamUrl(cs16, cs16.name, '2001:db8::1%eth0', 27015), isNull);
+      expect(steamUrlRx.hasMatch('steam://connect/[2001:db8::1]:27015/pw1'), isTrue);
+
+      // GAME-6: Wolf:ET, Jedi Academy, and CoD4 live mod display names.
+      expect(jt.modNameFor(cat.byKey('wolfenstein_et')!, 'silent'), 'silEnT Mod');
+      expect(jt.modNameFor(cat.byKey('wolfenstein_et')!, 'nitmod'), 'N!tmod');
+      expect(jt.modNameFor(cat.byKey('wolfenstein_et')!, 'legacy'), 'ET: Legacy');
+      expect(jt.modNameFor(cat.byKey('jediacademy')!, 'mbii'), 'Movie Battles II');
+      expect(jt.modNameFor(cat.byKey('jediacademy')!, 'japlus'), 'JA+');
+      expect(jt.modNameFor(cat.byKey('callofduty4')!, 'mods/codjumper'), 'CodJumper');
+      expect(jt.modNameFor(cat.byKey('callofduty4')!, 'mods/rotu'), 'Reign of the Undead');
+
+      // GAME-7: no duplicate keywords across cleaned pairs, and moh_airborne uses UE3 URL fallback join arg.
+      expect(cat.byKey('doom')!.titles, isNot(contains('odamex')));
+      expect(cat.byKey('doom')!.titles, isNot(contains('zandronum')));
+      expect(cat.byKey('quakeworld')!.titles, isNot(contains('quake 1')));
+      expect(cat.byKey('redm')!.titles, isNot(contains('cfx')));
+      expect(cat.byKey('moh_airborne')!.joinArgs, ['<ADDRPORT>']);
     });
   });
 }

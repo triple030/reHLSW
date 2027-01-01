@@ -11,6 +11,7 @@ import '../widgets/controls.dart';
 import '../widgets/field.dart';
 import '../widgets/menus.dart';
 import 'lists_parts.dart';
+import 'rcon_players_tab.dart' show rconBanPresets;
 import 'rcon_quick_actions.dart';
 import 'rcon_table.dart';
 
@@ -161,13 +162,60 @@ void showAddManualBanDialog(BuildContext context, RconController controller) {
             if (allowTime) ...<Widget>[
               Label('Minutes (0 = permanent):', style: t.secondary, color: c.textSecondary),
               SizedBox(height: m.px(4)),
-              SkinField(
-                key: const ValueKey<String>('add-ban:minutes'),
-                controller: minCtl,
-                width: 100,
-                maxLength: 7,
-                onChanged: (_) => recheck(),
-                onSubmitted: (_) => submit(close),
+              Row(
+                children: <Widget>[
+                  SkinField(
+                    key: const ValueKey<String>('add-ban:minutes'),
+                    controller: minCtl,
+                    width: 90,
+                    maxLength: 7,
+                    onChanged: (_) => recheck(),
+                    onSubmitted: (_) => submit(close),
+                  ),
+                  SizedBox(width: m.px(6)),
+                  Builder(
+                    builder: (bCtx) {
+                      final parsedMins = banMinutes(minCtl.text);
+                      var presetLabel = 'Custom';
+                      if (parsedMins != null) {
+                        for (final (lbl, mins) in rconBanPresets) {
+                          if (mins == parsedMins) {
+                            presetLabel = lbl;
+                            break;
+                          }
+                        }
+                      }
+                      return ComboBox(
+                        presetLabel,
+                        key: const ValueKey<String>('add-ban:duration-preset'),
+                        width: 120,
+                        heightPx: m.heightButton,
+                        onTap: () {
+                          final box = bCtx.findRenderObject() as RenderBox?;
+                          final at = box == null ? Offset.zero : box.localToGlobal(Offset.zero);
+                          showMenuAt(
+                            bCtx,
+                            at,
+                            minWidth: 130,
+                            anchorRect: box == null ? null : (at & box.size),
+                            openerToken: bCtx,
+                            <MenuEntry>[
+                              for (final (lbl, mins) in rconBanPresets)
+                                MenuEntry(
+                                  lbl,
+                                  checked: parsedMins == mins,
+                                  onTap: () {
+                                    minCtl.text = '$mins';
+                                    recheck();
+                                  },
+                                ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ],
               ),
             ] else
               Label('This game only supports permanent bans.', style: t.secondary, color: c.textMuted),

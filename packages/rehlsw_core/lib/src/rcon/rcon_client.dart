@@ -79,6 +79,30 @@ class RconClient {
     }
   }
 
+  /// Creates a new [RconClient] with updated metadata/options while preserving private transport hooks (`openUcon`, `random`).
+  RconClient copyWith({
+    bool? hlEchoSentinel,
+    bool? goldsrcFallback,
+    String? gameKey,
+    String? setKey,
+  }) =>
+      RconClient(
+        net,
+        clock,
+        host,
+        port,
+        _pw,
+        set,
+        user: _user,
+        openUcon: _openUcon,
+        uconSelf: _uconSelf,
+        random: _random,
+        hlEchoSentinel: hlEchoSentinel ?? this.hlEchoSentinel,
+        goldsrcFallback: goldsrcFallback ?? this.goldsrcFallback,
+        gameKey: gameKey ?? this.gameKey,
+        setKey: setKey ?? this.setKey,
+      );
+
   /// Longest user name and password sent to a Battlefield 1942 server (R14a).
   static const int bfMaxLogin = 32;
 
@@ -295,7 +319,8 @@ class RconClient {
     if (!supported) throw RconError(notBuilt(protocol));
     final gen = _gen;
     final out = StringBuffer();
-    for (final one in command.split(r'\n')) {
+    final rawLines = protocol == 'GBX' ? <String>[command] : command.split(r'\n');
+    for (final one in rawLines) {
       final cmd = String.fromCharCodes(one.codeUnits.where((c) => c >= 32 || c == 9)).trim();
       if (cmd.isEmpty) continue;
       if (_closed || gen != _gen) throw const RconError(rconLostMessage);
@@ -547,8 +572,25 @@ class RconClient {
 
   static String _hllV1Command(String cmd) {
     final trimmed = cmd.trim();
-    if (trimmed.toLowerCase().startsWith('unban ')) {
+    final low = trimmed.toLowerCase();
+    if (low.startsWith('unban ')) {
       return 'pardonpermaban ${trimmed.substring(6).trim()}';
+    }
+    if (low.startsWith('kick ')) {
+      final parts = trimmed.substring(5).trim();
+      final sp = parts.indexOf(' ');
+      final target = rconSafe(sp < 0 ? parts : parts.substring(0, sp));
+      final reason = rconSafe(sp < 0 ? '' : parts.substring(sp + 1));
+      final effReason = reason.isEmpty ? 'Kicked by admin' : reason;
+      return 'kick "$target" "$effReason"';
+    }
+    if (low.startsWith('permaban ')) {
+      final parts = trimmed.substring(9).trim();
+      final sp = parts.indexOf(' ');
+      final pid = rconSafe(sp < 0 ? parts : parts.substring(0, sp));
+      final reason = rconSafe(sp < 0 ? '' : parts.substring(sp + 1));
+      final effReason = reason.isEmpty ? 'Banned via reHLSW' : reason;
+      return 'permaban "$pid" "$effReason" "reHLSW"';
     }
     return cmd;
   }
@@ -695,7 +737,7 @@ class RconClient {
   Future<List<RconPlayer>> players() async =>
       parseRconPlayers(await exec(set.cmd('listplayers')), protocol: protocol, setKey: effectiveSetKey);
   Future<List<String>> maps() async => parseRconMaps(await exec(set.cmd('listmaps')));
-  Future<List<(String, String)>> mapFiles() async => parseRconMapFiles(await exec(set.cmd('listmaps')));
+  Future<List<(String, String)>> mapFiles() async => parseRconMapFiles(await exec(set.cmd('listmaps')), protocol: protocol);
 
   Future<List<RconBan>> bans() async => [
         if (set.cmd('listipbans').isNotEmpty)
@@ -708,6 +750,17 @@ class RconClient {
   bool get hasKickChange => set.cmd('changemapkick').isNotEmpty;
   Future<String> changeLevel(String map, {bool kickAll = false}) async {
     var arg = map;
+    if (protocol == 'GBX') {
+      final cleanFile = map.trim();
+      if (cleanFile.isEmpty || cleanFile.codeUnits.any((c) => c < 32)) {
+        throw const RconError('Invalid track file name.');
+      }
+      if (!supported) throw RconError(notBuilt(protocol));
+      traffic?.call('> ', 'changemap $cleanFile');
+      final res = await _gbxChangeMap(cleanFile);
+      if (res.isNotEmpty) traffic?.call('< ', res);
+      return res;
+    }
     // Battlefield 2 and Frostbite (BF3/BF4/BC2) change map by 0-based index of `mapList.list`
     if ((protocol == 'BF2' || protocol == 'BF3') && !RegExp(r'^\d{1,4}$').hasMatch(map.trim())) {
       final listCmd = set.cmd('listmaps');
@@ -716,7 +769,21 @@ class RconClient {
       if (i == null) throw RconError('Map ${map.trim()} is not in the map list of the server.');
       arg = '$i';
     }
-    return exec(rconFill(kickAll && hasKickChange ? set.cmd('changemapkick') : set.cmd('changemap'), arg: arg));
+    final filled = rconFill(kickAll && hasKickChange ? set.cmd('changemapkick') : set.cmd('changemap'), arg: arg);
+    if (protocol == 'BF3' && filled.contains(r'\n')) {
+      final parts = [for (final p in filled.split(r'\n')) if (p.trim().isNotEmpty) p.trim()];
+      final buf = StringBuffer();
+      for (var idx = 0; idx < parts.length; idx++) {
+        final reply = await exec(parts[idx]);
+        if (idx == 0 && reply.trim().toUpperCase() != 'OK') {
+          final reason = reply.trim().isEmpty ? 'no OK acknowledgement' : reply.trim();
+          throw RconError('The server rejected the map change: $reason');
+        }
+        if (reply.isNotEmpty) buf.write(reply);
+      }
+      return buf.toString();
+    }
+    return exec(filled);
   }
 
   Future<String> kick(RconPlayer p, {String reason = ''}) {

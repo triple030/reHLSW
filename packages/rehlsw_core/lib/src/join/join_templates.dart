@@ -287,6 +287,17 @@ class JoinTemplates {
     return switch (d?.family) {
       'q2' => f == 'baseq2',
       'qw' => f == 'qw' || f == 'id1',
+      'd3' => switch (d?.key) {
+        'quake4' => f == 'q4base',
+        _ => f == 'base',
+      },
+      'gs1' || 'gs3' => switch (d?.key) {
+        'battlefield1942' => f == 'bf1942',
+        'battlefield2' => f == 'bf2',
+        'battlefield2142' => f == 'bf2142',
+        'bfvietnam' => f == 'bfvietnam',
+        _ => false,
+      },
       'q3' => switch (d?.key) {
         'quake3' => f == 'baseq3' || f == 'quake3arena',
         'openarena' => f == 'baseoa' || f == 'baseq3',
@@ -333,7 +344,7 @@ class JoinTemplates {
     final fl = f.toLowerCase();
     final k = rawKey(d);
     if (k.isNotEmpty) {
-      final m = mods[k];
+      final m = mods[k] ?? (d?.family == 'qw' ? mods['Q1'] : null);
       if (m is Map) {
         final v = m[fl] ?? m[f];
         if (v is String && v.isNotEmpty) return v;
@@ -472,7 +483,13 @@ class JoinTemplates {
       '<SCREENH>': scr.$2,
       '<SCREENHZ>': scr.$3,
     };
-    String sub(String t) => t.replaceAllMapped(_subTokenRx, (m) => vars[m[0]!] ?? m[0]!);
+    String sub(String t) {
+      var s = t;
+      if (safePw.isEmpty) {
+        s = s.replaceAll('?password=<PASSWORD>', '').replaceAll('/psw=<PASSWORD>', '');
+      }
+      return s.replaceAllMapped(_subTokenRx, (m) => vars[m[0]!] ?? m[0]!);
+    }
     List<String> vec(List<String>? v) => v == null ? const [] : [for (final x in v) sub(x)];
     final gameV = okMod ? vec(_v(g, 'game')) : const <String>[];
     final nameV = okName ? vec(_v(g, 'name_')) : const <String>[];

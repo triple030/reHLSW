@@ -9,3 +9,8 @@ games:
       query-ports: +29321, 48888
     join:
       args: +connect <ADDRPORT>
+    modes:
+      CONQUEST: Conquest
+      RUSH: Rush
+      SQDM: Squad Deathmatch
+      SQRUSH: Squad Rush

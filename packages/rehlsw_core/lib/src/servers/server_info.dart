@@ -196,7 +196,12 @@ List<(String, String)> detailLines(
       final fg = Q3Text.plain(rr('fs_game') ?? '').trim();
       final gn = Q3Text.plain(rr('gamename') ?? '').trim();
       final cg = Q3Text.plain(rr('com_gamename') ?? '').trim();
-      add('Mod', fg.isNotEmpty ? fg : (gn.isNotEmpty ? gn : cg));
+      final q3RawMod = fg.isNotEmpty ? fg : (gn.isNotEmpty ? gn : cg);
+      if (q3RawMod.isNotEmpty) {
+        final q3Jt = JoinTemplates(c);
+        final mapped = q3Jt.isBaseFolder(d, q3RawMod) ? q3RawMod : q3Jt.modNameFor(d, q3RawMod);
+        add('Mod', mapped);
+      }
       // a shortversion without a digit (CoD4X sends -) is none
       final svr = Q3Text.plain(rr('shortversion') ?? '').trim();
       final sv = svr.contains(RegExp(r'\d')) ? svr : '';
@@ -224,7 +229,11 @@ List<(String, String)> detailLines(
     case 'qw':
       limit('timelimit', 'min', 'min');
       limit('fraglimit', 'frag');
-      add('Mod', rr('*gamedir'));
+      final qwMod = (rr('*gamedir') ?? '').trim();
+      if (qwMod.isNotEmpty) {
+        final qwJt = JoinTemplates(c);
+        add('Mod', qwJt.isBaseFolder(d, qwMod) ? qwMod : qwJt.modNameFor(d, qwMod));
+      }
       final qwVer = (rr('*version') ?? '').trim();
       final qwVer2 = (rr('version') ?? '').trim();
       add('Version', qwVer.isNotEmpty ? qwVer : (qwVer2.isNotEmpty ? qwVer2 : r.info?.version));
@@ -237,13 +246,21 @@ List<(String, String)> detailLines(
       limit('timelimit', 'min', 'min');
       limit('fraglimit', 'frag');
       final g2 = rr('gamename') ?? '';
-      add('Mod', g2.isNotEmpty ? g2 : rr('gamedir'));
+      final q2Mod = (g2.isNotEmpty ? g2 : (rr('gamedir') ?? '')).trim();
+      if (q2Mod.isNotEmpty) {
+        final q2Jt = JoinTemplates(c);
+        add('Mod', q2Jt.isBaseFolder(d, q2Mod) ? q2Mod : q2Jt.modNameFor(d, q2Mod));
+      }
       add('Version', rr('version'));
     case 'd3':
       limit('si_timeLimit', 'min', 'min');
       limit('si_fragLimit', 'frag');
       limit('si_captureLimit', 'cap');
-      add('Mod', rr('fs_game'));
+      final d3Mod = (rr('fs_game') ?? '').trim();
+      if (d3Mod.isNotEmpty) {
+        final d3Jt = JoinTemplates(c);
+        add('Mod', d3Jt.isBaseFolder(d, d3Mod) ? d3Mod : d3Jt.modNameFor(d, d3Mod));
+      }
       add('Version', rr('si_version'));
       add('Mode', tableMode(d, rr('si_gameType') ?? ''));
     case 'gs3':
@@ -272,9 +289,10 @@ List<(String, String)> detailLines(
       add('Mode', tableMode(d, rr('gametype') ?? ''));
       final gs3Ver = (rr('gamever') ?? '').trim();
       add('Version', gs3Ver.isNotEmpty ? gs3Ver : r.info?.version);
-      final gs3Mod = rr('active_mods') ?? rr('gamevariant') ?? rr('game_id') ?? '';
-      if (gs3Mod.isNotEmpty && !const {'bf2', 'bf2142', 'bf1942', 'bfvietnam'}.contains(gs3Mod.toLowerCase())) {
-        add('Mod', gs3Mod);
+      final gs3Mod = (rr('active_mods') ?? rr('gamevariant') ?? rr('game_id') ?? '').trim();
+      final gs3Jt = JoinTemplates(c);
+      if (gs3Mod.isNotEmpty && !gs3Jt.isBaseFolder(d, gs3Mod) && !const {'bf2', 'bf2142', 'bf1942', 'bfvietnam'}.contains(gs3Mod.toLowerCase())) {
+        add('Mod', gs3Jt.modNameFor(d, gs3Mod));
       }
     case 'gs1':
       limit('timelimit', 'min', 'min');
@@ -314,6 +332,13 @@ List<(String, String)> detailLines(
         }
       }
       if (!addedVer) add('Version', r.info?.version);
+      if (d.key == 'battlefield1942') {
+        final bfMod = (rr('gameid') ?? r.info?.folder ?? '').trim();
+        final bfJt = JoinTemplates(c);
+        if (bfMod.isNotEmpty && !bfJt.isBaseFolder(d, bfMod)) {
+          add('Mod', bfJt.modNameFor(d, bfMod));
+        }
+      }
       add('Admin', rr('AdminName'));
     default:
       // S6a: the other families: version and mode of the answer (plus AssaultCube minutes left)

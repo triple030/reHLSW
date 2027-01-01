@@ -186,7 +186,9 @@ const Map<String, String> _gameAliases = {
   'counter-strike 2': 'cs2',
   'csgo': 'csgo',
   'counterstrikego': 'csgo',
+  'counterstrike_go': 'csgo',
   'css': 'css',
+  'cs_source': 'css',
   'cstrike_source': 'css',
   'counterstrikesource': 'css',
   'counterstrike_source': 'css',
@@ -217,6 +219,7 @@ const Map<String, String> _gameAliases = {
 
 const Map<int, String> _appIdToTable = {
   730: 'cs2',
+  4465480: 'csgo',
   240: 'css',
   440: 'tf2',
   550: 'l4d2',
@@ -226,6 +229,9 @@ const Map<int, String> _appIdToTable = {
   80: 'cs16',
   70: 'hl1',
 };
+
+/// Returns true when [gameOrMod] matches an explicit stock-map alias without AppID fallback.
+bool hasStockMapsForKey(String gameOrMod) => _gameAliases.containsKey(gameOrMod.trim().toLowerCase());
 
 /// Returns stock maps for [gameOrMod] or [appId]; empty list when unknown.
 List<String> stockMapsForGame(String gameOrMod, {int appId = 0}) {

@@ -69,8 +69,8 @@ void main() {
   // AssaultCube source/src/main.cpp connectprotocol: assaultcube://HOST[:PORT][/][?password=...]
   test('AssaultCube joins by its URL with the password in it', () async {
     expect(await join('assaultcube', 'ac_client.exe', pw: 'pw1'), ['assaultcube://H:27960/?password=pw1']);
-    // no password: the empty value is read as none (connectprotocol)
-    expect(await join('assaultcube', 'ac_client.exe'), ['assaultcube://H:27960/?password=']);
+    // no password: omit empty ?password= query fragment
+    expect(await join('assaultcube', 'ac_client.exe'), ['assaultcube://H:27960/']);
   });
 
   // Teeworlds and DDNet src/engine/shared/console.cpp ParseArguments: every argument is one console line

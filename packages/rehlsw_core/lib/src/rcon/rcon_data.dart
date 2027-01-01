@@ -356,10 +356,21 @@ class RconCommandPlan {
 enum RconQuickAction {
   restartRound,
   restartMap,
+  endWarmup,
   friendlyFireOn,
   friendlyFireOff,
   kickAllBots,
   saveWorld,
+}
+
+/// True when the game's ban command itself disconnects matching online players so a separate follow-up `kick` is redundant.
+bool rconBanAutoKicks(RconSet set, {String setKey = ''}) =>
+    setKey.trim().toUpperCase() == 'MINECRAFT' || set.banTarget == 'minecraft_name';
+
+String _frostbiteBanReason(String reason) {
+  final r = rconSafe(reason);
+  if (r.isEmpty) return '';
+  return r.length > 80 ? r.substring(0, 80).trimRight() : r;
 }
 
 List<String> _splitRconWire(String cmd) => [
@@ -486,15 +497,22 @@ RconCommandPlan? planRconKick(
 
   if (useId) {
     final banTargetVal = pid.isNotEmpty ? pid : slot;
+    final autoKick = rconBanAutoKicks(set);
     final banKickTpl = set.cmd('banidkick');
     final canCombinedKick = kick &&
+        !autoKick &&
         banKickTpl.isNotEmpty &&
         (!banKickTpl.contains('<PLAYERSLOT>') || _isValidKickSlot(slot, set, proto));
     final tpl = canCombinedKick ? banKickTpl : set.cmd('banid');
+    var filled = rconFill(tpl, ban: banTargetVal, slot: slot, name: p.name, time: time, reason: effReason);
+    if (proto == 'BF3' && !tpl.contains('<REASON>')) {
+      final fbReason = _frostbiteBanReason(reason);
+      if (fbReason.isNotEmpty) filled = '$filled "$fbReason"';
+    }
     final cmds = <String>[
-      ..._splitRconWire(rconFill(tpl, ban: banTargetVal, slot: slot, name: p.name, time: time, reason: effReason)),
+      ..._splitRconWire(filled),
     ];
-    if (kick && !canCombinedKick) {
+    if (kick && !canCombinedKick && !autoKick) {
       if (set.cmd('kick').isNotEmpty) {
         final kp = planRconKick(set, p, reason: reason, protocolOverride: proto);
         if (kp == null) return null;
@@ -508,15 +526,22 @@ RconCommandPlan? planRconKick(
   }
 
   if (useIp) {
+    final autoKick = rconBanAutoKicks(set);
     final banKickTpl = set.cmd('banipkick');
     final canCombinedKick = kick &&
+        !autoKick &&
         banKickTpl.isNotEmpty &&
         (!banKickTpl.contains('<PLAYERSLOT>') || _isValidKickSlot(slot, set, proto));
     final tpl = canCombinedKick ? banKickTpl : set.cmd('banip');
+    var filled = rconFill(tpl, ban: ip, slot: slot, name: p.name, time: time, reason: effReason);
+    if (proto == 'BF3' && !tpl.contains('<REASON>')) {
+      final fbReason = _frostbiteBanReason(reason);
+      if (fbReason.isNotEmpty) filled = '$filled "$fbReason"';
+    }
     final cmds = <String>[
-      ..._splitRconWire(rconFill(tpl, ban: ip, slot: slot, name: p.name, time: time, reason: effReason)),
+      ..._splitRconWire(filled),
     ];
-    if (kick && !canCombinedKick) {
+    if (kick && !canCombinedKick && !autoKick) {
       if (set.cmd('kick').isNotEmpty) {
         final kp = planRconKick(set, p, reason: reason, protocolOverride: proto);
         if (kp == null) return null;
@@ -560,8 +585,13 @@ RconCommandPlan? planRconManualBan(
   final secs = '${minutes * set.banTimeMult}';
   final time = minutes == 0 ? set.permBanTime : (proto == 'BF3' ? 'seconds $secs' : secs);
   final effReason = proto == 'BE' && reason.trim().isEmpty ? 'Banned via reHLSW' : reason;
+  var filled = rconFill(tpl, ban: target, time: time, reason: effReason);
+  if (proto == 'BF3' && !tpl.contains('<REASON>')) {
+    final fbReason = _frostbiteBanReason(reason);
+    if (fbReason.isNotEmpty) filled = '$filled "$fbReason"';
+  }
   final cmds = <String>[
-    ..._splitRconWire(rconFill(tpl, ban: target, time: time, reason: effReason)),
+    ..._splitRconWire(filled),
   ];
   if (includeWrite && set.banSave) {
     final w = set.cmd(byIp ? 'banipwrite' : 'banidwrite');
@@ -725,6 +755,7 @@ String? rconFriendlyFireRuleKey(
     }
     return 'g_friendlyfire';
   }
+  if (proto == 'MoHAA') return 'g_teamdamage';
   if (proto == 'BF3') return 'friendlyfire';
   return null;
 }
@@ -773,13 +804,23 @@ RconCommandPlan? planRconQuickAction(
               f == 'hl2mp')) {
         return const RconCommandPlan(['mp_restartgame 1'], preview: 'mp_restartgame 1');
       }
+      if (proto == 'Q3' &&
+          (sk == 'COD' || sk == 'COD2' || sk == 'COD4' || g.startsWith('callofduty'))) {
+        return const RconCommandPlan(['fast_restart'], preview: 'fast_restart');
+      }
       if (proto == 'BF3') {
+        if (sk == 'BFBC2' || g == 'battlefield_bc2') {
+          return const RconCommandPlan(['admin.restartRound'], preview: 'admin.restartRound');
+        }
         return const RconCommandPlan(['mapList.restartRound'], preview: 'mapList.restartRound');
       }
       return null;
 
     case RconQuickAction.restartMap:
       if (proto == 'HL' && set.knowsStatus) {
+        return const RconCommandPlan(['restart'], preview: 'restart');
+      }
+      if (proto == 'MoHAA') {
         return const RconCommandPlan(['restart'], preview: 'restart');
       }
       if (proto == 'Q3' && sk != 'Q2' && g != 'quake2' && g != 'alienarena') {
@@ -793,6 +834,12 @@ RconCommandPlan? planRconQuickAction(
         if (m.isEmpty || m.toLowerCase() == '<empty>') return null;
         final cmd = 'changelevel $m';
         return RconCommandPlan([cmd], preview: cmd);
+      }
+      return null;
+
+    case RconQuickAction.endWarmup:
+      if (proto == 'HL2' && set.knowsStatus && (g == 'counterstrike2' || g == 'counterstrike_go')) {
+        return const RconCommandPlan(['mp_warmup_end'], preview: 'mp_warmup_end');
       }
       return null;
 

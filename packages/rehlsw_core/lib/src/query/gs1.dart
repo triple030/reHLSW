@@ -236,7 +236,7 @@ class Gamespy1Family extends QueryFamily {
         pingMs: pingMs,
         host: from.host,
         port: from.port - 1,
-        mode: cleanUtName(type),
+        mode: tableMode(d, cleanUtName(type)),
         queryPort: from.port,
       );
     } on PacketError {
@@ -613,7 +613,7 @@ class Gamespy1Family extends QueryFamily {
           pingMs: fa[0],
           host: c.host,
           port: c.port,
-          mode: cleanUtName(type),
+          mode: tableMode(c.d, cleanUtName(type)),
           queryPort: c.qport,
         );
         if (c.rules && !res.rules.any((kv) => kv.$1 == 'gametype')) res.rules.add(('gametype', cleanUtName(type)));

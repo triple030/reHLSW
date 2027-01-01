@@ -127,7 +127,7 @@
    "players": 0,
    "max": 12,
    "password": true,
-   "mode": "xDeathMatch",
+   "mode": "Deathmatch",
    "version": "3369"
   },
   "live": {

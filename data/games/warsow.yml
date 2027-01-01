@@ -15,6 +15,19 @@ games:
       priority: 500
       match:
         gamename: Warsow.*
+    modes:
+      dm: Deathmatch
+      tdm: Team Deathmatch
+      ca: Clan Arena
+      duel: Duel
+      race: Race
+      ctf: Capture the Flag
+      bomb: Bomb & Defuse
+      ffa: Free For All
+      instagib: Instagib
+      headhunt: Headhunt
+      tdo: Team Domination
+      da: Duel Arena
 
 join-templates:
   games:

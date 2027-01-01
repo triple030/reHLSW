@@ -737,6 +737,8 @@ join-templates:
     CoD4:
       mods/ace: ACE
       mods/awe4: AWE 4
+      mods/codjumper: CodJumper
+      mods/deathrun: Deathrun
       mods/extreme: eXtreme+
       mods/damn: 'DAMN:MW'
       mods/fps_promod_288: FPS ProMod 2.88
@@ -764,6 +766,9 @@ join-templates:
       mods/promodlive216: ProMod LIVE 2.16
       mods/promodlive217: ProMod LIVE 2.17
       mods/promodlive220: ProMod LIVE 2.20
+      mods/rotu: Reign of the Undead
+      mods/rotu2: Reign of the Undead 2
+      mods/rotu_revolution: Reign of the Undead Revolution
       mods/rsm: Rifle Sniper Mod
       mods/swm: 'Star Wars Mod: Galactic Warfare'
       mods/swm_04b: 'Star Wars Mod: Galactic Warfare'
@@ -804,12 +809,18 @@ join-templates:
       strife1: Strife
     ET:
       etf: 'Enemy Territory: Fortress'
+      etjump: ETJump
       etpro: ET Pro
       etpub: ET Pub
       jaymod: Jaymod
+      legacy: 'ET: Legacy'
+      nitmod: 'N!tmod'
       noquarter: No Quarter Mod
+      nq: No Quarter Mod
       shrubet: Shrub Mod
+      silent: silEnT Mod
       tcetest: True Combat Elite
+      tjmod: TJMod
     ETQW:
       etqwpro: ETQW Pro
     FEAR:
@@ -865,11 +876,17 @@ join-templates:
       'ds-online v1.32': DS-Online
       'jedi academy mod 1.6': Jedi Academy Mod
     JK3:
+      eternaljk: EternalJK
       'ja+ mod v2.2': JA+ Mod
       'ja+ mod v2.3': JA+ Mod
+      japlus: JA+
       lugormod: Lugor Mod
+      mbii: Movie Battles II
       'movie battles b18.01': Movie Battles
       'movie battles b18.02': Movie Battles
+      ojp: Open Jedi Project
+      openjk: OpenJK
+      taystjk: TaystJK
     NWN:
       action: Action
       'persistant (action)': Persistent Action

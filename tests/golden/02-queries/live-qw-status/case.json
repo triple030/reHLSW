@@ -23,7 +23,7 @@
         "appId": 0,
         "bots": 0,
         "desc": "",
-        "folder": "",
+        "folder": "ktx",
         "game": "QuakeWorld",
         "host": "127.0.0.1",
         "map": "e1m1",

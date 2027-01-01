@@ -32,7 +32,7 @@
         "host": "127.0.0.1",
         "map": "CTF-HallOfGiants2004",
         "max": 12,
-        "mode": "xCTFGame",
+        "mode": "Capture the Flag",
         "name": "Server Name Placeholde",
         "noExtra": false,
         "password": false,

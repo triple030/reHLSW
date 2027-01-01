@@ -104,6 +104,24 @@ const Map<String, List<String>> rconBuiltinCommands = {
     'writeid',
     'writeip',
   ],
+  'Q2': [
+    'cmdlist',
+    'dir',
+    'exec',
+    'fraglimit',
+    'gamemap',
+    'heartbeat',
+    'kick',
+    'map',
+    'password',
+    'say',
+    'serverinfo',
+    'status',
+    'sv addip',
+    'sv listip',
+    'sv removeip',
+    'timelimit',
+  ],
   'Q3': [
     'addip',
     'clientkick',
@@ -321,6 +339,25 @@ const Map<String, List<String>> rconBuiltinCommands = {
     'unbanuser',
     'voiceban',
   ],
+  'GBX': [
+    'ban',
+    'bans',
+    'changemap',
+    'GetServerName',
+    'GetServerPassword',
+    'GetSystemInfo',
+    'GetVersion',
+    'kick',
+    'maps',
+    'next',
+    'players',
+    'restart',
+    'say',
+    'SetServerName',
+    'SetServerPassword',
+    'status',
+    'unban',
+  ],
   'PBUCON': [
     'pb_sv_ban',
     'pb_sv_banlist',
@@ -432,7 +469,18 @@ class RconCompletionResult {
   bool get isUnique => candidates.length == 1;
 }
 
-const Set<String> _mapArgCommands = {'changelevel', 'map', 'amx_map', 'sm_map', 'devmap', 'admin.changemap'};
+const Set<String> _mapArgCommands = {
+  'changelevel',
+  'map',
+  'amx_map',
+  'sm_map',
+  'devmap',
+  'admin.changemap',
+  '#mission',
+  'spawnserver',
+  'si_map',
+  'changemap',
+};
 
 /// Tab-completion engine combining built-in protocol commands, session history, server `cmdlist`/`cvarlist`, and maps.
 class RconCompleter {
@@ -467,6 +515,13 @@ class RconCompleter {
 
   /// Computes completion candidates and longest common prefix for [input].
   RconCompletionResult complete(String input) {
+    final sk = setKey.trim().toUpperCase();
+    final builtin = sk == 'SOURCE_RCON_CONSOLE'
+        ? const <String>[]
+        : (rconBuiltinCommands[sk] ??
+            rconBuiltinCommands[protocol] ??
+            rconBuiltinCommands[protocol == 'MoHAA' ? 'Q3' : ''] ??
+            const <String>[]);
     final trimmedLeft = input.trimLeft();
     final spaceIdx = trimmedLeft.indexOf(' ');
     if (spaceIdx > 0) {
@@ -475,20 +530,15 @@ class RconCompleter {
         final argPrefix = trimmedLeft.substring(spaceIdx + 1).trimLeft();
         return _matchPool('$head ', argPrefix, _maps);
       }
-      // Also allow full-line completion from non-secret history
+      // Match multi-word built-in commands (e.g. Q2 `sv listip`, HLL `get players`) and non-secret history.
       return _matchPool('', trimmedLeft, [
+        for (final b in builtin)
+          if (b.contains(' ')) b,
         for (final h in _history)
           if (!isSecretRconCommand(h)) h,
       ]);
     }
 
-    final sk = setKey.trim().toUpperCase();
-    final builtin = sk == 'SOURCE_RCON_CONSOLE'
-        ? const <String>[]
-        : (rconBuiltinCommands[sk] ??
-            rconBuiltinCommands[protocol] ??
-            rconBuiltinCommands[protocol == 'MoHAA' ? 'Q3' : ''] ??
-            const <String>[]);
     final pool = <String>[
       ...builtin,
       ..._serverCommands,

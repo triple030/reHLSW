@@ -65,7 +65,7 @@ Future<List<String>?> _frostbiteAsk(TcpLink t, Clock clock, int seq, List<String
   final name = TextSafe.clean(words[1], 128);
   final players = (tryInt(words[2]) ?? 0).clamp(0, 10000);
   final max = (tryInt(words[3]) ?? 0).clamp(0, 10000);
-  final mode = TextSafe.clean(words[4], 64);
+  final mode = tableMode(d, TextSafe.clean(words[4], 64));
   final map = TextSafe.clean(words[5], 64);
   final rules = <(String, String)>[];
   var pw = false;
