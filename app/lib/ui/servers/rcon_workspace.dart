@@ -569,14 +569,23 @@ class _RconWorkspaceState extends State<RconWorkspace> {
           );
 
           if (widget.bandChrome) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 3.0);
+            final minBodyH = (widget.statusBanner != null ? m.px(26) * textScale : 0.0) +
+                m.px(48) * textScale;
             final needMin = m.px(6) +
                 m.px(22) +
                 widget.extraTopHeight +
                 m.heightSegmented +
                 m.heightButton +
                 m.px(9) +
-                m.px(48);
+                minBodyH;
             if (box.maxHeight < needMin) {
+              final fallbackBodyH = math.max(
+                m.px(60),
+                (widget.statusBanner != null ? m.px(26) * textScale : 0.0) +
+                    m.px(60) * textScale +
+                    (widget.statusBanner != null || textScale > 1.05 ? m.px(36) : 0.0),
+              );
               return SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -586,7 +595,7 @@ class _RconWorkspaceState extends State<RconWorkspace> {
                     SizedBox(height: math.max(0, m.px(32) - m.px(6) - m.px(22))),
                     tabs,
                     SizedBox(height: math.max(0, m.px(60) - m.px(32) - m.heightSegmented)),
-                    SizedBox(height: m.px(60), child: console),
+                    SizedBox(height: fallbackBodyH, child: console),
                     SizedBox(height: math.max(0, m.px(39) - m.px(9) - m.heightButton)),
                     bottom,
                     SizedBox(height: m.px(9)),

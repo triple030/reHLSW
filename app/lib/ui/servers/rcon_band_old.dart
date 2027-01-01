@@ -619,10 +619,29 @@ class _OldRconBandState extends State<_OldRconBand> {
           }
           final tab = _tab;
           final showActions = hasRconQuickActions(_c);
-          final showFullConsoleBtns = tab == 0 && w >= _OldTabs.totalWidth + (showActions ? 356 : 286);
+          final actionsW = PxButton.widthOf('Actions', minWidth: 66);
+          final findW = PxButton.widthOf('Find', minWidth: 56);
+          final completeW = PxButton.widthOf('Complete', minWidth: 72);
+          final historyW = PxButton.widthOf('History', minWidth: 64);
+          final undockW = PxButton.widthOf('Undock', minWidth: 64);
+          const btnGap = 6.0;
+          const moreW = 36.0;
+          final fullConsoleBtnsW = (showActions ? actionsW + btnGap : 0.0) +
+              findW +
+              btnGap +
+              completeW +
+              btnGap +
+              historyW +
+              btnGap +
+              undockW;
+          final showFullConsoleBtns = tab == 0 && w >= _OldTabs.totalWidth + fullConsoleBtnsW + 10;
+          final showCompactActions = showActions && w >= actionsW + moreW + 16;
+          final showTabActions = showActions && tab != 0 && w >= actionsW + 8;
           final tabsMaxW = tab == 0
-              ? (showFullConsoleBtns ? math.max(0.0, w - (showActions ? 352 : 280)) : math.max(0.0, w - (showActions ? 110 : 40)))
-              : (showActions ? math.max(0.0, w - 70) : w);
+              ? (showFullConsoleBtns
+                  ? math.max(0.0, w - fullConsoleBtnsW - 6)
+                  : math.max(0.0, w - (showCompactActions ? actionsW + moreW + 8 : moreW + 4)))
+              : (showTabActions ? math.max(0.0, w - actionsW - 4) : w);
           Widget oldActionsButton(double x) => at(
             math.max(0.0, x),
             30,
@@ -631,7 +650,7 @@ class _OldRconBandState extends State<_OldRconBand> {
                 look,
                 'rcon:actions-btn',
                 'Actions',
-                66,
+                actionsW,
                 () {
                   final rb = bCtx.findRenderObject() as RenderBox?;
                   final pos = rb == null ? Offset.zero : rb.localToGlobal(Offset(0, rb.size.height));
@@ -646,9 +665,20 @@ class _OldRconBandState extends State<_OldRconBand> {
                 },
               ),
             ),
-            width: 66,
+            width: actionsW,
             height: 24,
           );
+          final tabsW = math.min(tabsMaxW, _OldTabs.totalWidth);
+          final Widget tabsWidget = tabsMaxW < _OldTabs.totalWidth
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: _OldTabs.totalWidth,
+                    height: 24,
+                    child: _OldTabs(look: look, ink: k, window: win, active: tab, onTap: _openTab),
+                  ),
+                )
+              : _OldTabs(look: look, ink: k, window: win, active: tab, onTap: _openTab);
           final parts = <Widget>[
             text(0, 6, 'Rcon password', k.base),
             at(pwX, 2, SkinField(key: const ValueKey<String>('rcon:password'), controller: _pw, obscure: true, maxLength: 128, heightPx: 22, onSubmitted: (_) => _connectOnEnter()), width: 170, height: 22),
@@ -676,11 +706,11 @@ class _OldRconBandState extends State<_OldRconBand> {
             at(
               0,
               30,
-              _OldTabs(look: look, ink: k, window: win, active: tab, onTap: _openTab),
-              width: math.min(tabsMaxW, _OldTabs.totalWidth),
+              tabsWidget,
+              width: tabsW,
               height: 24,
             ),
-            if (showActions && tab != 0) oldActionsButton(w - 66),
+            if (showTabActions) oldActionsButton(w - actionsW),
           ];
           void closeOldSearch() => _redraw(() {
             _oldSearchOpen = false;
@@ -706,49 +736,54 @@ class _OldRconBandState extends State<_OldRconBand> {
               final safeIdx = matches.isEmpty ? -1 : _oldSearchMatchIdx.clamp(0, matches.length - 1);
               final activeLine = safeIdx >= 0 ? matches[safeIdx] : -1;
               if (showFullConsoleBtns) {
+                final undockX = w - undockW;
+                final historyX = undockX - btnGap - historyW;
+                final completeX = historyX - btnGap - completeW;
+                final findX = completeX - btnGap - findW;
+                final actionsX = findX - btnGap - actionsW;
                 parts.addAll(<Widget>[
-                  if (showActions) oldActionsButton(w - 346),
-                  button('rcon:console-find-btn', 'Find', w - 274, 30, toggleOldSearch, width: 56),
+                  if (showActions) oldActionsButton(actionsX),
+                  button('rcon:console-find-btn', 'Find', findX, 30, toggleOldSearch, width: findW),
                   button(
                     'rcon:complete',
                     'Complete',
-                    w - 212,
+                    completeX,
                     30,
                     when(_c.connected, () => applyRconCompletion(_c, _input)),
-                    width: 72,
+                    width: completeW,
                   ),
                   at(
-                    w - 134,
+                    historyX,
                     30,
                     Builder(
                       builder: (bCtx) => _oldButton(
                         look,
                         'rcon:history',
                         'History',
-                        64,
+                        historyW,
                         when(_c.connected, () => showRconHistoryMenu(bCtx, _c, _input, _inputFocus)),
                       ),
                     ),
-                    width: 64,
+                    width: historyW,
                     height: 24,
                   ),
-                  button('rcon:undock', 'Undock', w - 64, 30, when(_c.row != null, _openUndocked), width: 64),
+                  button('rcon:undock', 'Undock', undockX, 30, when(_c.row != null, _openUndocked), width: undockW),
                 ]);
               } else {
                 // Keep Actions, Find, Complete, History, and Undock reachable in narrower windows.
-                if (showActions) {
-                  parts.add(oldActionsButton(w - 106));
+                if (showCompactActions) {
+                  parts.add(oldActionsButton(w - moreW - 4 - actionsW));
                 }
                 parts.add(
                   at(
-                    math.max(0.0, w - 36),
+                    math.max(0.0, w - moreW),
                     30,
                     Builder(
                       builder: (bCtx) => _oldButton(
                         look,
                         'rcon:console-more',
                         '...',
-                        36,
+                        moreW,
                         () {
                           final rb = bCtx.findRenderObject() as RenderBox?;
                           final pos = rb == null ? Offset.zero : rb.localToGlobal(Offset(0, rb.size.height));
@@ -760,6 +795,12 @@ class _OldRconBandState extends State<_OldRconBand> {
                             anchorRect: rb == null ? null : (rb.localToGlobal(Offset.zero) & rb.size),
                             openerToken: bCtx,
                             <MenuEntry>[
+                              if (showActions && !showCompactActions)
+                                MenuEntry(
+                                  'Actions',
+                                  key: const ValueKey<String>('rcon:actions-btn'),
+                                  submenu: buildRconQuickActionsMenu(bCtx, _c),
+                                ),
                               MenuEntry(
                                 'Find',
                                 key: const ValueKey<String>('rcon:console-find-btn'),
@@ -804,7 +845,7 @@ class _OldRconBandState extends State<_OldRconBand> {
                         },
                       ),
                     ),
-                    width: 36,
+                    width: moreW,
                     height: 24,
                   ),
                 );
@@ -1559,7 +1600,15 @@ class _OldTabs extends StatelessWidget {
               if (a) {
                 oldFill(c, window, x + 1, bot, _w - 2, 1);
               }
-              PxPaint.text(c, look, rconTabs[i], a ? ink.gold : ink.white, x + 8, a ? 17 : 18);
+              PxPaint.text(
+                c,
+                look,
+                PxPaint.fit(look, Lang.tr(rconTabs[i]), _w - 12),
+                a ? ink.gold : ink.white,
+                x + 6,
+                a ? 17 : 18,
+                raw: true,
+              );
             }
           },
         ),

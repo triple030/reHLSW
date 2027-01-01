@@ -77,7 +77,7 @@ class BandToggle extends StatelessWidget {
       builder: (context, s) {
         final fg = marked ? c.accent : (s == Pointer.rest ? c.textSecondary : c.text);
         return Container(
-          height: m.px(22),
+          constraints: BoxConstraints(minHeight: m.px(22)),
           padding: EdgeInsets.only(left: m.px(10), right: m.px(12)),
           decoration: BoxDecoration(
             color: switch (s) {
@@ -92,7 +92,7 @@ class BandToggle extends StatelessWidget {
             children: <Widget>[
               SkinIcon(open ? RehlswIcon.chevronDown : RehlswIcon.chevronUp, color: fg),
               SizedBox(width: m.px(3)),
-              Label(hasSuffix ? '${tr(label)}$suffix' : label, raw: hasSuffix, style: t.body, color: fg),
+              Flexible(child: Label(hasSuffix ? '${tr(label)}$suffix' : label, raw: hasSuffix, style: t.body, color: fg, ellipsis: true)),
             ],
           ),
         );

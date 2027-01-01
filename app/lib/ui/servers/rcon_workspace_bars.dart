@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import '../../core/lang.dart';
 import '../../core/rcon.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -155,14 +158,36 @@ class RconConsoleBottomBar extends StatelessWidget {
   final FocusNode focusNode;
   final VoidCallback onSend;
 
+  static double _measureBtn(String label, TextStyle style, TextScaler scaler, RehlswMetrics m, double minDesignW) {
+    final tp = TextPainter(
+      text: TextSpan(text: tr(label), style: style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final w = math.max(m.px(minDesignW), tp.width.ceilToDouble() + m.px(26));
+    tp.dispose();
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = RehlswTheme.metricsOf(context);
+    final t = RehlswTheme.textOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final textScale = scaler.scale(1.0).clamp(1.0, 3.0);
+    final completeW = _measureBtn('Complete', t.body, scaler, m, 56);
+    final historyW = _measureBtn('History', t.body, scaler, m, 48);
+    final sendW = _measureBtn('Send', t.body, scaler, m, 60);
+    final extrasThreshold = math.max(
+      m.px(320) * textScale,
+      completeW + historyW + sendW + m.px(12) + m.px(80),
+    );
     VoidCallback? when(bool ok, VoidCallback f) => ok ? f : null;
     return LayoutBuilder(
       builder: (ctx, bBox) {
-        final showExtras = bBox.maxWidth >= m.px(320);
-        return Row(
+        final showExtras = bBox.maxWidth >= extrasThreshold;
+        final bar = Row(
           children: <Widget>[
             Expanded(
               child: RconCommandInput(
@@ -206,6 +231,14 @@ class RconConsoleBottomBar extends StatelessWidget {
             ),
           ],
         );
+        final minBarW = sendW + m.px(48);
+        if (bBox.maxWidth < minBarW) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: minBarW, child: bar),
+          );
+        }
+        return bar;
       },
     );
   }

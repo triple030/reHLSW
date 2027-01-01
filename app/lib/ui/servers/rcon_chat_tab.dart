@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import '../../core/lang.dart';
 import '../../core/rcon.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -287,17 +289,36 @@ class RconChatBottomBar extends StatelessWidget {
   final VoidCallback onToggleLog;
   final String keyPrefix;
 
+  static double _measureBtn(String label, TextStyle style, TextScaler scaler, RehlswMetrics m, double minDesignW) {
+    final tp = TextPainter(
+      text: TextSpan(text: tr(label), style: style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final w = math.max(m.px(minDesignW), tp.width.ceilToDouble() + m.px(26));
+    tp.dispose();
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = RehlswTheme.of(context);
     final m = RehlswTheme.metricsOf(context);
     final t = RehlswTheme.textOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final textScale = scaler.scale(1.0).clamp(1.0, 3.0);
+    final logLabel = controller.logging || controller.startingLog ? 'Stop log' : 'Start log';
+    final sendW = _measureBtn('Send', t.body, scaler, m, 56);
+    final logW = _measureBtn(logLabel, t.body, scaler, m, 68);
+    final btnsW = sendW + m.px(6) + logW + m.px(6);
+    final statusThreshold = math.max(m.px(340) * textScale, btnsW + m.px(120) + m.px(68));
     return LayoutBuilder(
       builder: (context, box) {
-        final showStatus = box.maxWidth >= m.px(340);
+        final showStatus = box.maxWidth >= statusThreshold;
         final canToggle = controller.connected && controller.canLog;
         final canSay = controller.connected && controller.canSay;
-        return Row(
+        final bar = Row(
           children: <Widget>[
             Expanded(
               child: SkinField(
@@ -327,25 +348,35 @@ class RconChatBottomBar extends StatelessWidget {
             SizedBox(width: m.px(6)),
             SkinButton(
               key: ValueKey<String>('$keyPrefix:log'),
-              label: controller.logging || controller.startingLog ? 'Stop log' : 'Start log',
+              label: logLabel,
               minWidth: 68,
               onTap: canToggle ? onToggleLog : null,
             ),
             if (showStatus && controller.connected && controller.canLog) ...<Widget>[
               SizedBox(width: m.px(8)),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: m.px(180)),
-                child: Label(
-                  controller.logCompactStatus,
-                  key: ValueKey<String>('$keyPrefix:chat-log-status'),
-                  style: t.secondary,
-                  color: controller.logDroppedPackets > 0 ? c.pingBad : c.textMuted,
-                  ellipsis: true,
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: m.px(180)),
+                  child: Label(
+                    controller.logCompactStatus,
+                    key: ValueKey<String>('$keyPrefix:chat-log-status'),
+                    style: t.secondary,
+                    color: controller.logDroppedPackets > 0 ? c.pingBad : c.textMuted,
+                    ellipsis: true,
+                  ),
                 ),
               ),
             ],
           ],
         );
+        final minBarW = btnsW + m.px(48);
+        if (box.maxWidth < minBarW) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: minBarW, child: bar),
+          );
+        }
+        return bar;
       },
     );
   }

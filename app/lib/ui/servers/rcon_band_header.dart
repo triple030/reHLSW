@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../core/lang.dart';
 import '../../core/rcon.dart';
 import '../../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -11,20 +12,56 @@ import '../widgets/two_lines.dart';
 import 'bands.dart';
 import 'server_list.dart';
 
+double _measureHeaderText(String text, TextStyle style, TextScaler scaler, {bool raw = false}) {
+  final tp = TextPainter(
+    text: TextSpan(text: raw ? text : tr(text), style: style),
+    maxLines: 1,
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+  final w = tp.width.ceilToDouble();
+  tp.dispose();
+  return w;
+}
+
 /// Minimum width needed for [RconBandHeader] to stay on a single row before wrapping onto two lines.
 double rconHeaderNeedRowWidth(
-  RehlswMetrics m,
+  BuildContext context,
   RconController controller, {
   required bool hasStatus,
   required bool hasTrailing,
-}) =>
-    m.px(
-      440 +
-          (controller.needsUser ? 180 : 0) +
-          (controller.needsPort ? 110 : 0) +
-          (hasStatus ? 140 : 0) +
-          (hasTrailing ? 140 : 0),
-    );
+  bool showCollapseToggle = true,
+  bool showPin = true,
+  String trailingLabel = 'Undock',
+}) {
+  final m = RehlswTheme.metricsOf(context);
+  final t = RehlswTheme.textOf(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final textScale = scaler.scale(1.0).clamp(1.0, 3.0);
+  final legacyBase = m.px(
+    440 +
+        (controller.needsUser ? 180 : 0) +
+        (controller.needsPort ? 110 : 0) +
+        (hasStatus ? 140 : 0) +
+        (hasTrailing ? 140 : 0),
+  );
+  final userW = controller.needsUser
+      ? _measureHeaderText('User:', t.secondary, scaler) + m.px(6) + m.px(100) + m.px(12)
+      : 0.0;
+  final portW = controller.needsPort
+      ? _measureHeaderText('Port:', t.secondary, scaler) + m.px(6) + m.px(50) + m.px(12)
+      : 0.0;
+  final pwW = _measureHeaderText('Password:', t.secondary, scaler) + m.px(6) + m.px(140) + m.px(14);
+  final remW = m.px(16) + m.spaceCheckGap + _measureHeaderText('Remember', t.body, scaler);
+  final statusW = hasStatus ? m.px(16) + m.px(8) + m.px(5) + m.px(32) * textScale : 0.0;
+  final connectLabel = controller.state == RconState.off ? 'Connect' : 'Disconnect';
+  final connectW = m.px(14) + math.max(m.px(56), _measureHeaderText(connectLabel, t.body, scaler) + m.px(26));
+  final trailingW = hasTrailing
+      ? m.px(8) + m.px(32) + _measureHeaderText(trailingLabel, t.secondary, scaler)
+      : 0.0;
+  final measuredLoginW = userW + portW + pwW + remW + statusW + connectW + trailingW + m.px(12);
+  return math.max(legacyBase, measuredLoginW);
+}
 
 /// Header row of the modern [RconBand] and undocked RCON popouts: server name/address, optional Pin,
 /// optional User/Port, Password, Remember, status, Connect, and optional trailing/Undock action.
@@ -124,15 +161,28 @@ class RconBandHeader extends StatelessWidget {
                     onTap: undockTap,
                   )
                 : _RconUndockButton(keyPrefix: p, onTap: undockTap)));
+    final trailingLabel = trailing == null && onUndock != null ? 'Undock' : 'Close';
+    final scaler = MediaQuery.textScalerOf(context);
+    final textScale = scaler.scale(1.0).clamp(1.0, 3.0);
     final needRowW = rconHeaderNeedRowWidth(
-      m,
+      context,
       controller,
       hasStatus: dot != null,
       hasTrailing: trailingAction != null,
+      showCollapseToggle: showCollapseToggle,
+      showPin: showPin,
+      trailingLabel: trailingLabel,
     );
+    final rowLineH = math.max(m.px(22), ((t.body.fontSize ?? 13.0) * textScale + m.px(8)).ceilToDouble());
+    final toggleMinW = showCollapseToggle ? m.px(37) + _measureHeaderText('Rcon', t.body, scaler) + 4.0 : 0.0;
+    final pinMinW = pinCheck != null ? 4.0 + m.px(16) + m.spaceCheckGap + _measureHeaderText('Pin', t.body, scaler) : 0.0;
+    final trailingNeedW = trailingAction == null ? 0.0 : m.px(6) + m.px(36) + _measureHeaderText(trailingLabel, t.secondary, scaler);
     return LayoutBuilder(
       builder: (context, box) {
         final tight = omitStatus || box.maxWidth < needRowW;
+        final pinInTopRow = pinCheck != null && (!tight || box.maxWidth >= toggleMinW + pinMinW + m.px(60));
+        final trailingInTopRow =
+            trailingAction != null && box.maxWidth >= toggleMinW + (pinInTopRow ? pinMinW : 0.0) + m.px(90) + trailingNeedW;
         final serverGap = tight ? 4.0 : m.px(8);
         final serverPart = Row(
           mainAxisSize: MainAxisSize.min,
@@ -168,18 +218,20 @@ class RconBandHeader extends StatelessWidget {
                   },
                 ),
               ),
-              if (pinCheck != null) ...<Widget>[
+              if (pinInTopRow) ...<Widget>[
                 SizedBox(width: tight ? 4.0 : m.px(10)),
                 pinCheck,
               ],
             ],
           ],
         );
-        final pwW = tight ? math.max(90.0, math.min(110.0, box.maxWidth - 96.0)) : 140.0;
+        final pxScale = math.max(0.5, m.px(1));
+        final pwW = tight ? math.max(60.0, math.min(110.0, (box.maxWidth - 96.0) / pxScale)) : 140.0;
         final gapSm = tight ? 4.0 : m.px(6);
         final gapMd = tight ? 8.0 : m.px(14);
         if (tight) {
           final loginParts = <Widget>[
+            if (pinCheck != null && !pinInTopRow) pinCheck,
             if (controller.needsUser)
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -216,24 +268,31 @@ class RconBandHeader extends StatelessWidget {
                 children: <Widget>[
                   StatusDot(dot),
                   SizedBox(width: m.px(5)),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: m.px(120)),
-                    child: Label(st, key: ValueKey<String>('$p:status'), style: t.body, color: c.textSecondary, ellipsis: true),
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: m.px(120)),
+                      child: Label(st, key: ValueKey<String>('$p:status'), style: t.body, color: c.textSecondary, ellipsis: true),
+                    ),
                   ),
                 ],
               ),
             connectButton,
+            if (trailingAction != null && !trailingInTopRow)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth),
+                child: trailingAction,
+              ),
           ];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              SizedBox(
-                height: m.px(22),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: rowLineH),
                 child: Row(
                   children: <Widget>[
                     Expanded(child: serverPart),
-                    if (trailingAction != null) ...<Widget>[
+                    if (trailingInTopRow) ...<Widget>[
                       SizedBox(width: m.px(6)),
                       trailingAction,
                     ],
@@ -286,8 +345,8 @@ class RconBandHeader extends StatelessWidget {
         );
         final headerRow = TwoLines(
           gap: m.px(24),
-          lineHeight: m.px(22),
-          firstMin: m.px(pinCheck != null ? 150 : 120),
+          lineHeight: rowLineH,
+          firstMin: math.max(m.px(pinCheck != null ? 150 : 120), toggleMinW + pinMinW),
           first: serverPart,
           second: loginRow,
         );
@@ -299,7 +358,7 @@ class RconBandHeader extends StatelessWidget {
           children: <Widget>[
             Expanded(child: headerRow),
             SizedBox(width: m.px(8)),
-            SizedBox(height: m.px(22), child: Center(child: trailingAction)),
+            SizedBox(height: rowLineH, child: Center(child: trailingAction)),
           ],
         );
       },
@@ -357,8 +416,8 @@ class _RconUndockButton extends StatelessWidget {
           raised: enabled && s != Pointer.pressed,
         );
         return Container(
-          height: m.px(22),
-          padding: EdgeInsets.symmetric(horizontal: m.px(8)),
+          constraints: BoxConstraints(minHeight: m.px(22)),
+          padding: EdgeInsets.symmetric(horizontal: m.px(8), vertical: m.px(2)),
           decoration: deco,
           alignment: Alignment.center,
           child: Row(
@@ -372,7 +431,7 @@ class _RconUndockButton extends StatelessWidget {
                 ),
               ),
               SizedBox(width: m.px(5)),
-              Label('Undock', style: t.secondary, color: fg),
+              Flexible(child: Label('Undock', style: t.secondary, color: fg, ellipsis: true)),
             ],
           ),
         );

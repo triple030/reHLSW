@@ -2,11 +2,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rehlsw/core/lang.dart';
 import 'package:rehlsw/core/rcon.dart';
 import 'package:rehlsw/core/rows.dart';
 import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
 import 'package:rehlsw/ui/servers/rcon_band.dart';
+import 'package:rehlsw/ui/servers/rcon_band_header.dart';
+import 'package:rehlsw/ui/servers/rcon_chat_tab.dart';
 import 'package:rehlsw/ui/servers/rcon_players_tab.dart';
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/widgets/controls.dart';
@@ -891,5 +894,248 @@ void main() {
     expect(c.connected, isFalse);
     expect(c.row?.address, '198.51.100.2:27960');
     c.dispose();
+  });
+
+  group('DPI scaling and long-locale overflow protection', () {
+    const longLocales = <String, Map<String, String>>{
+      'Greek': <String, String>{
+        'Rcon': 'Rcon',
+        'Password:': '\u039a\u03c9\u03b4\u03b9\u03ba\u03cc\u03c2 \u03c0\u03c1\u03cc\u03c3\u03b2\u03b1\u03c3\u03b7\u03c2:',
+        'Remember': '\u0391\u03c0\u03bf\u03bc\u03bd\u03b7\u03bc\u03cc\u03bd\u03b5\u03c5\u03c3\u03b7',
+        'Connect': '\u03a3\u03cd\u03bd\u03b4\u03b5\u03c3\u03b7',
+        'Disconnect': '\u0391\u03c0\u03bf\u03c3\u03cd\u03bd\u03b4\u03b5\u03c3\u03b7',
+        'Undock': '\u0391\u03c0\u03bf\u03c3\u03cd\u03bd\u03b4\u03b5\u03c3\u03b7 \u03c0\u03b1\u03c1\u03b1\u03b8\u03cd\u03c1\u03bf\u03c5',
+        'Pin': '\u039a\u03b1\u03c1\u03c6\u03af\u03c4\u03c3\u03c9\u03bc\u03b1',
+        'User:': '\u03a7\u03c1\u03ae\u03c3\u03c4\u03b7\u03c2:',
+        'Port:': '\u0398\u03cd\u03c1\u03b1:',
+        'Send': '\u0391\u03c0\u03bf\u03c3\u03c4\u03bf\u03bb\u03ae',
+        'Start log': '\u0388\u03bd\u03b1\u03c1\u03be\u03b7 \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2',
+        'Stop log': '\u0394\u03b9\u03b1\u03ba\u03bf\u03c0\u03ae \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2',
+        'Connected': '\u03a3\u03c5\u03bd\u03b4\u03b5\u03b4\u03b5\u03bc\u03ad\u03bd\u03bf',
+      },
+      'German': <String, String>{
+        'Password:': 'Passwort:',
+        'Remember': 'Merken',
+        'Connect': 'Verbinden',
+        'Disconnect': 'Trennen',
+        'Undock': 'Abdocken',
+        'Pin': 'Anheften',
+        'Send': 'Senden',
+        'Start log': 'Log starten',
+        'Stop log': 'Log stoppen',
+      },
+      'Russian': <String, String>{
+        'Password:': '\u041f\u0430\u0440\u043e\u043b\u044c:',
+        'Remember': '\u0417\u0430\u043f\u043e\u043c\u043d\u0438\u0442\u044c',
+        'Connect': '\u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u044c\u0441\u044f',
+        'Disconnect': '\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c\u0441\u044f',
+        'Undock': '\u041e\u0442\u043a\u0440\u0435\u043f\u0438\u0442\u044c',
+        'Pin': '\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c',
+        'Send': '\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c',
+        'Start log': '\u041d\u0430\u0447\u0430\u0442\u044c \u043b\u043e\u0433',
+        'Stop log': '\u041e\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043b\u043e\u0433',
+      },
+    };
+
+    testWidgets('RconBandHeader renders with zero RenderFlex overflow at 1.0x, 1.5x, 2.0x in Greek/German/Russian', (tester) async {
+      addTearDown(() => Lang.use('English', const <String, String>{}));
+      final pw = TextEditingController();
+      final user = TextEditingController();
+      final port = TextEditingController();
+      addTearDown(() {
+        pw.dispose();
+        user.dispose();
+        port.dispose();
+      });
+
+      final c = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (h, p, pass, set, {user = ''}) => FakeRcon(pass, set.protocol),
+      );
+      addTearDown(c.dispose);
+      final hlRow = ListRow(
+        rec('Long Community Server Name EU #1', '198.51.100.77', 27015, game: 'Counter-Strike 1.6'),
+        query: const Endpoint('198.51.100.77', 27015),
+      );
+      c
+        ..follow(hlRow)
+        ..password = 'secret';
+      await c.connect();
+      expect(c.connected, isTrue);
+
+      addTearDown(tester.view.reset);
+      for (final loc in longLocales.entries) {
+        Lang.use(loc.key, loc.value);
+        for (final scale in const <double>[1.0, 1.5, 2.0]) {
+          for (final width in const <double>[1024, 800, 550, 480]) {
+            tester.view.physicalSize = Size(width, 600);
+            tester.view.devicePixelRatio = 1;
+            await tester.pumpWidget(
+              RehlswHost(
+                key: ValueKey<String>('hdr:${loc.key}:$scale:$width'),
+                child: MediaQuery(
+                  data: MediaQueryData(
+                    size: Size(width, 600),
+                    textScaler: TextScaler.linear(scale),
+                  ),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: width,
+                      child: RconBandHeader(
+                        controller: c,
+                        pwController: pw,
+                        userController: user,
+                        portController: port,
+                        omitStatus: false,
+                        onCollapse: () {},
+                        onConnect: () {},
+                        onRememberChanged: (_) {},
+                        onUndock: () {},
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'RconBandHeader overflow at ${loc.key} scale=$scale width=$width',
+            );
+            final headerEl = tester.element(find.byType(RconBandHeader));
+            expect(MediaQuery.textScalerOf(headerEl).scale(1.0), closeTo(scale, 0.01));
+            expect(tester.getSize(find.byType(RconBandHeader)).width, closeTo(width, 0.5));
+            expect(find.byKey(const ValueKey<String>('rcon:connect')), findsOneWidget);
+            expect(find.byKey(const ValueKey<String>('rcon:undock')), findsOneWidget);
+          }
+        }
+      }
+
+      // Full RconBand (header + workspace + tabs + console + populated Maps tab) at 800x600 and 1024x700 in Greek across 1.0x..2.0x.
+      Lang.use('Greek', longLocales['Greek']!);
+      await c.loadMaps();
+      for (final scale in const <double>[1.0, 1.5, 2.0]) {
+        for (final size in const <Size>[Size(1024, 700), Size(800, 600)]) {
+          final bandW = size.width - 220;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          await tester.pumpWidget(
+            RehlswHost(
+              key: ValueKey<String>('band:Greek:$scale:${size.width}'),
+              child: MediaQuery(
+                data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: SizedBox(
+                    width: bandW,
+                    child: RconBand(controller: c, height: 240, onResize: (_) {}),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'RconBand overflow at Greek scale=$scale size=$size',
+          );
+          final bandEl = tester.element(find.byType(RconBand));
+          expect(MediaQuery.textScalerOf(bandEl).scale(1.0), closeTo(scale, 0.01));
+          expect(tester.getSize(find.byType(RconBand)).width, closeTo(bandW, 0.5));
+          expect(find.byKey(const ValueKey<String>('rcon:connect')), findsOneWidget);
+          expect(find.byKey(const ValueKey<String>('rcon:undock')), findsOneWidget);
+          // Switch to populated Maps tab and verify zero vertical/horizontal overflow at 2.0x.
+          final mapsTab = find.byKey(const ValueKey<String>('rcon-tab:Maps'));
+          await tester.ensureVisible(mapsTab);
+          await tester.pump();
+          await tester.tap(mapsTab);
+          await tester.pump();
+          await tester.pump();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'RconBand Maps tab overflow at Greek scale=$scale size=$size',
+          );
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('RconChatBottomBar renders with zero RenderFlex overflow at 480x320 across 1.0x, 1.5x, 2.0x in Greek', (tester) async {
+      addTearDown(() => Lang.use('English', const <String, String>{}));
+      addTearDown(tester.view.reset);
+      Lang.use('Greek', longLocales['Greek']!);
+      final input = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(() {
+        input.dispose();
+        focus.dispose();
+      });
+
+      final c = RconController(
+        catalog: catalog,
+        store: MemStore(),
+        open: (h, p, pass, set, {user = ''}) => FakeRcon(pass, set.protocol),
+      );
+      addTearDown(c.dispose);
+      final hlRow = ListRow(
+        rec('HL Chat Server', '198.51.100.88', 27015, game: 'Counter-Strike 1.6'),
+        query: const Endpoint('198.51.100.88', 27015),
+      );
+      c
+        ..follow(hlRow)
+        ..password = 'secret';
+      await c.connect();
+      await c.startLog();
+      expect(c.logging, isTrue);
+
+      for (final scale in const <double>[1.0, 1.5, 2.0]) {
+        for (final width in const <double>[480, 640, 800]) {
+          tester.view.physicalSize = Size(width, 320);
+          tester.view.devicePixelRatio = 1;
+          await tester.pumpWidget(
+            RehlswHost(
+              key: ValueKey<String>('chat:Greek:$scale:$width'),
+              child: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 320),
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: width,
+                    height: 36,
+                    child: RconChatBottomBar(
+                      controller: c,
+                      input: input,
+                      focusNode: focus,
+                      onSend: () {},
+                      onToggleLog: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'RconChatBottomBar overflow at Greek scale=$scale width=$width',
+          );
+          final chatEl = tester.element(find.byType(RconChatBottomBar));
+          expect(MediaQuery.textScalerOf(chatEl).scale(1.0), closeTo(scale, 0.01));
+          expect(tester.getSize(find.byType(RconChatBottomBar)).width, closeTo(width, 0.5));
+          expect(find.byKey(const ValueKey<String>('rcon:chat-send')), findsOneWidget);
+          expect(find.byKey(const ValueKey<String>('rcon:log')), findsOneWidget);
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

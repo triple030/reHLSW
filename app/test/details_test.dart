@@ -1873,8 +1873,8 @@ void main() {
       ..protocol = 48
       ..playersReceived = true
       ..players = <PlayerInfo>[
-        if (includeReal) PlayerInfo('RealHuman1', 12, '10:00'),
-        if (includeReal) PlayerInfo('RealHuman2', 8, '8:00'),
+        if (includeReal) const PlayerInfo('RealHuman1', 12, '10:00'),
+        if (includeReal) const PlayerInfo('RealHuman2', 8, '8:00'),
         for (var i = 0; i < 8; i++) PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
       ];
 

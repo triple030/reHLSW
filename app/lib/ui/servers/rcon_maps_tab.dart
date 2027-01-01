@@ -168,38 +168,41 @@ class _MapColumnsGridState extends State<_MapColumnsGrid> {
                   itemCount: cols,
                   itemBuilder: (context, col) => SizedBox(
                     width: colW,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        for (var i = col * rows; i < math.min(widget.names.length, (col + 1) * rows); i++)
-                          Interactive(
-                            onTap: () => widget.onSelect(widget.names[i]),
-                            onDoubleTap: () => widget.onOpen(widget.names[i]),
-                            builder: (context, s) {
-                              final isSel = widget.names[i] == widget.selectedName;
-                              final isHover = !isSel && s != Pointer.rest;
-                              return kitRow(
-                                    context,
-                                    selected: isSel,
-                                    hover: isHover,
-                                    height: m.rowDetails,
-                                    padding: EdgeInsets.symmetric(horizontal: m.spaceCellPad),
-                                    alignment: Alignment.centerLeft,
-                                    child: (cc) => Label(widget.names[i], style: t.body, color: cc.text, raw: true),
-                                  ) ??
-                                  Container(
-                                    height: m.rowDetails,
-                                    padding: EdgeInsets.symmetric(horizontal: m.spaceCellPad),
-                                    alignment: Alignment.centerLeft,
-                                    decoration: BoxDecoration(
-                                      color: isSel ? c.selection : (isHover ? c.hover : null),
-                                      borderRadius: BorderRadius.circular(m.px(3)),
-                                    ),
-                                    child: Label(widget.names[i], style: t.body, color: isSel ? c.onSelection : c.text, raw: true),
-                                  );
-                            },
-                          ),
-                      ],
+                    child: SingleChildScrollView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (var i = col * rows; i < math.min(widget.names.length, (col + 1) * rows); i++)
+                            Interactive(
+                              onTap: () => widget.onSelect(widget.names[i]),
+                              onDoubleTap: () => widget.onOpen(widget.names[i]),
+                              builder: (context, s) {
+                                final isSel = widget.names[i] == widget.selectedName;
+                                final isHover = !isSel && s != Pointer.rest;
+                                return kitRow(
+                                      context,
+                                      selected: isSel,
+                                      hover: isHover,
+                                      height: m.rowDetails,
+                                      padding: EdgeInsets.symmetric(horizontal: m.spaceCellPad),
+                                      alignment: Alignment.centerLeft,
+                                      child: (cc) => Label(widget.names[i], style: t.body, color: cc.text, raw: true),
+                                    ) ??
+                                    Container(
+                                      height: m.rowDetails,
+                                      padding: EdgeInsets.symmetric(horizontal: m.spaceCellPad),
+                                      alignment: Alignment.centerLeft,
+                                      decoration: BoxDecoration(
+                                        color: isSel ? c.selection : (isHover ? c.hover : null),
+                                        borderRadius: BorderRadius.circular(m.px(3)),
+                                      ),
+                                      child: Label(widget.names[i], style: t.body, color: isSel ? c.onSelection : c.text, raw: true),
+                                    );
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

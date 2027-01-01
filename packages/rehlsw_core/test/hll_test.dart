@@ -128,6 +128,9 @@ void main() {
       ('DEV_J_Evening', 'Remagen (Dusk)', 'Remagen, Dusk (DEV_J_Evening)', ''),
       // Smolensk
       ('DEV_Q_Dusk', 'Smolensk (Dusk)', 'Smolensk, Dusk (DEV_Q_Dusk)', ''),
+      ('smolensk_conquest_day', 'Smolensk', 'Smolensk (smolensk_conquest_day)', 'Conquest'),
+      ('Smolensk_Conquest_Day', 'Smolensk', 'Smolensk (Smolensk_Conquest_Day)', 'Conquest'),
+      ('smolensk', 'Smolensk', 'Smolensk', ''),
       // St. Marie du Mont
       ('StMarie_Day', 'St. Marie du Mont', 'St. Marie du Mont (StMarie_Day)', ''),
       ('DEV_M_N', 'St. Marie du Mont (Night)', 'St. Marie du Mont, Night (DEV_M_N)', ''),

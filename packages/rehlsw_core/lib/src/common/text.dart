@@ -431,14 +431,14 @@ const Set<int> _unityRichTextApps = {
 bool isUnityRichTextGame(String gameKey, {int appId = 0}) =>
     _unityRichTextApps.contains(appId) || _unityRichTextKeys.contains(gameKey.trim().toLowerCase());
 
-final RegExp _hexColorTagRx = RegExp(r'<#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?>');
+final RegExp _hexColorTagRx = RegExp(r'<#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})>');
 final RegExp _unityAttrTagRx = RegExp(
   r'(?:<(?:color|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)=[^>\r\n]{1,32}>'
   r'|</(?:color|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)>)',
   caseSensitive: false,
 );
 final RegExp _unityBareTagRx = RegExp(
-  r'</?(?:b|i|u|s|sup|sub|noparse|nobr|lowercase|uppercase|smallcaps)>',
+  r'(?:</?(?:b|i|u|s|sup|sub|noparse|nobr|lowercase|uppercase|smallcaps)>|<br[ \t]*/?>)',
   caseSensitive: false,
 );
 final RegExp _unityBareCloseRx = RegExp(
@@ -449,8 +449,15 @@ final RegExp _unityBareNamedRx = RegExp(
   r'</?(b|i|u|s|sup|sub|noparse|nobr|lowercase|uppercase|smallcaps)>',
   caseSensitive: false,
 );
+final RegExp _trailingPartialUnityTagRx = RegExp(
+  r'(?:</(?:color|colo|col|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)'
+  r'|<(?:color|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)=[^<>\r\n]{0,32}'
+  r'|<#[0-9A-Fa-f]{1,8})$',
+  caseSensitive: false,
+);
 
-/// Strips allowlisted TF2/Unity rich-text tags (`<#RRGGBB>`, `<color=...>`, `<mark=...>`, etc.) while keeping clan tags.
+/// Strips allowlisted TF2/Unity rich-text tags (`<#RGB>`, `<#RRGGBB>`, `<color=...>`, `<mark=...>`, `<br>`, etc.)
+/// while keeping clan tags and ordinary `<` text intact.
 String stripRichTextTags(String s, {bool unityBare = false}) {
   if (!s.contains('<')) return s;
   var out = s.replaceAll(_hexColorTagRx, '');
@@ -460,6 +467,7 @@ String stripRichTextTags(String s, {bool unityBare = false}) {
   final hadAttr = out != beforeAttr;
   if (unityBare || hadHex || hadAttr) {
     out = out.replaceAll(_unityBareTagRx, '');
+    out = out.replaceFirst(_trailingPartialUnityTagRx, '');
   } else if (out.contains('</')) {
     final closes = _unityBareCloseRx.allMatches(out);
     if (closes.isNotEmpty) {

@@ -14,8 +14,12 @@ games:
       args: <ADDRPORT>
     modes:
       CTFGame: Capture The Flag
+      NewCTF: Capture The Flag
+      AssignedTeamsNewCTF: Capture The Flag
       DeathMatchPlus: Deathmatch
       TeamGamePlus: Team Deathmatch
+      NewTDM: Team Deathmatch
+      AssignedTeamsNewTDM: Team Deathmatch
       Assault: Assault
       Domination: Domination
       LastManStanding: Last Man Standing

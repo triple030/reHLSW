@@ -1127,21 +1127,22 @@ String? l4d2MapLabel(String map) => l4d2MapInfo(map)?.label ?? _l4d2CnCampaignOn
 /// Display map name for list columns: human-readable labels for L4D1, L4D2, and Hell Let Loose,
 /// cleaned paths for Project Zomboid, hidden `<empty>` placeholders, and stripped Workshop prefixes otherwise.
 String displayMapName(String game, String map, {String folder = ''}) {
-  if (map.isEmpty) return map;
-  if (map.trim().toLowerCase() == '<empty>') return '';
+  final trimmed = map.trim();
+  if (trimmed.isEmpty) return '';
+  if (trimmed.toLowerCase() == '<empty>') return '';
   if (isL4d2Server(game: game, folder: folder)) {
-    return l4d2MapLabel(map) ?? stripWorkshopPrefix(map);
+    return l4d2MapLabel(trimmed) ?? stripWorkshopPrefix(trimmed);
   }
   if (isL4d1Server(game: game, folder: folder)) {
-    return l4d1MapLabel(map) ?? stripWorkshopPrefix(map);
+    return l4d1MapLabel(trimmed) ?? stripWorkshopPrefix(trimmed);
   }
   if (isHllServer(game, gamedir: folder)) {
-    return hllMapLabel(map) ?? stripWorkshopPrefix(map);
+    return hllMapLabel(trimmed) ?? stripWorkshopPrefix(trimmed);
   }
   if (isProjectZomboidServer(game: game, folder: folder)) {
-    return cleanProjectZomboidMap(map);
+    return cleanProjectZomboidMap(trimmed);
   }
-  return stripWorkshopPrefix(map, allowBareSlashId: _isCsWorkshopBareGame(game));
+  return stripWorkshopPrefix(trimmed, allowBareSlashId: _isCsWorkshopBareGame(game));
 }
 
 /// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose, raw [map] otherwise.

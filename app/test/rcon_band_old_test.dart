@@ -7,7 +7,7 @@ import 'package:rehlsw/core/lang.dart';
 import 'package:rehlsw/core/rcon.dart';
 import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/ui/classic/old_parts.dart';
-import 'package:rehlsw/ui/classic/px2003.dart' show PxCanvas;
+import 'package:rehlsw/ui/classic/px2003.dart' show PxButton, PxCanvas;
 import 'package:rehlsw/ui/servers/rcon_band.dart';
 import 'package:rehlsw/ui/widgets/controls.dart';
 import 'package:rehlsw/ui/window/window_frame.dart';
@@ -463,6 +463,82 @@ void main() {
       await t.tap(key('join-button:Restart Map'));
       await t.pumpAndSettle();
       expect(links.last.sent, contains('map_restart'));
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('$look Original: console toolbar buttons measure translated widths without clipping across wide and narrow widths', (t) async {
+      const locales = <String, Map<String, String>>{
+        'Greek': <String, String>{
+          'Actions': '\u0395\u03bd\u03ad\u03c1\u03b3\u03b5\u03b9\u03b5\u03c2',
+          'Find': '\u0395\u03cd\u03c1\u03b5\u03c3\u03b7',
+          'Complete': '\u03a3\u03c5\u03bc\u03c0\u03bb\u03ae\u03c1\u03c9\u03c3\u03b7',
+          'History': '\u0399\u03c3\u03c4\u03bf\u03c1\u03b9\u03ba\u03cc',
+          'Undock': '\u0391\u03c0\u03bf\u03c3\u03cd\u03bd\u03b4\u03b5\u03c3\u03b7 \u03c0\u03b1\u03c1\u03b1\u03b8\u03cd\u03c1\u03bf\u03c5',
+          'Log': '\u0391\u03c1\u03c7\u03b5\u03af\u03bf \u03ba\u03b1\u03c4\u03b1\u03b3\u03c1\u03b1\u03c6\u03ae\u03c2',
+        },
+        'German': <String, String>{
+          'Actions': 'Aktionen',
+          'Find': 'Suchen',
+          'Complete': 'Vervollst\u00e4ndigen',
+          'History': 'Verlauf',
+          'Undock': 'Abdocken',
+        },
+        'Hungarian': <String, String>{
+          'Actions': 'M\u0171veletek',
+          'Find': 'Keres\u00e9s',
+          'Complete': 'Kieg\u00e9sz\u00edt\u00e9s',
+          'History': 'El\u0151zm\u00e9nyek',
+          'Undock': 'Lev\u00e1laszt\u00e1s',
+        },
+      };
+      addTearDown(() => Lang.use('English', const <String, String>{}));
+
+      for (final entry in locales.entries) {
+        Lang.use(entry.key, entry.value);
+        // Wide viewport: all 5 console toolbar buttons shown side by side with measured non-clipping widths.
+        await t.pumpWidget(const SizedBox());
+        await start(t, size: const Size(1400, 886));
+        await t.enterText(key('rcon:password'), 'secret');
+        await t.tap(key('rcon:connect'));
+        await t.pump();
+        await t.pump();
+        expect(t.takeException(), isNull, reason: '${entry.key} wide');
+
+        final btnPairs = <(String, String, double)>[
+          ('rcon:actions-btn', 'Actions', 66),
+          ('rcon:console-find-btn', 'Find', 56),
+          ('rcon:complete', 'Complete', 72),
+          ('rcon:history', 'History', 64),
+          ('rcon:undock', 'Undock', 64),
+        ];
+        final rects = <Rect>[];
+        for (final (btnKey, label, minW) in btnPairs) {
+          final r = rect(t, btnKey);
+          expect(
+            r.width,
+            greaterThanOrEqualTo(PxButton.widthOf(label, minWidth: minW)),
+            reason: '${entry.key} $label must not clip',
+          );
+          rects.add(r);
+        }
+        for (var i = 1; i < rects.length; i++) {
+          expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right), reason: '${entry.key} button $i overlap');
+        }
+        final bandW = t.getSize(find.byType(RconBand)).width;
+        expect(rects.last.right, lessThanOrEqualTo(bandW + 0.5), reason: '${entry.key} right bound');
+
+        // Narrow viewports: overflow menu keeps controls reachable without overlap or exceptions.
+        for (final narrowW in const <double>[760, 480]) {
+          await t.pumpWidget(const SizedBox());
+          await start(t, size: Size(narrowW, 886));
+          await t.enterText(key('rcon:password'), 'secret');
+          await t.tap(key('rcon:connect'));
+          await t.pump();
+          await t.pump();
+          expect(t.takeException(), isNull, reason: '${entry.key} narrow $narrowW');
+          expect(key('rcon:console-more'), findsOneWidget, reason: '${entry.key} narrow $narrowW more button');
+        }
+      }
       await t.pump(const Duration(seconds: 1));
     });
   }

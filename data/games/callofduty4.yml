@@ -35,6 +35,14 @@ games:
       dom: Domination
       koth: Headquarters
       sab: Sabotage
+      surv: Survival
+      cj: CodJumper
+      ftag: Freeze Tag
+      deathrun: Deathrun
+      hns: Hide and Seek
+      sr: Speedrun
+      oitc: One in the Chamber
+      gg: Gun Game
 
 join-templates:
   games:

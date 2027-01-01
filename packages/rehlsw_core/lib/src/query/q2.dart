@@ -14,7 +14,8 @@ import 'record.dart';
 final Uint8List q2Status = concatBytes([ff4, latin1Bytes('status\n')]);
 final RegExp _playerLine = RegExp(r'^(-?\d+) (-?\d+) "(.*)"');
 final RegExp _q2VersionLikeRx = RegExp(r'^v?\d+\.\d+', caseSensitive: false);
-final RegExp _q2ProVerRx = RegExp(r'^q2pro(?:ded)?\s+(r[\w~.+\-]+)(?=\s|$)', caseSensitive: false);
+final RegExp _q2ProVerRx = RegExp(r'^q2pro(?:ded)?\s+(r[\w~.+\-]+|v\d+\.\d+[\w~.+\-]*)(?=\s|$)', caseSensitive: false);
+final RegExp _q2DosVerRx = RegExp(r'^q2dos\s+(\d+\.\d+[\w~.+\-]*)(?=\s|$)', caseSensitive: false);
 final RegExp _q2R1VerRx = RegExp(r'^R1Q2\s+(b\d+[\w.+\-]*)(?=\s|$)', caseSensitive: false);
 final RegExp _q2YamagiVerRx = RegExp(r'^Yamagi Quake II\s+(v?[\d.]+[\w.+\-]*)(?=\s|$)', caseSensitive: false);
 final RegExp _q2ClassicVerRx = RegExp(
@@ -29,6 +30,8 @@ String cleanQ2Version(String version) {
   if (v.isEmpty) return version;
   final mPro = _q2ProVerRx.firstMatch(v);
   if (mPro != null) return 'Q2PRO ${mPro.group(1)}';
+  final mDos = _q2DosVerRx.firstMatch(v);
+  if (mDos != null) return 'Q2DOS ${mDos.group(1)}';
   final mR1 = _q2R1VerRx.firstMatch(v);
   if (mR1 != null) return 'R1Q2 ${mR1.group(1)}';
   final mYam = _q2YamagiVerRx.firstMatch(v);

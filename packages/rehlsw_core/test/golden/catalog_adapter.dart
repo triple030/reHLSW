@@ -321,7 +321,22 @@ class CatalogAdapter extends AreaAdapter {
         // data fix (02 rule 35b, live CoD4X server): the Call of Duty 4 modes table and CoD4X protocol match
         if (g['Key'] == 'callofduty_uo') g['Modes'] = cat.byKey('callofduty_uo')!.modes; // live 1.51 server
         if (g['Key'] == 'callofduty4') {
-          g['Modes'] = {'dm': 'Free-for-all', 'war': 'Team Deathmatch', 'sd': 'Search and Destroy', 'dom': 'Domination', 'koth': 'Headquarters', 'sab': 'Sabotage'};
+          g['Modes'] = {
+            'dm': 'Free-for-all',
+            'war': 'Team Deathmatch',
+            'sd': 'Search and Destroy',
+            'dom': 'Domination',
+            'koth': 'Headquarters',
+            'sab': 'Sabotage',
+            'surv': 'Survival',
+            'cj': 'CodJumper',
+            'ftag': 'Freeze Tag',
+            'deathrun': 'Deathrun',
+            'hns': 'Hide and Seek',
+            'sr': 'Speedrun',
+            'oitc': 'One in the Chamber',
+            'gg': 'Gun Game',
+          };
           g['Match'] = cat.byKey('callofduty4')!.toJson()['Match'];
         }
         if (g['Key'] == 'callofduty_waw') {

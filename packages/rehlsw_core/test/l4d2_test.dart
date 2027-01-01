@@ -768,6 +768,10 @@ void main() {
 
       expect(displayMapName('Counter-Strike 2', '<empty>'), '');
       expect(displayMapName('Counter-Strike 2', ' <EMPTY> '), '');
+      expect(displayMapName('Valheim', 'Asgard '), 'Asgard');
+      expect(displayMapName('Valheim', '  PARADOX | CLASSIC+ | PVE | PVP '), 'PARADOX | CLASSIC+ | PVE | PVP');
+      expect(displayMapName('Valheim', '   '), '');
+      expect(displayMapName('Counter-Strike 2', ' workshop/12345/de_dust2 '), 'de_dust2');
       final cs2Empty = ServerRow(name: 'CS2 Idle', game: 'Counter-Strike 2', map: '<empty>', folder: 'csgo');
       expect(cs2Empty.displayMap, '');
       expect(cs2Empty.map, '<empty>');

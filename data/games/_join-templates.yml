@@ -556,6 +556,7 @@ join-templates:
       cstrk66: Counter-Strike Beta 6.6
       cstrk70: Counter-Strike Beta 7.0
       cstrk71: Counter-Strike Beta 7.1
+      csv15: Counter-Strike 1.5
       czero: Condition Zero
       dcrisis: Desert Crisis
       decay: 'Half-Life: Decay'
@@ -581,6 +582,7 @@ join-templates:
       ns: Natural Selection
       nsp: Natural Selection
       op4: Opposing Force
+      rewolf: Gunman Chronicles
       ricochet: Ricochet
       rspecies: Rival Species
       scihunt: Scientist Hunt
@@ -598,6 +600,7 @@ join-templates:
       wasteland: Wasteland
       wizwars: Wizard Wars
       zombie_master: Zombie Master
+      zp: Zombie Panic
     HLWON:
       3wave: ThreeWave CTF
       action: Action Half-Life
@@ -625,6 +628,7 @@ join-templates:
       cstrk66: Counter-Strike Beta 6.6
       cstrk70: Counter-Strike Beta 7.0
       cstrk71: Counter-Strike Beta 7.1
+      csv15: Counter-Strike 1.5
       czero: Condition Zero
       dcrisis: Desert Crisis
       decay: 'Half-Life: Decay'
@@ -650,6 +654,7 @@ join-templates:
       ns: Natural Selection
       nsp: Natural Selection
       op4: Opposing Force
+      rewolf: Gunman Chronicles
       ricochet: Ricochet
       rspecies: Rival Species
       scihunt: Scientist Hunt
@@ -666,6 +671,7 @@ join-templates:
       wasteland: Wasteland
       wizwars: Wizard Wars
       zombie_master: Zombie Master
+      zp: Zombie Panic
     AAO:
       aagp_gameteamobjective: Team Objective
       aagp_gametournament: Game Tournament
@@ -884,6 +890,8 @@ join-templates:
       battle: Battleground
       chaos: Chaos DM
       ctf: Capture the Flag
+      dday: 'D-Day: Normandy'
+      gloom: Gloom
       lithium: Lithium II
       lox: LOX
       openffa: OpenFFA
@@ -892,6 +900,7 @@ join-templates:
       tdm: TeamPlay DM
       tourney: Tourney
       weapons: Weapons Factory
+      xatrix: The Reckoning
     Q3:
       arena: Rocket Arena
       baseq3: Base Q3
@@ -908,10 +917,14 @@ join-templates:
       q3f: Quake 3 Fortress
       q3f2: Quake 3 Fortress
       q3plus: Q3Plus
+      q3ut4: Urban Terror
       ra3: Rocket Arena 3
       threewave: ThreeWave CTF
+      truecombat: True Combat
       ufreeze: UFreeze
       unfreeze: Unfreeze
+      westernq3: Western Quake 3
+      wfa: Weapons Factory Arena
     Q4:
       q4max: Q4MAX
     ROO:

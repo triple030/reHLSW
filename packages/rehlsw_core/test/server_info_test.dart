@@ -674,10 +674,21 @@ void main() {
         ('openarena', 'baseoa'),
         ('padman', 'wop'),
         ('smokinguns', 'smokinguns'),
+        ('rust', 'rust'),
+        ('dayz', 'dayz'),
+        ('arma3', 'Arma3'),
+        ('vrising', 'V Rising'),
+        ('barotrauma', 'Barotrauma'),
+        ('hellletloose', 'hlldir'),
+        ('arma2', 'arma2arrowpc'),
+        ('mordhau', 'mordhau'),
+        ('natselection2', 'Natural Selection 2'),
+        ('redorchestra2', 'ro2'),
       ];
       for (final (key, folder) in expectedTrue) {
         final d = cat.byKey(key)!;
         expect(jt.isBaseFolder(d, folder), isTrue, reason: '$key / $folder');
+        expect(jt.isBaseFolder(d, 'custom_mod_xyz'), isFalse, reason: '$key / custom_mod_xyz');
       }
       expect(jt.isBaseFolder(cat.byKey('jediknight2'), 'japlus'), isFalse);
       expect(jt.isBaseFolder(cat.byKey('quake3'), 'osp'), isFalse);
@@ -719,6 +730,27 @@ void main() {
       expect(cat.byKey('dinodday')!.modes?['koth'], 'King of the Hill');
       expect(cat.byKey('battlefield2')!.modes?['gpm_aas'], 'Advance and Secure');
       expect(cat.byKey('battlefield2')!.modes?['gpm_cnc'], 'Command & Control');
+
+      final cod4 = cat.byKey('callofduty4')!;
+      for (final (slug, want) in const [
+        ('surv', 'Survival'),
+        ('SURV', 'Survival'),
+        ('cj', 'CodJumper'),
+        ('ftag', 'Freeze Tag'),
+        ('deathrun', 'Deathrun'),
+        ('hns', 'Hide and Seek'),
+        ('sr', 'Speedrun'),
+        ('oitc', 'One in the Chamber'),
+        ('gg', 'Gun Game'),
+      ]) {
+        expect(tableMode(cod4, slug), want, reason: 'cod4 mode=$slug');
+      }
+
+      final ut99 = cat.byKey('ut99')!;
+      expect(tableMode(ut99, 'NewCTF'), 'Capture The Flag');
+      expect(tableMode(ut99, 'AssignedTeamsNewCTF'), 'Capture The Flag');
+      expect(tableMode(ut99, 'NewTDM'), 'Team Deathmatch');
+      expect(tableMode(ut99, 'AssignedTeamsNewTDM'), 'Team Deathmatch');
     });
 
     test('stripStdioVersion, Q3 Quake3Arena, Q2 mods/banners, and CS:S csso presentation', () {
@@ -745,7 +777,9 @@ void main() {
       );
 
       expect(cleanQ2Version('q2proded r1~6ac4e22 Dec 12 2026 Linux ar'), 'Q2PRO r1~6ac4e22');
+      expect(cleanQ2Version('q2proded v1.14.0 Dec 31 2026 Linux x86_6'), 'Q2PRO v1.14.0');
       expect(cleanQ2Version('q2pro r3845 x86_64 Linux'), 'Q2PRO r3845');
+      expect(cleanQ2Version('Q2DOS 3.24 x64 May  6 2026 Win32 DEBUG'), 'Q2DOS 3.24');
       expect(cleanQ2Version('R1Q2 b8012 x86 Sep 13 2011 Win32 RELEASE'), 'R1Q2 b8012');
       expect(cleanQ2Version('Yamagi Quake II v8.41 amd64 Linux'), 'Yamagi Q2 v8.41');
       expect(cleanQ2Version('3.21+r0.16 i386 Nov 6 2005 Linux'), '3.21+r0.16');
@@ -753,11 +787,14 @@ void main() {
 
       for (final (folder, want) in const [
         ('action', 'Quake 2 - Action'),
+        ('dday', 'Quake 2 - D-Day: Normandy'),
+        ('gloom', 'Quake 2 - Gloom'),
         ('opentdm', 'Quake 2 - OpenTDM'),
         ('openffa', 'Quake 2 - OpenFFA'),
         ('chaos', 'Quake 2 - Chaos DM'),
         ('lox', 'Quake 2 - LOX'),
         ('weapons', 'Quake 2 - Weapons Factory'),
+        ('xatrix', 'Quake 2 - The Reckoning'),
         ('baseq2', 'Quake 2'),
       ]) {
         expect(
@@ -766,6 +803,25 @@ void main() {
           reason: 'Q2 folder=$folder',
         );
       }
+      for (final (folder, want) in const [
+        ('q3ut4', 'Quake 3 Arena - Urban Terror'),
+        ('truecombat', 'Quake 3 Arena - True Combat'),
+        ('westernq3', 'Quake 3 Arena - Western Quake 3'),
+        ('wfa', 'Quake 3 Arena - Weapons Factory Arena'),
+      ]) {
+        expect(
+          gameCell(ServerRow(name: 'Q3', game: 'Quake 3 Arena', folder: folder), cat),
+          want,
+          reason: 'Q3 folder=$folder',
+        );
+      }
+      final hlSteam = cat.byKey('halflife_steam')!;
+      expect(jt.modNameFor(hlSteam, 'rewolf'), 'Gunman Chronicles');
+      expect(jt.modNameFor(hlSteam, 'zp'), 'Zombie Panic');
+      expect(jt.modNameFor(hlSteam, 'csv15'), 'Counter-Strike 1.5');
+      expect(jt.modNameFor(cat.byKey('halflife_won')!, 'rewolf'), 'Gunman Chronicles');
+      expect(jt.modNameFor(cat.byKey('halflife_won')!, 'zp'), 'Zombie Panic');
+      expect(jt.modNameFor(cat.byKey('halflife_won')!, 'csv15'), 'Counter-Strike 1.5');
       final q2Row = ServerRow(name: 'Q2 Pro', game: 'Quake 2', version: 'q2proded r1~6ac4e22 Dec 12 2026 Linux ar');
       expect(q2Row.versionFold, sortFold('Q2PRO r1~6ac4e22'));
       expect((ServerFilter()..version = 'Q2PRO r1~6ac4e22').match(q2Row, cat), isTrue);

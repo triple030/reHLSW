@@ -184,12 +184,17 @@ class _RconBandState extends State<RconBand> {
                     _ => (null, ''),
                   };
                   final needRowW = rconHeaderNeedRowWidth(
-                    m,
+                    context,
                     _c,
                     hasStatus: stDot != null,
                     hasTrailing: true,
                   );
-                  final statusBelow = box.maxWidth < needRowW && stDot != null;
+                  final isTight = box.maxWidth < needRowW;
+                  final statusBelow = isTight && stDot != null;
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 3.0);
+                  final extraTopHeight = isTight
+                      ? (m.px(26) * textScale + (textScale > 1.25 ? m.px(32) : 0.0) + (statusBelow ? m.px(20) * textScale : 0.0))
+                      : 0.0;
                   final header = Padding(
                     padding: EdgeInsets.only(left: m.px(4), right: m.px(8)),
                     child: ConstrainedBox(
@@ -233,7 +238,7 @@ class _RconBandState extends State<RconBand> {
                     keyPrefix: 'rcon',
                     topHeader: header,
                     statusBanner: statusBanner,
-                    extraTopHeight: box.maxWidth < needRowW ? m.px(26) : 0,
+                    extraTopHeight: extraTopHeight,
                     bandChrome: true,
                   );
                 },

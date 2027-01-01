@@ -52,6 +52,7 @@ const Map<String, String> hllMapPrefixes = <String, String>{
   'remagen': 'Remagen',
   'dev_j': 'Remagen',
   'dev_q': 'Smolensk',
+  'smolensk': 'Smolensk',
   'stmarie': 'St. Marie du Mont',
   'dev_m': 'St. Marie du Mont',
   'dev_e': 'St. Marie du Mont',

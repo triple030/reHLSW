@@ -73,6 +73,20 @@ void main() {
     test('strips Unity TMP and TF2 hex tags while preserving clan tags', () {
       expect(stripRichTextTags('<#20B2AA>Scout'), 'Scout');
       expect(stripRichTextTags('<#FF7744AA>Medic'), 'Medic');
+      expect(stripRichTextTags('<#F00>R<#F90>O<#FF0>Y<#0F0>G'), 'ROYG');
+      expect(stripRichTextTags('<#F00F>Alpha'), 'Alpha');
+      expect(stripRichTextTags('<#12345>Keep5'), '<#12345>Keep5');
+      expect(stripRichTextTags('<#1234567>Keep7'), '<#1234567>Keep7');
+      expect(stripRichTextTags('<BR>IMPERADOR<br/>GAMES<br />EU', unityBare: true), 'IMPERADORGAMESEU');
+      expect(stripRichTextTags('<BR>KeepOutsideUnity'), '<BR>KeepOutsideUnity');
+      expect(stripRichTextTags('GnomeLand</color', unityBare: true), 'GnomeLand');
+      expect(stripRichTextTags('Bandoheim</color', unityBare: true), 'Bandoheim');
+      expect(stripRichTextTags(' A <color=li', unityBare: true), ' A ');
+      expect(stripRichTextTags('<#F00>B<#F90>I<#FF0>C<#0F0>H<#0'), 'BICH');
+      expect(stripRichTextTags('a < b', unityBare: true), 'a < b');
+      expect(stripRichTextTags('I <3 Valheim', unityBare: true), 'I <3 Valheim');
+      expect(stripRichTextTags('foo</', unityBare: true), 'foo</');
+      expect(stripRichTextTags('[RU] Test/color>', unityBare: true), '[RU] Test/color>');
       expect(
         stripRichTextTags('<mark=#FF7744><color=#FFFFFF><b>PvP Arena</b></color></mark>', unityBare: true),
         'PvP Arena',
