@@ -514,6 +514,6 @@ void main() {
     expect(SettingsWindow.openSizeFor(ui).width, 560);
     await closeApp(t);
     // the Servers window opens it with that size (the program's one opener)
-    expect(File('lib/ui/servers/servers_window.dart').readAsStringSync(), contains('SettingsWindow.openSizeFor(_ui),'));
+    expect(File('lib/ui/servers/servers_window_dialogs.dart').readAsStringSync(), contains('SettingsWindow.openSizeFor(_ui),'));
   });
 }

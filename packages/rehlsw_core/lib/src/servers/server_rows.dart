@@ -969,6 +969,7 @@ String _steamDummyGameKey(String gameKey, String game, int appId) {
     'synergy' => 'synergy',
     'dinodday' || 'dino d-day' => 'dinodday',
     'vrising' || 'v rising' => 'vrising',
+    'hellletloose' || 'hell let loose' => 'hellletloose',
     _ => '',
   };
   final k = gameKey.trim();
@@ -985,13 +986,14 @@ String _steamDummyGameKey(String gameKey, String game, int appId) {
     17520 => 'synergy',
     70000 => 'dinodday',
     1604030 => 'vrising',
+    686810 => 'hellletloose',
     _ => '',
   };
 }
 
-/// Resolves real game versions for Steamworks titles that hardcode dummy A2S/Steam versions (`1.0.0.0` or V Rising `0.0.0.1`),
-/// returning the recovered bare version (capped to [TextLimits.version]), `''` when no real version exists,
-/// or [version] unchanged for non-dummy versions and all other games.
+/// Resolves real game versions for Steamworks titles that hardcode dummy A2S/Steam versions (`1.0.0.0`, V Rising `0.0.0.1`,
+/// or Hell Let Loose `0.1.1.0`), returning the recovered bare version (capped to [TextLimits.version]), `''` when no real
+/// version exists, or [version] unchanged for non-dummy versions and all other games.
 String effectiveServerVersion(
   String gameKey,
   String version, {
@@ -1007,6 +1009,9 @@ String effectiveServerVersion(
   final bare = trimmed.endsWith(')') ? trimmed.replaceFirst(_dummyVerProtoTailRx, '').trim() : trimmed;
   if (target == 'vrising') {
     return bare == '0.0.0.1' ? '' : version;
+  }
+  if (target == 'hellletloose') {
+    return bare == '0.1.1.0' ? '' : version;
   }
   if (bare != '1.0.0.0') return version;
   String? extracted;

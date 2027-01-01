@@ -160,26 +160,37 @@ void main() {
       // V Rising suppresses only 0.0.0.1, never 1.0.0.0 or real versions.
       expect(effectiveServerVersion('vrising', '0.0.0.1'), '');
       expect(effectiveServerVersion('vrising', '0.0.0.1 (P17)'), '');
+      expect(effectiveServerVersion('vrising', '0.1.1.0'), '0.1.1.0');
       expect(effectiveServerVersion('vrising', '1.0.0.0'), '1.0.0.0');
       expect(effectiveServerVersion('vrising', '1.1.0.0'), '1.1.0.0');
+
+      // Hell Let Loose suppresses only dummy Unreal Engine 0.1.1.0, never 1.0.0.0 or real versions.
+      expect(effectiveServerVersion('hellletloose', '0.1.1.0'), '');
+      expect(effectiveServerVersion('hellletloose', '0.1.1.0 (P17)'), '');
+      expect(effectiveServerVersion('hellletloose', '1.0.0.0'), '1.0.0.0');
+      expect(effectiveServerVersion('hellletloose', '15.2.0'), '15.2.0');
 
       // Title and appId matching (appId only used when gameKey and game are empty).
       expect(effectiveServerVersion('', '1.0.0.0', game: 'Dino D-Day'), '');
       expect(effectiveServerVersion('', '0.0.0.1', game: 'V Rising'), '');
+      expect(effectiveServerVersion('', '0.1.1.0', game: 'Hell Let Loose'), '');
+      expect(effectiveServerVersion('', '0.1.1.0', appId: 686810), '');
       expect(effectiveServerVersion('', '1.0.0.0', appId: 892970, keywords: 'g=1.0.32'), '1.0.32');
       // Explicit other game must never be overridden by a colliding appId.
       expect(effectiveServerVersion('halflife_won', '1.0.0.0', appId: 4920), '1.0.0.0');
+      expect(effectiveServerVersion('halflife_won', '0.1.1.0', appId: 686810), '0.1.1.0');
       expect(effectiveServerVersion('', '1.0.0.0', game: 'Half-Life (WON)', appId: 4920), '1.0.0.0');
 
       // Untouched games: Half-Life (WON), 7 Days to Die, Jedi Academy / Q3.
       expect(effectiveServerVersion('halflife_won', '1.0.0.0'), '1.0.0.0');
+      expect(effectiveServerVersion('halflife_won', '0.1.1.0'), '0.1.1.0');
       expect(effectiveServerVersion('halflife_won', '1.0.0.0 (P31)'), '1.0.0.0 (P31)');
       expect(effectiveServerVersion('7daystodie', '1.0.0.0'), '1.0.0.0');
       expect(effectiveServerVersion('jediacademy', '1.0.0.0 (P25)'), '1.0.0.0 (P25)');
       expect(effectiveServerVersion('quake3', '1.0.0.0'), '1.0.0.0');
     });
 
-    test('caps extracted version length and preserves raw ServerRecord.version for ARK farm detection', () {
+    test('caps extracted version length and preserves raw ServerRecord.version for farm detection', () {
       final longVer = '42.${'9' * 80}';
       final got = effectiveServerVersion('projectzomboid', '1.0.0.0', keywords: ';VERSION:$longVer');
       expect(got.length, TextLimits.version);
@@ -198,6 +209,22 @@ void main() {
       );
       expect(effectiveRecordVersion(arkRec), '361.7');
       expect(arkRec.version, '1.0.0.0');
+
+      const hllRec = ServerRecord(
+        name: 'HLL EU Official',
+        game: 'Hell Let Loose',
+        players: 98,
+        max: 100,
+        map: 'DEV_R_Dawn',
+        pingMs: 25,
+        host: '198.51.100.56',
+        port: 27015,
+        appId: 686810,
+        version: '0.1.1.0',
+      );
+      expect(effectiveRecordVersion(hllRec), '');
+      expect(hllRec.version, '0.1.1.0');
+      expect(recordUsesKeywordsForVersion(hllRec), isFalse);
 
       // toCacheJson persists keywords only for keyword-version dummy games (Valheim, PZ, NS2).
       const pzRec = ServerRecord(

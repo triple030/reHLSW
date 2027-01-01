@@ -228,5 +228,5 @@ Future<void> pumpSettingsView(
   await t.pump(const Duration(milliseconds: 300));
 }
 
-/// The size the Settings window shows with when the Servers window opens it (servers_window.dart _openSettings, 13 S19g).
+/// The size the Settings window shows with when the Servers window opens it (servers_window_dialogs.dart _openSettings, 13 S19g).
 Size settingsSizeOf(UiSettings ui) => SettingsWindow.visibleSizeFor(ui);

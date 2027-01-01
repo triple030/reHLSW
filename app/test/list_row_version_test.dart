@@ -742,6 +742,18 @@ void main() {
       appId: 1604030,
       version: '0.0.0.1',
     );
+    const hllRec = ServerRecord(
+      name: 'HLL Official EU',
+      game: 'Hell Let Loose',
+      players: 96,
+      max: 100,
+      map: 'DEV_R_Dawn',
+      pingMs: 31,
+      host: '198.51.100.67',
+      port: 27015,
+      appId: 686810,
+      version: '0.1.1.0',
+    );
 
     expect(listVersionFor(valheimRec), '1.0.32');
     expect(listVersionFor(pzRec), '42.23.0');
@@ -749,13 +761,15 @@ void main() {
     expect(listVersionFor(arkTruncRec), '');
     expect(listVersionFor(unturnedRec), '');
     expect(listVersionFor(vrisingRec), '');
+    expect(listVersionFor(hllRec), '');
 
     // Raw version stays intact on every record.
     expect(arkRec.version, '1.0.0.0');
     expect(valheimRec.version, '1.0.0.0');
     expect(vrisingRec.version, '0.0.0.1');
+    expect(hllRec.version, '0.1.1.0');
 
-    // Baseline details never leak dummy 1.0.0.0 or 0.0.0.1 on feed rows (proto=0).
+    // Baseline details never leak dummy 1.0.0.0, 0.0.0.1, or 0.1.1.0 on feed rows (proto=0).
     expect(
       baselineDetailLines(catalog, catalog.byKey('valheim'), valheimRec).where((x) => x.$1 == 'Version').map((x) => x.$2).single,
       '1.0.32',
@@ -766,6 +780,10 @@ void main() {
     );
     expect(
       baselineDetailLines(catalog, catalog.byKey('vrising'), vrisingRec).where((x) => x.$1 == 'Version'),
+      isEmpty,
+    );
+    expect(
+      baselineDetailLines(catalog, catalog.byKey('hellletloose'), hllRec).where((x) => x.$1 == 'Version'),
       isEmpty,
     );
 

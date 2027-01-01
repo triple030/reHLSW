@@ -128,7 +128,7 @@ void main() {
     await closeApp(t);
   });
 
-  // J-43. The Settings window asks the runner for the size of its page (13 S19g, servers_window.dart _openSettings).
+  // J-43. The Settings window asks the runner for the size of its page (13 S19g, servers_window_dialogs.dart _openSettings).
   testWidgets('J-43 13 S97h, S28, S19g: Settings opened under reHLSW and switched to 2003 shows every control of the 2003 page', (t) async {
     final p = Profile();
     final (m, ui) = p.start();
