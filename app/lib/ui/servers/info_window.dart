@@ -286,6 +286,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     List<FakeFadeRow> renderedPlayers,
     String statusLabel,
     String statusTip,
+    bool statusSpinning,
+    String footerLabel,
+    String footerTip,
     int hidden,
     bool checking,
   }) _infoData(BuildContext context) {
@@ -372,7 +375,21 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       knownGhostNames: (animateFade && filtered.filtering) ? _details.knownGhostNames : const <String>{},
       preserveExiting: canFade && filtered.bridging,
     );
-    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
+    final fakeStatus = serverOffline
+        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
+        : fakePlayerHeaderStatus(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            fading: _fadeTracker.isAnimating,
+          );
+    final fakeFooter = serverOffline
+        ? const (label: '', tooltip: '')
+        : fakePlayerFooterSummary(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            hasVisiblePlayers: cells.isNotEmpty,
+            spinning: fakeStatus.spinning,
+          );
     return (
       wardogs: wardogs,
       hasLiveRules: hasLiveRules,
@@ -385,6 +402,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       renderedPlayers: renderedPlayers,
       statusLabel: fakeStatus.label,
       statusTip: fakeStatus.tooltip,
+      statusSpinning: fakeStatus.spinning,
+      footerLabel: fakeFooter.label,
+      footerTip: fakeFooter.tooltip,
       hidden: filtered.hidden,
       checking: filtered.checking,
     );
@@ -431,6 +451,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       checking: data.checking,
       fakeStatus: data.statusLabel,
       fakeStatusTip: data.statusTip,
+      fakeStatusSpinning: data.statusSpinning,
+      fakeFooter: data.footerLabel,
+      fakeFooterTip: data.footerTip,
       cvarsOpen: _cvarsOpen,
       cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[], gameKey: d?.key ?? f.gameKey),
       cvarsHint: _details.cvarsHint() ?? '',
@@ -640,6 +663,14 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
                       Label('Players on this server:', style: t.body, color: c.textSecondary),
                       if (data.statusLabel.isNotEmpty) ...<Widget>[
                         SizedBox(width: m.px(6)),
+                        if (data.statusSpinning) ...<Widget>[
+                          InlineSpinner(
+                            key: const ValueKey<String>('info:players-spinner'),
+                            size: m.px(10),
+                            color: c.textMuted,
+                          ),
+                          SizedBox(width: m.px(4)),
+                        ],
                         Flexible(
                           child: data.statusTip.isNotEmpty
                               ? HoverTip(
@@ -672,53 +703,70 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
                   child: _panel(
                     c,
                     m,
-                    BandTable(
-                      key: const ValueKey<String>('table:info-players'),
-                      id: 'info-players',
-                      ui: widget.ui,
-                      columns: <BandColumn>[
-                        BandColumn('#', lx(23), right: true),
-                        // Player takes what the others leave in the table (the old window's layout)
-                        BandColumn(
-                          'Player',
-                          math.max(
-                            lx(80),
-                            leftW - m.px(48) - lx(23) - (withScore ? lx(70) : 0) - lx(data.withTime ? 68 : 66) - scrollLaneOf(context),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          child: BandTable(
+                            key: const ValueKey<String>('table:info-players'),
+                            id: 'info-players',
+                            ui: widget.ui,
+                            columns: <BandColumn>[
+                              BandColumn('#', lx(23), right: true),
+                              // Player takes what the others leave in the table (the old window's layout)
+                              BandColumn(
+                                'Player',
+                                math.max(
+                                  lx(80),
+                                  leftW - m.px(48) - lx(23) - (withScore ? lx(70) : 0) - lx(data.withTime ? 68 : 66) - scrollLaneOf(context),
+                                ),
+                              ),
+                              if (withScore) BandColumn('Score', lx(70), right: true),
+                              BandColumn(data.withTime ? 'Time' : 'Ping', lx(data.withTime ? 68 : 66), right: true, tip: data.withTime ? timeTip : null),
+                            ],
+                            rows: <List<(String, bool, bool)>>[
+                              for (var i = 0; i < renderedPlayers.length; i++)
+                                () {
+                                  final p = renderedPlayers[i].cell;
+                                  final dimRow = p.kind != PlayerKind.human || p.isFake;
+                                  final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+                                  return <(String, bool, bool)>[
+                                    ('${i + 1}', dimRow, false),
+                                    (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
+                                    if (withScore) (p.score, dimRow, false),
+                                    (data.withTime ? p.time : p.ping, dimRow, false),
+                                  ];
+                                }(),
+                            ],
+                            rowKeys: <String>[for (final rp in renderedPlayers) rp.cell.stableKey],
+                            rowExits: hasFadingRows
+                                ? <BandRowExit?>[
+                                    for (final rp in renderedPlayers)
+                                      rp.exiting ? (opacity: rp.opacity, heightFactor: rp.heightFactor) : null,
+                                  ]
+                                : null,
+                            rowSuffixes: hasFakeRows
+                                ? <String?>[for (final rp in renderedPlayers) rp.cell.isFake ? fakePlayerSuffix : null]
+                                : null,
+                            suffixColumn: 1,
+                            hint: renderedPlayers.isEmpty ? _details.playersHint(f.players) : null,
+                            copyRow: rowText,
+                            rowMenu: <(String, String Function(List<String>))>[
+                              ('Copy name', (cells) => cells.length > 1 ? cells[1] : ''),
+                              ('Copy row', rowText),
+                            ],
                           ),
                         ),
-                        if (withScore) BandColumn('Score', lx(70), right: true),
-                        BandColumn(data.withTime ? 'Time' : 'Ping', lx(data.withTime ? 68 : 66), right: true, tip: data.withTime ? timeTip : null),
-                      ],
-                      rows: <List<(String, bool, bool)>>[
-                        for (var i = 0; i < renderedPlayers.length; i++)
-                          () {
-                            final p = renderedPlayers[i].cell;
-                            final dimRow = p.kind != PlayerKind.human || p.isFake;
-                            final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
-                            return <(String, bool, bool)>[
-                              ('${i + 1}', dimRow, false),
-                              (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
-                              if (withScore) (p.score, dimRow, false),
-                              (data.withTime ? p.time : p.ping, dimRow, false),
-                            ];
-                          }(),
-                      ],
-                      rowKeys: <String>[for (final rp in renderedPlayers) rp.cell.stableKey],
-                      rowExits: hasFadingRows
-                          ? <BandRowExit?>[
-                              for (final rp in renderedPlayers)
-                                rp.exiting ? (opacity: rp.opacity, heightFactor: rp.heightFactor) : null,
-                            ]
-                          : null,
-                      rowSuffixes: hasFakeRows
-                          ? <String?>[for (final rp in renderedPlayers) rp.cell.isFake ? fakePlayerSuffix : null]
-                          : null,
-                      suffixColumn: 1,
-                      hint: renderedPlayers.isEmpty ? _details.playersHint(f.players) : null,
-                      copyRow: rowText,
-                      rowMenu: <(String, String Function(List<String>))>[
-                        ('Copy name', (cells) => cells.length > 1 ? cells[1] : ''),
-                        ('Copy row', rowText),
+                        if (data.footerLabel.isNotEmpty)
+                          PlayersFooterStrip(
+                            label: data.footerLabel,
+                            tooltip: data.footerTip,
+                            height: m.px(20),
+                            horizontalPadding: m.px(6),
+                            borderColor: c.separator,
+                            textColor: c.textMuted,
+                            style: t.secondary,
+                          ),
                       ],
                     ),
                   ),

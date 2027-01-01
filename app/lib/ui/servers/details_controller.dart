@@ -412,6 +412,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         checking: false,
         phase: nextPhase,
         provisionalHidden: _filtered.provisionalHidden,
+        mapSpoofing: _filtered.mapSpoofing,
       );
     }
   }
@@ -585,6 +586,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           hiddenIndices: _filtered.hiddenIndices,
           filtering: _filtered.filtering,
           checking: false,
+          mapSpoofing: _filtered.mapSpoofing,
         );
       }
     }
@@ -666,6 +668,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         filtering: rawView.filtering,
         checking: false,
         phase: rawView.phase,
+        mapSpoofing: rawView.mapSpoofing,
       );
     }
     if (_isBridgeActive(model.mono())) {
@@ -679,6 +682,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         checking: true,
         bridging: true,
         phase: VerificationPhase.checking,
+        mapSpoofing: rawView.mapSpoofing,
       );
     }
     if (rawView.hidden > 0) {
@@ -698,6 +702,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         checking: stillFiltering,
         phase: nextPhase,
         provisionalHidden: rawView.provisionalHidden,
+        mapSpoofing: rawView.mapSpoofing,
       );
     }
     final checking = _computeChecking(rawView, r, d, res);
@@ -717,6 +722,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       checking: checking,
       phase: nextPhase,
       provisionalHidden: rawView.provisionalHidden,
+      mapSpoofing: rawView.mapSpoofing,
     );
   }
 
@@ -1877,10 +1883,16 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
     final occBefore = (r.humans, r.bots, r.total);
     final overlayBefore = r.liveHiddenFakes;
+    final partialMap = (_fakeFilter.a2sMapSpoofingDetected &&
+            _fakeFilter.acceptedDisplayMap.isNotEmpty &&
+            pMap != _fakeFilter.acceptedMap)
+        ? _fakeFilter.acceptedDisplayMap
+        : pInfo.map;
     r.answer(
       pInfo.copyWith(
         game: d.name,
         gameKey: keepGameKey,
+        map: partialMap,
         rehldsWon: pInfo.rehldsWon ?? partial.rehldsWon,
       ),
       at: model.now(),
@@ -2121,8 +2133,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         }
         final occBefore = (cur.humans, cur.bots, cur.total);
         final overlayBefore = cur.liveHiddenFakes;
+        final stableMap = (_fakeFilter.lastCommitMapPending && _fakeFilter.acceptedDisplayMap.isNotEmpty)
+            ? _fakeFilter.acceptedDisplayMap
+            : info.map;
         cur.answer(
-          info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon),
+          info.copyWith(game: d.name, map: stableMap, rehldsWon: info.rehldsWon ?? res.rehldsWon),
           at: model.now(),
           mono: nowMono,
           fromFeed: !queries,

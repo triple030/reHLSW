@@ -976,18 +976,39 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       validLiveHidden: validLiveHidden,
       hideFakePlayers: hideFakes,
     );
-    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
-    final playersHead = useRconPlayers
+    final fakeStatus = (useRconPlayers || serverOffline)
+        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
+        : fakePlayerHeaderStatus(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            fading: hasFadingRows,
+          );
+    final fakeFooter = (useRconPlayers || serverOffline)
+        ? const (label: '', tooltip: '')
+        : fakePlayerFooterSummary(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            hasVisiblePlayers: cells.isNotEmpty,
+            spinning: fakeStatus.spinning,
+          );
+    final playersCountPart = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
+        : (!serverOffline && r.asked)
+        ? (headerSummary.nonHiddenBots > 0
+            ? tr('${headerSummary.shownHumans} + ${counted(headerSummary.nonHiddenBots, 'bot')}')
+            : '${headerSummary.shownHumans}')
+        : '';
+    final playersConnPart = (!useRconPlayers && !serverOffline && connecting.isNotEmpty)
+        ? tr(connecting.replaceAll(RegExp(r' (are|is) connecting'), ' connecting'))
+        : '';
+    final playersHead = useRconPlayers
+        ? playersCountPart
         : serverOffline
         ? ''
         : <String>[
-            if (r.asked)
-              headerSummary.nonHiddenBots > 0
-                  ? tr('${headerSummary.shownHumans} + ${counted(headerSummary.nonHiddenBots, 'bot')}')
-                  : '${headerSummary.shownHumans}',
+            if (playersCountPart.isNotEmpty) playersCountPart,
             if (fakeStatus.label.isNotEmpty) tr(fakeStatus.label),
-            if (connecting.isNotEmpty) tr(connecting.replaceAll(RegExp(r' (are|is) connecting'), ' connecting')),
+            if (playersConnPart.isNotEmpty) playersConnPart,
           ].join(', ');
     final gameKey = d?.key ?? '';
     Widget? playersSubWidget(TextStyle st, Color col) {
@@ -998,7 +1019,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
         }
       }
       final hasTeamFlags = counts.length >= 2 && counts.keys.any((name) => bf2TeamFlagCode(gameKey, name).isNotEmpty);
-      if (!hasTeamFlags) {
+      if (!hasTeamFlags && !fakeStatus.spinning) {
         if (fakeStatus.tooltip.isEmpty || playersHead.isEmpty) {
           return null;
         }
@@ -1009,46 +1030,74 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
           child: Label(fullSub, style: st, color: col, ellipsis: true, raw: true),
         );
       }
-      final sorted = counts.entries.toList()..sort((a, b) => a.value != b.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
       final spans = <InlineSpan>[];
-      if (playersHead.isNotEmpty) {
-        spans.add(TextSpan(text: '$playersHead   '));
-      }
-      void addFlag(String team, {bool before = true}) {
-        final code = bf2TeamFlagCode(gameKey, team);
-        if (code.isEmpty) {
-          return;
+      if (fakeStatus.spinning && fakeStatus.label.isNotEmpty) {
+        if (playersCountPart.isNotEmpty) {
+          spans.add(TextSpan(text: '$playersCountPart, '));
         }
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
             child: Padding(
-              padding: EdgeInsets.only(left: before ? 0 : 4, right: before ? 4 : 0),
-              child: CountryFlag(
-                key: ValueKey<String>('team-flag:$code'),
-                code: code,
-                width: 15,
-                height: 10,
-                collapseWhenMissing: true,
+              padding: EdgeInsets.only(right: m.px(4)),
+              child: InlineSpinner(
+                key: const ValueKey<String>('details:players-spinner'),
+                size: m.px(10),
+                color: col,
               ),
             ),
           ),
         );
+        spans.add(TextSpan(text: tr(fakeStatus.label)));
+        if (playersConnPart.isNotEmpty) {
+          spans.add(TextSpan(text: ', $playersConnPart'));
+        }
+        if (hasTeamFlags) {
+          spans.add(const TextSpan(text: '   '));
+        } else if (teams.isNotEmpty) {
+          spans.add(TextSpan(text: '   $teams'));
+        }
+      } else if (playersHead.isNotEmpty) {
+        spans.add(TextSpan(text: '$playersHead   '));
       }
-
-      if (sorted.length == 2) {
-        addFlag(sorted[0].key, before: true);
-        spans.add(TextSpan(text: '${trTeam(sorted[0].key)} ${sorted[0].value} : ${sorted[1].value} ${trTeam(sorted[1].key)}'));
-        addFlag(sorted[1].key, before: false);
-      } else {
-        var first = true;
-        for (final e in sorted.take(4)) {
-          if (!first) {
-            spans.add(const TextSpan(text: ', '));
+      if (hasTeamFlags) {
+        final sorted = counts.entries.toList()..sort((a, b) => a.value != b.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+        void addFlag(String team, {bool before = true}) {
+          final code = bf2TeamFlagCode(gameKey, team);
+          if (code.isEmpty) {
+            return;
           }
-          first = false;
-          addFlag(e.key, before: true);
-          spans.add(TextSpan(text: '${trTeam(e.key)} ${e.value}'));
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsets.only(left: before ? 0 : 4, right: before ? 4 : 0),
+                child: CountryFlag(
+                  key: ValueKey<String>('team-flag:$code'),
+                  code: code,
+                  width: 15,
+                  height: 10,
+                  collapseWhenMissing: true,
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (sorted.length == 2) {
+          addFlag(sorted[0].key, before: true);
+          spans.add(TextSpan(text: '${trTeam(sorted[0].key)} ${sorted[0].value} : ${sorted[1].value} ${trTeam(sorted[1].key)}'));
+          addFlag(sorted[1].key, before: false);
+        } else {
+          var first = true;
+          for (final e in sorted.take(4)) {
+            if (!first) {
+              spans.add(const TextSpan(text: ', '));
+            }
+            first = false;
+            addFlag(e.key, before: true);
+            spans.add(TextSpan(text: '${trTeam(e.key)} ${e.value}'));
+          }
         }
       }
       final rich = Text.rich(
@@ -1356,7 +1405,26 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                               Positioned.fill(
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(horizontal: BandWell.insetOf(context), vertical: 1),
-                                  child: playersActive ? playersWidget : cvarsWidget,
+                                  child: playersActive
+                                      ? (fakeFooter.label.isEmpty
+                                          ? playersWidget
+                                          : Column(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: <Widget>[
+                                                Expanded(child: playersWidget),
+                                                PlayersFooterStrip(
+                                                  label: fakeFooter.label,
+                                                  tooltip: fakeFooter.tooltip,
+                                                  height: m.px(20),
+                                                  horizontalPadding: m.px(6),
+                                                  borderColor: c.separator,
+                                                  textColor: c.textMuted,
+                                                  style: t.secondary,
+                                                  onSecondaryTapDown: (e) => _panelMenu(e.globalPosition),
+                                                ),
+                                              ],
+                                            ))
+                                      : cvarsWidget,
                                 ),
                               ),
                             ],
@@ -1629,62 +1697,80 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                 top: tableTop + 1,
                 width: cols.players - 2 * BandWell.insetOf(context),
                 height: math.max(0.0, tableH - 2),
-                child: BandTable(
-                  key: const ValueKey<String>('table:players'),
-                  id: 'players',
-                  ui: _ui,
-                  columns: useRconPlayers
-                      ? <BandColumn>[
-                          BandColumn('Name', lx(140), fitMax: lx(240)),
-                          BandColumn('ID', lx(140)),
-                          BandColumn('Ping', lx(44), right: true),
-                        ]
-                      : noPlayerProto
-                      ? <BandColumn>[BandColumn('Name', lx(160), fill: true)]
-                      : <BandColumn>[
-                          BandColumn(
-                            'Name',
-                            lx(160),
-                            fitMax: lx(260),
-                            fill: !withScore && !withTeam && !withDeaths && !withTime && !withPing,
-                          ),
-                          if (withTeam) BandColumn('Team', lx(58)),
-                          if (withScore) BandColumn('Score', lx(56), right: true, sorted: true),
-                          if (withDeaths) BandColumn('Deaths', lx(54), right: true),
-                          if (withTime) BandColumn('Time', lx(74), right: true, tip: timeTip),
-                          if (withPing) BandColumn('Ping', lx(46), fitMax: lx(74), right: true),
-                        ],
-                  rows: useRconPlayers
-                      ? <List<(String, bool, bool)>>[
-                          for (final rp in activeRcon.players)
-                            <(String, bool, bool)>[
-                              (rp.name, false, caretCodes),
-                              (rp.id, false, false),
-                              (rp.ping, false, false),
-                            ],
-                        ]
-                      : <List<(String, bool, bool)>>[
-                          for (final p in renderedCells)
-                            () {
-                              final dimRow = p.kind != PlayerKind.human || p.isFake;
-                              final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
-                              return <(String, bool, bool)>[
-                                (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
-                                if (withTeam) (p.team, dimRow, false),
-                                if (withScore) (p.score, dimRow, false),
-                                if (withDeaths) (p.deaths, dimRow, false),
-                                if (withTime) (p.time, p.estimated || dimRow, false),
-                                if (withPing) (p.ping, dimRow, false),
-                              ];
-                            }(),
-                        ],
-                  rowKeys: useRconPlayers ? null : playerRowKeys,
-                  rowExits: useRconPlayers ? null : playerRowExits,
-                  rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
-                  hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
-                  copyRow: playerRowText,
-                  rowMenu: const <(String, String Function(List<String>))>[('Copy name', playerName), ('Copy row', playerRowText)],
-                  onPanelMenu: _panelMenu,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: BandTable(
+                        key: const ValueKey<String>('table:players'),
+                        id: 'players',
+                        ui: _ui,
+                        columns: useRconPlayers
+                            ? <BandColumn>[
+                                BandColumn('Name', lx(140), fitMax: lx(240)),
+                                BandColumn('ID', lx(140)),
+                                BandColumn('Ping', lx(44), right: true),
+                              ]
+                            : noPlayerProto
+                            ? <BandColumn>[BandColumn('Name', lx(160), fill: true)]
+                            : <BandColumn>[
+                                BandColumn(
+                                  'Name',
+                                  lx(160),
+                                  fitMax: lx(260),
+                                  fill: !withScore && !withTeam && !withDeaths && !withTime && !withPing,
+                                ),
+                                if (withTeam) BandColumn('Team', lx(58)),
+                                if (withScore) BandColumn('Score', lx(56), right: true, sorted: true),
+                                if (withDeaths) BandColumn('Deaths', lx(54), right: true),
+                                if (withTime) BandColumn('Time', lx(74), right: true, tip: timeTip),
+                                if (withPing) BandColumn('Ping', lx(46), fitMax: lx(74), right: true),
+                              ],
+                        rows: useRconPlayers
+                            ? <List<(String, bool, bool)>>[
+                                for (final rp in activeRcon.players)
+                                  <(String, bool, bool)>[
+                                    (rp.name, false, caretCodes),
+                                    (rp.id, false, false),
+                                    (rp.ping, false, false),
+                                  ],
+                              ]
+                            : <List<(String, bool, bool)>>[
+                                for (final p in renderedCells)
+                                  () {
+                                    final dimRow = p.kind != PlayerKind.human || p.isFake;
+                                    final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+                                    return <(String, bool, bool)>[
+                                      (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
+                                      if (withTeam) (p.team, dimRow, false),
+                                      if (withScore) (p.score, dimRow, false),
+                                      if (withDeaths) (p.deaths, dimRow, false),
+                                      if (withTime) (p.time, p.estimated || dimRow, false),
+                                      if (withPing) (p.ping, dimRow, false),
+                                    ];
+                                  }(),
+                              ],
+                        rowKeys: useRconPlayers ? null : playerRowKeys,
+                        rowExits: useRconPlayers ? null : playerRowExits,
+                        rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
+                        hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
+                        copyRow: playerRowText,
+                        rowMenu: const <(String, String Function(List<String>))>[('Copy name', playerName), ('Copy row', playerRowText)],
+                        onPanelMenu: _panelMenu,
+                      ),
+                    ),
+                    if (fakeFooter.label.isNotEmpty)
+                      PlayersFooterStrip(
+                        label: fakeFooter.label,
+                        tooltip: fakeFooter.tooltip,
+                        height: m.px(20),
+                        horizontalPadding: m.px(6),
+                        borderColor: c.separator,
+                        textColor: c.textMuted,
+                        style: t.secondary,
+                        onSecondaryTapDown: (e) => _panelMenu(e.globalPosition),
+                      ),
+                  ],
                 ),
               ),
             ],

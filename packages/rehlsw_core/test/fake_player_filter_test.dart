@@ -2171,5 +2171,336 @@ void main() {
       final finalRes = fPendRecon.apply(reconTick('de_dust2', 'GB', 16.0, 11.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 12000, tv: false, commit: true);
       expect(finalRes.visible.any((p) => p.name == 'ReturningReal'), isTrue, reason: 'reconnect cleanup must run on pending-map ticks');
     });
+
+    test('A2S Tick-3 fast lock (~2.1s on float32 split-clock) with 0% FP on clean servers and 2-player edge cases', () {
+      // 1. Exact 3-tick Loki-style float32 split-clock replay:
+      // Tick 1 (t=1000): 10 real + 17 fakes
+      // Tick 2 (t=2040): 10 real (+0s) + 8 surviving fakes (+1.04s), 9 vanished -> checking=true
+      // Tick 3 (t=3080): 10 real (+0s) + 8 surviving fakes (+2.08s) + 8 returning fakes (+2.08s) -> PROVEN ON TICK 3!
+      final f = FakePlayerFilter();
+      final reals = <String>[for (var i = 0; i < 10; i++) 'Real_$i'];
+      final survFakes = <String>[for (var i = 0; i < 8; i++) 'SurvFake_$i'];
+      final rotFakes = <String>[for (var i = 0; i < 9; i++) 'RotFake_$i'];
+
+      LiveResult mkTick(double realOffset, double fakeOffset, List<String> fakes) => _a2sTick(
+            <PlayerInfo>[
+              for (var i = 0; i < reals.length; i++)
+                PlayerInfo(reals[i], 20 - i, _fmtTime((600 + i * 30 + realOffset).round()), durationSec: 600.0 + i * 30 + realOffset),
+              for (var i = 0; i < fakes.length; i++)
+                PlayerInfo(fakes[i], i, _fmtTime((900 + i * 47 + fakeOffset).round()), durationSec: 900.0 + i * 47 + fakeOffset),
+            ],
+            map: 'fy_inferno',
+          );
+
+      final t1 = f.apply(mkTick(0.0, 0.0, [...survFakes, ...rotFakes]), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      expect(t1.hidden, 0);
+      expect(t1.phase, VerificationPhase.idle);
+
+      final t2 = f.apply(mkTick(0.0, 1.04, survFakes), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 2040, tv: false, commit: true);
+      expect(t2.hidden, 0);
+      expect(t2.checking, isTrue);
+
+      final t3 = f.apply(
+        mkTick(0.0, 2.08, [...survFakes, ...rotFakes.take(8)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3080,
+        tv: false,
+        commit: true,
+      );
+      expect(t3.filtering, isTrue, reason: 'strong float32 split-clock + 8 returning impossible fakes must lock on Tick 3');
+      expect(t3.hidden, 16);
+      expect(t3.visible.map((p) => p.name).toList(), reals);
+
+      // 2. Zero-FP guard: only 2 returning impossible names (directCount == 2 < 3) must NOT prove on a single tick.
+      final fTwo = FakePlayerFilter();
+      fTwo.apply(mkTick(0.0, 0.0, [...survFakes.take(4), ...rotFakes.take(2)]), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fTwo.apply(mkTick(0.0, 1.04, survFakes.take(4).toList()), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 2040, tv: false, commit: true);
+      final twoRes = fTwo.apply(
+        mkTick(0.0, 2.08, [...survFakes.take(4), ...rotFakes.take(2)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3080,
+        tv: false,
+        commit: true,
+      );
+      expect(twoRes.hidden, 0, reason: 'directCount < 3 / returningImp < 3 must wait for multi-tick proof');
+    });
+
+    test('A2S 2-tick arrival buffer and 1-tick projection-only departure grace run only on proven fake servers (0-tick delay on clean)', () {
+      // 1. Clean server: arrivals (both <15s and >=15s) are visible immediately and departures drop immediately.
+      final fClean = FakePlayerFilter();
+      final baseClean = <PlayerInfo>[
+        for (var i = 0; i < 4; i++) PlayerInfo('Clean_$i', 10 - i, _fmtTime(300 + i * 20), durationSec: 300.0 + i * 20),
+      ];
+      for (var k = 0; k < 4; k++) {
+        final r = fClean.apply(
+          _a2sTick([for (var i = 0; i < 4; i++) PlayerInfo('Clean_$i', 10 - i, _fmtTime(300 + i * 20 + k * 2), durationSec: 300.0 + i * 20 + k * 2)]),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: 1000 + k * 2000,
+          tv: false,
+          commit: true,
+        );
+        expect(r.visible.length, baseClean.length);
+      }
+      // New arrival + 1 departure on clean server take effect in 0 extra ticks.
+      final cleanJoinDrop = fClean.apply(
+        _a2sTick([
+          for (var i = 0; i < 3; i++) PlayerInfo('Clean_$i', 10 - i, _fmtTime(308 + i * 20), durationSec: 308.0 + i * 20),
+          const PlayerInfo('CleanNew', 0, '0:04', durationSec: 4.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 9000,
+        tv: false,
+        commit: true,
+      );
+      expect(cleanJoinDrop.visible.map((p) => p.name).toList(), <String>['Clean_0', 'Clean_1', 'Clean_2', 'CleanNew']);
+      expect(cleanJoinDrop.provisionalHidden, 0);
+
+      // 2. Proven fake server: 2-tick arrival buffer holds interleaved >=15s fake arrivals & promotes genuine newcomers on tick 3.
+      final f = FakePlayerFilter();
+      final reals = <String>['Real_0', 'Real_1', 'Real_2', 'Real_3'];
+      LiveResult mkProven(
+        String wave,
+        int baseSec,
+        double realStep, {
+        List<PlayerInfo> prefixExtra = const <PlayerInfo>[],
+        Set<String> omitReal = const <String>{},
+      }) =>
+          _a2sTick(<PlayerInfo>[
+            ...prefixExtra,
+            for (var i = 0; i < reals.length; i++)
+              if (!omitReal.contains(reals[i]))
+                PlayerInfo(reals[i], 20 - i, _fmtTime((500 + i * 20 + realStep).round()), durationSec: 500.0 + i * 20 + realStep),
+            for (var i = 0; i < 8; i++)
+              PlayerInfo('${wave}_$i', i, _fmtTime(baseSec + i * 31), durationSec: (baseSec + i * 31).toDouble()),
+          ]);
+
+      var now = 1000;
+      f.apply(mkProven('WA', 400, 0.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: now, tv: false, commit: true);
+      now += 2000;
+      f.apply(mkProven('WB', 900, 2.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: now, tv: false, commit: true);
+      now += 2000;
+      final proven = f.apply(mkProven('WA', 1400, 4.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: now, tv: false, commit: true);
+      expect(proven.hidden, 8);
+      expect(proven.visible.map((p) => p.name).toList(), reals);
+
+      // Build steady streak >= 3 on all 4 reals (proven tick was streak 1; add 2 more steady ticks -> streak 3).
+      now += 2000;
+      f.apply(mkProven('WA', 1402, 6.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: now, tv: false, commit: true);
+      now += 2000;
+      f.apply(mkProven('WA', 1404, 8.0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: now, tv: false, commit: true);
+
+      // Interleaved >=15s fake (at index 0 ahead of reals, bypassing Phase P2!) + genuine newcomer:
+      // Tick 1: BOTH held provisionally (neither leaks into visible!).
+      now += 2000;
+      final arr1 = f.apply(
+        mkProven(
+          'WA',
+          1406,
+          10.0,
+          prefixExtra: const <PlayerInfo>[
+            PlayerInfo('InterleavedFake', 99, '48:06', durationSec: 2886.0),
+            PlayerInfo('GenuineNew', 1, '0:18', durationSec: 18.0),
+          ],
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(arr1.visible.any((p) => p.name == 'InterleavedFake'), isFalse);
+      expect(arr1.visible.any((p) => p.name == 'GenuineNew'), isFalse);
+      expect(arr1.provisionalHidden, 2);
+
+      // Tick 2: InterleavedFake vanishes (never flashed once!), GenuineNew still held (tick 2 of 2).
+      now += 2000;
+      final arr2 = f.apply(
+        mkProven(
+          'WA',
+          1408,
+          12.0,
+          prefixExtra: const <PlayerInfo>[PlayerInfo('GenuineNew', 2, '0:20', durationSec: 20.0)],
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(arr2.visible.any((p) => p.name == 'InterleavedFake'), isFalse);
+      expect(arr2.visible.any((p) => p.name == 'GenuineNew'), isFalse);
+      expect(arr2.provisionalHidden, 1);
+
+      // Tick 3: GenuineNew promotes cleanly into visible!
+      now += 2000;
+      final arr3 = f.apply(
+        mkProven(
+          'WA',
+          1410,
+          14.0,
+          prefixExtra: const <PlayerInfo>[PlayerInfo('GenuineNew', 3, '0:22', durationSec: 22.0)],
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(arr3.visible.any((p) => p.name == 'GenuineNew'), isTrue);
+      expect(arr3.provisionalHidden, 0);
+
+      // 3. 1-tick departure grace on proven fake server:
+      // Clip Real_3 for 1 tick -> stays visible via projection grace (no 4->3->4 dip).
+      now += 2000;
+      final clip1 = f.apply(
+        mkProven('WA', 1412, 16.0, omitReal: const <String>{'Real_3'}),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(clip1.visible.any((p) => p.name == 'Real_3'), isTrue, reason: 'steady real player gets 1 grace tick');
+
+      // Real_3 returns on next tick -> seamlessly visible without triggering 2-tick newcomer hold!
+      now += 2000;
+      final clipReturn = f.apply(
+        mkProven('WA', 1414, 18.0),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(clipReturn.visible.any((p) => p.name == 'Real_3'), isTrue, reason: 'returning graced real player must not be held as newcomer');
+      expect(clipReturn.provisionalHidden, 0);
+
+      // Genuine departure: Real_2 absent for 2 consecutive ticks -> graced on tick 1, dropped cleanly on tick 2!
+      now += 2000;
+      final leave1 = f.apply(
+        mkProven('WA', 1416, 20.0, omitReal: const <String>{'Real_2'}),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(leave1.visible.any((p) => p.name == 'Real_2'), isTrue);
+
+      now += 2000;
+      final leave2 = f.apply(
+        mkProven('WA', 1418, 22.0, omitReal: const <String>{'Real_2'}),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: now,
+        tv: false,
+        commit: true,
+      );
+      expect(leave2.visible.any((p) => p.name == 'Real_2'), isFalse, reason: '2nd consecutive absent tick must drop player cleanly');
+    });
+
+    test('A2S zero-flicker map shield and mapSpoofing detection (20s 3-maps, bounce-back, expiry, 0% FP on real changelevel) + Q3 rapidMapMode', () {
+      List<PlayerInfo> steadyRoster(int count, int elapsedSec) => <PlayerInfo>[
+            for (var i = 0; i < count; i++)
+              PlayerInfo('P_$i', 10 + i, _fmtTime(400 + i * 25 + elapsedSec), durationSec: (400 + i * 25 + elapsedSec).toDouble()),
+          ];
+
+      // 1. Low-population (2-player) 1-tick decoy map holds acceptedDisplayMap (lastCommitMapPending == true),
+      //    single standalone A->B->A bounce does NOT trigger mapSpoofing (0% FP), 2nd bounce within 60s DOES!
+      final fStandalone = FakePlayerFilter();
+      var t = 1000;
+      fStandalone.apply(_a2sTick(steadyRoster(2, 0), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      t += 2000;
+      final decoy1 = fStandalone.apply(_a2sTick(steadyRoster(2, 2), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(fStandalone.lastCommitMapPending, isTrue);
+      expect(fStandalone.acceptedDisplayMap, 'fy_inferno');
+      expect(decoy1.mapSpoofing, isFalse);
+
+      t += 2000;
+      final bounce1 = fStandalone.apply(_a2sTick(steadyRoster(2, 4), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(bounce1.mapSpoofing, isFalse, reason: 'standalone 1st A->B->A bounce must stay 0% FP');
+
+      t += 2000;
+      fStandalone.apply(_a2sTick(steadyRoster(2, 6), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      t += 2000;
+      final bounce2 = fStandalone.apply(_a2sTick(steadyRoster(2, 8), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(bounce2.mapSpoofing, isTrue, reason: '2nd continuous A->B->A bounce in 60s proves standalone mapSpoofing');
+
+      // Standalone fake-map-only server settles checking=false after initial ticks so standalone footer displays.
+      for (var k = 0; k < 3; k++) {
+        t += 2000;
+        final settled = fStandalone.apply(_a2sTick(steadyRoster(2, 10 + k * 2), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+        if (k == 2) {
+          expect(settled.mapSpoofing, isTrue);
+          expect(settled.checking, isFalse, reason: 'standalone fake-map server must settle checking=false so footer is visible');
+        }
+      }
+
+      // 60s without spoofed maps expires mapSpoofing cleanly, and a subsequent real changelevel must NOT revive it.
+      for (var k = 1; k <= 7; k++) {
+        t += 10000;
+        final quiet = fStandalone.apply(_a2sTick(steadyRoster(2, 16 + k * 10), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+        if (k == 7) {
+          expect(quiet.mapSpoofing, isFalse, reason: 'mapSpoofing must expire after 60s quiet');
+        }
+      }
+      t += 2000;
+      final realMove1 = fStandalone.apply(_a2sTick(steadyRoster(2, 88), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(realMove1.mapSpoofing, isFalse);
+      t += 2000;
+      final realMove2 = fStandalone.apply(_a2sTick(steadyRoster(2, 90), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: t, tv: false, commit: true);
+      expect(realMove2.mapSpoofing, isFalse);
+      expect(fStandalone.acceptedDisplayMap, 'de_nuke');
+
+      // 2. Proven fake server: single continuous A->B->A bounce triggers mapSpoofing immediately!
+      final fProvenBounce = FakePlayerFilter();
+      List<PlayerInfo> waveList(String w, int baseSec, int elapsed) => <PlayerInfo>[
+            PlayerInfo('RealA', 15, _fmtTime(500 + elapsed), durationSec: 500.0 + elapsed),
+            PlayerInfo('RealB', 10, _fmtTime(450 + elapsed), durationSec: 450.0 + elapsed),
+            for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(baseSec + i * 29), durationSec: (baseSec + i * 29).toDouble()),
+          ];
+      fProvenBounce.apply(_a2sTick(waveList('A', 300, 0), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fProvenBounce.apply(_a2sTick(waveList('B', 900, 2), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      final p3 = fProvenBounce.apply(_a2sTick(waveList('A', 1400, 4), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(p3.hidden, 8);
+      expect(p3.mapSpoofing, isFalse);
+      // 1-tick spoofed de_dust2 -> back to fy_inferno:
+      fProvenBounce.apply(_a2sTick(waveList('A', 1402, 6), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      expect(fProvenBounce.lastCommitMapPending, isTrue);
+      expect(fProvenBounce.acceptedDisplayMap, 'fy_inferno');
+      final pBack = fProvenBounce.apply(_a2sTick(waveList('A', 1404, 8), map: 'fy_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 9000, tv: false, commit: true);
+      expect(pBack.mapSpoofing, isTrue, reason: 'proven fake server + single continuous A->B->A bounce proves mapSpoofing');
+
+      // 3. Real changelevel (A -> B -> B, or restarted durations): NEVER triggers mapSpoofing, resets on tick 2!
+      final fChange = FakePlayerFilter();
+      fChange.apply(_a2sTick(steadyRoster(6, 0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fChange.apply(_a2sTick(steadyRoster(6, 2), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      final c2 = fChange.apply(_a2sTick(steadyRoster(6, 4), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(c2.mapSpoofing, isFalse);
+      expect(fChange.acceptedDisplayMap, 'de_nuke');
+
+      // 4. dtMs > 15s clears map window so stale maps across a polling pause never trigger mapSpoofing.
+      final fGap = FakePlayerFilter();
+      fGap.apply(_a2sTick(steadyRoster(4, 0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fGap.apply(_a2sTick(steadyRoster(4, 2), map: 'de_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      final afterGap = fGap.apply(_a2sTick(steadyRoster(4, 22), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 23000, tv: false, commit: true);
+      expect(afterGap.mapSpoofing, isFalse);
+
+      // 5. Q3 rapidMapMode sets FilteredPlayers.mapSpoofing == true.
+      final fQ3 = FakePlayerFilter();
+      LiveResult q3Rapid(String map, List<int> scores) => _q3Tick(
+            <PlayerInfo>[for (var i = 0; i < scores.length; i++) PlayerInfo('Q3Bot_$i', scores[i], '40')],
+            map: map,
+          );
+      fQ3.apply(q3Rapid('mp_a', const <int>[120, 95, 84, 73, 62, 51]), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
+      fQ3.apply(q3Rapid('mp_b', const <int>[40, 28, 35, 19, 44, 31]), family: 'q3', gameKey: 'callofduty4', nowMs: 4000, tv: false, commit: true);
+      final q3Proven = fQ3.apply(q3Rapid('mp_c', const <int>[90, 12, 18, 80, 21, 11]), family: 'q3', gameKey: 'callofduty4', nowMs: 7000, tv: false, commit: true);
+      expect(fQ3.rapidMapMode, isTrue);
+      expect(q3Proven.mapSpoofing, isTrue);
+    });
   });
 }

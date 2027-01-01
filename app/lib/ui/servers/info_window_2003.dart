@@ -12,7 +12,7 @@ import '../widgets/controls.dart' show CheckLabel, Label;
 import '../widgets/menus.dart';
 import '../widgets/two_lines.dart';
 import 'details_band.dart' show naturalCompare;
-import 'fake_player_fade.dart' show fakePlayerSuffix;
+import 'fake_player_fade.dart' show InlineSpinner, PlayersFooterStrip, fakePlayerSuffix;
 
 /// Translated detail label with trailing colon, reusing existing base keys.
 String infoDetailLabel(String key) => switch (key) {
@@ -94,6 +94,9 @@ class InfoBody2003 extends StatelessWidget {
     this.checking = false,
     this.fakeStatus = '',
     this.fakeStatusTip = '',
+    this.fakeStatusSpinning = false,
+    this.fakeFooter = '',
+    this.fakeFooterTip = '',
     required this.cvarsOpen,
     required this.cvars,
     required this.cvarsHint,
@@ -127,6 +130,9 @@ class InfoBody2003 extends StatelessWidget {
   final bool checking;
   final String fakeStatus;
   final String fakeStatusTip;
+  final bool fakeStatusSpinning;
+  final String fakeFooter;
+  final String fakeFooterTip;
   final bool cvarsOpen;
   final List<List<String>> cvars;
   final String cvarsHint;
@@ -260,12 +266,13 @@ class InfoBody2003 extends StatelessWidget {
 
     final resolvedStatus = fakeStatus.isNotEmpty
         ? tr(fakeStatus)
-        : (hiddenFake > 0 ? tr('Fake players hidden') : (checking ? tr('Checking players...') : ''));
-    final resolvedStatusTip = fakeStatusTip.isNotEmpty
-        ? tr(fakeStatusTip)
-        : (hiddenFake > 0 ? tr(hiddenFake == 1 ? '1 fake player hidden' : '$hiddenFake fake players hidden') : '');
+        : (fakeFooter.isEmpty && hiddenFake == 0 && checking ? tr('Checking players...') : '');
+    final resolvedStatusTip = fakeStatusTip.isNotEmpty ? tr(fakeStatusTip) : '';
     final statusX = 20 + Px.measure('Players on this server:') + 8;
     final statusAvailW = (mainW - 20) - statusX;
+    final showSpinner = fakeStatusSpinning && resolvedStatus.isNotEmpty && statusAvailW > 22;
+    final statusTextX = showSpinner ? statusX + 14.0 : statusX;
+    final statusTextAvailW = math.max(0.0, (mainW - 20) - statusTextX);
     return ColoredBox(
       color: s.window,
       child: Stack(
@@ -296,6 +303,7 @@ class InfoBody2003 extends StatelessWidget {
                 checking,
                 resolvedStatus,
                 resolvedStatusTip,
+                showSpinner,
                 s,
                 Px.look,
                 Lang.changes.value,
@@ -346,22 +354,34 @@ class InfoBody2003 extends StatelessWidget {
                 }
                 canvas.restore();
                 Px.draw(canvas, 'Players on this server:', s.base, 20, labelTop + 12);
-                if (resolvedStatus.isNotEmpty && statusAvailW > 8) {
+                if (resolvedStatus.isNotEmpty && statusTextAvailW > 8) {
                   canvas
                     ..save()
-                    ..clipRect(Rect.fromLTWH(statusX, labelTop - 2, statusAvailW, 18));
-                  Px.draw(canvas, resolvedStatus, s.dim, statusX, labelTop + 12, size: 11, raw: true);
+                    ..clipRect(Rect.fromLTWH(statusTextX, labelTop - 2, statusTextAvailW, 18));
+                  Px.draw(canvas, resolvedStatus, s.dim, statusTextX, labelTop + 12, size: 11, raw: true);
                   canvas.restore();
                 }
               },
             ),
             ),
           ),
-          if (resolvedStatus.isNotEmpty && resolvedStatusTip.isNotEmpty && statusAvailW > 8)
+          if (showSpinner)
             Positioned(
               left: statusX,
+              top: labelTop + dy + 2,
+              width: 10,
+              height: 10,
+              child: InlineSpinner(
+                key: const ValueKey<String>('info2003:players-spinner'),
+                size: 10,
+                color: s.dim,
+              ),
+            ),
+          if (resolvedStatus.isNotEmpty && resolvedStatusTip.isNotEmpty && statusTextAvailW > 8)
+            Positioned(
+              left: statusTextX,
               top: labelTop + dy - 1,
-              width: math.min(statusAvailW, Px.measure(resolvedStatus, size: 11, raw: true) + 4),
+              width: math.min(statusTextAvailW, Px.measure(resolvedStatus, size: 11, raw: true) + 4),
               height: 16,
               child: HoverTip(
                 message: () => resolvedStatusTip,
@@ -389,44 +409,61 @@ class InfoBody2003 extends StatelessWidget {
                 Expanded(
                   child: SizedBox(
                     width: math.max(0.0, mainW - 40),
-                    child: PxList(
-                      key: const ValueKey<String>('table:info-players'),
-                      headers: <String>['#', 'Player', 'Score', playerLastHeader],
-                      colX: <double>[0, nameX - 8, -150, -80],
-                      rows: <PxRow>[
-                        for (var i = 0; i < playerRows.length; i++)
-                          () {
-                            final meta = i < playerRowMeta.length
-                                ? playerRowMeta[i]
-                                : const (isFake: false, opacity: 1.0, heightFactor: 1.0, exiting: false, stableKey: '');
-                            final isFake = meta.isFake;
-                            return PxRow(
-                              <String>['${i + 1}', nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3],
-                              dimFirst: true,
-                              dimAll: isFake,
-                              opacity: meta.opacity,
-                              heightFactor: meta.heightFactor,
-                              exiting: meta.exiting,
-                              stableKey: meta.stableKey,
-                              suffixes: isFake ? const <int, String>{1: fakePlayerSuffix} : const <int, String>{},
-                              runs: isFake ? const <int, List<(String, Color?)>>{} : <int, List<(String, Color?)>>{1: ?_runs(playerRows[i].$1, s, c)},
-                            );
-                          }(),
-                      ],
-                      hint: playersHint,
-                      compare: naturalCompare,
-                      hintBaseline: 36,
-                      thumbBevel: false,
-                      rawCells: true,
-                      onRowMenu: (i, p) => showMenuAt(context, p, <MenuEntry>[
-                        MenuEntry('Copy name', onTap: () => Clipboard.setData(ClipboardData(text: nameRuns(playerRows[i].$1).map((x) => x.$1).join()))),
-                        MenuEntry(
-                          'Copy row',
-                          onTap: () => Clipboard.setData(
-                            ClipboardData(text: <String>[nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3].join('\t')),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          child: PxList(
+                            key: const ValueKey<String>('table:info-players'),
+                            headers: <String>['#', 'Player', 'Score', playerLastHeader],
+                            colX: <double>[0, nameX - 8, -150, -80],
+                            rows: <PxRow>[
+                              for (var i = 0; i < playerRows.length; i++)
+                                () {
+                                  final meta = i < playerRowMeta.length
+                                      ? playerRowMeta[i]
+                                      : const (isFake: false, opacity: 1.0, heightFactor: 1.0, exiting: false, stableKey: '');
+                                  final isFake = meta.isFake;
+                                  return PxRow(
+                                    <String>['${i + 1}', nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3],
+                                    dimFirst: true,
+                                    dimAll: isFake,
+                                    opacity: meta.opacity,
+                                    heightFactor: meta.heightFactor,
+                                    exiting: meta.exiting,
+                                    stableKey: meta.stableKey,
+                                    suffixes: isFake ? const <int, String>{1: fakePlayerSuffix} : const <int, String>{},
+                                    runs: isFake ? const <int, List<(String, Color?)>>{} : <int, List<(String, Color?)>>{1: ?_runs(playerRows[i].$1, s, c)},
+                                  );
+                                }(),
+                            ],
+                            hint: playersHint,
+                            compare: naturalCompare,
+                            hintBaseline: 36,
+                            thumbBevel: false,
+                            rawCells: true,
+                            onRowMenu: (i, p) => showMenuAt(context, p, <MenuEntry>[
+                              MenuEntry('Copy name', onTap: () => Clipboard.setData(ClipboardData(text: nameRuns(playerRows[i].$1).map((x) => x.$1).join()))),
+                              MenuEntry(
+                                'Copy row',
+                                onTap: () => Clipboard.setData(
+                                  ClipboardData(text: <String>[nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3].join('\t')),
+                                ),
+                              ),
+                            ]),
                           ),
                         ),
-                      ]),
+                        if (fakeFooter.isNotEmpty)
+                          PlayersFooterStrip(
+                            label: fakeFooter,
+                            tooltip: fakeFooterTip,
+                            height: 18,
+                            horizontalPadding: 4,
+                            borderColor: s.dark,
+                            textColor: s.dim,
+                            style: RehlswTheme.textOf(context).secondary,
+                          ),
+                      ],
                     ),
                   ),
                 ),

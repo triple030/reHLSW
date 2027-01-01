@@ -8,7 +8,7 @@ import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/classic/px2003.dart';
 import 'package:rehlsw/ui/servers/details_tables.dart';
 import 'package:rehlsw/ui/servers/fake_player_fade.dart';
-import 'package:rehlsw_core/rehlsw_core.dart' show PlayerInfo;
+import 'package:rehlsw_core/rehlsw_core.dart' show FilteredPlayers, PlayerInfo, VerificationPhase;
 
 PlayerCells _cell(String name, int score, {bool isFake = false}) => PlayerCells(
   name,
@@ -589,6 +589,177 @@ void main() {
       expect(exiting.single.cell.name, 'Alex#2');
       expect(rows.where((r) => !r.exiting).map((r) => r.cell.name).toList(), <String>['Alex', 'Alex']);
       tracker.clear();
+    });
+  });
+
+  group('InlineSpinner lifecycle and bottom summary footer wording', () {
+    testWidgets('InlineSpinner animates under Windows MinAnimate=0, stops on reduceMotion, and disposes with zero tickers', (tester) async {
+      // 1. Default & Windows MinAnimate=0 (disableAnimations: true): spinner rotates smoothly!
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: InlineSpinner(size: 10, color: Color(0xFF999999)),
+            ),
+          ),
+        ),
+      );
+      expect(tester.binding.transientCallbackCount, greaterThan(0), reason: 'spinner must rotate under Windows MinAnimate=0');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(InlineSpinner), findsOneWidget);
+
+      // 2. Explicit OS reduceMotion stops spinner with zero active tickers.
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(reduceMotion: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: InlineSpinner(size: 10, color: Color(0xFF999999)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.binding.transientCallbackCount, 0, reason: 'reduceMotion must paint static arc with zero active tickers');
+
+      // 3. Re-enable and unmount: zero lingering tickers on dispose.
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: false, reduceMotion: false),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: InlineSpinner(size: 10, color: Color(0xFF999999)),
+            ),
+          ),
+        ),
+      );
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      await tester.pumpWidget(const SizedBox());
+      expect(tester.binding.transientCallbackCount, 0, reason: 'unmounted InlineSpinner must leave zero active tickers');
+    });
+
+    test('fakePlayerHeaderStatus and fakePlayerFooterSummary cover all 5 footer wording cases without banned terms', () {
+      const samplePlayer = <PlayerInfo>[PlayerInfo('RealOne', 10, '5:00')];
+
+      // Active checking / filtering states spin in header and suppress bottom footer.
+      final checking = fakePlayerHeaderStatus(
+        filtered: const FilteredPlayers(samplePlayer, checking: true, phase: VerificationPhase.checking),
+        hideFakePlayers: true,
+      );
+      expect((checking.kind, checking.label, checking.spinning), (FakePlayerStatusKind.checking, 'Checking players...', true));
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, hidden: 5, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+          spinning: true,
+        ).label,
+        isEmpty,
+      );
+
+      final filtering = fakePlayerHeaderStatus(
+        filtered: const FilteredPlayers(samplePlayer, hidden: 5, filtering: true, phase: VerificationPhase.stable),
+        hideFakePlayers: true,
+        fading: true,
+      );
+      expect(
+        (filtering.kind, filtering.label, filtering.spinning),
+        (FakePlayerStatusKind.filtering, 'Fake players detected, filtering...', true),
+      );
+
+      // Case 1: Remaining real players, no map spoofing (singular + plural).
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, hidden: 1, filtering: true, phase: VerificationPhase.stable),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        '1 fake player hidden (spoofed by server)',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, hidden: 12, filtering: true, phase: VerificationPhase.stable),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        '12 fake players hidden (spoofed by server)',
+      );
+
+      // Case 2: Empty server (0 real players), no map spoofing (singular + plural).
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 1, filtering: true, phase: VerificationPhase.stable),
+          hideFakePlayers: true,
+          hasVisiblePlayers: false,
+        ).label,
+        'Server is actually empty - 1 fake player hidden',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 12, filtering: true, phase: VerificationPhase.stable),
+          hideFakePlayers: true,
+          hasVisiblePlayers: false,
+        ).label,
+        'Server is actually empty - 12 fake players hidden',
+      );
+
+      // Case 3: Remaining real players + mapSpoofing (singular + plural).
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, hidden: 1, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        '1 fake player hidden, fake maps detected (spoofed by server)',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        '12 fake players hidden, fake maps detected (spoofed by server)',
+      );
+
+      // Case 4: Empty server + mapSpoofing (singular + plural).
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 1, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: false,
+        ).label,
+        'Server is actually empty - 1 fake player hidden, fake maps detected',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(<PlayerInfo>[], hidden: 12, filtering: true, phase: VerificationPhase.stable, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: false,
+        ).label,
+        'Server is actually empty - 12 fake players hidden, fake maps detected',
+      );
+
+      // Case 5: Standalone mapSpoofing (hidden == 0 or Hide OFF).
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, mapSpoofing: true),
+          hideFakePlayers: true,
+          hasVisiblePlayers: true,
+        ).label,
+        'Fake maps detected (spoofed by server)',
+      );
+      expect(
+        fakePlayerFooterSummary(
+          filtered: const FilteredPlayers(samplePlayer, detected: 8, mapSpoofing: true),
+          hideFakePlayers: false,
+          hasVisiblePlayers: true,
+        ).label,
+        'Fake maps detected (spoofed by server)',
+      );
     });
   });
 }

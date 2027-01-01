@@ -3,33 +3,52 @@ import 'dart:math' as math;
 import 'package:rehlsw_core/rehlsw_core.dart';
 
 /// Mutually exclusive fake-player status shown in Players headers across Preview, Info, 2003 Info, and Mobile.
-enum FakePlayerStatusKind { none, checking, hidden, detected }
+enum FakePlayerStatusKind { none, checking, filtering, detected }
 
-/// Computes the calm, mutually exclusive fake-player header status and optional hover tooltip.
-({FakePlayerStatusKind kind, String label, String tooltip, int count}) fakePlayerHeaderStatus({
+/// Computes the calm, mutually exclusive fake-player header status, spinner state, and optional hover tooltip.
+({FakePlayerStatusKind kind, String label, String tooltip, int count, bool spinning}) fakePlayerHeaderStatus({
   required FilteredPlayers filtered,
   required bool hideFakePlayers,
+  bool fading = false,
 }) {
   if (hideFakePlayers) {
-    if (filtered.bridging || filtered.phase == VerificationPhase.filtering) {
-      return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
+    if (filtered.phase == VerificationPhase.filtering || fading) {
+      return (
+        kind: FakePlayerStatusKind.filtering,
+        label: 'Fake players detected, filtering...',
+        tooltip: '',
+        count: filtered.hidden,
+        spinning: true,
+      );
+    }
+    if (filtered.bridging) {
+      return (
+        kind: FakePlayerStatusKind.checking,
+        label: 'Checking players...',
+        tooltip: '',
+        count: 0,
+        spinning: true,
+      );
     }
     if (filtered.hidden > 0) {
-      final n = filtered.hidden;
-      final tip = filtered.phase == VerificationPhase.inconclusive
-          ? 'Fake players hidden. Remaining players could not be verified.'
-          : (n == 1 ? '1 fake player hidden' : '$n fake players hidden');
       return (
-        kind: FakePlayerStatusKind.hidden,
-        label: 'Fake players hidden',
-        tooltip: tip,
-        count: n,
+        kind: FakePlayerStatusKind.none,
+        label: '',
+        tooltip: '',
+        count: filtered.hidden,
+        spinning: false,
       );
     }
     if (filtered.checking || filtered.phase == VerificationPhase.checking) {
-      return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
+      return (
+        kind: FakePlayerStatusKind.checking,
+        label: 'Checking players...',
+        tooltip: '',
+        count: 0,
+        spinning: true,
+      );
     }
-    return (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0);
+    return const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false);
   }
   if (filtered.detected > 0) {
     final n = filtered.detected;
@@ -38,9 +57,55 @@ enum FakePlayerStatusKind { none, checking, hidden, detected }
       label: 'Fake players detected',
       tooltip: n == 1 ? '1 fake player detected' : '$n fake players detected',
       count: n,
+      spinning: false,
     );
   }
-  return (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0);
+  return const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false);
+}
+
+/// Computes the settled bottom summary footer inside the Players pane (suppressed while [spinning]).
+({String label, String tooltip}) fakePlayerFooterSummary({
+  required FilteredPlayers filtered,
+  required bool hideFakePlayers,
+  required bool hasVisiblePlayers,
+  bool spinning = false,
+}) {
+  if (spinning) {
+    return const (label: '', tooltip: '');
+  }
+  final mapSpoof = filtered.mapSpoofing;
+  final hiddenCount = hideFakePlayers ? filtered.hidden : 0;
+  if (hideFakePlayers && hiddenCount > 0) {
+    final String label;
+    if (!hasVisiblePlayers) {
+      if (mapSpoof) {
+        label = hiddenCount == 1
+            ? 'Server is actually empty - 1 fake player hidden, fake maps detected'
+            : 'Server is actually empty - $hiddenCount fake players hidden, fake maps detected';
+      } else {
+        label = hiddenCount == 1
+            ? 'Server is actually empty - 1 fake player hidden'
+            : 'Server is actually empty - $hiddenCount fake players hidden';
+      }
+    } else if (mapSpoof) {
+      label = hiddenCount == 1
+          ? '1 fake player hidden, fake maps detected (spoofed by server)'
+          : '$hiddenCount fake players hidden, fake maps detected (spoofed by server)';
+    } else {
+      label = hiddenCount == 1
+          ? '1 fake player hidden (spoofed by server)'
+          : '$hiddenCount fake players hidden (spoofed by server)';
+    }
+    final tip = filtered.phase == VerificationPhase.inconclusive
+        ? 'Fake players hidden. Remaining players could not be verified.'
+        : label;
+    return (label: label, tooltip: tip);
+  }
+  if (mapSpoof) {
+    const label = 'Fake maps detected (spoofed by server)';
+    return const (label: label, tooltip: label);
+  }
+  return const (label: '', tooltip: '');
 }
 
 /// Summary counts for the Preview band's Players header, keeping real bots strictly separate from

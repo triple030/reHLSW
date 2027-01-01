@@ -235,7 +235,21 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
             playersExcludeBots: f.playersExcludeBots,
             listedExcludesBots: hasClassifiedNonHumans,
           );
-    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
+    final fakeStatus = serverOffline
+        ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
+        : fakePlayerHeaderStatus(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            fading: _fadeTracker.isAnimating,
+          );
+    final fakeFooter = serverOffline
+        ? const (label: '', tooltip: '')
+        : fakePlayerFooterSummary(
+            filtered: filtered,
+            hideFakePlayers: hideFakes,
+            hasVisiblePlayers: cells.isNotEmpty,
+            spinning: fakeStatus.spinning,
+          );
     final cvars = cvarRows(family, live?.rules ?? const <(String, String)>[], gameKey: gameKeyId);
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
@@ -451,6 +465,9 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
                 caretCodes: caretCodes,
                 statusLabel: fakeStatus.label,
                 statusTip: fakeStatus.tooltip,
+                statusSpinning: fakeStatus.spinning,
+                footerLabel: fakeFooter.label,
+                footerTip: fakeFooter.tooltip,
               ),
               _ => _buildCvarsTab(
                 c,
@@ -558,6 +575,9 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     required bool caretCodes,
     String statusLabel = '',
     String statusTip = '',
+    bool statusSpinning = false,
+    String footerLabel = '',
+    String footerTip = '',
   }) {
     final statusLine = statusLabel.isEmpty ? '' : tr(statusLabel);
     final statusWidget = statusLine.isEmpty
@@ -568,13 +588,38 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
               color: c.sidebar,
               border: Border(bottom: BorderSide(color: c.separator)),
             ),
-            child: statusTip.isNotEmpty
-                ? HoverTip(
-                    message: () => tr(statusTip),
-                    raw: true,
-                    child: Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
-                  )
-                : Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+            child: Row(
+              children: <Widget>[
+                if (statusSpinning) ...<Widget>[
+                  InlineSpinner(
+                    key: const ValueKey<String>('mobile:players-spinner'),
+                    size: 11,
+                    color: compactMutedInk(c),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: statusTip.isNotEmpty
+                      ? HoverTip(
+                          message: () => tr(statusTip),
+                          raw: true,
+                          child: Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+                        )
+                      : Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+                ),
+              ],
+            ),
+          );
+    final footerWidget = footerLabel.isEmpty
+        ? null
+        : PlayersFooterStrip(
+            label: footerLabel,
+            tooltip: footerTip,
+            horizontalPadding: 12,
+            verticalPadding: 6,
+            borderColor: c.separator,
+            textColor: compactMutedInk(c),
+            style: t.secondary,
           );
     if (renderedPlayers.isEmpty) {
       if (!queries && !wardogs || hint == needsDesktopQueriesNote) {
@@ -584,14 +629,15 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       final emptyBody = _buildEmptyHint(
         PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
       );
-      if (statusWidget == null) {
+      if (statusWidget == null && footerWidget == null) {
         return emptyBody;
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          statusWidget,
+          ?statusWidget,
           Expanded(child: emptyBody),
+          ?footerWidget,
         ],
       );
     }
@@ -666,14 +712,15 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
         );
       },
     );
-    if (statusWidget == null) {
+    if (statusWidget == null && footerWidget == null) {
       return list;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        statusWidget,
+        ?statusWidget,
         Expanded(child: list),
+        ?footerWidget,
       ],
     );
   }

@@ -29,6 +29,7 @@ class FilteredPlayers {
     this.bridging = false,
     this.phase = VerificationPhase.idle,
     this.provisionalHidden = 0,
+    this.mapSpoofing = false,
   });
 
   final List<PlayerInfo> visible;
@@ -46,8 +47,11 @@ class FilteredPlayers {
   /// Explicit verification phase (`idle`, `checking`, `filtering`, `stable`, `inconclusive`).
   final VerificationPhase phase;
 
-  /// Number of `< 15s` newcomers currently held provisionally for 2 ticks on an already-proven fake server.
+  /// Number of newly arrived non-ghost players currently held provisionally for 2 ticks on an already-proven fake server.
   final int provisionalHidden;
+
+  /// True when continuous-player map spoofing (rapid map cycling or bounce-back) is active.
+  final bool mapSpoofing;
 }
 
 class _DupSnapshot {
@@ -84,6 +88,9 @@ class FakePlayerFilter {
   static const int _aAnchorMaxAgeMs = 3600;
   static const int _aAnchorPruneMs = 6000;
   static const int _aMaxAnchors = 8;
+  static const int _aMapWindowMs = 20000;
+  static const int _aMapMaxSamples = 12;
+  static const int _aMapSpoofExpireMs = 60000;
 
   static const int _bMaxDtMs = 10000;
   static const int _bProofWindowMs = 45000;
@@ -132,8 +139,10 @@ class FakePlayerFilter {
   int _aPendingMapTicks = 0;
   bool _aPendingMapHadContinuity = false;
   String _aDisplayMap = '';
-  final List<String> _aMapWindow = <String>[];
+  final List<(int, String, bool)> _aMapSamples = <(int, String, bool)>[];
+  final List<int> _aMapBounceTimes = <int>[];
   bool _aMapSpoofing = false;
+  int? _aLastMapSpoofMs;
   Map<String, (double, bool)> _aPrevTimed = <String, (double, bool)>{};
   Set<String> _aPrevInvalidNames = <String>{};
   List<double> _aPrevAllDurs = <double>[];
@@ -149,6 +158,9 @@ class FakePlayerFilter {
   final List<int> _aEventTimes = <int>[];
   final Map<String, _GhostEntry> _aGhosts = <String, _GhostEntry>{};
   final Map<String, int> _aNewcomerHoldTicks = <String, int>{};
+  final Map<String, int> _aRealStableStreak = <String, int>{};
+  final Map<String, PlayerInfo> _aLastVisibleReal = <String, PlayerInfo>{};
+  final Map<String, int> _aDepartureGrace = <String, int>{};
   int _aSplitConfirmCount = 0;
   int? _aLastStrongSplitMs;
   bool _aServerProven = false;
@@ -262,8 +274,10 @@ class FakePlayerFilter {
     _aPendingMapTicks = 0;
     _aPendingMapHadContinuity = false;
     _aDisplayMap = '';
-    _aMapWindow.clear();
+    _aMapSamples.clear();
+    _aMapBounceTimes.clear();
     _aMapSpoofing = false;
+    _aLastMapSpoofMs = null;
     _aPrevTimed = <String, (double, bool)>{};
     _aPrevInvalidNames = <String>{};
     _aPrevAllDurs = <double>[];
@@ -279,6 +293,9 @@ class FakePlayerFilter {
     _aEventTimes.clear();
     _aGhosts.clear();
     _aNewcomerHoldTicks.clear();
+    _aRealStableStreak.clear();
+    _aLastVisibleReal.clear();
+    _aDepartureGrace.clear();
     _aSplitConfirmCount = 0;
     _aLastStrongSplitMs = null;
     _aServerProven = false;
