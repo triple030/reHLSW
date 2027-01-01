@@ -527,6 +527,9 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
     mode = risingStorm2Mode(mode.isNotEmpty ? mode : desc);
   } else if (d.key == 'blackmesa' || app == 362890) {
     mode = blackMesaMode(mode.isNotEmpty ? mode : desc);
+  } else if (d.key == 'unturned' || app == 304930) {
+    final kwMode = unturnedModeFromKeywords(keywords);
+    mode = kwMode.isNotEmpty ? kwMode : sanitizeMode(d, mode);
   } else if (mode.isEmpty && map.isNotEmpty && isHllServer(d.key, gamedir: folder, appId: app)) {
     mode = hllModeFromMap(map);
   } else if (mode.isNotEmpty) {

@@ -560,6 +560,16 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
 
   static const List<String> _infoKeys = <String>['Game', 'Players', 'Map', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat', 'Ranking'];
 
+  static bool _isReadOnlyDisplayCvar(String gameKey, String cvarName) {
+    final name = cvarName.toLowerCase();
+    return switch (gameKey) {
+      'projectzomboid' || 'rust' => name == 'description',
+      'vrising' => name == 'description' || name == 'desc',
+      'unturned' => name == 'browser_desc_hint' || name == 'browser_desc_full',
+      _ => false,
+    };
+  }
+
   Object? _keyWidthFor;
   double _keyWidthNow = 0;
 
@@ -745,8 +755,9 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
           ],
         ),
       ));
-    if (f.map.isNotEmpty) {
-      rows.add(('Map', value(detailMapName(f.game, f.map))));
+    final mapShown = detailMapName(f.game, f.map, folder: f.folder, name: f.name);
+    if (mapShown.isNotEmpty) {
+      rows.add(('Map', value(mapShown)));
     }
     for (final k in const ['Difficulty', 'Server', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Anticheat', 'Version', 'Clients', 'AddOns', 'Mutators']) {
       final v = detail(k) ?? (k == 'Version' ? detail('Server version') : null);
@@ -1146,8 +1157,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                           'uptime',
                           'roundtime',
                         }.contains(one[0].toLowerCase());
-                    final isPzReadOnly = gameKeyId == 'projectzomboid' && one != null && one[0].toLowerCase() == 'description';
-                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isPzReadOnly;
+                    final isDisplayReadOnly = one != null && _isReadOnlyDisplayCvar(gameKeyId, one[0]);
+                    final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isDisplayReadOnly;
                     return <MenuEntry>[
                       MenuEntry(
                         'Change value...',
@@ -1688,8 +1699,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
                                 'uptime',
                                 'roundtime',
                               }.contains(one[0].toLowerCase());
-                          final isPzReadOnly = gameKeyId == 'projectzomboid' && one != null && one[0].toLowerCase() == 'description';
-                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isPzReadOnly;
+                          final isDisplayReadOnly = one != null && _isReadOnlyDisplayCvar(gameKeyId, one[0]);
+                          final editable = one != null && one.length >= 2 && !metaNames.contains(one[0]) && !isFbReadOnly && !isDisplayReadOnly;
                           return <MenuEntry>[
                             MenuEntry(
                               'Change value...',

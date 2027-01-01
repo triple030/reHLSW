@@ -246,7 +246,31 @@ final RegExp _ipPortRx = RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}:\d{2,5}\b');
 final RegExp _blockArtRx = RegExp(r'[\u2588\u2593\u2592\u2591]{3,}');
 final RegExp _pctHexRx = RegExp(r'%([0-9A-Fa-f]{2})');
 
-const Set<String> _spamProneModeGames = {'dayz', 'unturned', 'multitheftauto'};
+const Set<String> _spamProneModeGames = {'dayz', 'multitheftauto'};
+
+const Map<String, String> _unturnedAllowModes = {
+  'pvp': 'PvP',
+  'pve': 'PvE',
+};
+
+/// Unturned PvP/PvE mode from comma-separated A2S/Steam keywords (`PVP` or `PVE`).
+/// Returns empty when absent or contradictory (`PVP` and `PVE` both present).
+String unturnedModeFromKeywords(String keywords) {
+  if (keywords.isEmpty) return '';
+  var hasPvp = false;
+  var hasPve = false;
+  for (final raw in keywords.split(',')) {
+    final t = raw.trim().toLowerCase();
+    if (t == 'pvp') {
+      hasPvp = true;
+    } else if (t == 'pve') {
+      hasPve = true;
+    }
+  }
+  if (hasPvp && !hasPve) return 'PvP';
+  if (hasPve && !hasPvp) return 'PvE';
+  return '';
+}
 
 const Map<String, String> _vrisingAllowModes = {
   'pvp': 'PvP',
@@ -320,6 +344,9 @@ String sanitizeMode(GameDef? d, String raw) {
   if (key == 'dayz' || app == 221100) {
     return _dayzAllowModes[_norm(s)] ?? '';
   }
+  if (key == 'unturned' || app == 304930) {
+    return _unturnedAllowModes[_norm(s)] ?? '';
+  }
   if (_spamProneModeGames.contains(key) && s.runes.length > 40) return '';
   return s.runes.length > 64 ? String.fromCharCodes(s.runes.take(64)) : s;
 }
@@ -370,6 +397,11 @@ String descMode(Catalog c, GameDef d, ServerRecord f) {
   if (key == 'dinodday' || app == 70000) {
     if (f.mode.isNotEmpty) return f.mode;
     return dinoDDayMode(d, f.desc, keywords);
+  }
+  if (key == 'unturned' || app == 304930) {
+    final kwMode = unturnedModeFromKeywords(keywords);
+    if (kwMode.isNotEmpty) return kwMode;
+    return sanitizeMode(d, f.mode);
   }
   if (f.mode.isNotEmpty) return sanitizeMode(d, f.mode);
   // Strip rich-text and caret tags before matching against game/folder names or truncating.

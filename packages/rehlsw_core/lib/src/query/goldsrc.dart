@@ -256,6 +256,8 @@ ServerRecord? parseSourceInfo(GameDef d, Uint8List r, Endpoint from, int pingMs)
       mode = spaceEngineersModeFromKeywords(keywords);
     } else if (d.key == 'left4dead' || real == 500) {
       mode = l4d1ModeFromKeywords(keywords);
+    } else if (d.key == 'unturned' || real == 304930) {
+      mode = unturnedModeFromKeywords(keywords);
     }
   }
   if (caret && mode.isNotEmpty) {

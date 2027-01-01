@@ -300,6 +300,8 @@ ServerRecord? steamRow(GameDef d, Object? e, String goldVersion) {
       mode = l4d1ModeFromKeywords(gametype);
     } else if (d.key == 'dinodday' || app == 70000) {
       mode = dinoDDayMode(d, '', gametype);
+    } else if (d.key == 'unturned' || app == 304930) {
+      mode = unturnedModeFromKeywords(gametype);
     } else if (map.isNotEmpty && isHllServer(d.key, gamedir: folder, appId: app)) {
       mode = hllModeFromMap(map);
     }

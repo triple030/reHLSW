@@ -245,6 +245,9 @@ class ServerRow {
   /// True when this row represents a Project Zomboid server.
   bool get isProjectZomboidRow => isProjectZomboidServer(game: game, folder: folder);
 
+  /// True when this row represents a Valheim server.
+  bool get isValheimRow => isValheimServer(game: game, folder: folder);
+
   /// True when this row represents a Quake 2 server.
   bool get isQuake2Row => gameLower == 'quake 2' || gameLower == 'quake2';
 
@@ -366,7 +369,7 @@ class ServerRow {
 
   String _computeDisplayMap() {
     if (isOpenRaRow && _openRaHexHashRx.hasMatch(map.trim())) return '';
-    final cleaned = displayMapName(game, map, folder: folder);
+    final cleaned = displayMapName(game, map, folder: folder, name: name);
     if (isDoom3Row && cleaned.isNotEmpty) {
       final stripped = cleaned.replaceFirst(_doom3MapPrefixRx, '');
       if (stripped.isNotEmpty) return stripped;
@@ -403,6 +406,9 @@ class ServerRow {
         return '$mapLower $cleanLower';
       }
       return mapLower;
+    }
+    if (isValheimRow && displayMap.isEmpty) {
+      return '';
     }
     return mapLower;
   }
@@ -970,6 +976,7 @@ String _steamDummyGameKey(String gameKey, String game, int appId) {
     'dinodday' || 'dino d-day' => 'dinodday',
     'vrising' || 'v rising' => 'vrising',
     'hellletloose' || 'hell let loose' => 'hellletloose',
+    '7daystodie' || '7 days to die' => '7daystodie',
     _ => '',
   };
   final k = gameKey.trim();
@@ -987,6 +994,7 @@ String _steamDummyGameKey(String gameKey, String game, int appId) {
     70000 => 'dinodday',
     1604030 => 'vrising',
     686810 => 'hellletloose',
+    251570 => '7daystodie',
     _ => '',
   };
 }

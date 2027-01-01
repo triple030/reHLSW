@@ -1,11 +1,12 @@
 /// The server info (06-server-info S1 to S13): detail lines, add-ons, players, cvars, latency, refresh and auto retry.
 library;
 
+import 'dart:convert';
 import 'dart:math';
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
-import '../common/text.dart' show compareNatural;
+import '../common/text.dart' show TextSafe, compareNatural, stripRichTextTags;
 import '../join/join_templates.dart';
 import '../query/family.dart' show tableMode;
 import '../query/l4d2.dart'
@@ -87,6 +88,7 @@ List<(String, String)> detailLines(
         limit('timeleft', 'min left', 'min left');
       }
       final isPz = d.key == 'projectzomboid' || r.info?.appId == 108600;
+      final isBaro = d.key == 'barotrauma' || r.info?.appId == 602960;
       if (isPz) {
         for (final pair in projectZomboidDetailLines(
           pvpRule: rr('pvp'),
@@ -96,8 +98,20 @@ List<(String, String)> detailLines(
         )) {
           add(pair.$1, pair.$2);
         }
+      } else if (isBaro) {
+        final baroFf = rr('friendlyfireenabled');
+        if (_ruleTruthy(baroFf)) {
+          add('Friendly Fire', 'Yes');
+        } else if (_ruleExplicitFalse(baroFf)) {
+          add('Friendly Fire', 'No');
+        }
       } else {
-        add('Friendly Fire', yesNo(rr('mp_friendlyfire')));
+        final mpFf = rr('mp_friendlyfire');
+        if (mpFf != null && mpFf.trim().isNotEmpty) {
+          add('Friendly Fire', yesNo(mpFf));
+        } else if (_mpFriendlyFireGameKeys.contains(d.key)) {
+          add('Friendly Fire', 'Not set');
+        }
       }
       final rawInfoVer = r.info?.version ?? '';
       final pzRuleVer = isPz ? (rr('version') ?? '') : '';
@@ -498,6 +512,39 @@ String _cleanRehldsVersion(String? raw) {
 const Set<int> _goldSrcAppIds = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 130, 225840};
 final RegExp _valveAppIdRx = RegExp(r'^valve:appid=(\d+)');
 
+/// Classic GoldSrc and Source games that expose `mp_friendlyfire` (so missing rules still report `Not set`).
+const Set<String> _mpFriendlyFireGameKeys = {
+  'counterstrike16',
+  'cs_cz',
+  'dod_13',
+  'halflife_steam',
+  'halflife_won',
+  'halflife_xash3d',
+  'svencoop',
+  'tfc',
+  'ageofchivalry',
+  'blackmesa',
+  'counterstrike_go',
+  'cs_source',
+  'dinodday',
+  'dod_source',
+  'dystopia',
+  'empires',
+  'fistfulfrags',
+  'fortressforever',
+  'garrysmod',
+  'halflife2dm',
+  'insurgency',
+  'left4dead',
+  'left4dead2',
+  'nmrih',
+  'nucleardawn',
+  'piratesvikings',
+  'synergy',
+  'teamfortress2',
+  'zombiepanic',
+};
+
 /// How a Steamworks game interprets the A2S/Steam `secure` byte.
 enum SteamSecurePolicy { vac, eac, battleye, ignoreSecure }
 
@@ -621,7 +668,11 @@ String antiCheatOf(GameDef? d, {Map<String, String> rules = const {}, ServerReco
     }
   }
   for (final e in rules.entries) {
-    merged[e.key.toLowerCase()] = e.value;
+    final k = e.key.toLowerCase();
+    if (k == 'keywords' && e.value.trim().isEmpty && (merged['keywords'] ?? '').isNotEmpty) {
+      continue;
+    }
+    merged[k] = e.value;
   }
 
   String? val(String k) => merged[k];
@@ -640,6 +691,10 @@ String antiCheatOf(GameDef? d, {Map<String, String> rules = const {}, ServerReco
       ? const <String>{}
       : {for (final t in kwRaw.toLowerCase().split(_kwSplitRx)) if (t.isNotEmpty) t};
   final isArma3 = key == 'arma3' || app == 107410;
+  final isUnturned = key == 'unturned' || app == 304930;
+  final unturnedKwTokens = !isUnturned || kwRaw.isEmpty
+      ? const <String>{}
+      : {for (final t in kwRaw.toLowerCase().split(',')) if (t.trim().isNotEmpty) t.trim()};
 
   final steamSecureAllowed = d == null || d.hasValveMaster || rules.keys.any((k) => k.toLowerCase() == 'secure');
   final rawSecureOn = _ruleTruthy(val('vac')) || (steamSecureAllowed && _ruleTruthy(val('secure')));
@@ -673,7 +728,8 @@ String antiCheatOf(GameDef? d, {Map<String, String> rules = const {}, ServerReco
       kwTokens.contains('battleye') ||
       kwTokens.contains('battleye:1') ||
       kwTokens.contains('battleye=1') ||
-      (isArma3 && kwTokens.contains('bt'));
+      (isArma3 && kwTokens.contains('bt')) ||
+      (isUnturned && unturnedKwTokens.contains('bey'));
   if (beExplicitOn) {
     addTool('BattlEye');
   }
@@ -699,6 +755,7 @@ String antiCheatOf(GameDef? d, {Map<String, String> rules = const {}, ServerReco
 
   final hasExplicitSignal = merged.keys.any(_explicitAcKeys.contains) ||
       (isArma3 && kwTokens.contains('bf')) ||
+      (isUnturned && unturnedKwTokens.contains('ben')) ||
       ((policy == SteamSecurePolicy.vac || policy == SteamSecurePolicy.eac) &&
           (has('vac') || (has('secure') && steamSecureAllowed)));
   return hasExplicitSignal ? 'None' : '';
@@ -843,6 +900,143 @@ List<String> _zomboidMods(String? raw) {
     if (seen.add(tl)) out.add(t);
   }
   return out;
+}
+
+final RegExp _baroPkgKeyRx = RegExp(r'^contentpackage(\d{1,3})$', caseSensitive: false);
+final RegExp _baroHashRx = RegExp(r'^[0-9a-fA-F]{32}$');
+final RegExp _unityBrTagRx = RegExp(r'<br[ \t]*/?>', caseSensitive: false);
+final RegExp _unturnedDescLineKeyRx = RegExp(r'^browser_desc_full_line_(\d+)$', caseSensitive: false);
+final RegExp _rustDescChunkKeyRx = RegExp(r'^description_(\d{1,2})$', caseSensitive: false);
+final RegExp _vrisingDescChunkKeyRx = RegExp(r'^desc(\d{1,3})$', caseSensitive: false);
+final RegExp _vrisingSettingsBlobKeyRx = RegExp(r'^settings\d+$', caseSensitive: false);
+final RegExp _strictBase64Rx = RegExp(r'^[A-Za-z0-9+/]+={0,2}$');
+final RegExp _base64AlphabetRx = RegExp(r'^[A-Za-z0-9+/=]+$');
+
+const int _maxDecodedDescBytes = 6144;
+const int _maxWorkingDescChars = 8192;
+
+String _cleanDisplayDescription(String raw, {bool stripUnity = false}) {
+  if (raw.isEmpty) return '';
+  final capped = raw.length > _maxWorkingDescChars ? raw.substring(0, _maxWorkingDescChars) : raw;
+  var s = stripUnity ? capped.replaceAll(_unityBrTagRx, ' ') : capped;
+  s = s
+      .replaceAll(r'\r\n', ' ')
+      .replaceAll(r'\n', ' ')
+      .replaceAll(r'\r', ' ')
+      .replaceAll(r'\t', ' ')
+      .replaceAll('\r\n', ' ')
+      .replaceAll('\n', ' ')
+      .replaceAll('\r', ' ')
+      .replaceAll('\t', ' ');
+  if (stripUnity) {
+    s = stripRichTextTags(s, unityBare: true);
+  }
+  s = s.replaceAll(_pzMultiSpaceRx, ' ').trim();
+  s = TextSafe.clean(s, _maxWorkingDescChars).replaceAll(_pzMultiSpaceRx, ' ').trim();
+  return _truncatePzText(s, _pzMaxDescChars);
+}
+
+String _cleanUnityDisplayText(String raw) => _cleanDisplayDescription(raw, stripUnity: true);
+
+String _cleanRustDescription(String raw) => _cleanDisplayDescription(raw);
+
+String _decodeUnturnedFullDesc(Map<int, String> chunks, int? declaredCount) {
+  if (chunks.isEmpty) return '';
+  if (declaredCount != null && (declaredCount <= 0 || declaredCount > _pzMaxDescChunks || declaredCount != chunks.length)) {
+    return '';
+  }
+  if (chunks.length > _pzMaxDescChunks) return '';
+  final ordered = <String>[];
+  var totalChars = 0;
+  for (var i = 0; i < chunks.length; i++) {
+    final part = chunks[i];
+    if (part == null) return '';
+    totalChars += part.length;
+    if (totalChars > _maxWorkingDescChars) return '';
+    if (part.isNotEmpty && !_base64AlphabetRx.hasMatch(part)) return '';
+    ordered.add(part);
+  }
+  if (totalChars == 0) return '';
+  final bytes = <int>[];
+  try {
+    final joined = ordered.join();
+    if (joined.length % 4 == 0 && _strictBase64Rx.hasMatch(joined)) {
+      final decoded = base64.decode(joined);
+      if (decoded.length > _maxDecodedDescBytes) return '';
+      bytes.addAll(decoded);
+    } else {
+      for (final part in ordered) {
+        if (part.isEmpty) continue;
+        if (part.length % 4 != 0 || !_strictBase64Rx.hasMatch(part)) return '';
+        final decoded = base64.decode(part);
+        if (bytes.length + decoded.length > _maxDecodedDescBytes) return '';
+        bytes.addAll(decoded);
+      }
+    }
+  } on FormatException {
+    return '';
+  }
+  if (bytes.isEmpty) return '';
+  for (final b in bytes) {
+    if ((b < 0x20 && b != 0x09 && b != 0x0A && b != 0x0D) || b == 0x7F) {
+      return '';
+    }
+  }
+  try {
+    final text = utf8.decode(bytes, allowMalformed: false);
+    return _cleanUnityDisplayText(text);
+  } on FormatException {
+    return '';
+  }
+}
+
+String _barotraumaAddOnsLabel(LiveResult r) {
+  final byIdx = <int, String>{};
+  for (final kv in r.rules) {
+    final m = _baroPkgKeyRx.firstMatch(kv.$1);
+    if (m == null) continue;
+    final idx = int.tryParse(m.group(1)!);
+    if (idx == null || idx < 0 || idx > 999 || byIdx.containsKey(idx)) continue;
+    final val = kv.$2.trim();
+    if (val.isEmpty) continue;
+    final lastComma = val.lastIndexOf(',');
+    final prevComma = lastComma > 0 ? val.lastIndexOf(',', lastComma - 1) : -1;
+    if (prevComma <= 0) continue;
+    final name = val.substring(0, prevComma).trim();
+    final hash = val.substring(prevComma + 1, lastComma).trim();
+    final workshopId = val.substring(lastComma + 1).trim();
+    if (name.isEmpty || !_baroHashRx.hasMatch(hash)) continue;
+    if (workshopId.isNotEmpty && !_pzDigitsOnlyRx.hasMatch(workshopId)) continue;
+    byIdx[idx] = name;
+  }
+  final orderedIdx = byIdx.keys.toList()..sort();
+  var observedVanilla = 0;
+  final mods = <String>[];
+  for (final idx in orderedIdx) {
+    final name = byIdx[idx]!;
+    if (name.toLowerCase() == 'vanilla') {
+      observedVanilla++;
+      continue;
+    }
+    final clean = TextSafe.clean(name, 80).trim();
+    if (clean.isNotEmpty) mods.add(clean);
+  }
+  final pkgCount = _zomboidModCount(r.rule('packagecount'));
+  if (mods.isNotEmpty) {
+    final rawTotal = pkgCount != null ? max(0, pkgCount - (observedVanilla > 0 ? 1 : 0)) : 0;
+    final total = max(mods.length, rawTotal);
+    final shown = mods.take(3).toList();
+    final extra = total - shown.length;
+    return extra > 0 ? '${shown.join(', ')} (+$extra more)' : shown.join(', ');
+  }
+  if (observedVanilla > 0 && pkgCount != null && pkgCount > 1) {
+    final rem = pkgCount - 1;
+    return rem == 1 ? '1 mod' : '$rem mods';
+  }
+  if (observedVanilla == 0 && pkgCount != null && pkgCount > 1) {
+    return '$pkgCount packages';
+  }
+  return '';
 }
 
 List<String> _alienArenaMods(String? raw) {
@@ -1012,6 +1206,13 @@ Map<String, List<String>> addOnsOf(Catalog c, GameDef d, LiveResult r) {
       if (!plugins.contains(label)) plugins.add(label);
     }
   }
+  if (d.key == 'barotrauma' || r.info?.appId == 602960) {
+    final label = _barotraumaAddOnsLabel(r);
+    if (label.isNotEmpty) {
+      final plugins = found.putIfAbsent('Plugin', () => []);
+      if (!plugins.contains(label)) plugins.add(label);
+    }
+  }
   if (d.key == 'alienarena') {
     final mods = _alienArenaMods(r.rule('mods'));
     if (mods.isNotEmpty) {
@@ -1068,14 +1269,81 @@ String playerListHint({required bool answered, required int players}) =>
     !answered ? 'The server did not answer.' : (players == 0 ? 'Nobody is playing.' : 'The server does not list its players.');
 String playerThirdColumn(String family) => family == 'goldsrc' ? 'Time' : 'Ping';
 
-final RegExp _emptyDescCvarRx = RegExp(r'^description_\d{2}$');
+final RegExp _emptyDescCvarRx = RegExp(r'^description_\d{1,2}$', caseSensitive: false);
+
+void _mergeIndexedDescriptionRows(
+  List<(String, String)> rows, {
+  required Set<int> dropIndices,
+  required Map<int, String> nonEmptyChunks,
+  required Set<int> seenIndices,
+  required List<int> standaloneIndices,
+  required String Function(String) clean,
+}) {
+  var cleaned = '';
+  if (nonEmptyChunks.isNotEmpty) {
+    final ordered = nonEmptyChunks.keys.toList()..sort();
+    final maxIdx = ordered.last;
+    var hasMissingInterior = false;
+    for (var i = 0; i < maxIdx; i++) {
+      if (!seenIndices.contains(i)) {
+        hasMissingInterior = true;
+        break;
+      }
+    }
+    final sb = StringBuffer();
+    for (final idx in ordered) {
+      sb.write(nonEmptyChunks[idx]);
+      if (sb.length >= _maxWorkingDescChars) break;
+    }
+    cleaned = clean(sb.toString());
+    if (hasMissingInterior && cleaned.isNotEmpty && !cleaned.endsWith('...')) {
+      cleaned = cleaned.length + 4 <= _pzMaxDescChars
+          ? '$cleaned ...'
+          : _truncatePzText(cleaned, _pzMaxDescChars, forceEllipsis: true);
+    }
+  }
+  final firstStandalone = standaloneIndices.isNotEmpty ? standaloneIndices.first : -1;
+  final standaloneSet = standaloneIndices.toSet();
+  var standClean = '';
+  for (final idx in standaloneIndices) {
+    final c = clean(rows[idx].$2);
+    if (c.isNotEmpty) {
+      standClean = c;
+      break;
+    }
+  }
+  final merged = <(String, String)>[];
+  var replacedStandalone = false;
+  for (var i = 0; i < rows.length; i++) {
+    if (dropIndices.contains(i)) continue;
+    if (standaloneSet.contains(i)) {
+      if (i == firstStandalone) {
+        final val = standClean.isNotEmpty ? standClean : cleaned;
+        if (val.isNotEmpty) merged.add((rows[i].$1, val));
+        replacedStandalone = true;
+      }
+    } else {
+      merged.add(rows[i]);
+    }
+  }
+  if (!replacedStandalone && cleaned.isNotEmpty) {
+    merged.add(('description', cleaned));
+  }
+  rows
+    ..clear()
+    ..addAll(merged);
+}
 
 /// S9: the cvar rows: numbered 01, 02 ...; GoldSrc and Source sorted naturally by key ignoring case;
-/// empty keys, empty Q3 challenge, and empty Rust description_XX cvars dropped.
-/// When [gameKey] is `projectzomboid`, chunked `description:1/N`..`N/N` entries are reassembled in numeric order
-/// and cleaned of PZ rich-text tags into a single `description` row.
+/// empty keys, empty Q3 challenge, and empty Rust description_X / description_XX cvars dropped.
+/// When [gameKey] is `projectzomboid`, `rust`, `vrising`, or `unturned`, game-specific chunked descriptions,
+/// Unity markup, and opaque binary settings blobs are cleaned for display without mutating wire rules.
 List<List<String>> cvarRows(String family, List<(String, String)> rules, {String gameKey = ''}) {
-  final isPz = gameKey.trim().toLowerCase() == 'projectzomboid';
+  final normGame = gameKey.trim().toLowerCase();
+  final isPz = normGame == 'projectzomboid';
+  final isRust = normGame == 'rust';
+  final isVRising = normGame == 'vrising';
+  final isUnturned = normGame == 'unturned';
   final l = <(String, String)>[];
   final pzChunks = <int, String>{};
   final pzChunkIndices = <int>[];
@@ -1084,11 +1352,106 @@ List<List<String>> cvarRows(String family, List<(String, String)> rules, {String
   var pzHasStandaloneDesc = false;
   var pzStandaloneDescIdx = -1;
 
+  final rustChunks = <int, String>{};
+  final rustSeenIndices = <int>{};
+  final rustChunkIndices = <int>{};
+  final rustStandaloneIndices = <int>[];
+
+  final vrChunks = <int, String>{};
+  final vrSeenIndices = <int>{};
+  final vrChunkIndices = <int>{};
+  final vrStandaloneIndices = <int>[];
+
+  final utChunks = <int, String>{};
+  final utDropIndices = <int>{};
+  var utChunksValid = true;
+  var utCountValid = true;
+  int? utDeclaredCount;
+  final utStandaloneIndices = <int>[];
+
   for (final r in rules) {
     final k = r.$1;
     if (k.isEmpty) continue;
-    if (family == 'q3' && k.toLowerCase() == 'challenge' && r.$2.trim().isEmpty) continue;
+    final kl = k.toLowerCase();
+    if (family == 'q3' && kl == 'challenge' && r.$2.trim().isEmpty) continue;
+    if (isRust) {
+      final rm = _rustDescChunkKeyRx.firstMatch(k);
+      if (rm != null) {
+        final idx = int.tryParse(rm.group(1)!);
+        if (idx != null) {
+          rustSeenIndices.add(idx);
+          if (r.$2.isNotEmpty) {
+            rustChunks.putIfAbsent(idx, () => r.$2);
+            rustChunkIndices.add(l.length);
+            l.add(r);
+          }
+          continue;
+        }
+      }
+      if (kl == 'description') {
+        rustStandaloneIndices.add(l.length);
+      }
+    }
     if (_emptyDescCvarRx.hasMatch(k) && r.$2.trim().isEmpty) continue;
+    if (isVRising) {
+      if (_vrisingSettingsBlobKeyRx.hasMatch(k)) continue;
+      final vm = _vrisingDescChunkKeyRx.firstMatch(k);
+      if (vm != null) {
+        final idx = int.tryParse(vm.group(1)!);
+        if (idx != null && idx >= 0 && idx < _pzMaxDescChunks) {
+          vrSeenIndices.add(idx);
+          if (r.$2.isNotEmpty) {
+            vrChunks.putIfAbsent(idx, () => r.$2);
+            vrChunkIndices.add(l.length);
+            l.add(r);
+          }
+          continue;
+        }
+      }
+      if (kl == 'description' || kl == 'desc') {
+        vrStandaloneIndices.add(l.length);
+      }
+    }
+    if (isUnturned) {
+      if (kl == 'browser_desc_hint') {
+        final cleanHint = _cleanUnityDisplayText(r.$2);
+        if (cleanHint.isNotEmpty) l.add((k, cleanHint));
+        continue;
+      }
+      if (kl == 'browser_desc_full_count') {
+        final cs = r.$2.trim();
+        if (_pzDigitsOnlyRx.hasMatch(cs)) {
+          final parsed = int.tryParse(cs);
+          if (parsed == null || parsed > _pzMaxDescChunks) {
+            utCountValid = false;
+          } else if (utDeclaredCount != null && utDeclaredCount != parsed) {
+            utCountValid = false;
+          } else {
+            utDeclaredCount = parsed;
+          }
+        } else {
+          utCountValid = false;
+        }
+        continue;
+      }
+      final um = _unturnedDescLineKeyRx.firstMatch(k);
+      if (um != null) {
+        final idx = int.tryParse(um.group(1)!);
+        if (idx == null || idx < 0 || idx >= _pzMaxDescChunks) {
+          utChunksValid = false;
+        } else if (utChunks.containsKey(idx) && utChunks[idx] != r.$2) {
+          utChunksValid = false;
+        } else {
+          utChunks[idx] = r.$2;
+        }
+        utDropIndices.add(l.length);
+        l.add(r);
+        continue;
+      }
+      if (kl == 'browser_desc_full') {
+        utStandaloneIndices.add(l.length);
+      }
+    }
     if (isPz) {
       final cm = _pzDescChunkKeyRx.firstMatch(k);
       if (cm != null) {
@@ -1105,7 +1468,7 @@ List<List<String>> cvarRows(String family, List<(String, String)> rules, {String
         } else {
           pzChunksValid = false;
         }
-      } else if (k.toLowerCase() == 'description') {
+      } else if (kl == 'description') {
         pzHasStandaloneDesc = true;
         pzStandaloneDescIdx = l.length;
       }
@@ -1149,6 +1512,56 @@ List<List<String>> cvarRows(String family, List<(String, String)> rules, {String
       final cleaned = cleanProjectZomboidDescription(l[pzStandaloneDescIdx].$2);
       l[pzStandaloneDescIdx] = (l[pzStandaloneDescIdx].$1, cleaned);
     }
+  } else if (isRust && (rustChunkIndices.isNotEmpty || rustStandaloneIndices.isNotEmpty)) {
+    _mergeIndexedDescriptionRows(
+      l,
+      dropIndices: rustChunkIndices,
+      nonEmptyChunks: rustChunks,
+      seenIndices: rustSeenIndices,
+      standaloneIndices: rustStandaloneIndices,
+      clean: _cleanRustDescription,
+    );
+  } else if (isVRising && (vrChunkIndices.isNotEmpty || vrStandaloneIndices.isNotEmpty)) {
+    _mergeIndexedDescriptionRows(
+      l,
+      dropIndices: vrChunkIndices,
+      nonEmptyChunks: vrChunks,
+      seenIndices: vrSeenIndices,
+      standaloneIndices: vrStandaloneIndices,
+      clean: _cleanUnityDisplayText,
+    );
+  } else if (isUnturned && (utDropIndices.isNotEmpty || utStandaloneIndices.isNotEmpty)) {
+    final decoded = (utChunksValid && utCountValid) ? _decodeUnturnedFullDesc(utChunks, utDeclaredCount) : '';
+    final firstStandalone = utStandaloneIndices.isNotEmpty ? utStandaloneIndices.first : -1;
+    final standaloneSet = utStandaloneIndices.toSet();
+    var standClean = '';
+    for (final idx in utStandaloneIndices) {
+      final c = _cleanUnityDisplayText(l[idx].$2);
+      if (c.isNotEmpty) {
+        standClean = c;
+        break;
+      }
+    }
+    final merged = <(String, String)>[];
+    var replacedStandalone = false;
+    for (var i = 0; i < l.length; i++) {
+      if (utDropIndices.contains(i)) continue;
+      if (standaloneSet.contains(i)) {
+        if (i == firstStandalone) {
+          final val = standClean.isNotEmpty ? standClean : decoded;
+          if (val.isNotEmpty) merged.add((l[i].$1, val));
+          replacedStandalone = true;
+        }
+      } else {
+        merged.add(l[i]);
+      }
+    }
+    if (!replacedStandalone && decoded.isNotEmpty) {
+      merged.add(('Browser_Desc_Full', decoded));
+    }
+    l
+      ..clear()
+      ..addAll(merged);
   }
   if (family == 'goldsrc') {
     final idx = List.generate(l.length, (i) => i)

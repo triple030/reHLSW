@@ -450,7 +450,7 @@ final RegExp _unityBareNamedRx = RegExp(
   caseSensitive: false,
 );
 final RegExp _trailingPartialUnityTagRx = RegExp(
-  r'(?:</(?:color|colo|col|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)'
+  r'(?:</(?:color|colo|col|co|mark|mar|ma|size|siz|si|alpha|alph|alp|al|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)'
   r'|<(?:color|mark|size|alpha|cspace|font|material|sprite|voffset|align|indent|line-height|margin|mspace|pos|rotate|scale|space|width)=[^<>\r\n]{0,32}'
   r'|<#[0-9A-Fa-f]{1,8})$',
   caseSensitive: false,

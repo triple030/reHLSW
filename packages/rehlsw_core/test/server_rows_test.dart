@@ -150,12 +150,18 @@ void main() {
     });
 
     test('suppresses pure dummy versions on allowlisted games only and keeps unrelated games untouched', () {
-      for (final g in const ['unturned', 'barotrauma', 'synergy', 'dinodday']) {
+      for (final g in const ['unturned', 'barotrauma', 'synergy', 'dinodday', '7daystodie']) {
         expect(effectiveServerVersion(g, '1.0.0.0'), '', reason: g);
         expect(effectiveServerVersion(g, '1.0.0.0 (P17)'), '', reason: g);
         expect(effectiveServerVersion(g, '0.0.0.1'), '0.0.0.1', reason: g);
         expect(effectiveServerVersion(g, '3.24.0.0'), '3.24.0.0', reason: g);
       }
+      // 7 Days to Die keeps real version strings intact while blanking dummy 1.0.0.0.
+      expect(effectiveServerVersion('7daystodie', '01.03.50'), '01.03.50');
+      expect(effectiveServerVersion('7daystodie', 'V 2.1 (b14)'), 'V 2.1 (b14)');
+      expect(effectiveServerVersion('', '1.0.0.0', game: '7 Days to Die'), '');
+      expect(effectiveServerVersion('', '1.0.0.0', appId: 251570), '');
+      expect(effectiveServerVersion('halflife_won', '1.0.0.0', appId: 251570), '1.0.0.0');
 
       // V Rising suppresses only 0.0.0.1, never 1.0.0.0 or real versions.
       expect(effectiveServerVersion('vrising', '0.0.0.1'), '');
@@ -181,11 +187,10 @@ void main() {
       expect(effectiveServerVersion('halflife_won', '0.1.1.0', appId: 686810), '0.1.1.0');
       expect(effectiveServerVersion('', '1.0.0.0', game: 'Half-Life (WON)', appId: 4920), '1.0.0.0');
 
-      // Untouched games: Half-Life (WON), 7 Days to Die, Jedi Academy / Q3.
+      // Untouched games: Half-Life (WON), Jedi Academy / Q3.
       expect(effectiveServerVersion('halflife_won', '1.0.0.0'), '1.0.0.0');
       expect(effectiveServerVersion('halflife_won', '0.1.1.0'), '0.1.1.0');
       expect(effectiveServerVersion('halflife_won', '1.0.0.0 (P31)'), '1.0.0.0 (P31)');
-      expect(effectiveServerVersion('7daystodie', '1.0.0.0'), '1.0.0.0');
       expect(effectiveServerVersion('jediacademy', '1.0.0.0 (P25)'), '1.0.0.0 (P25)');
       expect(effectiveServerVersion('quake3', '1.0.0.0'), '1.0.0.0');
     });

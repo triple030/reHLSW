@@ -351,7 +351,9 @@ void main() {
       expect(sanitizeMode(dayz, 'Fresh Wipe 10x Loot High FPS'), '');
 
       final unturned = cat.byKey('unturned')!;
-      expect(sanitizeMode(unturned, '<mark=#FF7744><color=#FFFFFF><b>PvP Kits'), 'PvP Kits');
+      expect(sanitizeMode(unturned, '<mark=#FF7744><color=#FFFFFF><b>PvP Kits'), '');
+      expect(sanitizeMode(unturned, '<mark=#FF7744><color=#FFFFFF><b>PvP'), 'PvP');
+      expect(sanitizeMode(unturned, 'pve'), 'PvE');
       expect(sanitizeMode(unturned, 'A' * 45), '');
       expect(sanitizeMode(unturned, 'www.BASEMOD.net'), '');
       expect(sanitizeMode(unturned, '198.51.100.1:27015'), '');

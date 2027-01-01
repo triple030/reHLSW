@@ -1,7 +1,11 @@
 /// Left 4 Dead 2 campaign/chapter metadata, mode extraction, VTF lookup, and official Valve server matching.
 library;
 
+import 'dart:convert' show utf8;
+
 import '../catalog/game_def.dart';
+import '../common/bytes.dart' show utf8Of;
+import '../common/text.dart' show stripRichTextTags;
 import '../masters/lists.dart' show unmap, v4Bytes;
 import 'hll.dart';
 
@@ -828,6 +832,47 @@ final RegExp _l4d2MutationTokenRx = RegExp(r'^(?:team)?(?:mutation|community)\d+
 final RegExp _workshopPrefixRx = RegExp(r'^workshop/\d+/', caseSensitive: false);
 final RegExp _bareWorkshopPrefixRx = RegExp(r'^(?:workshop/|/)\d+/', caseSensitive: false);
 final RegExp _pzMediaMapsPrefixRx = RegExp(r'^media[/\\]maps[/\\]', caseSensitive: false);
+final RegExp _trailingReplCharRx = RegExp(r'\uFFFD+$');
+
+int _utf8CharBytes(int cp) => cp <= 0x7F ? 1 : (cp <= 0x7FF ? 2 : (cp <= 0xFFFF ? 3 : 4));
+
+/// True when [game] or [folder] identifies Valheim.
+bool isValheimServer({String game = '', String folder = ''}) {
+  final g = game.trim().toLowerCase();
+  if (g == 'valheim') return true;
+  return folder.trim().toLowerCase() == 'valheim';
+}
+
+/// True when a Valheim server's A2S `map` duplicates its server [name] (exact equality or Steam's 31-byte UTF-8 prefix).
+bool isValheimDuplicateMapName(String map, String name) {
+  if (map.isEmpty || name.isEmpty) return false;
+  final cleanMap = stripRichTextTags(map, unityBare: true).trim();
+  final cleanName = stripRichTextTags(name, unityBare: true).trim();
+  if (cleanMap.isEmpty || cleanName.isEmpty) return false;
+  if (cleanMap == cleanName) return true;
+  final nameBytes = utf8.encode(cleanName);
+  if (nameBytes.length <= 31) return false;
+  var prefixBytes = 0;
+  final prefix = StringBuffer();
+  for (final cp in cleanName.runes) {
+    final w = _utf8CharBytes(cp);
+    if (prefixBytes + w > 31) break;
+    prefix.writeCharCode(cp);
+    prefixBytes += w;
+  }
+  final p = prefix.toString().trim();
+  if (p.isEmpty) return false;
+  if (cleanMap == p) return true;
+  if (cleanMap.endsWith('\uFFFD')) {
+    final withoutRepl = cleanMap.replaceFirst(_trailingReplCharRx, '').trimRight();
+    if (withoutRepl.isNotEmpty && withoutRepl == p) return true;
+  }
+  if (prefixBytes < 31) {
+    final wire31 = stripRichTextTags(utf8Of(nameBytes, 0, 31), unityBare: true).trim();
+    if (wire31.isNotEmpty && cleanMap == wire31) return true;
+  }
+  return false;
+}
 
 /// Strips a leading Steam Workshop directory prefix (`workshop/<id>/`, or `/<id>/` when [allowBareSlashId] is true)
 /// for list display.
@@ -1125,8 +1170,9 @@ String l4dChapterStage(GameDef? d, String map) {
 String? l4d2MapLabel(String map) => l4d2MapInfo(map)?.label ?? _l4d2CnCampaignOnlyLabel(map);
 
 /// Display map name for list columns: human-readable labels for L4D1, L4D2, and Hell Let Loose,
-/// cleaned paths for Project Zomboid, hidden `<empty>` placeholders, and stripped Workshop prefixes otherwise.
-String displayMapName(String game, String map, {String folder = ''}) {
+/// cleaned paths for Project Zomboid, suppressed duplicate server names for Valheim,
+/// hidden `<empty>` placeholders, and stripped Workshop prefixes otherwise.
+String displayMapName(String game, String map, {String folder = '', String name = ''}) {
   final trimmed = map.trim();
   if (trimmed.isEmpty) return '';
   if (trimmed.toLowerCase() == '<empty>') return '';
@@ -1142,12 +1188,15 @@ String displayMapName(String game, String map, {String folder = ''}) {
   if (isProjectZomboidServer(game: game, folder: folder)) {
     return cleanProjectZomboidMap(trimmed);
   }
+  if (isValheimServer(game: game, folder: folder) && isValheimDuplicateMapName(trimmed, name)) {
+    return '';
+  }
   return stripWorkshopPrefix(trimmed, allowBareSlashId: _isCsWorkshopBareGame(game));
 }
 
 /// Detail view map name: readable label with raw code for L4D1, L4D2, and Hell Let Loose,
-/// cleaned primary map for Project Zomboid, raw [map] otherwise.
-String detailMapName(String game, String map) {
+/// cleaned primary map for Project Zomboid, suppressed duplicate server names for Valheim, raw [map] otherwise.
+String detailMapName(String game, String map, {String folder = '', String name = ''}) {
   if (map.isEmpty) return map;
   if (isL4d2GameName(game)) {
     final label = l4d2MapLabel(map);
@@ -1158,9 +1207,12 @@ String detailMapName(String game, String map) {
     return label == null ? map : '$label ($map)';
   }
   if (isHllGameName(game)) return hllDetailMapName(map);
-  if (isProjectZomboidServer(game: game)) {
+  if (isProjectZomboidServer(game: game, folder: folder)) {
     final cleaned = cleanProjectZomboidMap(map);
     return cleaned.isEmpty ? map : cleaned;
+  }
+  if (isValheimServer(game: game, folder: folder) && isValheimDuplicateMapName(map, name)) {
+    return '';
   }
   return map;
 }

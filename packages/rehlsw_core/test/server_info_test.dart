@@ -1,6 +1,8 @@
 /// Unit tests for ServerInfo detailLines, cvarRows, AutoRetry, JoinTemplates.isBaseFolder, and game YAML metadata.
 library;
 
+import 'dart:convert';
+
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:test/test.dart';
 
@@ -1243,6 +1245,309 @@ void main() {
       // Non-PZ games keep raw description chunks untouched.
       final otherCvars = cvarRows('goldsrc', partialRules, gameKey: 'counterstrike16');
       expect(otherCvars.map((r) => r[1]).toList(), ['description:1/3', 'description:2/3']);
+    });
+
+    test('Unturned BattlEye BEy/BEn detection and Unity/base64 cvar cleanup', () {
+      final ut = cat.byKey('unturned')!;
+      ServerRecord utRec(String kw) => ServerRecord(
+        name: 'Unturned Pub',
+        game: 'Unturned',
+        players: 12,
+        max: 24,
+        map: 'PEI',
+        pingMs: 25,
+        host: '198.51.100.80',
+        port: 27015,
+        appId: 304930,
+        raw: {'secure': '1', 'keywords': kw},
+      );
+
+      expect(antiCheatOf(ut, info: utRec('PVE,CHn,NRM,2Pp,WSy,F2P,BEy')), 'BattlEye');
+      expect(antiCheatOf(ut, info: utRec('PVP,CHy,EZY,2Pp,BEn')), 'None');
+      expect(antiCheatOf(ut, info: utRec('PVE,BEyond,unbey')), isEmpty);
+      expect(antiCheatOf(ut, info: utRec('PVE,Custom bey word,BEn')), 'None');
+      expect(antiCheatOf(ut, info: utRec('PVE,CHn')), isEmpty);
+      expect(antiCheatOf(ut, rules: const {'keywords': ''}, info: utRec('PVP,BEy')), 'BattlEye');
+      expect(
+        _line(detailLines(cat, ut, LiveResult()..info = utRec('PVP,BEy')), 'Anticheat'),
+        'BattlEye',
+      );
+      expect(_line(detailLines(cat, ut, LiveResult()..info = utRec('PVP,BEy')), 'Friendly Fire'), isNull);
+
+      // Continuous base64 split across chunks + Unity markup in Browser_Desc_Hint.
+      const fullText = '<color=#FFFFFF><b>Welcome</b></color><br>Line Two \u4E2D\u6587';
+      final b64 = base64.encode(utf8.encode(fullText));
+      final splitAt = b64.length ~/ 2;
+      final utCvars = cvarRows(
+        'goldsrc',
+        [
+          ('Browser_Desc_Hint', '<mark=#33CC33><color=#FFFFFF><size=18><b>Hint Text</b></si'),
+          ('Browser_Desc_Full_Count', '2'),
+          ('Browser_Desc_Full_Line_1', b64.substring(splitAt)),
+          ('Browser_Desc_Full_Line_0', b64.substring(0, splitAt)),
+          ('rocketplugins', 'Kits'),
+        ],
+        gameKey: 'unturned',
+      );
+      expect(utCvars.map((r) => r[1]).toList(), ['Browser_Desc_Full', 'Browser_Desc_Hint', 'rocketplugins']);
+      expect(utCvars[0][2], 'Welcome Line Two \u4E2D\u6587');
+      expect(utCvars[1][2], 'Hint Text');
+
+      // Independently padded base64 chunks also decode cleanly.
+      final part0 = base64.encode(utf8.encode('<b>Part1'));
+      final part1 = base64.encode(utf8.encode('</b><br>Part2'));
+      final paddedCvars = cvarRows(
+        'goldsrc',
+        [
+          ('Browser_Desc_Full_Line_0', part0),
+          ('Browser_Desc_Full_Line_1', part1),
+        ],
+        gameKey: 'unturned',
+      );
+      expect(paddedCvars.single[1], 'Browser_Desc_Full');
+      expect(paddedCvars.single[2], 'Part1 Part2');
+
+      // Continuous base64 split right before trailing '=' padding ('SGk' + '=').
+      final padSplitCvars = cvarRows(
+        'goldsrc',
+        const [
+          ('Browser_Desc_Full_Count', '2'),
+          ('Browser_Desc_Full_Line_0', 'SGk'),
+          ('Browser_Desc_Full_Line_1', '='),
+        ],
+        gameKey: 'unturned',
+      );
+      expect(padSplitCvars.single[1], 'Browser_Desc_Full');
+      expect(padSplitCvars.single[2], 'Hi');
+
+      // Independently tested binary NUL rejection, invalid UTF-8 rejection, and out-of-range index omission.
+      final binaryB64 = base64.encode(const [0x00, 0x01, 0x02, 0x41]);
+      final badUtf8B64 = base64.encode(const [0xFF, 0xFE, 0xFD]);
+      expect(
+        cvarRows('goldsrc', [('Browser_Desc_Full_Count', '1'), ('Browser_Desc_Full_Line_0', binaryB64), ('ok', '1')], gameKey: 'unturned')
+            .map((r) => r[1])
+            .toList(),
+        ['ok'],
+      );
+      expect(
+        cvarRows('goldsrc', [('Browser_Desc_Full_Count', '1'), ('Browser_Desc_Full_Line_0', badUtf8B64), ('ok', '1')], gameKey: 'unturned')
+            .map((r) => r[1])
+            .toList(),
+        ['ok'],
+      );
+      expect(
+        cvarRows('goldsrc', [('Browser_Desc_Full_Line_9999', '!!!'), ('ok', '1')], gameKey: 'unturned')
+            .map((r) => r[1])
+            .toList(),
+        ['ok'],
+      );
+      // Duplicate standalone Browser_Desc_Full rows collapse cleanly.
+      final dupUtStandalone = cvarRows(
+        'goldsrc',
+        const [
+          ('Browser_Desc_Full', '<b>First</b>'),
+          ('Browser_Desc_Full', '<color=#ff0000>Second</color>'),
+        ],
+        gameKey: 'unturned',
+      );
+      expect(dupUtStandalone.length, 1);
+      expect(dupUtStandalone.single[2], 'First');
+    });
+
+    test('Barotrauma friendlyfireenabled and contentpackage/packagecount AddOns', () {
+      final baro = cat.byKey('barotrauma')!;
+      const h = '0123456789ABCDEF0123456789ABCDEF';
+      final moddedLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'Baro Modded',
+          game: 'Barotrauma',
+          players: 6,
+          max: 16,
+          map: 'Campaign',
+          pingMs: 25,
+          host: '198.51.100.81',
+          port: 27015,
+          appId: 602960,
+        )
+        ..rules = const [
+          ('friendlyfireenabled', 'True'),
+          ('packagecount', '34'),
+          ('contentpackage0', 'Vanilla,$h,0'),
+          ('contentpackage1', 'LuaCsForBarotrauma,$h,2559634234'),
+          ('contentpackage2', 'Barotrauma, Enhanced,$h,123456'),
+          ('contentpackage3', 'Neurotrauma,$h,2776270649'),
+          ('contentpackage4', 'ExtraMod,$h,999999'),
+        ];
+      final moddedLines = detailLines(cat, baro, moddedLive);
+      expect(_line(moddedLines, 'Friendly Fire'), 'Yes');
+      expect(
+        _line(moddedLines, 'AddOns'),
+        'LuaCsForBarotrauma, Barotrauma, Enhanced, Neurotrauma (+30 more)',
+      );
+
+      // False FF and Vanilla-only packagecount=1 report Friendly Fire: No and AddOns: None.
+      final vanillaLive = LiveResult()
+        ..rules = const [
+          ('friendlyfireenabled', 'False'),
+          ('packagecount', '1'),
+          ('contentpackage0', 'Vanilla,$h,0'),
+        ];
+      final vanillaLines = detailLines(cat, baro, vanillaLive);
+      expect(_line(vanillaLines, 'Friendly Fire'), 'No');
+      expect(_line(vanillaLines, 'AddOns'), 'None');
+
+      // Missing friendlyfireenabled omits Friendly Fire; custom core package is preserved.
+      final customCore = LiveResult()
+        ..rules = const [
+          ('packagecount', '4'),
+          ('contentpackage0', 'CustomCore,$h,100'),
+          ('contentpackage1', 'Vanilla Plus,$h,101'),
+          ('contentpackage2', 'ModB,$h,102'),
+          ('contentpackage3', 'ModC,$h,103'),
+        ];
+      final customLines = detailLines(cat, baro, customCore);
+      expect(_line(customLines, 'Friendly Fire'), isNull);
+      expect(_line(customLines, 'AddOns'), 'CustomCore, Vanilla Plus, ModB (+1 more)');
+
+      // Count-only fallback: packagecount=13 shows neutral "13 packages", packagecount=1 stays None.
+      expect(_line(detailLines(cat, baro, LiveResult()..rules = const [('packagecount', '13')]), 'AddOns'), '13 packages');
+      expect(_line(detailLines(cat, baro, LiveResult()..rules = const [('packagecount', '1')]), 'AddOns'), 'None');
+    });
+
+    test('Friendly Fire Not set omitted on non-Source Steamworks games and CS2, preserved on GoldSrc/Source', () {
+      for (final key in const [
+        'hellletloose',
+        'counterstrike2',
+        'dayz',
+        'rust',
+        'arma3',
+        'unturned',
+        'vrising',
+        '7daystodie',
+        'valheim',
+        'barotrauma',
+      ]) {
+        final d = cat.byKey(key)!;
+        expect(_line(detailLines(cat, d, LiveResult()), 'Friendly Fire'), isNull, reason: key);
+      }
+
+      // Classic GoldSrc/Source keep Not set when rules omit mp_friendlyfire and show Yes/No when sent.
+      for (final key in const ['counterstrike16', 'halflife_steam', 'teamfortress2', 'cs_source', 'left4dead2']) {
+        final d = cat.byKey(key)!;
+        expect(_line(detailLines(cat, d, LiveResult()), 'Friendly Fire'), 'Not set', reason: '$key missing');
+        expect(
+          _line(detailLines(cat, d, LiveResult()..rules = const [('mp_friendlyfire', '0')]), 'Friendly Fire'),
+          'No',
+          reason: '$key off',
+        );
+      }
+    });
+
+    test('Rust and V Rising cvarRows reassemble descriptions cleanly and hide V Rising settings blobs', () {
+      // Empty single-digit description_0 dropped even without gameKey.
+      final genericRows = cvarRows('goldsrc', const [
+        ('description_0', ''),
+        ('description_00', 'KeepMe'),
+        ('description_01', ''),
+      ]);
+      expect(genericRows.map((r) => r[1]).toList(), ['description_00']);
+
+      // Rust reassembles description_0..N in numeric order, unescapes \n and \t, drops empty chunks.
+      final rustRows = cvarRows(
+        'goldsrc',
+        const [
+          ('description_10', r'!\tEnd'),
+          ('description_2', r'ld\nLine2'),
+          ('description_00', 'Hel'),
+          ('description_01', 'lo Wor'),
+          ('description_03', ''),
+          ('description_04', ''),
+          ('description_05', ''),
+          ('description_06', ''),
+          ('description_07', ''),
+          ('description_08', ''),
+          ('description_09', ''),
+          ('world.seed', '12345'),
+        ],
+        gameKey: 'rust',
+      );
+      expect(rustRows.map((r) => r[1]).toList(), ['description', 'world.seed']);
+      expect(rustRows.first[2], 'Hello World Line2! End');
+
+      // Rust missing interior chunk appends ellipsis without losing text.
+      final rustPartial = cvarRows(
+        'goldsrc',
+        const [
+          ('description_00', 'Alpha'),
+          ('description_02', 'Gamma'),
+        ],
+        gameKey: 'rust',
+      );
+      expect(rustPartial.single[1], 'description');
+      expect(rustPartial.single[2], 'AlphaGamma ...');
+
+      // Rust whitespace-only interior chunk preserves word boundary, and duplicate standalone descriptions collapse.
+      final rustSpaceChunk = cvarRows(
+        'goldsrc',
+        const [
+          ('description_00', 'Hello'),
+          ('description_01', ' '),
+          ('description_02', 'World'),
+        ],
+        gameKey: 'rust',
+      );
+      expect(rustSpaceChunk.single[2], 'Hello World');
+
+      final rustDupStandalone = cvarRows(
+        'goldsrc',
+        const [
+          ('description', r'First\nLine'),
+          ('description', r'Raw\tDuplicate'),
+        ],
+        gameKey: 'rust',
+      );
+      expect(rustDupStandalone.length, 1);
+      expect(rustDupStandalone.single[2], 'First Line');
+
+      // V Rising reassembles desc0..N, strips Unity markup, hides settings0..N blobs, keeps real settings keys.
+      final vrRows = cvarRows(
+        'goldsrc',
+        const [
+          ('settings0', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'),
+          ('settings11', 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'),
+          ('settingsVersion', '3'),
+          ('blood-bound-enabled', '1'),
+          ('desc2', '</b> Server'),
+          ('desc0', '<color=#FFFFFF><b>Vam'),
+          ('desc1', 'pire'),
+        ],
+        gameKey: 'vrising',
+      );
+      expect(vrRows.map((r) => r[1]).toList(), ['blood-bound-enabled', 'description', 'settingsVersion']);
+      expect(vrRows[1][2], 'Vampire Server');
+
+      // V Rising whitespace-only interior chunk preserves word boundary, and duplicate desc/description collapse cleanly.
+      final vrSpaceChunk = cvarRows(
+        'goldsrc',
+        const [
+          ('desc0', 'Blood'),
+          ('desc1', ' '),
+          ('desc2', 'Moon'),
+        ],
+        gameKey: 'vrising',
+      );
+      expect(vrSpaceChunk.single[2], 'Blood Moon');
+
+      final vrDupStandalone = cvarRows(
+        'goldsrc',
+        const [
+          ('desc', '<b>Primary</b>'),
+          ('description', '<color=#ff0000>Secondary</color>'),
+        ],
+        gameKey: 'vrising',
+      );
+      expect(vrDupStandalone.length, 1);
+      expect(vrDupStandalone.single[2], 'Primary');
     });
   });
 }

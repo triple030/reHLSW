@@ -482,10 +482,11 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final hasLiveRules = queries || wardogs;
     final directEndpoint = f.host.isNotEmpty && f.port > 0;
     final addrText = directEndpoint || f.invite.isNotEmpty ? r.address : '';
+    final mapShown = detailMapName(f.game, f.map, folder: f.folder, name: f.name);
     final infoRows = <(String, String)>[
       ('Game', gameText),
       ('Players', r.row.playersWithQueue),
-      if (f.map.isNotEmpty) ('Map', detailMapName(f.game, f.map)),
+      if (mapShown.isNotEmpty) ('Map', mapShown),
       if (addrText.isNotEmpty) (wardogs ? 'Join Code' : (directEndpoint ? 'IP address' : 'Address'), addrText),
       for (final k in const <String>['Difficulty', 'Server', 'Limits', 'PvP', 'Whitelist', 'Last wipe', 'Version', 'Clients', 'AddOns', 'Mutators', 'Anticheat'])
         if (detail(k) ?? (k == 'Version' ? detail('Server version') : null) case final String v)

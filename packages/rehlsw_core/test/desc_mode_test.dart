@@ -151,5 +151,48 @@ void main() {
     final hll = c.byKey('hellletloose')!;
     expect(descMode(c, hll, rec(hll.name, 'Custom Clan Promo', folder: 'hlldir')), '');
     expect(descMode(c, hll, rec(hll.name, 'Warfare', folder: 'hlldir')), 'Warfare');
+
+    // Unturned derives PvP/PvE from keywords and rejects promotional desc/mode strings.
+    final ut = c.byKey('unturned')!;
+    expect(unturnedModeFromKeywords('PVE,CHn,NRM,2Pp,WSy,F2P,BEy'), 'PvE');
+    expect(unturnedModeFromKeywords('PVP,CHy,EZY,2Pp,BEy'), 'PvP');
+    expect(unturnedModeFromKeywords('PVP,PVE,BEy'), '');
+    expect(unturnedModeFromKeywords('PVE_Custom,BEy'), '');
+    expect(
+      descMode(
+        c,
+        ut,
+        const ServerRecord(
+          name: 'Unturned Pub',
+          game: 'Unturned',
+          players: 10,
+          max: 24,
+          map: 'PEI',
+          pingMs: 25,
+          host: '198.51.100.3',
+          port: 27015,
+          folder: 'unturned',
+          desc: 'Custom Slogan Promo Kits',
+          appId: 304930,
+          raw: {'keywords': 'PVP,CHy,NRM,2Pp,BEy'},
+        ),
+      ),
+      'PvP',
+    );
+    expect(descMode(c, ut, rec(ut.name, 'Custom Slogan Promo Kits', folder: 'unturned')), '');
+    expect(descMode(c, ut, rec(ut.name, 'Ignored', folder: 'unturned', mode: 'PVE')), 'PvE');
+    expect(descMode(c, ut, rec(ut.name, 'Ignored', folder: 'unturned', mode: 'Promo Slogan')), '');
+
+    final utFeed = decodeFeedRow(ut, {
+      'a': '93.184.216.34:27015',
+      'n': 'Unturned Feed',
+      'm': 'Washington',
+      'g': 'unturned',
+      'i': 304930,
+      'd': 'Custom Slogan',
+      't': 'Custom Slogan',
+      'k': 'PVE,CHn,NRM,2Pp,BEy',
+    });
+    expect(utFeed?.mode, 'PvE');
   });
 }

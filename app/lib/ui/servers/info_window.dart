@@ -403,7 +403,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       name: f.name.trim().isEmpty ? r.address : f.name,
       game: data.gameLabel,
       address: r.address,
-      map: detailMapName(f.game, f.map),
+      map: detailMapName(f.game, f.map, folder: f.folder, name: f.name),
       players: r.asked ? r.row.players : '',
       latency: data.latency,
       locked: f.password,
@@ -501,7 +501,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       ('Server', infoName(r)),
       ('Game', data.gameLabel),
       ('IP Address', r.address),
-      ('Map', detailMapName(f.game, f.map)),
+      ('Map', detailMapName(f.game, f.map, folder: f.folder, name: f.name)),
     ];
     for (var i = 0; i < fields.length; i++) {
       final y = m.px(14) + i * m.px(28);

@@ -1562,7 +1562,7 @@ class _ServerRow extends StatelessWidget {
             ),
           );
         case 'Map':
-          if (e.row.isProjectZomboidRow) {
+          if (e.row.isProjectZomboidRow || e.row.displayMap.isEmpty) {
             return textCell(w, e.row.displayMap);
           }
           if (e.row.displayMap != f.map) {

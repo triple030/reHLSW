@@ -809,6 +809,69 @@ void main() {
       expect((ServerFilter()..map = 'muldraugh').match(pzRow, cat), isTrue);
       expect((ServerFilter()..map = 'west p').match(pzRow, cat), isTrue);
       expect((ServerFilter()..map = 'media/maps').match(pzRow, cat), isTrue);
+
+      // Valheim suppresses map equal to server name or Steam's 31-byte UTF-8 truncated prefix, keeping distinct worlds.
+      expect(isValheimDuplicateMapName('Nordic Realm [PvE]', 'Nordic Realm [PvE]'), isTrue);
+      expect(
+        isValheimDuplicateMapName(
+          'AlphaRealm (example.org/join123',
+          'AlphaRealm (example.org/join12345)',
+        ),
+        isTrue,
+      );
+      expect(
+        isValheimDuplicateMapName(
+          'BetaRealm.net | Valheim RPG |  ',
+          'BetaRealm.net | Valheim RPG |  PvE & PvP',
+        ),
+        isTrue,
+      );
+      expect(isValheimDuplicateMapName('Valheim', 'Valheim EU'), isFalse);
+      expect(isValheimDuplicateMapName('Midgard', 'Midgard Adventures'), isFalse);
+      expect(isValheimDuplicateMapName('Midgard', 'Midgard Adventures Dedicated 24/7 World'), isFalse);
+      expect(isValheimDuplicateMapName('Asgard', 'Nordic Server'), isFalse);
+      // Multibyte UTF-8 boundary (10 x 3-byte CJK chars = 30 bytes; 11th pushes over 31 bytes)
+      // and 30 ASCII bytes + split 2-byte UTF-8 decoded through legacyText fallback (0xC3 -> U+00C3).
+      final cjkPrefix = '\u4E2D' * 10;
+      final cjkFull = '\u4E2D' * 12;
+      expect(isValheimDuplicateMapName(cjkPrefix, cjkFull), isTrue);
+      expect(isValheimDuplicateMapName('$cjkPrefix\uFFFD', cjkFull), isTrue);
+      expect(
+        isValheimDuplicateMapName(
+          'Nordic Server Alpha Beta 12345\u00C3',
+          'Nordic Server Alpha Beta 12345\u00E4',
+        ),
+        isTrue,
+      );
+      expect(
+        detailMapName('', 'AlphaRealm (example.org/join123', folder: 'valheim', name: 'AlphaRealm (example.org/join12345)'),
+        '',
+      );
+
+      expect(displayMapName('Valheim', 'AlphaRealm (example.org/join123', name: 'AlphaRealm (example.org/join12345)'), '');
+      expect(detailMapName('Valheim', 'AlphaRealm (example.org/join123', name: 'AlphaRealm (example.org/join12345)'), '');
+      expect(displayMapName('Valheim', 'Valheim', name: 'Valheim EU'), 'Valheim');
+      expect(detailMapName('Valheim', 'Asgard', name: 'Nordic Server'), 'Asgard');
+      expect(displayMapName('Counter-Strike 2', 'de_dust2', name: 'de_dust2'), 'de_dust2');
+
+      final valheimDupRow = ServerRow(
+        name: 'AlphaRealm (example.org/join12345)',
+        game: 'Valheim',
+        map: 'AlphaRealm (example.org/join123',
+        folder: 'valheim',
+      );
+      expect(valheimDupRow.isValheimRow, isTrue);
+      expect(valheimDupRow.displayMap, '');
+      expect((ServerFilter()..map = 'alpharealm').match(valheimDupRow, cat), isFalse);
+
+      final valheimDistinctRow = ServerRow(
+        name: 'Valheim EU',
+        game: 'Valheim',
+        map: 'Valheim',
+        folder: 'valheim',
+      );
+      expect(valheimDistinctRow.displayMap, 'Valheim');
+      expect((ServerFilter()..map = 'valheim').match(valheimDistinctRow, cat), isTrue);
     });
   });
 }
