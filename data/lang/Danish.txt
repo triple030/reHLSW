@@ -328,7 +328,6 @@ Open license page => Åbn licensside
 Open the license page to read it. => Åbn licenssiden for at læse den.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Sendes til spillets program. <ADDRPORT> = ip:port, også <IP>, <PORT>.
 Provided by => Leveret af
-Quake data => Quake-data
 Refresh list => Opdater liste
 Save => Gem
 Save the file, then test it against a server below. => Gem filen og test den derefter mod en server nedenfor.

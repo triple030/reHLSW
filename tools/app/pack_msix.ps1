@@ -2,13 +2,35 @@
 # Stages a clean Windows Release bundle (without .pdb or data/user), writes .packaged (package=msstore),
 # renders packaging/windows/msix/AppxManifest.xml with @VERSION@, copies Assets/, generates resources.pri
 # for Assets/ when MakePri.exe is available, and packs with MakeAppx.exe.
-# Usage: tools/app/pack_msix.ps1 [-Build] [-Release DIR] [-MakeAppx PATH]
+# Usage: tools/app/pack_msix.ps1 [-Build] [-Release DIR] [-MakeAppx PATH] [-FeedDefinesFile PATH]
 param(
     [switch]$Build,
     [string]$Release = '',
-    [string]$MakeAppx = ''
+    [string]$MakeAppx = '',
+    [string]$FeedDefinesFile = ''
 )
 $ErrorActionPreference = 'Stop'
+
+# Validates feed signing defines without ever logging secret values.
+function Assert-FeedDefines([string]$kid, [string]$hmac) {
+    if ($kid -cnotmatch '^[a-z0-9_-]{1,16}$') {
+        throw 'REHLSW_FEED_KID must match ^[a-z0-9_-]{1,16}$'
+    }
+    if (($hmac.Length % 4) -ne 0 -or $hmac -cnotmatch '^[A-Za-z0-9+/]+={0,2}$') {
+        throw 'REHLSW_FEED_HMAC must be valid standard base64'
+    }
+    try {
+        $raw = [Convert]::FromBase64String($hmac)
+    } catch {
+        throw 'REHLSW_FEED_HMAC must be valid standard base64'
+    }
+    if ([Convert]::ToBase64String($raw) -cne $hmac) {
+        throw 'REHLSW_FEED_HMAC must be canonical standard base64'
+    }
+    if ($raw.Length -lt 32 -or $raw.Length -gt 64) {
+        throw 'REHLSW_FEED_HMAC must decode to 32..64 bytes'
+    }
+}
 
 function Get-BuildTime([string]$dir) {
     if (-not (Test-Path -LiteralPath (Join-Path $dir 'rehlsw.exe'))) { return $null }
@@ -37,8 +59,12 @@ function Find-MakeAppx([string]$explicit) {
 }
 
 $temp = $null
+$feedTemp = $null
 $code = 1
 try {
+    if ($FeedDefinesFile -and -not $Build) {
+        throw '-FeedDefinesFile requires -Build'
+    }
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     $versionDart = Get-Content -Raw (Join-Path $root 'app\lib\core\version.dart')
     if ($versionDart -notmatch "appVersion = '([0-9]+\.[0-9]+\.[0-9]+)'") { throw 'no appVersion in app/lib/core/version.dart' }
@@ -47,8 +73,11 @@ try {
     $out = Join-Path $root 'dist\release'
     $msixName = "rehlsw-$version-win-x64.msix"
     $msixPath = Join-Path $out $msixName
+    $defaultRelease = Join-Path $root 'app\build\windows\x64\runner\Release'
     if (-not $Release) {
-        $Release = Join-Path $root 'app\build\windows\x64\runner\Release'
+        $Release = $defaultRelease
+    } elseif ($Build -and ([IO.Path]::GetFullPath($Release).TrimEnd('\', '/') -ine [IO.Path]::GetFullPath($defaultRelease).TrimEnd('\', '/'))) {
+        throw '-Build always builds into app/build/windows/x64/runner/Release. Omit -Release when using -Build.'
     }
 
     $makeAppxPath = Find-MakeAppx $MakeAppx
@@ -76,15 +105,94 @@ try {
             throw "$targetExe is running and locked; close it before running with -Build"
         }
         if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { throw 'flutter not on PATH' }
+        $buildDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+        $buildCommit = if ($env:GITHUB_SHA -and $env:GITHUB_SHA.Length -ge 7) { $env:GITHUB_SHA.Substring(0, 7) } else { '' }
+        if (-not $buildCommit -and (Get-Command git -ErrorAction SilentlyContinue)) {
+            $prevGitEap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try {
+                $gitOut = & git -C $root rev-parse --short=7 HEAD 2>$null
+                if ($LASTEXITCODE -eq 0 -and $gitOut) { $buildCommit = "$gitOut".Trim() }
+            } finally {
+                $ErrorActionPreference = $prevGitEap
+            }
+        }
+        $activeFeedDefines = ''
+        $feedKid = ''
+        $feedHmac = ''
+        if ($FeedDefinesFile) {
+            if (-not (Test-Path -LiteralPath $FeedDefinesFile -PathType Leaf)) {
+                throw "feed defines file not found: $FeedDefinesFile"
+            }
+            $resolvedFeedFile = (Resolve-Path -LiteralPath $FeedDefinesFile).Path
+            $releasePrefix = [IO.Path]::GetFullPath($Release).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+            if ([IO.Path]::GetFullPath($resolvedFeedFile).StartsWith($releasePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw 'feed defines file must not reside inside the Release directory'
+            }
+            try {
+                $feedObj = Get-Content -Raw -LiteralPath $resolvedFeedFile | ConvertFrom-Json
+            } catch {
+                throw 'feed defines file must contain valid JSON'
+            }
+            if ($null -eq $feedObj -or $feedObj -is [System.Array] -or $feedObj -is [string] -or $feedObj -is [ValueType]) {
+                throw 'feed defines file must contain a JSON object'
+            }
+            $kidProp = @($feedObj.PSObject.Properties | Where-Object { $_.Name -ceq 'REHLSW_FEED_KID' })
+            $hmacProp = @($feedObj.PSObject.Properties | Where-Object { $_.Name -ceq 'REHLSW_FEED_HMAC' })
+            if ($kidProp.Count -ne 1 -or $hmacProp.Count -ne 1) {
+                throw 'feed defines file must contain exact-case string properties REHLSW_FEED_KID and REHLSW_FEED_HMAC'
+            }
+            if ($kidProp[0].Value -isnot [string] -or $hmacProp[0].Value -isnot [string]) {
+                throw 'REHLSW_FEED_KID and REHLSW_FEED_HMAC must be strings'
+            }
+            $feedKid = $kidProp[0].Value.Trim()
+            $feedHmac = $hmacProp[0].Value.Trim()
+        } else {
+            $hasFeedKid = -not [string]::IsNullOrWhiteSpace($env:REHLSW_FEED_KID)
+            $hasFeedHmac = -not [string]::IsNullOrWhiteSpace($env:REHLSW_FEED_HMAC)
+            if ($hasFeedKid -xor $hasFeedHmac) {
+                throw 'both REHLSW_FEED_KID and REHLSW_FEED_HMAC must be set together'
+            }
+            if ($hasFeedKid -and $hasFeedHmac) {
+                $feedKid = $env:REHLSW_FEED_KID.Trim()
+                $feedHmac = $env:REHLSW_FEED_HMAC.Trim()
+            }
+        }
+        if ($FeedDefinesFile -or $feedKid -or $feedHmac) {
+            Assert-FeedDefines $feedKid $feedHmac
+            $feedTemp = Join-Path $env:TEMP ("rehlsw-feed-$PID-" + [Guid]::NewGuid().ToString('N') + '.json')
+            $feedPayload = @{
+                REHLSW_FEED_KID  = $feedKid
+                REHLSW_FEED_HMAC = $feedHmac
+            } | ConvertTo-Json -Compress
+            [IO.File]::WriteAllText($feedTemp, $feedPayload, [Text.UTF8Encoding]::new($false))
+            $activeFeedDefines = $feedTemp
+        } else {
+            Write-Host 'note: building without feed credentials (built-in Steam feed will be disabled in this MSIX)'
+        }
         Push-Location (Join-Path $root 'app')
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         try {
-            & flutter build windows --release --no-pub --dart-define-from-file=release.json "--split-debug-info=$symDir"
+            $buildArgs = @(
+                'build', 'windows', '--release', '--no-pub',
+                '--dart-define-from-file=release.json',
+                "--dart-define=REHLSW_BUILD_DATE=$buildDate",
+                '--dart-define=REHLSW_BUILD_ARCH=x64',
+                "--split-debug-info=$symDir"
+            )
+            if ($activeFeedDefines) {
+                $buildArgs += "--dart-define-from-file=$activeFeedDefines"
+            }
+            if ($buildCommit) {
+                $buildArgs += "--dart-define=REHLSW_BUILD_COMMIT=$buildCommit"
+            }
+            & flutter @buildArgs
             $buildCode = $LASTEXITCODE
         } finally {
             $ErrorActionPreference = $prevEap
             Pop-Location
+            if ($feedTemp -and (Test-Path -LiteralPath $feedTemp)) { Remove-Item -Force -LiteralPath $feedTemp }
         }
         if ($buildCode -ne 0) { throw "flutter build failed (exit $buildCode)" }
     }
@@ -173,6 +281,7 @@ try {
 } catch {
     Write-Host "MSIX FAIL: $($_.Exception.Message)"
 } finally {
+    if ($feedTemp -and (Test-Path -LiteralPath $feedTemp)) { Remove-Item -Force -LiteralPath $feedTemp }
     if ($temp -and (Test-Path -LiteralPath $temp)) { Remove-Item -Recurse -Force -LiteralPath $temp }
 }
 exit $code

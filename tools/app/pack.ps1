@@ -201,8 +201,14 @@ try {
         $buildDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
         $buildCommit = if ($env:GITHUB_SHA -and $env:GITHUB_SHA.Length -ge 7) { $env:GITHUB_SHA.Substring(0, 7) } else { '' }
         if (-not $buildCommit -and (Get-Command git -ErrorAction SilentlyContinue)) {
-            $gitOut = & git -C $root rev-parse --short=7 HEAD 2>$null
-            if ($LASTEXITCODE -eq 0 -and $gitOut) { $buildCommit = "$gitOut".Trim() }
+            $prevGitEap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            try {
+                $gitOut = & git -C $root rev-parse --short=7 HEAD 2>$null
+                if ($LASTEXITCODE -eq 0 -and $gitOut) { $buildCommit = "$gitOut".Trim() }
+            } finally {
+                $ErrorActionPreference = $prevGitEap
+            }
         }
         $activeFeedDefines = ''
         $feedKid = ''
@@ -212,7 +218,15 @@ try {
                 throw "feed defines file not found: $FeedDefinesFile"
             }
             $resolvedFeedFile = (Resolve-Path -LiteralPath $FeedDefinesFile).Path
-            $feedObj = Get-Content -Raw -LiteralPath $resolvedFeedFile | ConvertFrom-Json
+            $releasePrefix = [IO.Path]::GetFullPath($Release).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+            if ([IO.Path]::GetFullPath($resolvedFeedFile).StartsWith($releasePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw 'feed defines file must not reside inside the Release directory'
+            }
+            try {
+                $feedObj = Get-Content -Raw -LiteralPath $resolvedFeedFile | ConvertFrom-Json
+            } catch {
+                throw 'feed defines file must contain valid JSON'
+            }
             if ($null -eq $feedObj -or $feedObj -is [System.Array] -or $feedObj -is [string] -or $feedObj -is [ValueType]) {
                 throw 'feed defines file must contain a JSON object'
             }
@@ -239,7 +253,7 @@ try {
         }
         if ($FeedDefinesFile -or $feedKid -or $feedHmac) {
             Assert-FeedDefines $feedKid $feedHmac
-            $feedTemp = Join-Path $env:TEMP "rehlsw-feed-$PID.json"
+            $feedTemp = Join-Path $env:TEMP ("rehlsw-feed-$PID-" + [Guid]::NewGuid().ToString('N') + '.json')
             $feedPayload = @{
                 REHLSW_FEED_KID  = $feedKid
                 REHLSW_FEED_HMAC = $feedHmac
@@ -269,6 +283,7 @@ try {
         } finally {
             $ErrorActionPreference = $prevEap
             Pop-Location
+            if ($feedTemp -and (Test-Path -LiteralPath $feedTemp)) { Remove-Item -Force -LiteralPath $feedTemp }
         }
         if ($buildCode -ne 0) { throw "flutter build failed (exit $buildCode)" }
     }

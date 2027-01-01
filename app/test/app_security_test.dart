@@ -184,15 +184,57 @@ void main() {
     await appLib.checkUpdates(force: true);
     expect(requests, isNotEmpty);
 
-    // Enabling update.auto allows automatic client update checks.
+    // Enabling update.auto allows automatic client update checks when not package-managed.
     final before = requests.length;
     settings.set('update.auto', '1');
     expect(await appLib.checkAutomaticUpdates(enabled: settings.onUnless0('update.auto')), isTrue);
     expect(requests.length, greaterThanOrEqualTo(before));
 
-    // Verify main.dart gates both automatic client update timers on update.auto.
+    // Package-managed installs (e.g. Microsoft Store MSIX, Flatpak) never run automatic client update checks
+    // even when update.auto is unset or 1.
+    final managedRequests = <String>[];
+    final managedLib = AppLibrary(
+      catalog,
+      lib,
+      fs: fs,
+      transport: _CountingDownloadTransport(managedRequests),
+      clients: <ClientManifest>[manifest],
+    );
+    final msStoreFs = plat.MemFs()
+      ..write(r'C:\Program Files\WindowsApps\reHLSW\rehlsw.exe', const [1])
+      ..write(r'C:\Program Files\WindowsApps\reHLSW\.packaged', utf8.encode('package=msstore\n'));
+    final msStoreUpdater = plat.Updater(
+      source: plat.UpdateSource(updateUrl: 'https://github.com/triple030/reHLSW/releases/latest/download/update.json'),
+      plain: plat.FakeTransport((_) => plat.HttpAns.bytes(200, const {}, const [])),
+      fs: msStoreFs,
+      clock: plat.FakeClock(),
+      program: r'C:\Program Files\WindowsApps\reHLSW\rehlsw.exe',
+      pid: 42,
+      userAgent: 'reHLSW/1.1.0',
+    );
+    expect(msStoreUpdater.isPackageManaged, isTrue);
+
+    final unsetSettings = plat.Settings();
+    expect(
+      await managedLib.checkAutomaticUpdates(
+        enabled: !msStoreUpdater.isPackageManaged && unsetSettings.onUnless0('update.auto'),
+      ),
+      isFalse,
+    );
+    expect(
+      await managedLib.checkAutomaticUpdates(
+        enabled: !msStoreUpdater.isPackageManaged && settings.onUnless0('update.auto'),
+      ),
+      isFalse,
+    );
+    expect(managedRequests, isEmpty);
+
+    // Verify main.dart gates both automatic client update timers on package-managed state and update.auto.
     final mainSrc = File('lib/main.dart').readAsStringSync();
-    expect(mainSrc, contains("library.checkAutomaticUpdates(enabled: env.settings.onUnless0('update.auto'))"));
+    expect(
+      mainSrc,
+      contains("enabled: !services.updater.isPackageManaged && env.settings.onUnless0('update.auto')"),
+    );
     expect(mainSrc, isNot(contains('Timer(const Duration(seconds: 30), () => unawaited(library.checkUpdates()))')));
     expect(mainSrc, isNot(contains('Timer.periodic(const Duration(hours: 24), (_) => unawaited(library.checkUpdates()))')));
   });

@@ -27,11 +27,12 @@
    folder is read-only).
    To update later: close reHLSW, copy your data/user/ folder aside
    (plus data/usergames/ if you made custom games), unpack the new
-   tar.gz into a clean folder, and copy data/user/ back in.
+   tar.gz into a clean folder, and copy data/user/ (and
+   data/usergames/ if used) back in.
 
  Custom folder:
-   Set the REHLSW_DATA environment variable if you want to store your
-   data somewhere else.
+   Set the REHLSW_DATA environment variable to an absolute path if you
+   want to store your data somewhere else.
 
  2. WHAT YOU CAN DO
  ------------------
@@ -39,9 +40,10 @@
    Pick any of the 172 supported games in the sidebar to browse
    internet servers or scan your local LAN and VPN. Use Favorites,
    custom lists, History, and Filters to find active servers fast.
-   Fake servers and clone spam are filtered out automatically on
-   GoldSrc and Quake 3 lists (combining local rules, observer checks,
-   and the shared fake-server blocklist).
+   Fake servers and clone spam are filtered out automatically across
+   Steam and classic game lists (including Counter-Strike 1.6,
+   Counter-Strike: Source, Counter-Strike 2, Half-Life, DayZ, and
+   Quake 3) using local checks and the shared fake-server blocklist.
 
  - Live server preview & auto-retry:
    Click a server to see live players, map, cvars, and ping graph at
@@ -69,12 +71,14 @@
 
  3. STEAM SERVER LISTS
  ---------------------
- Steam server lists work right away. You do not need a Steam API key,
- because reHLSW uses a built-in read-only server feed at
- master.rehlsw.workers.dev (and 120+ non-Steam games and LAN scans
- never need a key either). If you want direct live queries to Valve,
- you can add an optional free key in Settings -> Master Servers ->
- Steam. See PRIVACY.md for full key storage and network details.
+ Steam server lists work right away in official releases. You do not
+ need a Steam API key, because official builds use the built-in
+ read-only server feed at master.rehlsw.workers.dev (and 120+
+ non-Steam games and LAN scans never need a key either). For direct
+ queries to Valve's Steam Web API, add your own free Steam Web API
+ key in Settings -> Master Servers -> Steam. Self-builds can use a
+ Steam Web API key or a custom HTTPS feed URL there. See PRIVACY.md
+ for full key storage and network details.
 
  4. CHANGELOG
  ------------

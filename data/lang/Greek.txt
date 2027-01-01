@@ -328,7 +328,6 @@ Open license page => Άνοιγμα σελίδας άδειας
 Open the license page to read it. => Ανοίξτε τη σελίδα της άδειας για να τη διαβάσετε.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Περνά στο πρόγραμμα αυτού του παιχνιδιού. <ADDRPORT> = ip:port, επίσης <IP>, <PORT>.
 Provided by => Παρέχεται από
-Quake data => Δεδομένα Quake
 Refresh list => Ανανέωση λίστας
 Save => Αποθήκευση
 Save the file, then test it against a server below. => Αποθηκεύστε το αρχείο και δοκιμάστε το σε έναν διακομιστή παρακάτω.

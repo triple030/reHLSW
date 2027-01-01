@@ -328,7 +328,6 @@ Open license page => Licencoldal megnyitása
 Open the license page to read it. => Nyisd meg a licencoldalt az elolvasáshoz.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Átadva a játék programjának. <ADDRPORT> = ip:port, valamint <IP>, <PORT>.
 Provided by => Szolgáltató
-Quake data => Quake-adatok
 Refresh list => Lista frissítése
 Save => Mentés
 Save the file, then test it against a server below. => Mentsd el a fájlt, majd teszteld az alábbi szerverrel.

@@ -328,7 +328,6 @@ Open license page => 打开许可证页面
 Open the license page to read it. => 打开许可证页面以阅读内容。
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => 传递给此游戏程序的参数。<ADDRPORT> = ip:port，也支持 <IP> 和 <PORT>。
 Provided by => 提供方
-Quake data => Quake 数据
 Refresh list => 刷新列表
 Save => 保存
 Save the file, then test it against a server below. => 保存文件，然后在下方针对服务器进行测试。

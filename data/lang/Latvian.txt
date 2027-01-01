@@ -328,7 +328,6 @@ Open license page => Atvērt licences lapu
 Open the license page to read it. => Atver licences lapu, lai to izlasītu.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Tiek nodots šīs spēles programmai. <ADDRPORT> = ip:port, arī <IP>, <PORT>.
 Provided by => Nodrošina
-Quake data => Quake dati
 Refresh list => Atsvaidzināt sarakstu
 Save => Saglabāt
 Save the file, then test it against a server below. => Saglabā failu un pārbaudi to ar serveri zemāk.

@@ -825,7 +825,11 @@ Future<void> _start(List<String> args, ErrorLog log) async {
         );
       }
       void checkAutoClientUpdates() {
-        unawaited(library.checkAutomaticUpdates(enabled: env.settings.onUnless0('update.auto')));
+        unawaited(
+          library.checkAutomaticUpdates(
+            enabled: !services.updater.isPackageManaged && env.settings.onUnless0('update.auto'),
+          ),
+        );
       }
 
       periodicTimers.add(Timer(const Duration(seconds: 30), checkAutoClientUpdates));

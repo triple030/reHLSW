@@ -328,7 +328,6 @@ Open license page => Öppna licenssidan
 Open the license page to read it. => Öppna licenssidan för att läsa den.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Skickas till spelets program. <ADDRPORT> = ip:port, även <IP>, <PORT>.
 Provided by => Tillhandahållen av
-Quake data => Quake-data
 Refresh list => Uppdatera lista
 Save => Spara
 Save the file, then test it against a server below. => Spara filen och testa den sedan mot en server nedan.

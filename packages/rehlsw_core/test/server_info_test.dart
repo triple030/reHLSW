@@ -308,7 +308,7 @@ void main() {
         ..type = 'Listen';
       final ns2KwLines = detailLines(cat, ns2, ns2WithKeywords);
       expect(_line(ns2KwLines, 'Version'), '347 (Linux, Dedicated, Protocol 17)');
-      expect(_line(ns2KwLines, 'Server version'), '347');
+      expect(_line(ns2KwLines, 'Server version'), isNull);
 
       // Suppressed Steamworks dummy with protocol >= 35 must not fall back to a GoldSrc Half-Life version.
       final ark = cat.byKey('ark_evolved')!;
@@ -358,6 +358,190 @@ void main() {
         ..os = 'Linux'
         ..type = 'HLTV';
       expect(_line(detailLines(cat, kf2, kf2Tv), 'Version'), '1140 (Linux, HLTV, Protocol 17)');
+    });
+
+    test('Protocol 17 and legacy protocols do not duplicate Server version when Version carries it', () {
+      // Valheim (1.0.32 / P17)
+      final valheim = cat.byKey('valheim')!;
+      final valheimLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'Valheim Server',
+          game: 'Valheim',
+          players: 11,
+          max: 50,
+          map: 'Valheim',
+          pingMs: 30,
+          host: '198.51.100.30',
+          port: 2456,
+          appId: 892970,
+          proto: 17,
+          version: '1.0.0.0 (P17)',
+          raw: {'keywords': 'g=1.0.32,n=42,m='},
+        )
+        ..protocol = 17
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final valheimLines = detailLines(cat, valheim, valheimLive);
+      expect(_line(valheimLines, 'Version'), '1.0.32 (Linux, Dedicated, Protocol 17)');
+      expect(_line(valheimLines, 'Server version'), isNull);
+
+      // Project Zomboid (42.23.0 / P17)
+      final pz = cat.byKey('projectzomboid')!;
+      final pzLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'PZ Server',
+          game: 'Project Zomboid',
+          players: 24,
+          max: 120,
+          map: 'Muldraugh, KY',
+          pingMs: 35,
+          host: '198.51.100.31',
+          port: 16261,
+          appId: 108600,
+          proto: 17,
+          version: '1.0.0.0 (P17)',
+          raw: {'keywords': ';vanilla;pvp;VERSION:42.23.0'},
+        )
+        ..protocol = 17
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final pzLines = detailLines(cat, pz, pzLive);
+      expect(_line(pzLines, 'Version'), '42.23.0 (Linux, Dedicated, Protocol 17)');
+      expect(_line(pzLines, 'Server version'), isNull);
+
+      // Natural Selection 2 (347 / P17) and distinct RCON override substring check (1347 vs 347)
+      final ns2 = cat.byKey('natselection2')!;
+      final ns2Live = LiveResult()
+        ..info = const ServerRecord(
+          name: 'NS2 Server',
+          game: 'Natural Selection 2',
+          players: 12,
+          max: 20,
+          map: 'ns2_veil',
+          pingMs: 25,
+          host: '198.51.100.32',
+          port: 27015,
+          appId: 4920,
+          proto: 17,
+          version: '1.0.0.0 (P17)',
+          raw: {'keywords': '347|ns2|R|1|0'},
+        )
+        ..protocol = 17
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final ns2Lines = detailLines(cat, ns2, ns2Live);
+      expect(_line(ns2Lines, 'Version'), '347 (Linux, Dedicated, Protocol 17)');
+      expect(_line(ns2Lines, 'Server version'), isNull);
+
+      final ns2RconLines = detailLines(cat, ns2, ns2Live, rconVersion: '1347');
+      expect(_line(ns2RconLines, 'Version'), '1347 (Linux, Dedicated, Protocol 17)');
+      expect(_line(ns2RconLines, 'Server version'), '347');
+
+      // Hell Let Loose (0.1.1.0 blanked / P17)
+      final hll = cat.byKey('hellletloose')!;
+      final hllLive = LiveResult()
+        ..info = const ServerRecord(
+          name: 'HLL Server',
+          game: 'Hell Let Loose',
+          players: 98,
+          max: 100,
+          map: 'DEV_R',
+          pingMs: 28,
+          host: '198.51.100.33',
+          port: 8888,
+          appId: 686810,
+          proto: 17,
+          version: '0.1.1.0 (P17)',
+        )
+        ..protocol = 17
+        ..os = 'Windows'
+        ..type = 'Dedicated';
+      final hllLines = detailLines(cat, hll, hllLive);
+      expect(_line(hllLines, 'Version'), 'Windows, Dedicated, Protocol 17');
+      expect(_line(hllLines, 'Server version'), isNull);
+
+      // Legacy GoldSrc WON P37 and reHLDSWON below P40 must not duplicate Server version
+      final hl = cat.byKey('halflife_won')!;
+      final won37 = LiveResult()
+        ..info = const ServerRecord(
+          name: 'HL WON 1.0.0.9',
+          game: 'Half-Life',
+          players: 4,
+          max: 16,
+          map: 'crossfire',
+          pingMs: 20,
+          host: '198.51.100.34',
+          port: 27015,
+          proto: 37,
+          version: '1.0.0.9 (P37)',
+        )
+        ..protocol = 37
+        ..os = 'Windows'
+        ..type = 'Dedicated';
+      final won37Lines = detailLines(cat, hl, won37);
+      expect(_line(won37Lines, 'Version'), '1.0.0.9 (Windows, Dedicated, Protocol 37)');
+      expect(_line(won37Lines, 'Server version'), isNull);
+
+      final rwon37 = LiveResult()
+        ..info = const ServerRecord(
+          name: 'reHLDSWON P37',
+          game: 'Half-Life',
+          players: 4,
+          max: 16,
+          map: 'crossfire',
+          pingMs: 20,
+          host: '198.51.100.35',
+          port: 27015,
+          proto: 37,
+          version: '1.1.1.0 (reHLDSWON) (P37)',
+        )
+        ..protocol = 37
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final rwon37Lines = detailLines(cat, hl, rwon37);
+      expect(_line(rwon37Lines, 'Version'), 'reHLDSWON, 1.1.1.0 (Linux, Dedicated, Protocol 37)');
+      expect(_line(rwon37Lines, 'Server version'), isNull);
+
+      // When both reHLDSWON and ReHLDS are present below P40, Version omits the A2S build so Server version stays.
+      final rwonRehlds37 = LiveResult()
+        ..info = rwon37.info
+        ..rules = const [('rehlds_version', '3.14.0')]
+        ..protocol = 37
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final rwonRehlds37Lines = detailLines(cat, hl, rwonRehlds37);
+      expect(_line(rwonRehlds37Lines, 'Version'), 'reHLDSWON / ReHLDS 3.14.0 (Linux, Dedicated, Protocol 37)');
+      expect(_line(rwonRehlds37Lines, 'Server version'), '1.1.1.0 (reHLDSWON) (P37)');
+
+      // GoldSrc P48 and Quake 3 remain unaffected
+      final cs16 = cat.byKey('counterstrike16')!;
+      final cs48 = LiveResult()
+        ..info = const ServerRecord(
+          name: 'CS 1.6',
+          game: 'Counter-Strike 1.6',
+          players: 10,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 18,
+          host: '198.51.100.36',
+          port: 27015,
+          appId: 10,
+          proto: 48,
+          version: '1.1.2.7 (P48)',
+        )
+        ..protocol = 48
+        ..os = 'Linux'
+        ..type = 'Dedicated';
+      final cs48Lines = detailLines(cat, cs16, cs48);
+      expect(_line(cs48Lines, 'Version'), '1.1.2.7 (Linux, Dedicated, Protocol 48)');
+      expect(_line(cs48Lines, 'Server version'), isNull);
+
+      final q3 = cat.byKey('quake3')!;
+      final q3Live = LiveResult()
+        ..rules = const [('version', 'Q3 1.32c linux-i386'), ('protocol', '68')];
+      final q3Lines = detailLines(cat, q3, q3Live);
+      expect(_line(q3Lines, 'Version'), 'Q3 1.32c linux-i386');
+      expect(_line(q3Lines, 'Server version'), isNull);
     });
 
     test('SteamSecurePolicy and antiCheatOf classify BattlEye, dual VAC, ignoreSecure, and generic anticheat', () {
@@ -911,6 +1095,7 @@ void main() {
       expect(jt.modNameFor(cat.byKey('wolfenstein_et')!, 'legacy'), 'ET: Legacy');
       expect(jt.modNameFor(cat.byKey('jediacademy')!, 'mbii'), 'Movie Battles II');
       expect(jt.modNameFor(cat.byKey('jediacademy')!, 'japlus'), 'JA+');
+      expect(jt.modNameFor(cat.byKey('jediacademy')!, 'japro'), 'JAPro');
       expect(jt.modNameFor(cat.byKey('callofduty4')!, 'mods/codjumper'), 'CodJumper');
       expect(jt.modNameFor(cat.byKey('callofduty4')!, 'mods/rotu'), 'Reign of the Undead');
 

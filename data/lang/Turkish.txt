@@ -315,7 +315,6 @@ Open license page => Lisans sayfasını aç
 Open the license page to read it. => Okumak için lisans sayfasını aç.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Bu oyunun programına verilir. <ADDRPORT> = ip:port, ayrıca <IP>, <PORT>.
 Provided by => Sağlayan
-Quake data => Quake verileri
 Refresh list => Listeyi yenile
 Save => Kaydet
 Save the file, then test it against a server below. => Dosyayı kaydet, sonra aşağıda bir sunucuda dene.

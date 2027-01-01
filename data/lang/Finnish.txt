@@ -328,7 +328,6 @@ Open license page => Avaa lisenssisivu
 Open the license page to read it. => Avaa lisenssisivu lukeaksesi sen.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Välitetään pelin ohjelmalle. <ADDRPORT> = ip:portti, myös <IP>, <PORT>.
 Provided by => Tarjoaja
-Quake data => Quake-tiedot
 Refresh list => Päivitä lista
 Save => Tallenna
 Save the file, then test it against a server below. => Tallenna tiedosto ja testaa sitä alla olevaa palvelinta vasten.

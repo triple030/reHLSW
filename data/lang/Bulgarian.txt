@@ -328,7 +328,6 @@ Open license page => Отвори страницата с лиценза
 Open the license page to read it. => Отворете страницата с лиценза, за да го прочетете.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Предава се на програмата на играта. <ADDRPORT> = ip:port, също <IP>, <PORT>.
 Provided by => Предоставено от
-Quake data => Данни за Quake
 Refresh list => Обнови списъка
 Save => Запази
 Save the file, then test it against a server below. => Запазете файла, след което го тествайте срещу сървър по-долу.

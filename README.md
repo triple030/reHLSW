@@ -16,7 +16,7 @@ Game server browser, game launcher & server admin utility for Windows and Linux.
 Support for 172 games. Scan Steam master servers, community master servers, or your LAN for game servers. Steam listings come from our master server (or locally with your own Steam Web API key). LAN/VPN scanner, custom host lists, and built-in traceroute (Ctrl+T).
 
 ### Fake Server Filter
-Steam server lists for older games are flooded with fake player counts, clone farms and redirect servers. Our backend probes Steam master lists continuously and ships a live banlist that hides 400,000+ fake listings across 16 games by default (over 90% in Counter-Strike 1.6, Counter-Strike: Source, DayZ and Half-Life). You can toggle the filter off at any time and inspect hidden entries. See the [fake server writeup](https://triple030.github.io/reHLSW/fake-servers.html) for the full numbers.
+Steam server lists for older games are flooded with fake player counts, clone farms and redirect servers. Our backend probes Steam master lists continuously and ships a live banlist that hides 400,000+ fake listings across 16 games by default (over 90% in Counter-Strike 1.6, Counter-Strike: Source, and DayZ, and nearly 90% in Half-Life). You can toggle the filter off at any time and inspect hidden entries. See the [fake server writeup](https://triple030.github.io/reHLSW/fake-servers.html) for the full numbers.
 
 ### Live Info & Filters
 Click any server to preview players, scores, play time, server variables, and server add-ons. Filter by region, server name, map, ping, game mode, version, password, bots, and free slots. Auto-retry joins when a slot opens on a full server.
@@ -70,6 +70,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/app/pack.ps1 -Build
 # Linux build
 cd app && flutter build linux --release --no-pub --dart-define-from-file=release.json
 ```
+
+Self-builds do not include official feed credentials, so the built-in Steam server feed and shared blocklist stay disabled by default. To browse Steam server lists in a self-build, add a Steam Web API key or a custom HTTPS feed URL in `Settings > Master Servers > Steam`. Direct community master servers and LAN scans work without either.
 
 ## Credits & License
 

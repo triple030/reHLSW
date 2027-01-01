@@ -369,6 +369,27 @@ void main() {
     expect(pack, contains("-ceq 'REHLSW_FEED_HMAC'"));
     expect(pack.indexOf(r'Resolve-Path -LiteralPath $FeedDefinesFile'), lessThan(pack.indexOf('Push-Location')));
     expect(pack, contains('--dart-define-from-file=\$activeFeedDefines'));
+    expect(pack, contains('feed defines file must not reside inside the Release directory'));
+
+    final packMsix = File('../../tools/app/pack_msix.ps1').readAsStringSync();
+    expect(packMsix, contains('REHLSW_FEED_KID'));
+    expect(packMsix, contains('REHLSW_FEED_HMAC'));
+    expect(packMsix, contains('Assert-FeedDefines'));
+    expect(packMsix, contains(r'^[a-z0-9_-]{1,16}$'));
+    expect(packMsix, contains('[Convert]::FromBase64String'));
+    expect(packMsix, contains(r'[Convert]::ToBase64String($raw) -cne $hmac'));
+    expect(packMsix, contains('-lt 32 -or'));
+    expect(packMsix, contains('-gt 64'));
+    expect(packMsix, contains('.PSObject.Properties'));
+    expect(packMsix, contains("-ceq 'REHLSW_FEED_KID'"));
+    expect(packMsix, contains("-ceq 'REHLSW_FEED_HMAC'"));
+    expect(packMsix, contains('REHLSW_BUILD_DATE'));
+    expect(packMsix, contains('REHLSW_BUILD_COMMIT'));
+    expect(packMsix, contains('REHLSW_BUILD_ARCH=x64'));
+    expect(packMsix, contains('-FeedDefinesFile requires -Build'));
+    expect(packMsix, contains('feed defines file must not reside inside the Release directory'));
+    expect(packMsix.indexOf(r'Resolve-Path -LiteralPath $FeedDefinesFile'), lessThan(packMsix.indexOf('Push-Location')));
+    expect(packMsix, contains('--dart-define-from-file=\$activeFeedDefines'));
 
     final ci = File('../../.github/workflows/ci.yml').readAsStringSync();
     expect(ci, isNot(contains('REHLSW_FEED_KID')));

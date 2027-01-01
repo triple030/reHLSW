@@ -328,7 +328,6 @@ Open license page => Atidaryti licencijos puslapį
 Open the license page to read it. => Atidaryk licencijos puslapį, kad ją perskaitytum.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Perduodama šio žaidimo programai. <ADDRPORT> = ip:port, taip pat <IP>, <PORT>.
 Provided by => Teikia
-Quake data => Quake duomenys
 Refresh list => Atnaujinti sąrašą
 Save => Išsaugoti
 Save the file, then test it against a server below. => Išsaugok failą ir patikrink jį su žemiau esančiu serveriu.

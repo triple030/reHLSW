@@ -168,8 +168,17 @@ List<(String, String)> detailLines(
           )) {
         add('Server', l4d2OfficialServerHint);
       }
+      final infoInVersion = cleanInfoGv.isNotEmpty &&
+          (gv == infoGv ||
+              gv == cleanInfoGv ||
+              (rconVersion.isNotEmpty && (rconVersion == infoGv || rconVersion == cleanInfoGv)) ||
+              (rconVersion.isEmpty &&
+                  ((isRwon && rehldsVer.isEmpty) || (!isRwon && rehldsVer.isNotEmpty)) &&
+                  realEngineVer == cleanInfoGv));
       final p = r.info?.proto ?? 0;
-      if (p > 0 && p < 40) add('Server version', effInfoVer);
+      if (p > 0 && p < 40 && cleanInfoGv.isNotEmpty && !infoInVersion) {
+        add('Server version', effInfoVer);
+      }
     case 'q3':
       final q3Tl = detailNum(rr('timelimit'));
       if (q3Tl != null) {

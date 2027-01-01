@@ -329,7 +329,6 @@ Open license page =>
 Open the license page to read it. => 
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => 
 Provided by => 
-Quake data => 
 Refresh list => 
 Save => 
 Save the file, then test it against a server below. => 

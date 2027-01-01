@@ -315,7 +315,6 @@ Open license page => Abrir página da licença
 Open the license page to read it. => Abra a página da licença para lê-la.
 Passed to the program of this game. <ADDRPORT> = ip:port, also <IP>, <PORT>. => Passado ao programa deste jogo. <ADDRPORT> = ip:porta, também <IP>, <PORT>.
 Provided by => Fornecido por
-Quake data => Dados do Quake
 Refresh list => Atualizar lista
 Save => Salvar
 Save the file, then test it against a server below. => Salve o arquivo e teste-o abaixo em um servidor.
