@@ -11,7 +11,6 @@ import 'package:rehlsw_core/io.dart' show windowsTool;
 import 'package:rehlsw_core/rehlsw_core.dart'
     show JobObject, matchesProcessName, ownBaseModBySteamApp, sharedSteamProcessNames;
 
-import '../ui/window/native_window.dart' show NativeFileDialogUnsupported, NativeWindow;
 import 'desktop_platform.dart';
 import 'linux_runner.dart' show linuxChildProcessEnv;
 import 'win32.dart';
@@ -1057,7 +1056,16 @@ class LinuxDesktopPlatform extends DesktopPlatform {
     })? nativeDialog,
     Future<String?> Function()? fallbackDialog,
   }) async {
-    final native = nativeDialog ?? debugNativeFileDialog ?? NativeWindow.instance.fileDialog;
+    final native = nativeDialog ?? debugNativeFileDialog ?? DesktopPlatform.nativeFileDialog;
+    if (native == null) {
+      if (fallbackDialog != null) {
+        return fallbackDialog();
+      }
+      return runFileDialog(
+        zenityArgs: zenityArgs,
+        kdialogArgs: kdialogArgs,
+      );
+    }
     try {
       return await native(
         mode: mode,

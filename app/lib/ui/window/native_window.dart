@@ -4,18 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/desktop_platform.dart' show DesktopPlatform, NativeFileDialogUnsupported;
 import '../../core/lang.dart';
 import '../../core/start_windows.dart';
 import 'host_platform.dart' if (dart.library.io) 'host_platform_io.dart' as host_platform;
 import 'window_timing.dart';
 import 'window_views.dart';
 
-/// Thrown by [NativeWindow.fileDialog] when the native runner does not support `"fileDialog"`
-/// or the channel is unavailable, signaling the caller to fall back to external tools.
-class NativeFileDialogUnsupported implements Exception {
-  const NativeFileDialogUnsupported([this.reason = '']);
-  final String reason;
-}
+export '../../core/desktop_platform.dart' show NativeFileDialogUnsupported;
 
 /// Talks to a frameless window of the Windows runner (`windows/runner/frameless.cpp`): the main window on
 /// "rehlsw/window", further windows of the same engine (Games, `view_window.cpp`) on "rehlsw/window/VIEW".
@@ -66,8 +62,14 @@ class NativeWindow {
     }
   }
 
+  static NativeWindow _initMain() {
+    final w = NativeWindow._('rehlsw/window');
+    DesktopPlatform.nativeFileDialog ??= w.fileDialog;
+    return w;
+  }
+
   /// The main window.
-  static final NativeWindow instance = NativeWindow._('rehlsw/window');
+  static final NativeWindow instance = _initMain();
   static final Map<int, NativeWindow> _views = <int, NativeWindow>{};
 
   /// The window of the view [context] is drawn in.

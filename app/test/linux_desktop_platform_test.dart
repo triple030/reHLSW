@@ -691,6 +691,23 @@ void main() {
       );
       expect(fellBack, '/home/user/games');
       expect(fallbackCalls, 1);
+
+      // Unwired DesktopPlatform.nativeFileDialog falls back without throwing.
+      final prevNative = DesktopPlatform.nativeFileDialog;
+      addTearDown(() => DesktopPlatform.nativeFileDialog = prevNative);
+      DesktopPlatform.nativeFileDialog = null;
+      final unwired = await LinuxDesktopPlatform.pickWithNativeFallback(
+        mode: 'open',
+        title: 'Unwired',
+        zenityArgs: const <String>[],
+        kdialogArgs: const <String>[],
+        fallbackDialog: () async {
+          fallbackCalls++;
+          return '/home/user/unwired';
+        },
+      );
+      expect(unwired, '/home/user/unwired');
+      expect(fallbackCalls, 2);
     });
 
     test('NativeWindow.fileDialog invokes rehlsw/window channel and throws NativeFileDialogUnsupported on plugin errors', () async {

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 import 'package:rehlsw_platform/pure.dart' as plat;
 
-import '../../core/host_bridge.dart' show AppLibrary, openAddGame;
+import '../../core/host_bridge.dart' show AppLibrary;
 import '../../core/host_caps.dart' show hostHasDesktop;
 import '../../core/lang.dart' show tr;
 import '../../core/servers_model.dart';
@@ -14,6 +14,7 @@ import '../../core/settings_controller.dart';
 import '../../core/ui_settings.dart';
 import '../../theme/theme.dart';
 import '../classic/px2003.dart';
+import '../host_ui_bridge.dart' show openAddGame;
 import '../widgets/controls.dart';
 import '../widgets/desktop_app.dart' show DesktopAppNotice;
 import '../widgets/kit_box.dart';

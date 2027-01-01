@@ -9,7 +9,7 @@ import 'package:rehlsw_platform/pure.dart' as plat;
 
 import '../../core/clipboard.dart';
 import '../../core/desktop.dart' show DesktopPlatform;
-import '../../core/host_bridge.dart' show gameActionSys, gameFolder, openGameFolder, showLauncherChoice, showVersionQuestion;
+import '../../core/host_bridge.dart' show gameActionSys, gameFolder, openGameFolder;
 import '../../core/lang.dart' show Lang, tr;
 import '../../core/mono.dart';
 import '../../core/traffic.dart' show grouped;
@@ -18,6 +18,7 @@ import '../../theme/theme.dart';
 import '../classic/old_parts.dart';
 import '../classic/px2003.dart';
 import '../classic/px_paint.dart';
+import '../host_ui_bridge.dart' show showLauncherChoice, showVersionQuestion;
 import '../widgets/controls.dart';
 import '../widgets/field.dart';
 import '../widgets/kit_box.dart';

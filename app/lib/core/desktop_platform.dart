@@ -22,6 +22,22 @@ class PickRefused implements Exception {
   final String message;
 }
 
+/// Thrown when the native runner does not support `"fileDialog"` or the channel is unavailable,
+/// signaling the caller to fall back to external tools.
+class NativeFileDialogUnsupported implements Exception {
+  const NativeFileDialogUnsupported([this.reason = '']);
+  final String reason;
+}
+
+/// Native file/folder dialog callback supplied by the UI window runner layer.
+typedef NativeFileDialogFn = Future<String?> Function({
+  required String mode,
+  required String title,
+  String? initialDir,
+  String? defaultName,
+  List<String> extensions,
+});
+
 const Symbol _pickOwnerKey = #rehlswPickOwner;
 const Symbol _explicitDeepLinkKey = #rehlswExplicitDeepLink;
 
@@ -49,6 +65,9 @@ abstract class DesktopPlatform {
   const DesktopPlatform();
 
   static DesktopPlatform current = host.hostDesktop();
+
+  /// Native file/folder dialog hook supplied by the UI layer (for example `NativeWindow.instance.fileDialog`).
+  static NativeFileDialogFn? nativeFileDialog;
 
   bool get isWindows;
   bool get isLinux;

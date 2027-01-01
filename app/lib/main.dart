@@ -77,6 +77,20 @@ export 'ui/app_shell.dart';
 /// Uncaught errors after the start write a local crash report, while an error out of the start itself triggers the update trial rollback.
 CrashHooks? _crash;
 
+Future<String?> _nativeFileDialog({
+  required String mode,
+  required String title,
+  String? initialDir,
+  String? defaultName,
+  List<String> extensions = const <String>[],
+}) => NativeWindow.instance.fileDialog(
+  mode: mode,
+  title: title,
+  initialDir: initialDir,
+  defaultName: defaultName,
+  extensions: extensions,
+);
+
 /// Arguments: `--bright` / `--dark` set and keep the theme; `--density=compact|default|large` sets and keeps the size preset;
 /// `--text=N` sets and keeps the text step; `--sidebar=0|1`; `--show=row-menu|game-popup|list-menu`;
 /// `--game=NAME` chooses the Internet game; `--tab=Internet|Lists|History|Lan` opens a tab; `--info` / `--filters` show a band.
@@ -109,6 +123,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
   // 16 X100: a check run starts no program, opens no link and stays on the loopback; set before any part is built
   final check = CheckRun.current = CheckRun.of(args);
   DesktopPlatform.current = check.desktop(DesktopPlatform.current);
+  DesktopPlatform.nativeFileDialog = _nativeFileDialog;
   gameActionSys = check.actions(gameActionSys);
   // 13 S95a: a check run takes no input; its menus stay open for their shots whatever the windows' focus does
   OpenPopups.follow = !check.on;

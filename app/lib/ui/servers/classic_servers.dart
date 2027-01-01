@@ -4,12 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/widgets.dart';
 
-import '../../core/host_bridge.dart' show RconBand, RconController;
+import '../../core/host_bridge.dart' show RconController;
 import '../../core/host_caps.dart';
 import '../../core/lang.dart';
 import '../../core/servers_model.dart';
 import '../../core/ui_settings.dart';
 import '../../theme/theme.dart';
+import '../host_ui_bridge.dart' show RconBand;
 import '../widgets/controls.dart';
 import '../widgets/field.dart';
 import '../widgets/menus.dart';

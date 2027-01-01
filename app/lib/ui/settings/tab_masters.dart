@@ -3,11 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../../core/host_bridge.dart' show GameOptionsBody, GamesFlows;
 import '../../core/host_caps.dart';
 import '../../core/lang.dart';
 import '../../core/settings_controller.dart';
 import '../../theme/theme.dart';
+import '../host_ui_bridge.dart' show GameOptionsBody, GamesFlows;
 import '../widgets/controls.dart';
 import '../widgets/field.dart';
 import '../widgets/kit_box.dart';

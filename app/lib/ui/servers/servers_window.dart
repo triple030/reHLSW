@@ -34,6 +34,7 @@ import '../games/game_file_problems.dart';
 import '../games/game_icon_of.dart';
 import '../games/whats_new.dart';
 import '../home/about_windows.dart';
+import '../host_ui_bridge.dart';
 import '../settings/settings_window.dart';
 import '../widgets/controls.dart';
 import '../widgets/desktop_app.dart' show DesktopAppNotice;
