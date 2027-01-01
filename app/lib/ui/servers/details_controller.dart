@@ -297,10 +297,22 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final r = row;
-    final occChanged = _clearBridge(clearRowVote: true, targetRow: r);
+    var occChanged = _clearBridge(clearRowVote: true, targetRow: r);
     _clearLastCalm();
     final src = _filteredEffectiveSource ?? live;
     if (r != null && src != null) {
+      if (_rawFiltered.hidden > 0) {
+        if (!_fakeFilter.rapidMapMode) {
+          _lastCalmVisible = List<PlayerInfo>.unmodifiable(_rawFiltered.visible);
+          _lastCalmHidden = _rawFiltered.hidden;
+          _lastCalmHumans = _rawFiltered.visible.where((p) => p.kind == PlayerKind.human).length;
+          _lastCalmMaxSlots = src.info?.max ?? r.rec.max;
+          _lastCalmMap = (src.info?.map ?? r.rec.map).trim().toLowerCase();
+        }
+        if (_publishLiveOverlay(r, src, acceptedFreshCommit: true)) {
+          occChanged = true;
+        }
+      }
       _filtered = _projectFilteredPlayers(_rawFiltered, r, game, src);
     }
     if (occChanged && r != null) {
@@ -309,7 +321,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _notify();
   }
 
-  bool _clearBridge({bool clearRowVote = false, ListRow? targetRow}) {
+  bool _clearBridge({bool clearRowVote = false, ListRow? targetRow, bool deferTrack = false}) {
     _bridgeTimer?.cancel();
     _bridgeTimer = null;
     final hadBridge = _bridgeUntilMono != null;
@@ -323,7 +335,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       final r = targetRow ?? row;
       if (r != null) {
         final changed = r.clearLiveHiddenFakes(source: this, nowMono: model.mono());
-        model.trackLiveOverlayRow(r);
+        if (!deferTrack) {
+          model.trackLiveOverlayRow(r);
+        }
         return changed;
       }
     }
@@ -395,9 +409,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return _filtered;
   }
 
-  void _clearFilteredPlayers({bool clearRowBridgeVote = false, ListRow? prevRow}) {
+  void _clearFilteredPlayers({bool clearRowBridgeVote = false, ListRow? prevRow, bool deferTrack = false}) {
     _cancelCheckingTimer();
-    _clearBridge(clearRowVote: clearRowBridgeVote, targetRow: prevRow);
+    _clearBridge(clearRowVote: clearRowBridgeVote, targetRow: prevRow, deferTrack: deferTrack);
     _clearLastCalm();
     _rawFiltered = const FilteredPlayers(<PlayerInfo>[]);
     _filtered = const FilteredPlayers(<PlayerInfo>[]);
@@ -519,7 +533,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         final infoPlayers = res.info?.players ?? res.players.length;
         final infoMax = res.info?.max ?? r.rec.max;
         final infoMap = (res.info?.map ?? r.rec.map).trim().toLowerCase();
-        final mapDiffersFromCalm = _lastCalmHidden > 0 &&
+        final mapDiffersFromCalm = !_fakeFilter.rapidMapMode &&
+            _lastCalmHidden > 0 &&
             _lastCalmMap.isNotEmpty &&
             infoMap.isNotEmpty &&
             infoMap != _lastCalmMap &&
@@ -542,7 +557,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         } else if (_bridgeUntilMono != null && nowMono >= _bridgeUntilMono!) {
           _clearBridge();
           _clearLastCalm();
-          if (rawView.hidden > 0) {
+          if (rawView.hidden > 0 && !_fakeFilter.rapidMapMode) {
             _lastCalmVisible = List<PlayerInfo>.unmodifiable(rawView.visible);
             _lastCalmHidden = rawView.hidden;
             _lastCalmHumans = rawView.visible.where((p) => p.kind == PlayerKind.human).length;
@@ -552,17 +567,23 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         } else if (_bridgeUntilMono != null && mapDiffersFromCalm && !_bridgeSawReset) {
           // Still on tick 1 of the new map (flicker guard before 2-tick reset): keep bridging without
           // letting stale old-map ghost names cancel the bridge early.
-        } else if (rawView.hidden > 0) {
-          _clearBridge();
-          _lastCalmVisible = List<PlayerInfo>.unmodifiable(rawView.visible);
-          _lastCalmHidden = rawView.hidden;
-          _lastCalmHumans = rawView.visible.where((p) => p.kind == PlayerKind.human).length;
-          _lastCalmMaxSlots = infoMax;
-          _lastCalmMap = infoMap;
-        } else if (mapDiffersFromCalm && model.hideFakePlayers) {
+        } else if (_bridgeUntilMono == null && mapDiffersFromCalm && model.hideFakePlayers) {
           // First changed-map complete tick arrived without a prior partial: start bridge immediately so
           // new-map fake names do not flash before tick 2 confirms the map change.
           _startBridge(nowMono, maxSlots: infoMax > 0 ? infoMax : _lastCalmMaxSlots);
+        } else if (rawView.hidden > 0) {
+          _clearBridge();
+          if (_fakeFilter.rapidMapMode) {
+            _clearLastCalm();
+          } else {
+            _lastCalmVisible = List<PlayerInfo>.unmodifiable(rawView.visible);
+            _lastCalmHidden = rawView.hidden;
+            _lastCalmHumans = rawView.visible.where((p) => p.kind == PlayerKind.human).length;
+            _lastCalmMaxSlots = infoMax;
+            _lastCalmMap = infoMap;
+          }
+        } else if (_fakeFilter.rapidMapMode) {
+          _clearLastCalm();
         } else if (_bridgeUntilMono == null && !rawView.filtering) {
           _clearLastCalm();
         }
@@ -641,14 +662,18 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return changed;
   }
 
-  void _releaseOverlayVoteIfSiblingActive(ListRow? prev) {
-    if (prev == null) return;
+  bool _releaseOverlayVoteIfSiblingActive(ListRow? prev, {bool deferTouch = false}) {
+    if (prev == null) return false;
     final hasSibling = _active.any((c) => !c._disposed && !identical(c, this) && identical(c.row, prev));
-    if (!hasSibling) return;
+    if (!hasSibling) return false;
     if (prev.clearLiveHiddenFakes(source: this, nowMono: model.mono())) {
-      model.trackLiveOverlayRow(prev);
-      model.rowTouched(prev, occupancyChanged: true);
+      if (!deferTouch) {
+        model.trackLiveOverlayRow(prev);
+        model.rowTouched(prev, occupancyChanged: true);
+      }
+      return true;
     }
+    return false;
   }
 
   FilteredPlayers _filterPlayersOf(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
@@ -902,6 +927,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       res.players,
       playersReceived: res.playersReceived,
       checkCountMismatch: isGenuineGoldSrc,
+      checkSynthetic: FakePlayerFilter.supportsA2s(d.family, d.key),
       tv: isTv,
       bots: effectiveLiveBots(r, res),
     );
@@ -1294,6 +1320,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       _clearBridge(clearRowVote: true, targetRow: r);
       _clearLastCalm();
     } else if (model.hideFakePlayers &&
+        !_fakeFilter.rapidMapMode &&
         _bridgeUntilMono == null &&
         _lastCalmHidden > 0 &&
         _lastCalmMap.isNotEmpty &&
@@ -1710,11 +1737,14 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final prevRow = row;
     _disposed = true;
     _active.remove(this);
-    _releaseOverlayVoteIfSiblingActive(prevRow);
+    final siblingVoteCleared = _releaseOverlayVoteIfSiblingActive(prevRow, deferTouch: true);
     final bridgeCleared = _bridgeUntilMono != null;
-    _clearFilteredPlayers(clearRowBridgeVote: true, prevRow: prevRow);
-    if (bridgeCleared && prevRow != null) {
-      model.rowTouched(prevRow, occupancyChanged: true);
+    _clearFilteredPlayers(clearRowBridgeVote: true, prevRow: prevRow, deferTrack: true);
+    if ((siblingVoteCleared || bridgeCleared) && prevRow != null) {
+      scheduleMicrotask(() {
+        model.trackLiveOverlayRow(prevRow);
+        model.rowTouched(prevRow, occupancyChanged: true);
+      });
     }
     model.rowsTick.removeListener(_onModelRowsTick);
     model.hideFakePlayersTick.removeListener(_onHideFakePlayersChanged);

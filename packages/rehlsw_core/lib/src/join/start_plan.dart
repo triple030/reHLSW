@@ -3,7 +3,7 @@
 library;
 
 import '../catalog/game_def.dart';
-import '../library/library_entry.dart' show inSteamApps;
+import '../library/library_fs.dart' show inSteamApps;
 import '../library/library_steam.dart' show goldSrcApps;
 import '../masters/quake_masters.dart' show goldSrcEngineApps;
 import '../query/goldsrc.dart' show isRehldsWonVersion;

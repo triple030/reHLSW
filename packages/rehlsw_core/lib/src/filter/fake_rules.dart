@@ -453,17 +453,18 @@ bool hasSyntheticPlayerRoster(List<PlayerInfo> players, {bool tv = false, int bo
     );
 
 /// Returns a fake reason for a live A2S_PLAYER roster, or null when believable.
-/// Synthetic rosters are I2-safe across all A2S games, and F9 count mismatch is checked only when [checkCountMismatch] is true.
+/// Synthetic rosters are checked when [checkSynthetic] is true, and F9 count mismatch is checked only when [checkCountMismatch] is true.
 String? livePlayerRosterFakeReason(
   int claimed,
   List<PlayerInfo> players, {
   bool playersReceived = true,
   bool checkCountMismatch = false,
+  bool checkSynthetic = true,
   bool tv = false,
   int bots = 0,
 }) {
   if (!playersReceived) return null;
-  if (hasSyntheticPlayerRoster(players, tv: tv, bots: bots)) {
+  if (checkSynthetic && hasSyntheticPlayerRoster(players, tv: tv, bots: bots)) {
     return syntheticRosterReason;
   }
   if (checkCountMismatch && playersNotBelievable(claimed, players.length)) {

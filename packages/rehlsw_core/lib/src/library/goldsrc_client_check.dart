@@ -4,8 +4,8 @@ library;
 
 import 'dart:convert';
 
-import 'library_entry.dart' show gameMarker, inSteamApps;
-import 'library_fs.dart' show LibFs, pdir, pjoin, pname;
+import 'library_entry.dart' show gameMarker;
+import 'library_fs.dart' show LibFs, inSteamApps, pdir, pjoin, pname;
 
 /// The libraries the Windows program of Xash3D-FWGS loads from its own folder before its window shows; without one
 /// the engine ends with an error box of its own (08 G42c).

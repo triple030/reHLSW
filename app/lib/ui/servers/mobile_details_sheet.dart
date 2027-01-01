@@ -621,7 +621,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
           if (withScore && p.score.isNotEmpty) p.score,
           if (withDeaths && p.deaths.isNotEmpty) p.deaths,
           if (ownPlayTime(family) && p.time.isNotEmpty) p.time,
-          if (withPing && p.ping.isNotEmpty) (dimRow ? p.ping : '${p.ping} ms'),
+          if (withPing && p.ping.isNotEmpty) (p.kind != PlayerKind.human ? p.ping : '${p.ping} ms'),
         ].join('  ');
         final rowWidget = Container(
           padding: const EdgeInsets.symmetric(vertical: 8),

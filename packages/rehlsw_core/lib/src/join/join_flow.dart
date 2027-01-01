@@ -4,8 +4,7 @@ library;
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
-import '../library/library_entry.dart' show inSteamApps;
-import '../library/library_fs.dart' show pdir;
+import '../library/library_fs.dart' show inSteamApps, pdir;
 import '../query/arma3.dart' show Arma3JoinAction, Arma3JoinDecision;
 import '../query/rehldswon.dart';
 import '../query/transport.dart';

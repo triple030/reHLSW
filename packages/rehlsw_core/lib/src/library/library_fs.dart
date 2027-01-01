@@ -150,6 +150,15 @@ String pnorm(String p) {
 /// A full path: a drive (C:\ or C:/), a UNC path, or a Unix root.
 bool isRooted(String p) => RegExp(r'^([A-Za-z]:[\\/]|[\\/]{2}[^\\/]|/)').hasMatch(p);
 
+/// True when the program has a folder named SteamApps above it (G15).
+bool inSteamApps(String exe) {
+  final parts = exe.split(RegExp(r'[\\/]'));
+  for (var i = 0; i < parts.length - 1; i++) {
+    if (parts[i].toLowerCase() == 'steamapps') return true;
+  }
+  return false;
+}
+
 /// The program of a client in its install folder (08 G34): at the top, else the shortest path of that name up to 4
 /// folders deep, any case (ioquake3/, openarena-0.8.8/ of the archive), or null when none.
 String? findProgram(LibFs fs, String dir, String exe) {

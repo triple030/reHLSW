@@ -47,7 +47,7 @@ void main() {
       {
         'game': 'ren',
         'channel': 'release',
-        'address': '51.222.10.72',
+        'address': '198.51.100.72',
         'port': 5001,
         'region': 'Europe',
         'status': {
@@ -73,7 +73,7 @@ void main() {
     final q = Queries(env);
     final ren = catalog.byKey('renegade')!;
 
-    final live = await q.live(ren, '51.222.10.72', 5001, queryPort: 5001);
+    final live = await q.live(ren, '198.51.100.72', 5001, queryPort: 5001);
     expect(live.info, isNotNull);
     expect(live.info!.name, 'RenCorner Marathon');
     expect(live.info!.map, 'C&C_Islands_U1');
@@ -90,7 +90,7 @@ void main() {
     expect(live.rule('region'), 'Europe');
 
     // Second call within TTL uses cache instead of re-fetching HTTPS
-    final p = await q.probeServer(ren, '51.222.10.72', 5001, queryPort: 5001);
+    final p = await q.probeServer(ren, '198.51.100.72', 5001, queryPort: 5001);
     expect(p?.name, 'RenCorner Marathon');
     expect(net.getCount, 1);
   });
@@ -98,7 +98,7 @@ void main() {
   test('Plutonium master keeps JSON rows when UDP does not answer and live fallback reads players', () async {
     final json = jsonEncode([
       {
-        'ip': '135.148.43.187',
+        'ip': '198.51.100.187',
         'port': 21890,
         'game': 't6mp',
         'hostname': '^5Tony ^3Pack^7',
@@ -128,7 +128,7 @@ void main() {
     expect(mr.rows.first.botsByServer, isTrue);
     expect(mr.rows.first.version, 'r5354');
 
-    final live = await Queries(env).live(bo2, '135.148.43.187', 21890);
+    final live = await Queries(env).live(bo2, '198.51.100.187', 21890);
     expect(live.info?.name, 'Tony Pack');
     expect(live.players.length, 1);
     expect(live.players.first.name, 'Alice');
@@ -139,7 +139,7 @@ void main() {
   test('CryMP and OpenRA live fallbacks return info, players, and rules', () async {
     final cryJson = jsonEncode([
       {
-        'ip': '193.165.100.242',
+        'ip': '198.51.100.242',
         'port': 11511,
         'name': 'CryMP Mesa',
         'mapnm': 'Mesa',
@@ -157,7 +157,7 @@ void main() {
     final oraJson = jsonEncode([
       {
         'name': 'EU Zero-Lag',
-        'address': '3.76.28.13:1234',
+        'address': '198.51.100.13:1234',
         'state': 2,
         'mods': 'ra@release-20250330',
         'map': 'c4c578cea5e8f36c',
@@ -173,13 +173,13 @@ void main() {
     final env = QueryEnv(catalog: catalog, net: net, clock: _FakeClock());
     final q = Queries(env);
 
-    final cry = await q.live(catalog.byKey('crysis')!, '193.165.100.242', 11511);
+    final cry = await q.live(catalog.byKey('crysis')!, '198.51.100.242', 11511);
     expect(cry.info?.name, 'CryMP Mesa');
     expect(cry.players.length, 1);
     expect(cry.players.first.team, 'US');
     expect(cry.rule('timeleft'), '37:10');
 
-    final ora = await q.live(catalog.byKey('openra_ra')!, '3.76.28.13', 1234);
+    final ora = await q.live(catalog.byKey('openra_ra')!, '198.51.100.13', 1234);
     expect(ora.info?.name, 'EU Zero-Lag');
     expect(ora.info?.players, 3);
     expect(ora.info?.mode, 'Playing');
@@ -198,7 +198,7 @@ void main() {
     final soldatJson = jsonEncode({
       'Servers': [
         {
-          'IP': '51.75.44.12',
+          'IP': '198.51.100.12',
           'Port': 23073,
           'Name': 'EU CTF Classic',
           'CurrentMap': 'ctf_Ash',
@@ -229,20 +229,20 @@ void main() {
     expect(list.first.mode, 'CTF');
     expect(list.first.bots, 2);
 
-    final live = await q.live(catalog.byKey('soldat')!, '51.75.44.12', 23073);
+    final live = await q.live(catalog.byKey('soldat')!, '198.51.100.12', 23073);
     expect(live.info?.name, 'EU CTF Classic');
     expect(live.info?.version, '1.7.1');
     expect(live.rule('country'), 'DE');
   });
 
   test('QuakeOne raw master list parser', () {
-    const raw = '# comment\n51.75.44.12:26000 EU Quake\n185.107.96.59:26001\nquakeserver.example.org:26001\nbadline\n';
+    const raw = '# comment\n198.51.100.12:26000 EU Quake\n203.0.113.59:26001\nquakeserver.example.org:26001\nbadline\n';
     final eps = parseQuakeOne(raw);
     expect(eps.length, 2);
-    expect(eps[0].$1.host, '51.75.44.12');
+    expect(eps[0].$1.host, '198.51.100.12');
     expect(eps[0].$1.port, 26000);
     expect(eps[0].$2, 'EU Quake');
-    expect(eps[1].$1.host, '185.107.96.59');
+    expect(eps[1].$1.host, '203.0.113.59');
     expect(eps[1].$1.port, 26001);
   });
 
@@ -291,7 +291,7 @@ void main() {
     const swatUrl = 'https://swat4stats.com/api/servers/';
     final swatJson = jsonEncode([
       {
-        'ip': '176.9.117.78',
+        'ip': '203.0.113.78',
         'port': 11481,
         'country': 'de',
         'country_human': 'Germany',
@@ -325,7 +325,7 @@ void main() {
     expect(list.first.version, 'SWAT 4X 1.0');
     expect(list.first.queryPort, 11482);
 
-    final live = await q.live(catalog.byKey('swat4')!, '176.9.117.78', 11481);
+    final live = await q.live(catalog.byKey('swat4')!, '203.0.113.78', 11481);
     expect(live.info?.name, 'DSK Deutschland 2');
     expect(live.rule('country'), 'Germany');
     expect(live.rule('round'), '2/5');
@@ -333,11 +333,11 @@ void main() {
 
   test('bflist.io HTTPS master pagination, bot count & live detail fallback', () async {
     const p1Url = 'https://api.bflist.io/v2/bf2/servers?perPage=100';
-    const p2Url = 'https://api.bflist.io/v2/bf2/servers?perPage=100&cursor=cur-1&after=135.125.56.26%3A16567';
+    const p2Url = 'https://api.bflist.io/v2/bf2/servers?perPage=100&cursor=cur-1&after=203.0.113.26%3A16567';
     final p1Json = jsonEncode({
       'servers': [
         {
-          'ip': '135.125.56.26',
+          'ip': '203.0.113.26',
           'port': 16567,
           'queryPort': 29900,
           'name': 'Karkand Infantry',
@@ -359,7 +359,7 @@ void main() {
     final p2Json = jsonEncode({
       'servers': [
         {
-          'ip': '5.135.200.138',
+          'ip': '203.0.113.138',
           'port': 16587,
           'queryPort': 29910,
           'name': 'Coop Page Two',
@@ -394,7 +394,7 @@ void main() {
     expect(res.rows[1].password, isTrue);
 
     final q = Queries(env);
-    final live = await q.live(bf2, '5.135.200.138', 16587);
+    final live = await q.live(bf2, '203.0.113.138', 16587);
     expect(live.info?.name, 'Coop Page Two');
     expect(live.players.length, 2);
     expect(live.players.first.name, 'PlayerTwo');
@@ -405,7 +405,7 @@ void main() {
   test('Plutonium comma-separated slugs fetch multiplayer and zombies in one HTTP call', () async {
     final json = jsonEncode([
       {
-        'ip': '135.148.43.187',
+        'ip': '198.51.100.187',
         'port': 21890,
         'game': 't6mp',
         'hostname': 'BO2 MP Server',
@@ -415,7 +415,7 @@ void main() {
         'maxplayers': 18,
       },
       {
-        'ip': '135.148.43.188',
+        'ip': '198.51.100.188',
         'port': 21891,
         'game': 't6zm',
         'hostname': 'BO2 Zombies Server',
@@ -425,7 +425,7 @@ void main() {
         'maxplayers': 8,
       },
       {
-        'ip': '135.148.43.189',
+        'ip': '198.51.100.189',
         'port': 21892,
         'game': 't4mp',
         'hostname': 'WaW Server',
@@ -490,7 +490,7 @@ void main() {
   test('Space Station 14 Hub HTTPS master parser, URI validation, and join handling', () async {
     final ss14Json = jsonEncode([
       {
-        'address': 'ss14://5.196.40.85:1212',
+        'address': 'ss14://203.0.113.85:1212',
         'statusData': {
           'name': 'WizDen Lizard',
           'map': 'Saltern',
@@ -540,22 +540,22 @@ void main() {
     expect(mr.rows[0].mode, 'Secret');
     expect(mr.rows[0].region, 'EU West');
     expect(mr.rows[0].queue, 3);
-    expect(mr.rows[0].invite, 'ss14://5.196.40.85:1212');
+    expect(mr.rows[0].invite, 'ss14://203.0.113.85:1212');
     expect(mr.rows[0].host, isEmpty);
     expect(mr.rows[1].invite, 'ss14s://game1.station14.ru/elysium/server');
     expect(mr.rows[1].region, 'EU East');
 
-    expect(validSs14JoinUrl('ss14://5.196.40.85:1212'), isTrue);
+    expect(validSs14JoinUrl('ss14://203.0.113.85:1212'), isTrue);
     expect(validSs14JoinUrl('ss14s://game1.station14.ru/elysium/server'), isTrue);
     expect(validSs14JoinUrl('ss14://localhost:1212'), isFalse);
     expect(validSs14JoinUrl('ss14://host/../bad'), isFalse);
     expect(validSs14JoinUrl('ss14://host?q=1'), isFalse);
-    expect(validSs14JoinUrl('http://5.196.40.85:1212'), isFalse);
-    expect(gameUrl(ss14.joinArgs, '5.196.40.85', 1212), 'ss14://5.196.40.85:1212');
+    expect(validSs14JoinUrl('http://203.0.113.85:1212'), isFalse);
+    expect(gameUrl(ss14.joinArgs, '203.0.113.85', 1212), 'ss14://203.0.113.85:1212');
 
     // Live fallback lookup by host:port, normalized ss14:// URI, and path-based ss14s:// URI.
     final q = Queries(env);
-    final liveIp = await q.live(ss14, '5.196.40.85', 1212);
+    final liveIp = await q.live(ss14, '203.0.113.85', 1212);
     expect(liveIp.info?.name, 'WizDen Lizard');
     expect(liveIp.info?.players, 42);
     expect(liveIp.info?.map, 'Saltern');
@@ -565,7 +565,7 @@ void main() {
     expect(liveIp.rule('soft_max_players'), '80');
     expect(liveIp.rule('round_start_time'), '2026-12-27T20:00:00Z');
     expect(liveIp.rule('tags'), 'lang:en, region:eu_w, rp:low');
-    expect(liveIp.rule('address'), 'ss14://5.196.40.85:1212');
+    expect(liveIp.rule('address'), 'ss14://203.0.113.85:1212');
     expect(liveIp.rule('region'), 'EU West');
     expect(liveIp.rule('queue'), '3');
 
@@ -581,7 +581,7 @@ void main() {
       DebugLog.sink = prevSink;
     }
 
-    final liveUri = await httpsLiveFallback(env, ss14, 'ss14://5.196.40.85:1212/', '5.196.40.85', 0);
+    final liveUri = await httpsLiveFallback(env, ss14, 'ss14://203.0.113.85:1212/', '203.0.113.85', 0);
     expect(liveUri?.info?.name, 'WizDen Lizard');
 
     final livePath = await httpsLiveFallback(env, ss14, 'ss14s://game1.station14.ru/elysium/server', '', 0);
@@ -594,7 +594,7 @@ void main() {
 
     // Quick refresh snapshot returns matching SS14 records.
     final snap = await httpsRequerySnapshot(env, ss14, const [
-      Endpoint('5.196.40.85', 1212),
+      Endpoint('203.0.113.85', 1212),
       Endpoint('ss14s://game1.station14.ru/elysium/server', 0),
     ]);
     expect(snap, isNotNull);
@@ -621,7 +621,7 @@ void main() {
           'description': 'Survival server',
         },
         {
-          'address': '51.195.90.45',
+          'address': '203.0.113.45',
           'port': 40001,
           'name': 'FFA Groundwars',
           'clients': 18,
@@ -654,7 +654,7 @@ void main() {
     expect(mr.rows[0].mode, isEmpty);
     expect(mr.rows[0].map, 'valleys');
     expect(mr.rows[0].password, isTrue);
-    expect(mr.rows[1].host, '51.195.90.45');
+    expect(mr.rows[1].host, '203.0.113.45');
     expect(mr.rows[1].mode, 'jma-capturetheflag');
 
     final live = await Queries(env).live(lt, 'your-land.de', 30000);
@@ -680,7 +680,7 @@ void main() {
       jsonEncode([
         {
           'core': {
-            'ip': '51.75.44.10:7777',
+            'ip': '198.51.100.10:7777',
             'hn': '{d6410f}Lumo {faf4f2}\u00D1\u00E5\u00F0\u00E2\u00E5\u00F0 01',
             'gm': '{FF0000}Roleplay',
             'la': 'Russian',
@@ -702,7 +702,7 @@ void main() {
       jsonEncode([
         {
           'core': {
-            'ip': '51.75.44.11:7777',
+            'ip': '198.51.100.11:7777',
             'hn': 'San Andreas Server',
             'gm': 'Freeroam',
             'la': 'EN',
@@ -713,16 +713,45 @@ void main() {
           },
           'ru': {'mapname': 'San Andreas'},
         },
+        {
+          'core': {
+            'ip': '198.51.100.13:7777',
+            'hn': 'Fallback Map Server',
+            'gm': 'Freeroam',
+            'mapname': 'Los Santos',
+            'pc': 2,
+            'pm': 32,
+            'pa': false,
+            'vn': 'open.mp 1.4',
+          },
+          'ru': {'mapname': ''},
+        },
+        {
+          'core': {
+            'ip': '198.51.100.14:7777',
+            'hn': 'Item Map Server',
+            'gm': 'Freeroam',
+            'mapname': '{FFFFFF}',
+            'pc': 2,
+            'pm': 32,
+            'pa': false,
+            'vn': 'open.mp 1.4',
+          },
+          'ru': {'mapname': '   '},
+          'mapname': 'Las Venturas',
+        },
       ]),
       'SA-MP',
     );
-    expect(ompWithMap.single.map, 'San Andreas');
+    expect(ompWithMap[0].map, 'San Andreas');
+    expect(ompWithMap[1].map, 'Los Santos');
+    expect(ompWithMap[2].map, 'Las Venturas');
 
     final soldatRows = parseSoldat(
       jsonEncode({
         'Servers': [
           {
-            'IP': '51.75.44.12',
+            'IP': '198.51.100.12',
             'Port': 23073,
             'Name': 'Soldat AC',
             'NumPlayers': 4,
@@ -745,7 +774,7 @@ void main() {
     final cryRows = parseCrymp(
       jsonEncode([
         {
-          'ip': '193.165.100.242',
+          'ip': '198.51.100.242',
           'port': 11511,
           'name': 'CryMP Mesa',
           'mapnm': 'Mesa',
@@ -763,7 +792,7 @@ void main() {
       jsonEncode({
         'servers': [
           {
-            'addresses': ['tw-0.6+udp://51.75.44.20:8303'],
+            'addresses': ['tw-0.6+udp://198.51.100.20:8303'],
             'info': {'name': 'DD', 'game_type': '2026', 'max_clients': 64, 'clients': <Object?>[]},
           },
         ],
@@ -777,7 +806,7 @@ void main() {
     final rctJson = jsonEncode({
       'servers': [
         {
-          'ip': {'v4': ['85.147.143.122'], 'v6': <String>[]},
+          'ip': {'v4': ['203.0.113.122'], 'v6': <String>[]},
           'port': 11756,
           'version': '0.5.8-0',
           'requiresPassword': true,
@@ -811,7 +840,7 @@ void main() {
 
     final mr = await openRct2Master(env, rct, rct.onlineSource);
     expect(mr.rows, hasLength(1));
-    expect(mr.rows.first.host, '85.147.143.122');
+    expect(mr.rows.first.host, '203.0.113.122');
     expect(mr.rows.first.port, 11756);
     expect(mr.rows.first.name, '[DKMP] Deurklink Free-For-All');
     expect(mr.rows.first.players, 4);
@@ -820,19 +849,19 @@ void main() {
     expect(mr.rows.first.password, isTrue);
     expect(mr.rows.first.version, '0.5.8-0');
 
-    final live = await Queries(env).live(rct, '85.147.143.122', 11756);
+    final live = await Queries(env).live(rct, '203.0.113.122', 11756);
     expect(live.info?.name, '[DKMP] Deurklink Free-For-All');
     expect(live.rule('guests'), '3581');
     expect(live.rule('provider'), 'DKMP');
 
     final tpls = JoinTemplates(catalog);
     expect(
-      joinArgsFor(tpls, rct, '85.147.143.122', 11756),
-      ['join', '85.147.143.122', '--port', '11756'],
+      joinArgsFor(tpls, rct, '203.0.113.122', 11756),
+      ['join', '203.0.113.122', '--port', '11756'],
     );
     expect(
-      joinArgsFor(tpls, rct, '85.147.143.122', 11756, password: 'park'),
-      ['join', '85.147.143.122', '--port', '11756', '--password', 'park'],
+      joinArgsFor(tpls, rct, '203.0.113.122', 11756, password: 'park'),
+      ['join', '203.0.113.122', '--port', '11756', '--password', 'park'],
     );
   });
 
@@ -848,7 +877,7 @@ void main() {
   test('httpsLiveFallback indexes cached response once and serves multiple servers from one fetch', () async {
     final json = jsonEncode([
       {
-        'ip': '135.148.43.187',
+        'ip': '198.51.100.187',
         'port': 21890,
         'game': 't6mp',
         'hostname': 'Server One',
@@ -858,7 +887,7 @@ void main() {
         'maxplayers': 18,
       },
       {
-        'ip': '135.148.43.188',
+        'ip': '198.51.100.188',
         'port': 21891,
         'game': 't6mp',
         'hostname': 'Server Two',
@@ -872,9 +901,9 @@ void main() {
     final env = QueryEnv(catalog: catalog, net: net, clock: _FakeClock());
     final bo2 = catalog.byKey('callofduty_bo2')!;
 
-    final first = await httpsLiveFallback(env, bo2, '135.148.43.187', '135.148.43.187', 21890);
-    final second = await httpsLiveFallback(env, bo2, '135.148.43.188', '135.148.43.188', 21891);
-    final miss = await httpsLiveFallback(env, bo2, '135.148.43.199', '135.148.43.199', 21899);
+    final first = await httpsLiveFallback(env, bo2, '198.51.100.187', '198.51.100.187', 21890);
+    final second = await httpsLiveFallback(env, bo2, '198.51.100.188', '198.51.100.188', 21891);
+    final miss = await httpsLiveFallback(env, bo2, '198.51.100.199', '198.51.100.199', 21899);
     expect(net.getCount, 1);
     expect(first?.info?.name, 'Server One');
     expect(second?.info?.name, 'Server Two');
@@ -914,15 +943,25 @@ void main() {
       '',
       for (var i = 12; i < 20; i++) ...['Player$i', '', '276', '12', '1', ''],
     ]);
-    net.udpServer('45.141.57.22', 8322).on(teeInfoExtRequest, [iext, iexMore]);
+    net.udpServer('203.0.113.22', 8322).on(teeInfoExtRequest, [iext, iexMore]);
 
     final env = QueryEnv(catalog: catalog, net: net, clock: clock);
-    final ddLive = await clock.run(() => Queries(env).live(tw, '45.141.57.22', 8322));
+    final ddLive = await clock.run(() => Queries(env).live(tw, '203.0.113.22', 8322));
     expect(ddLive.info?.name, 'DDNet GER - Novice');
     expect(ddLive.info?.players, 20);
     expect(ddLive.info?.max, 127);
     expect(ddLive.players, hasLength(20));
     expect(ddLive.players.last.name, 'Player19');
+    expect(ddLive.playersReceived, isTrue);
+    expect(ddLive.playersTruncated, isFalse);
+
+    // Dropped iex+ continuation marks playersTruncated when fewer than declared players arrive.
+    net.udpServer('203.0.113.26', 8322).on(teeInfoExtRequest, [iext]);
+    final ddTrunc = await clock.run(() => Queries(env).live(tw, '203.0.113.26', 8322));
+    expect(ddTrunc.info?.players, 20);
+    expect(ddTrunc.players, hasLength(12));
+    expect(ddTrunc.playersReceived, isTrue);
+    expect(ddTrunc.playersTruncated, isTrue);
 
     // Vanilla 0.6 server or mock that only replies to legacy gie3 falls back cleanly.
     final inf3 = extPkt('inf3', [
@@ -947,12 +986,41 @@ void main() {
       '3',
       '0',
     ]);
-    net.udpServer('45.141.57.23', 8303).on(teeInfoRequest, [inf3]);
-    final vanillaLive = await clock.run(() => Queries(env).live(tw, '45.141.57.23', 8303));
+    net.udpServer('203.0.113.23', 8303).on(teeInfoRequest, [inf3]);
+    final vanillaLive = await clock.run(() => Queries(env).live(tw, '203.0.113.23', 8303));
     expect(vanillaLive.info?.name, 'Vanilla TW');
     expect(vanillaLive.info?.players, 2);
     expect(vanillaLive.info?.max, 16);
     expect(vanillaLive.players.map((p) => p.name).toList(), ['Alice', 'Bob']);
+    expect(vanillaLive.playersTruncated, isFalse);
+
+    // Capped inf3 declaring more clients than listed sets playersTruncated.
+    final inf3Trunc = extPkt('inf3', [
+      '42',
+      '0.6.4',
+      'Vanilla Capped',
+      'dm1',
+      'DM',
+      '0',
+      '20',
+      '32',
+      '20',
+      '32',
+      'Alice',
+      '',
+      '0',
+      '5',
+      '1',
+      'Bob',
+      '',
+      '0',
+      '3',
+      '0',
+    ]);
+    net.udpServer('203.0.113.27', 8303).on(teeInfoRequest, [inf3Trunc]);
+    final vanillaTrunc = await clock.run(() => Queries(env).live(tw, '203.0.113.27', 8303));
+    expect(vanillaTrunc.players, hasLength(2));
+    expect(vanillaTrunc.playersTruncated, isTrue);
 
     // DDNet extended validation: rejects packetNo 64, incomplete 5-field extended client, caps roster to declared count,
     // and preserves bot matches inside the accepted prefix of an oversized continuation.
@@ -981,8 +1049,8 @@ void main() {
       'Bot_1', '', '0', '11', '1', '',
       'ThirdOverCount', '', '276', '12', '1', '',
     ]);
-    net.udpServer('45.141.57.24', 8322).on(teeInfoExtRequest, [iextStrict, badPkt64, extraPkt1]);
-    final strictLive = await clock.run(() => Queries(env).live(tw, '45.141.57.24', 8322));
+    net.udpServer('203.0.113.24', 8322).on(teeInfoExtRequest, [iextStrict, badPkt64, extraPkt1]);
+    final strictLive = await clock.run(() => Queries(env).live(tw, '203.0.113.24', 8322));
     expect(strictLive.players.map((p) => p.name).toList(), ['Bot_0', 'Bot_1']);
     expect(strictLive.info?.bots, 2);
     expect(strictLive.info?.botsByServer, isTrue);
@@ -1049,9 +1117,9 @@ void main() {
     expect(lanRowsRev.rows.single.name, 'DDNet GER - Novice');
 
     // Single-probe vanilla inf3 reply to teeInfoExtRequest returns immediately without holding or F7 mirror recheck.
-    net.udpServer('45.141.57.25', 8303).on(teeInfoExtRequest, [inf3]);
+    net.udpServer('203.0.113.25', 8303).on(teeInfoExtRequest, [inf3]);
     final sentBefore = net.sentTo.length;
-    final vanillaProbed = await clock.run(() => Queries(env).probe(tw, const Endpoint('45.141.57.25', 8303)));
+    final vanillaProbed = await clock.run(() => Queries(env).probe(tw, const Endpoint('203.0.113.25', 8303)));
     expect(vanillaProbed?.name, 'Vanilla TW');
     expect(net.sentTo.length - sentBefore, 1, reason: 'no redundant gie3 retry after inf3 reply');
 
@@ -1065,7 +1133,7 @@ void main() {
     final openRaJson = jsonEncode([
       {
         'name': 'C&amp;C Marathon &#039;27 &quot;RA&quot; &lt;EU&gt; &amp;lt;kept',
-        'address': '87.106.231.100:1235',
+        'address': '203.0.113.100:1235',
         'mods': 'ra@C&amp;C Marathon',
         'map': 'd7b94438abcdef0123456789abcdef0123456789',
         'state': 1,
@@ -1080,7 +1148,7 @@ void main() {
     final raRows = parseOpenRa(openRaJson, 'ra', ra.name, ra.key);
     expect(raRows.single.name, 'C&C Marathon \'27 "RA" <EU> &lt;kept');
     expect(raRows.single.version, 'C&C Marathon');
-    final raLive = parseOpenRaLive(openRaJson, 'ra', ra, '87.106.231.100', '87.106.231.100', 1235)!;
+    final raLive = parseOpenRaLive(openRaJson, 'ra', ra, '203.0.113.100', '203.0.113.100', 1235)!;
     expect(raLive.info?.name, 'C&C Marathon \'27 "RA" <EU> &lt;kept');
     expect(raLive.info?.version, 'C&C Marathon');
     expect(raLive.rule('location'), 'EU & US');
@@ -1088,7 +1156,7 @@ void main() {
     final rctJson = jsonEncode({
       'servers': [
         {
-          'ip': {'v4': ['70.59.43.205'], 'v6': <String>[]},
+          'ip': {'v4': ['203.0.113.205'], 'v6': <String>[]},
           'port': 11760,
           'version': '0.5.8-0',
           'requiresPassword': false,
@@ -1104,14 +1172,14 @@ void main() {
       ],
     });
     final rct = catalog.byKey('openrct2')!;
-    final rctLive = parseOpenRct2Live(rctJson, rct, '70.59.43.205', '70.59.43.205', 11760)!;
+    final rctLive = parseOpenRct2Live(rctJson, rct, '203.0.113.205', '203.0.113.205', 11760)!;
     expect(rctLive.rule('provider'), 'All Hail Mozar');
     expect(rctLive.rule('website'), 'https://discord.gg/example');
 
     final w3dJson = jsonEncode([
       {
         'game': 'ren',
-        'address': '51.222.10.72',
+        'address': '198.51.100.72',
         'port': 5001,
         'status': {
           'name': 'W3D Hub',
@@ -1125,6 +1193,6 @@ void main() {
     ]);
     final ren = catalog.byKey('renegade')!;
     expect(parseW3d(w3dJson, 'ren', ren.name).single.map, 'astrogade');
-    expect(parseW3dLive(w3dJson, 'ren', ren, '51.222.10.72', '51.222.10.72', 5001)?.info?.map, 'astrogade');
+    expect(parseW3dLive(w3dJson, 'ren', ren, '198.51.100.72', '198.51.100.72', 5001)?.info?.map, 'astrogade');
   });
 }

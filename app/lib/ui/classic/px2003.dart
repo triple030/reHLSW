@@ -612,7 +612,7 @@ class _PxListState extends State<PxList> {
               : (r.cells.length > 1 ? r.cells[1] : (r.cells.isNotEmpty ? r.cells[0] : ''));
           final c = (seen[base] ?? 0) + 1;
           seen[base] = c;
-          return c == 1 ? base : '$base#$c';
+          return c == 1 ? base : '$base\u0000$c';
         }(),
     ];
   }

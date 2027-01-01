@@ -275,7 +275,7 @@ List<PlayerCells> playerCells(
     final displayName = isUnnamed ? (family == 'goldsrc' ? '(hidden)' : '(unnamed)') : p.name;
     final occ = (seenNames[displayName] ?? 0) + 1;
     seenNames[displayName] = occ;
-    final stableKey = occ == 1 ? displayName : '$displayName#$occ';
+    final stableKey = occ == 1 ? displayName : '$displayName\u0000$occ';
     final scoreText = (family == 'q3' && p.score == -9999) ? 'Spec' : '${p.score}';
     out.add((
       p.score,

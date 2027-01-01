@@ -8,6 +8,7 @@ import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/classic/px2003.dart';
 import 'package:rehlsw/ui/servers/details_tables.dart';
 import 'package:rehlsw/ui/servers/fake_player_fade.dart';
+import 'package:rehlsw_core/rehlsw_core.dart' show PlayerInfo;
 
 PlayerCells _cell(String name, int score, {bool isFake = false}) => PlayerCells(
   name,
@@ -508,6 +509,45 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stableKey distinguishes duplicate names from literal name#2 players', (tester) async {
+      const raw = <PlayerInfo>[
+        PlayerInfo('Alex', 10, '5:00'),
+        PlayerInfo('Alex', 8, '4:00'),
+        PlayerInfo('Alex#2', 6, '3:00'),
+      ];
+      final all = playerCells('goldsrc', raw);
+      expect(all.map((c) => c.stableKey).toSet(), hasLength(3));
+
+      final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () {});
+      addTearDown(tracker.dispose);
+
+      tracker.sync(
+        serverKey: 'srv-dup',
+        animate: true,
+        visibleCells: all,
+        hiddenCells: const <PlayerCells>[],
+      );
+
+      // Hide literal Alex#2 while both Alex rows remain visible: Alex#2 must exit cleanly without colliding with Alex occ #2.
+      final visible = playerCells('goldsrc', raw.sublist(0, 2));
+      final hidden = FakePlayerFadeTracker.hiddenCellsOf('goldsrc', raw, const <int>{2});
+      expect(hidden, hasLength(1));
+      expect(hidden.single.name, 'Alex#2');
+
+      final rows = tracker.sync(
+        serverKey: 'srv-dup',
+        animate: true,
+        visibleCells: visible,
+        hiddenCells: hidden,
+      );
+      expect(tracker.isAnimating, isTrue);
+      final exiting = rows.where((r) => r.exiting).toList();
+      expect(exiting, hasLength(1));
+      expect(exiting.single.cell.name, 'Alex#2');
+      expect(rows.where((r) => !r.exiting).map((r) => r.cell.name).toList(), <String>['Alex', 'Alex']);
+      tracker.clear();
     });
   });
 }

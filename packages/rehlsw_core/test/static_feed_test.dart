@@ -2591,7 +2591,7 @@ void main() {
     test('decodeFeedRow parses WON protocol from v and Insurgency/NMRiH modes from keywords', () {
       final won = cat.byKey('halflife_won')!;
       final cs15 = decodeFeedRow(won, {
-        'a': '128.140.39.234:27016',
+        'a': '8.8.4.234:27016',
         'n': 'Berlin Deathmatch CS 1.5',
         'm': 'de_dust2',
         'g': 'cstrike',
@@ -2606,7 +2606,7 @@ void main() {
       );
 
       final hl1108 = decodeFeedRow(won, {
-        'a': '128.140.39.235:27015',
+        'a': '8.8.4.235:27015',
         'n': 'Old WON',
         'm': 'crossfire',
         'g': 'valve',
@@ -2615,7 +2615,7 @@ void main() {
       expect(hl1108.proto, 45);
 
       final hl1016 = decodeFeedRow(won, {
-        'a': '128.140.39.236:27015',
+        'a': '8.8.4.236:27015',
         'n': 'Classic WON',
         'm': 'boot_camp',
         'g': 'valve',
@@ -2625,7 +2625,7 @@ void main() {
 
       final ins = cat.byKey('insurgency')!;
       final insRow = decodeFeedRow(ins, {
-        'a': '193.221.192.5:27015',
+        'a': '8.8.4.237:27015',
         'n': 'Ins Push',
         'm': 'sinjar',
         'g': 'insurgency',
@@ -2637,7 +2637,7 @@ void main() {
 
       final nmrih = cat.byKey('nmrih')!;
       final nmrihRow = decodeFeedRow(nmrih, {
-        'a': '212.64.5.85:27070',
+        'a': '8.8.4.238:27070',
         'n': 'NMRiH Pub',
         'm': 'nmo_broadway',
         'g': 'nmrih',

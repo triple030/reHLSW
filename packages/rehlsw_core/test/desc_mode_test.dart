@@ -184,7 +184,7 @@ void main() {
     expect(descMode(c, ut, rec(ut.name, 'Ignored', folder: 'unturned', mode: 'Promo Slogan')), '');
 
     final utFeed = decodeFeedRow(ut, {
-      'a': '93.184.216.34:27015',
+      'a': '8.8.4.34:27015',
       'n': 'Unturned Feed',
       'm': 'Washington',
       'g': 'unturned',
@@ -275,7 +275,7 @@ void main() {
     );
     expect(
       decodeFeedRow(nmrih, {
-        'a': '93.184.216.34:27015',
+        'a': '8.8.4.34:27015',
         'n': 'NMRiH Precedence',
         'm': 'nmo_broadway',
         'g': 'nmrih',
@@ -296,7 +296,7 @@ void main() {
     expect(descMode(c, sven, rec(sven.name, 'Sven Co-op', folder: 'svencoop', mode: 'Sven Co-op 5.26')), '');
     expect(descMode(c, sven, rec(sven.name, 'Survival Horror', folder: 'svencoop')), 'Survival Horror');
 
-    expect(hl('95.173.174.194', folder: 'cstrike'), '');
-    expect(sanitizeMode(c.byKey('halflife_steam'), '95.173.174.194'), '');
+    expect(hl('203.0.113.194', folder: 'cstrike'), '');
+    expect(sanitizeMode(c.byKey('halflife_steam'), '203.0.113.194'), '');
   });
 }

@@ -1746,6 +1746,7 @@ void main() {
       expect(hasSyntheticPlayerRoster(botmix, bots: 40), isFalse);
       expect(hasSyntheticPlayerRoster(botmix, tv: true), isFalse);
       expect(livePlayerRosterFakeReason(64, botmix, playersReceived: false), isNull);
+      expect(livePlayerRosterFakeReason(64, botmix, playersReceived: true, checkSynthetic: false), isNull);
     });
 
     test('Item 2.8: hiddenReport buckets reasons and reconciles sum with other reasons and 5000-row cap note', () {

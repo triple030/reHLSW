@@ -1660,10 +1660,10 @@ void main() {
 
       // CS2 direct join omits -game csgo because noMod is csgo.
       final cs2 = cat.byKey('counterstrike2')!;
-      expect(jt.build(cs2, '110.42.9.139', 27035, mod: 'csgo'), ['+connect', '110.42.9.139:27035']);
+      expect(jt.build(cs2, '198.51.100.139', 27035, mod: 'csgo'), ['+connect', '198.51.100.139:27035']);
       expect(
-        jt.build(cs2, '110.42.9.139', 27035, mod: 'csgo', password: 'pw'),
-        ['+password', 'pw', '+connect', '110.42.9.139:27035'],
+        jt.build(cs2, '198.51.100.139', 27035, mod: 'csgo', password: 'pw'),
+        ['+password', 'pw', '+connect', '198.51.100.139:27035'],
       );
     });
   });

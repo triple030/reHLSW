@@ -193,15 +193,6 @@ final RegExp _clientTailRx = RegExp(r'\s*\((?:64 bit|32 bit)\)\s*$|\s+installer\
 /// The installer wrapper of a client name that is no version (G6e).
 final RegExp _clientWrapperRx = RegExp(r'\(OldUnreal\)\s*$', caseSensitive: false);
 
-/// True when the program has a folder named SteamApps above it (G15).
-bool inSteamApps(String exe) {
-  final parts = exe.split(RegExp(r'[\\/]'));
-  for (var i = 0; i < parts.length - 1; i++) {
-    if (parts[i].toLowerCase() == 'steamapps') return true;
-  }
-  return false;
-}
-
 /// The user chose "Game executable" in the options and there is one: the program starts, never Steam (08 G13a).
 bool startsDirect(LibraryEntry g) => g.useSteam == false && g.exePath.isNotEmpty;
 

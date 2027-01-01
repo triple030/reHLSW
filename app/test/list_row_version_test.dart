@@ -394,7 +394,7 @@ void main() {
         max: 20,
         map: 'de_dust2',
         pingMs: 22,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'cstrike',
         desc: 'Counter-Strike 1.5',
@@ -403,7 +403,7 @@ void main() {
         version: '1.1.1.0 (reHLDSWON) (P46)',
         rehldsWon: rw,
       ),
-      query: const Endpoint('128.140.39.234', 27020),
+      query: const Endpoint('198.51.100.234', 27020),
     );
     row.viewportMiss();
     expect(row.consecutiveSilent, 1);
@@ -416,7 +416,7 @@ void main() {
         max: 20,
         map: 'fy_snow4',
         pingMs: 23,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'cstrike',
         desc: '',
@@ -446,7 +446,7 @@ void main() {
         max: 20,
         map: 'crossfire',
         pingMs: 22,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'valve',
         desc: 'Half-Life',
@@ -475,7 +475,7 @@ void main() {
         max: 20,
         map: 'de_dust2',
         pingMs: 21,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'cstrike',
         desc: 'Counter-Strike 1.5',
@@ -484,7 +484,7 @@ void main() {
         version: '1.1.2.x (reHLDSWON) (P48)',
         rehldsWon: rw,
       ),
-      query: const Endpoint('128.140.39.234', 27020),
+      query: const Endpoint('198.51.100.234', 27020),
     );
     expect(listVersionFor(row.rec), '1.1.2.x (WON/Steam)');
 
@@ -498,7 +498,7 @@ void main() {
         max: 20,
         map: 'de_inferno',
         pingMs: 22,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'cstrike',
         desc: '',
@@ -528,7 +528,7 @@ void main() {
         max: 20,
         map: 'de_nuke',
         pingMs: 20,
-        host: '128.140.39.234',
+        host: '198.51.100.234',
         port: 27020,
         folder: 'cstrike',
         desc: '',
@@ -921,7 +921,7 @@ void main() {
           'LeftOut': 0,
           'Rows': <Object?>[
             <String, Object?>{
-              'host': '51.75.44.10',
+              'host': '198.51.100.10',
               'port': 7777,
               'name': 'Legacy Cached SAMP',
               'game': sampTitle,

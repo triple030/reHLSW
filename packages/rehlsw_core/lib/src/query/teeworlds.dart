@@ -94,8 +94,8 @@ List<String> _splitTeeStrings(Uint8List raw, int startOffset, int maxParts) {
   if (clients < 0 || clients > 1024 || maxClients < 0 || maxClients > 1024 || flags < 0) return null;
   final top = maxClients > clients ? maxClients : clients;
   final playerCount = clients < top ? clients : top;
-  final rosterCap = playerCount < teeMaxClients ? playerCount : teeMaxClients;
-  final parsedClients = _parseTeeClients(parts, headerCount, stride, maxCount: rosterCap);
+  final playerCap = playerCount < teeMaxClients ? playerCount : teeMaxClients;
+  final parsedClients = _parseTeeClients(parts, headerCount, stride, maxCount: playerCap);
   final botMatches = parsedClients.botFlags.where((b) => b).length;
   final bots = botMatches >= 2 ? botMatches.clamp(0, playerCount) : 0;
   final botsByServer = bots > 0 && parsedClients.players.length == playerCount;
@@ -195,8 +195,8 @@ class TeeworldsFamily extends QueryFamily {
         return n;
       }
 
-      final rosterCap = record.players < teeMaxClients ? record.players : teeMaxClients;
-      for (var i = 0; i < 16 && collected() < rosterCap; i++) {
+      final playerCap = record.players < teeMaxClients ? record.players : teeMaxClients;
+      for (var i = 0; i < 16 && collected() < playerCap; i++) {
         if (c.cancel?.isCancelled ?? false) break;
         final more = await c.udp.receive(200);
         if (more == null) break;
@@ -208,7 +208,7 @@ class TeeworldsFamily extends QueryFamily {
         final order = chunks.keys.toList()..sort();
         for (final k in order) {
           final ch = chunks[k]!;
-          final room = rosterCap - players.length;
+          final room = playerCap - players.length;
           if (room <= 0) break;
           final take = ch.players.length <= room ? ch.players.length : room;
           for (var idx = 0; idx < take; idx++) {
@@ -227,5 +227,6 @@ class TeeworldsFamily extends QueryFamily {
     f.raw?.forEach((k, v) => c.res.rules.add((k, v)));
     c.res.players.addAll(players);
     c.res.playersReceived = true;
+    c.res.playersTruncated = players.length < f.players;
   }
 }

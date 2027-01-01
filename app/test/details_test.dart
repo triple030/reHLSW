@@ -2874,6 +2874,353 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Excluded flat-uptime games never trigger synthetic player auto-ban in DetailsController', (tester) async {
+    final rust = catalog.byKey('rust')!;
+    final srv = ServerRecord(
+      name: 'Rust Vanilla EU',
+      game: rust.name,
+      gameKey: rust.key,
+      players: 20,
+      max: 100,
+      map: 'Procedural Map',
+      pingMs: 32,
+      host: '198.51.100.230',
+      port: 28015,
+      proto: 17,
+      appId: 252490,
+    );
+    final bans = BanList(null, now: () => DateTime.utc(2026, 12, 28));
+    final net = _TrackedFakeNet(testBans: bans, internet: <String, List<ServerRecord>>{rust.name: <ServerRecord>[srv]});
+    final m = model(net: net);
+    addTearDown(m.dispose);
+    m.chooseGame(rust.name);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ctl = DetailsController(m, tick: const Duration(hours: 1));
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final tracker = net.trackers.last;
+
+    LiveResult flatUptimeTick(int sec) => LiveResult()
+      ..info = srv
+      ..protocol = 17
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        for (var i = 0; i < 20; i++) PlayerInfo('Survivor_$i', 0, '${sec ~/ 3600}:${'${(sec % 3600) ~/ 60}'.padLeft(2, '0')}:${'${sec % 60}'.padLeft(2, '0')}'),
+      ];
+
+    tracker.emitAnswer(flatUptimeTick(14400), true);
+    tracker.emitAnswer(flatUptimeTick(14402), true);
+    tracker.emitAnswer(flatUptimeTick(14404), true);
+
+    expect(row.fake, isNull);
+    expect(row.liveFakeReason, isNull);
+    expect(bans.why(srv.host, srv.port, game: rust.key), isNull);
+  });
+
+  testWidgets('Q3 rapid-map server stays out of map-change bridge loops across rotating maps', (tester) async {
+    final cod2 = catalog.byKey('callofduty2')!;
+    final srv = ServerRecord(
+      name: 'CoD2 Rapid Reroller',
+      game: cod2.name,
+      gameKey: cod2.key,
+      players: 6,
+      max: 24,
+      map: 'mp_map1',
+      pingMs: 30,
+      host: '198.51.100.231',
+      port: 28960,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cod2.name: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cod2.name);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult rapidTick(String map, int maxSlots, List<int> scores) => LiveResult()
+      ..info = srv.copyWith(map: map, max: maxSlots, players: scores.length)
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        for (var i = 0; i < scores.length; i++) PlayerInfo('Rapid_$i', scores[i], '45'),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final band = find.byType(DetailsBand);
+
+    tracker.emitAnswer(rapidTick('mp_map1', 24, const <int>[120, 95, 84, 73, 62, 51]), true);
+    monoMs += 3000;
+    tracker.emitAnswer(rapidTick('mp_map2', 28, const <int>[40, 28, 35, 19, 44, 31]), true);
+    monoMs += 3000;
+    tracker.emitAnswer(rapidTick('mp_map3', 32, const <int>[90, 12, 18, 80, 21, 11]), true);
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.textContaining('Fake players hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    // Next rotating map partial + complete tick must NOT enter a 9s bridge loop.
+    monoMs += 2000;
+    tracker.emitPartial(LiveResult()..info = srv.copyWith(map: 'mp_map4', max: 32, players: 6));
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    monoMs += 1000;
+    tracker.emitAnswer(rapidTick('mp_map4', 32, const <int>[55, 14, 22, 61, 19, 10]), true);
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.textContaining('Fake players hidden')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Closing ServerInfoWindow during an active map-change bridge disposes without locked-tree setState', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Bridge Dispose Server',
+      game: cs,
+      players: 10,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.232',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult wave(String map, String prefix, int baseSec) => LiveResult()
+      ..info = srv.copyWith(map: map, players: 10, max: 32)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        const PlayerInfo('RealHuman1', 12, '10:00'),
+        const PlayerInfo('RealHuman2', 8, '8:00'),
+        for (var i = 0; i < 8; i++)
+          PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(false);
+    var showInfo = true;
+    late StateSetter rebuildHost;
+    await tester.pumpWidget(
+      RehlswHost(
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            rebuildHost = setState;
+            return Stack(
+              children: <Widget>[
+                ValueListenableBuilder<int>(
+                  valueListenable: m.rowsTick,
+                  builder: (context, tick, _) => Text('tick:$tick'),
+                ),
+                if (showInfo)
+                  SizedBox(
+                    width: 520,
+                    height: 520,
+                    child: ServerInfoWindow(model: m, ui: ui, row: row, onClose: () {}),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    final infoTracker = net.trackers.last;
+
+    // Prove 8 fake players on de_dust2, then trigger an active bridge via a map-change partial.
+    infoTracker.emitAnswer(wave('de_dust2', 'OldA', 400), true);
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('de_dust2', 'OldB', 900), true);
+    monoMs += 2000;
+    infoTracker.emitAnswer(wave('de_dust2', 'OldA', 1400), true);
+    await tester.pump();
+    expect(row.liveHiddenFakes, 8);
+
+    monoMs += 2000;
+    infoTracker.emitPartial(LiveResult()..info = srv.copyWith(map: 'de_inferno', players: 10));
+    await tester.pump();
+    expect(row.liveHiddenFakes, 8);
+
+    // Tear down ServerInfoWindow while ServerListHost is mounted and listening to rowsTick.
+    final prevTouch = m.touchGen;
+    rebuildHost(() => showInfo = false);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(row.liveHiddenFakes, 0);
+    expect(m.touchGen, greaterThan(prevTouch));
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Complete map-change tick with overlapping ghost name starts bridge without polluting calm snapshot', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Overlap Map Bridge',
+      game: cs,
+      players: 10,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.233',
+      port: 27015,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    LiveResult wave(String map, String prefix, int baseSec) => LiveResult()
+      ..info = srv.copyWith(map: map, players: 10, max: 32)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        const PlayerInfo('RealHuman1', 12, '10:00'),
+        const PlayerInfo('RealHuman2', 8, '8:00'),
+        for (var i = 0; i < 8; i++)
+          PlayerInfo('${prefix}_$i', i, '${(baseSec + i * 45) ~/ 60}:${'${(baseSec + i * 45) % 60}'.padLeft(2, '0')}'),
+      ];
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final band = find.byType(DetailsBand);
+
+    // Prove 8 fake players on de_dust2.
+    tracker.emitAnswer(wave('de_dust2', 'OldA', 400), true);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('de_dust2', 'OldB', 900), true);
+    monoMs += 2000;
+    tracker.emitAnswer(wave('de_dust2', 'OldA', 1400), true);
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('2, Fake players hidden')), findsOneWidget);
+
+    // Complete map-change tick (no partial) with 1 overlapping old ghost name (`OldA_0`) and 7 brand-new fake names:
+    // must bridge Map A's calm view immediately instead of overwriting calm snapshot with the 7 unhidden fakes!
+    monoMs += 2000;
+    tracker.emitAnswer(
+      LiveResult()
+        ..info = srv.copyWith(map: 'de_inferno', players: 10, max: 32)
+        ..protocol = 48
+        ..playersReceived = true
+        ..players = <PlayerInfo>[
+          const PlayerInfo('RealHuman1', 12, '10:02'),
+          const PlayerInfo('RealHuman2', 8, '8:02'),
+          const PlayerInfo('OldA_0', 0, '7:00'),
+          for (var i = 0; i < 7; i++) PlayerInfo('NewFake_$i', i, '0:30'),
+        ],
+      true,
+    );
+    await tester.pump();
+    expect(find.descendant(of: band, matching: find.text('NewFake_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('2, Checking players...')), findsOneWidget);
+    expect((row.humans, row.row.players), (2, '2 / 32'));
+
+    // Bridge expiry without a second tick reconciles list occupancy with the 1 hidden overlapping ghost (9 / 32, not 10 / 32).
+    monoMs += 9500;
+    await tester.pump(const Duration(milliseconds: 9500));
+    expect((row.humans, row.row.players), (9, '9 / 32'));
+    expect(find.descendant(of: band, matching: find.text('OldA_0')), findsNothing);
+    expect(find.descendant(of: band, matching: find.text('NewFake_0')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('MobileDetailsSheet keeps ms ping suffix on fake human players while omitting it on bots', (tester) async {
+    final cod4 = catalog.byKey('callofduty4')!;
+    final srv = ServerRecord(
+      name: 'CoD4 Mobile Ping',
+      game: cod4.name,
+      gameKey: cod4.key,
+      players: 6,
+      max: 24,
+      map: 'mp_crash',
+      pingMs: 30,
+      host: '198.51.100.234',
+      port: 28960,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cod4.name: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cod4.name);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ctl = DetailsController(m, tick: const Duration(hours: 1));
+    addTearDown(ctl.dispose);
+    ctl.follow(true);
+    final tracker = net.trackers.last;
+
+    await tester.pumpWidget(
+      RehlswHost(
+        child: MobileDetailsSheet(
+          row: row,
+          model: m,
+          controller: ctl,
+          onClose: () {},
+          onConnect: (_) {},
+          onCopyAddress: (_) {},
+          onCopyLink: (_) {},
+          onAddedToList: (_, _) {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    LiveResult q3Tick(List<int> scores) => LiveResult()
+      ..info = srv.copyWith(players: scores.length + 2)
+      ..playersReceived = true
+      ..players = <PlayerInfo>[
+        const PlayerInfo('RealAce', 45, '30'),
+        const PlayerInfo('BotHelper', 2, '0', kind: PlayerKind.bot),
+        for (var i = 0; i < scores.length; i++) PlayerInfo('FakeQ3_$i', scores[i], '42'),
+      ];
+
+    tracker.emitAnswer(q3Tick(const <int>[18, 17, 16, 15, 14]), true);
+    monoMs += 2000;
+    tracker.emitAnswer(q3Tick(const <int>[5, 4, 3, 2, 1]), true);
+    monoMs += 2000;
+    tracker.emitAnswer(q3Tick(const <int>[18, 17, 16, 15, 14]), true);
+    monoMs += 2000;
+    tracker.emitAnswer(q3Tick(const <int>[4, 3, 2, 1, 1]), true);
+    await tester.pump();
+
+    m.setHideFakePlayers(false);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('mobile-details:tab-players')));
+    await tester.pump();
+
+    expect(find.text('FakeQ3_0 (fake)'), findsOneWidget);
+    expect(find.textContaining('42 ms'), findsWidgets);
+    expect(find.textContaining('bot ms'), findsNothing);
+    expect(find.textContaining('bot'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox());
+  });
 }
 
 class _ThrowingLiveFakeNet extends FakeNet {

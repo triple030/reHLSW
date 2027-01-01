@@ -307,7 +307,7 @@ class BandTableState extends State<BandTable> {
               : (rows[i].isEmpty ? '' : rows[i].first.$1);
           final c = (n[k] ?? 0) + 1;
           n[k] = c;
-          return c == 1 ? k : '$k#$c';
+          return c == 1 ? k : '$k\u0000$c';
         }(),
     ];
   }
