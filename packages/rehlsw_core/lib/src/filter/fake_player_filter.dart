@@ -1,4 +1,4 @@
-/// Live preview fake-name roster filter for rotating/split-clock A2S ghost names and randomized Q3 fake scores.
+/// Live preview fake-player filter for rotating/split-clock A2S ghost names and randomized Q3 fake scores.
 library;
 
 import 'dart:math' as math;
@@ -8,17 +8,22 @@ import '../query/q3.dart' show Q3Text;
 import '../query/record.dart' show LiveResult, PlayerInfo, PlayerKind;
 import 'fake_rules.dart' show parseA2sPlayTimeSeconds;
 
-part 'roster_filter_a2s.dart';
-part 'roster_filter_q3.dart';
+part 'fake_player_filter_a2s.dart';
+part 'fake_player_filter_q3.dart';
+
+/// Reason a committed [FakePlayerFilter] tick reset previously proven state.
+enum FakeFilterResetReason { none, mapChange, playTimeRestart }
 
 /// Filtered projection of one live server player list.
-class RosterView {
-  const RosterView(
+class FilteredPlayers {
+  const FilteredPlayers(
     this.visible, {
     this.hidden = 0,
     this.hiddenIndices = const <int>{},
     this.filtering = false,
     this.checking = false,
+    this.detected = 0,
+    this.bridging = false,
   });
 
   final List<PlayerInfo> visible;
@@ -26,6 +31,12 @@ class RosterView {
   final Set<int> hiddenIndices;
   final bool filtering;
   final bool checking;
+
+  /// Number of detected fake players in the current live player list (populated in both Hide ON and OFF modes).
+  final int detected;
+
+  /// True while holding the last calm filtered view across a map change or play-time restart.
+  final bool bridging;
 }
 
 class _DupSnapshot {
@@ -48,12 +59,12 @@ class _VanishedEntry {
   final bool omittedGap;
 }
 
-/// Stateful per-server live roster filter for the Preview band, Info window, and Mobile details.
+/// Stateful per-server live fake-player filter for the Preview band, Info window, and Mobile details.
 ///
 /// Supports two independent algorithms:
 /// - Algorithm A (`supportsA2s`): detects rotating fake names, impossible arrivals, and corroborated split-clock ghosts.
 /// - Algorithm B (`family == 'q3'`): detects randomized fake scores in `0..20` and isolated rapid map+score rerollers.
-class RosterFilter {
+class FakePlayerFilter {
   static const int _aMaxDtMs = 15000;
   static const int _aWindowMs = 60000;
   static const int _aHardEventCapMs = 180000;
@@ -73,11 +84,11 @@ class RosterFilter {
   /// Hard per-server cap for rolling name maps so hostile servers cannot grow memory unboundedly.
   static const int maxTrackedNames = 512;
 
-  /// True when [family] and [gameKey] are eligible for A2S live roster filtering.
+  /// True when [family] and [gameKey] are eligible for A2S live fake-player filtering.
   static bool supportsA2s(String family, String gameKey) =>
       (family == 'goldsrc' || family == 'source') && gameKey.trim().toLowerCase() != 'rust';
 
-  /// True when [family] and [gameKey] are supported by any live roster filter algorithm.
+  /// True when [family] and [gameKey] are supported by any live fake-player filter algorithm.
   static bool supports(String family, String gameKey) =>
       supportsA2s(family, gameKey) || family == 'q3';
 
@@ -88,6 +99,7 @@ class RosterFilter {
   int _maxSlots = 0;
   LiveResult? _lastCommitted;
   int? _lastCommitMs;
+  FakeFilterResetReason _lastCommitResetReason = FakeFilterResetReason.none;
 
   // Algorithm A (GoldSrc / Source A2S) state.
   String? _aPendingMap;
@@ -147,6 +159,9 @@ class RosterFilter {
   /// True when the active Q3 server is proven in rapid map-rotation mode (so map changes should not clear row overlays).
   bool get rapidMapMode => _family == 'q3' && _bHiServerProven;
 
+  /// Reason the most recent committed tick reset previously proven state, if any.
+  FakeFilterResetReason get lastCommitResetReason => _lastCommitResetReason;
+
   /// Number of currently tracked A2S ghost names (bounded by [maxTrackedNames]).
   int get trackedGhostCount => _aGhosts.length;
 
@@ -173,6 +188,7 @@ class RosterFilter {
     _maxSlots = 0;
     _lastCommitted = null;
     _lastCommitMs = null;
+    _lastCommitResetReason = FakeFilterResetReason.none;
 
     _aPendingMap = null;
     _aPrevTimed = <String, (double, bool)>{};
@@ -235,7 +251,7 @@ class RosterFilter {
   /// Applies the filter to [res].
   ///
   /// When [commit] is false, performs a strict read-only projection without mutating any internal state.
-  RosterView apply(
+  FilteredPlayers apply(
     LiveResult res, {
     required String family,
     required String gameKey,
@@ -253,7 +269,7 @@ class RosterFilter {
     if (commit && (_family != null || _gameKey.isNotEmpty)) {
       reset();
     }
-    return RosterView(res.players);
+    return FilteredPlayers(res.players);
   }
 
   static String _normMap(LiveResult res) => (res.info?.map ?? '').trim().toLowerCase();

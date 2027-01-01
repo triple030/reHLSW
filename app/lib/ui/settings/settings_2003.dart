@@ -162,18 +162,33 @@ class SettingsShell2003 extends StatelessWidget {
                 )
               else
                 Positioned(left: 9, top: 66, right: 9, bottom: 38, child: page(ctl.tab)),
-              if (ctl.note.isNotEmpty)
+              if (webLite && hasApply)
                 Positioned(
-                  left: 20,
-                  top: h - 26,
-                  child: PxLabel(
-                    ctl.note,
-                    key: const ValueKey<String>('settings:note'),
-                    size: 11,
-                    color: ctl.noteError ? s.error : s.dim,
-                    width: math.max(40, w - 20 - 16 - (hasApply ? 188 : 100)),
+                  left: 12,
+                  top: h - 30,
+                  child: PxButton(
+                    'Reset to defaults',
+                    key: const ValueKey<String>('settings:reset-defaults'),
+                    minWidth: 110,
+                    onTap: () => unawaited(confirmWebResetDefaults(context, ctl)),
                   ),
                 ),
+              if (ctl.note.isNotEmpty)
+                () {
+                  final resetReserve = webLite && hasApply ? (12 + PxButton.widthOf('Reset to defaults', minWidth: 110) + 10) : 20.0;
+                  final noteW = math.max(40.0, w - resetReserve - 16 - (hasApply ? 188 : 100));
+                  return Positioned(
+                    left: resetReserve,
+                    top: h - 26,
+                    child: PxLabel(
+                      ctl.note,
+                      key: const ValueKey<String>('settings:note'),
+                      size: 11,
+                      color: ctl.noteError ? s.error : s.dim,
+                      width: noteW,
+                    ),
+                  );
+                }(),
               Positioned(
                 right: 12,
                 top: h - 30,
@@ -237,7 +252,10 @@ class SettingsInterface2003 extends StatefulWidget {
   /// The width of one column in a page [width] wide (the window less the 9 px of its right frame).
   static double columnWidth(double width) => math.max(255, ((width + 9 - 50) / 2).floorToDouble());
 
-  static double _labelColumn() => math.max(47.0, math.max(Px.measure('Skin'), Px.measure('Theme')) + 5);
+  static double _labelColumn() => math.max(
+    47.0,
+    math.max(Px.measure('Skin'), math.max(Px.measure('Theme'), Px.measure('Size'))) + 5,
+  );
 
   /// The window width the page needs in the language in use: the old 560, or more where a row of a column (two
   /// buttons, a check box with its label, a label with its box) is wider than the old 255.
@@ -249,18 +267,18 @@ class SettingsInterface2003 extends StatefulWidget {
       pair('Open folder...', 'New template', 8),
       pair('Check for updates', 'Credits...', 8),
       pair('Checking...', 'Credits...', 8),
-      pair('Customize theme...', 'Import...', 6),
-      check('Check for updates automatically'),
-      check('Register rehlsw:// links'),
-      check('Smooth Window Rendering'),
+      pair('Customize...', 'Import...', 6),
       check('Close all windows when a game starts'),
-      check('Auto-refresh visible servers') + 6 + 64,
+      check('Open rehlsw:// links'),
+      check('Check for updates automatically'),
+      check('Window animations'),
+      check('Auto-refresh visible servers'),
       check('Reset filters when switching games'),
       check('Hide fake players'),
-      check('Offline GeoIP (Country & Region)'),
-      check('Split EU region into sub-regions'),
+      check('Look up country and region'),
+      check('Split Europe into sub-regions'),
       check('Filter by country instead of region'),
-      Px.measure('APPEARANCE') + 8 + PxButton.widthOf('Reset', minWidth: 72),
+      Px.measure(tr('Appearance').toUpperCase(), raw: true) + 8 + PxButton.widthOf('Reset', minWidth: 72),
       Px.measure('Reset to defaults') + 12,
       _labelColumn() + 120,
     ]) {
@@ -300,30 +318,36 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
     final (checkW, creditsW) =
         SettingsInterface2003.pairWidths(checkLabel, 'Credits...', col, ((col - 8) / 2).ceilToDouble());
     final (customW, importW) =
-        SettingsInterface2003.pairWidths('Customize theme...', 'Import...', col, col - 6 - 93, gap: 6);
+        SettingsInterface2003.pairWidths('Customize...', 'Import...', col, ((col - 6) / 2).ceilToDouble(), gap: 6);
     final geoEnabled = ctl.settings.getBool(GeoService.enabledSettingKey, true);
     final langAt = ctl.languages.indexWhere((l) => l.key.toLowerCase() == ctl.language.toLowerCase());
     final resetW = PxButton.widthOf('Reset', minWidth: 72);
-    final appearanceMaxW = !ctl.coloursAtBase && Px.measure('APPEARANCE') + 8 + resetW > col
+    final appearanceHeading = tr('Appearance').toUpperCase();
+    final appearanceMaxW = !ctl.coloursAtBase && Px.measure(appearanceHeading, raw: true) + 8 + resetW > col
         ? math.max(0.0, col - resetW - 8)
         : null;
-    Widget head(String t, double x, double baseline, {double? width}) =>
-        Positioned(left: x, top: baseline - 12, child: PxLabel(t, color: s.gold, width: width));
+    Widget head(String t, double x, double baseline, {double? width, bool raw = false}) =>
+        Positioned(left: x, top: baseline - 12, child: PxLabel(t, color: s.gold, width: width, raw: raw));
     Widget text(String t, double x, double baseline) => Positioned(left: x, top: baseline - 12, child: PxLabel(t));
     Widget button(String key, String label, double x, double y, double w, VoidCallback? on, {double h = 25}) =>
         Positioned(left: x, top: y, child: PxButton(label, key: ValueKey<String>(key), width: w, height: h, onTap: on));
-    Widget check(String key, String label, double x, double y, bool v, ValueChanged<bool>? on, {bool enabled = true}) =>
-        Positioned(left: x, top: y, child: PxCheck(label, key: ValueKey<String>(key), checked: v, enabled: enabled, onChanged: on));
+    Widget check(String key, String label, double x, double y, bool v, ValueChanged<bool>? on, {bool enabled = true, String? tip}) {
+      Widget box = PxCheck(label, key: ValueKey<String>(key), checked: v, enabled: enabled, onChanged: on);
+      if (tip != null && tip.isNotEmpty) {
+        box = HoverTip(message: () => tip, child: box);
+      }
+      return Positioned(left: x, top: y, child: box);
+    }
 
     return Stack(
       children: <Widget>[
-        // left column
+        // Left column: Language, Behavior, About reHLSW
         head('LANGUAGE', 21, 88),
         Positioned(
           left: 21,
           top: 101,
           width: col,
-          height: 154,
+          height: 150,
           // 13 S19b (old NameList): arrows, Page, Home, End and type-ahead; the chosen language comes into view
           child: ListKeys(
             names: [for (final l in ctl.languages) l.name],
@@ -365,147 +389,14 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
             ),
           ),
         ),
-        if (desktop) button('settings:lang-folder', 'Open folder...', 21, 263, folderW, ctl.openLanguageFolder),
-        if (desktop) button('settings:lang-template', 'New template', 21 + folderW + 8, 263, templateW, ctl.createLanguageTemplate),
-        head(desktop ? 'UPDATES' : tr('Version').toUpperCase(), 21, 318),
-        Positioned(left: 21, top: 330, child: PxLabel('Version ${ctl.versionText}', size: 11, color: s.dim)),
-        if (desktop) button('settings:check-updates', checkLabel, 21, 350, checkW, ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck())),
-        button('settings:credits', 'Credits...', desktop ? 21 + checkW + 8 : 21, 350, creditsW, () => unawaited(showCredits(context))),
-        if (desktop)
-          check(
-            'settings:update-auto',
-            'Check for updates automatically',
-            21,
-            383,
-            ctl.packageManaged ? false : ctl.autoUpdates,
-            ctl.packageManaged ? null : ctl.setAutoUpdates,
-            enabled: !ctl.packageManaged,
-          ),
-        if (desktop) head('LINKS', 21, 426),
-        if (desktop)
-          check(
-            'settings:links-register',
-            'Register rehlsw:// links',
-            21,
-            438,
-            ctl.linksManagedExternally ? true : ctl.registerLinks,
-            ctl.linksManagedExternally ? null : ctl.setRegisterLinks,
-            enabled: !ctl.linksManagedExternally,
-          ),
-        if (desktop)
+        if (desktop) button('settings:lang-folder', 'Open folder...', 21, 258, folderW, ctl.openLanguageFolder, h: 24),
+        if (desktop) button('settings:lang-template', 'New template', 21 + folderW + 8, 258, templateW, ctl.createLanguageTemplate, h: 24),
+        if (desktop) ...<Widget>[
+          head(tr('Behavior').toUpperCase(), 21, 304, raw: true),
+          text('Start window', 21, 321),
           Positioned(
             left: 21,
-            top: 457,
-            width: math.max(40, col - 70),
-            child: ClipRect(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: PxCheck(
-                  'Auto-refresh visible servers',
-                  key: const ValueKey<String>('settings:auto-refresh-toggle'),
-                  checked: ctl.autoRefreshSeconds != '0',
-                  onChanged: ctl.setAutoRefreshEnabled,
-                ),
-              ),
-            ),
-          ),
-        if (desktop)
-          Positioned(
-            left: 21 + col - 64,
-            top: 455,
-            child: ChoiceBox(
-              key: const ValueKey<String>('settings:auto-refresh-seconds'),
-              value: ctl.autoRefreshSeconds,
-              choices: SettingsController.autoRefreshChoices,
-              labelOf: SettingsController.autoRefreshLabel,
-              shownOf: SettingsController.autoRefreshLabel,
-              rawOf: (v) => v != '0',
-              width: 64,
-              onChanged: ctl.setAutoRefreshSeconds,
-            ),
-          ),
-        check(
-          'settings:reset-filters-game-switch',
-          'Reset filters when switching games',
-          21,
-          desktop ? 479 : 394,
-          ctl.resetFiltersOnGameSwitch,
-          ctl.setResetFiltersOnGameSwitch,
-        ),
-        check(
-          'settings:hide-fake-players',
-          'Hide fake players',
-          21,
-          desktop ? 498 : 414,
-          ctl.hideFakePlayers,
-          ctl.setHideFakePlayers,
-        ),
-        if (widget.webLite)
-          button(
-            'settings:reset-defaults',
-            'Reset to defaults',
-            21,
-            438,
-            math.max(PxButton.widthOf('Reset to defaults', minWidth: 120), folderW),
-            () => unawaited(confirmWebResetDefaults(context, ctl)),
-          ),
-        // right column
-        head('APPEARANCE', rx, 88, width: appearanceMaxW),
-        if (!ctl.coloursAtBase)
-          button(
-            'settings:colour-reset',
-            'Reset',
-            rx + col - resetW,
-            73,
-            resetW,
-            ctl.resetColours,
-            h: 20,
-          ),
-        text('Skin', rx, 116),
-        Positioned(
-          left: rx + labelW,
-          top: 101,
-          child: ChoiceBox(
-            key: const ValueKey<String>('settings:skin'),
-            value: ctl.skin,
-            choices: ctl.skinNames,
-            width: col - labelW,
-            onChanged: ctl.selectSkin,
-          ),
-        ),
-        text('Theme', rx, 144),
-        Positioned(
-          left: rx + labelW,
-          top: 129,
-          child: ChoiceBox(
-            key: const ValueKey<String>('settings:theme'),
-            value: ctl.theme,
-            choices: ctl.themeNames,
-            width: col - labelW,
-            onChanged: ctl.selectTheme,
-          ),
-        ),
-        button('settings:theme-customize', 'Customize theme...', rx, 159, customW, () => unawaited(showThemeEditor(context, ctl)), h: 24),
-        button('settings:theme-import', 'Import...', rx + customW + 6, 159, importW, () => unawaited(ctl.importTheme()), h: 24),
-        check('settings:smooth', 'Smooth Window Rendering', rx, 193, ctl.smoothWindows, ctl.setSmoothWindows),
-        head('SIZE', rx, 238),
-        Positioned(
-          left: rx,
-          top: 250,
-          child: ChoiceBox(
-            key: const ValueKey<String>('settings:density'),
-            value: identical(ctl.density, plat.SizePreset.compact) ? 'Compact' : (identical(ctl.density, plat.SizePreset.large) ? 'Large' : 'Default'),
-            choices: const <String>['Compact', 'Default', 'Large'],
-            width: col,
-            onChanged: (x) =>
-                ctl.selectDensity(x == 'Compact' ? plat.SizePreset.compact : (x == 'Large' ? plat.SizePreset.large : plat.SizePreset.normal)),
-          ),
-        ),
-        if (desktop) ...<Widget>[
-          head('START WINDOW', rx, 298),
-          Positioned(
-            left: rx,
-            top: 310,
+            top: 326,
             child: ChoiceBox(
               key: const ValueKey<String>('settings:start-window'),
               value: ctl.startWindow,
@@ -516,16 +407,156 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
               onChanged: ctl.setStartWindow,
             ),
           ),
-          head('GAMES', rx, 360),
-          check('settings:close-on-launch', 'Close all windows when a game starts', rx, 372, ctl.closeOnLaunch, ctl.setCloseOnLaunch),
+          check('settings:close-on-launch', 'Close all windows when a game starts', 21, 353, ctl.closeOnLaunch, ctl.setCloseOnLaunch),
+          check(
+            'settings:links-register',
+            'Open rehlsw:// links',
+            21,
+            373,
+            ctl.linksManagedExternally ? true : ctl.registerLinks,
+            ctl.linksManagedExternally ? null : ctl.setRegisterLinks,
+            enabled: !ctl.linksManagedExternally,
+          ),
         ],
-        head(tr('GeoIP').toUpperCase(), rx, 412),
-        check('settings:geoip-enabled', 'Offline GeoIP (Country & Region)', rx, 424, geoEnabled, _setGeoEnabled),
+        head(tr('About reHLSW').toUpperCase(), 21, desktop ? 414 : 276, raw: true),
+        Positioned(left: 21, top: desktop ? 424 : 286, child: PxLabel('Version ${ctl.versionText}', size: 11, color: s.dim)),
+        if (desktop)
+          button(
+            'settings:check-updates',
+            checkLabel,
+            21,
+            442,
+            checkW,
+            ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
+            h: 24,
+          ),
+        button(
+          'settings:credits',
+          'Credits...',
+          desktop ? 21 + checkW + 8 : 21,
+          desktop ? 442 : 304,
+          creditsW,
+          () => unawaited(showCredits(context)),
+          h: 24,
+        ),
+        if (desktop)
+          check(
+            'settings:update-auto',
+            'Check for updates automatically',
+            21,
+            473,
+            ctl.packageManaged ? false : ctl.autoUpdates,
+            ctl.packageManaged ? null : ctl.setAutoUpdates,
+            enabled: !ctl.packageManaged,
+          ),
+        // Right column: Appearance, Server list, Location
+        head(appearanceHeading, rx, 88, width: appearanceMaxW, raw: true),
+        if (!ctl.coloursAtBase)
+          button(
+            'settings:colour-reset',
+            'Reset',
+            rx + col - resetW,
+            73,
+            resetW,
+            ctl.resetColours,
+            h: 20,
+          ),
+        text('Skin', rx, 114),
+        Positioned(
+          left: rx + labelW,
+          top: 99,
+          child: ChoiceBox(
+            key: const ValueKey<String>('settings:skin'),
+            value: ctl.skin,
+            choices: ctl.skinNames,
+            width: col - labelW,
+            onChanged: ctl.selectSkin,
+          ),
+        ),
+        text('Theme', rx, 140),
+        Positioned(
+          left: rx + labelW,
+          top: 125,
+          child: ChoiceBox(
+            key: const ValueKey<String>('settings:theme'),
+            value: ctl.theme,
+            choices: ctl.themeNames,
+            width: col - labelW,
+            onChanged: ctl.selectTheme,
+          ),
+        ),
+        button('settings:theme-customize', 'Customize...', rx, 153, customW, () => unawaited(showThemeEditor(context, ctl)), h: 24),
+        button('settings:theme-import', 'Import...', rx + customW + 6, 153, importW, () => unawaited(ctl.importTheme()), h: 24),
+        text('Size', rx, 198),
+        Positioned(
+          left: rx + labelW,
+          top: 183,
+          child: ChoiceBox(
+            key: const ValueKey<String>('settings:density'),
+            value: identical(ctl.density, plat.SizePreset.compact) ? 'Compact' : (identical(ctl.density, plat.SizePreset.large) ? 'Large' : 'Default'),
+            choices: const <String>['Compact', 'Default', 'Large'],
+            width: col - labelW,
+            onChanged: (x) =>
+                ctl.selectDensity(x == 'Compact' ? plat.SizePreset.compact : (x == 'Large' ? plat.SizePreset.large : plat.SizePreset.normal)),
+          ),
+        ),
+        check('settings:smooth', 'Window animations', rx, 213, ctl.smoothWindows, ctl.setSmoothWindows),
+        head(tr('Server list').toUpperCase(), rx, 256, raw: true),
+        if (desktop) ...<Widget>[
+          check(
+            'settings:auto-refresh-toggle',
+            'Auto-refresh visible servers',
+            rx,
+            268,
+            ctl.autoRefreshSeconds != '0',
+            ctl.setAutoRefreshEnabled,
+          ),
+          Positioned(
+            left: rx,
+            top: 288,
+            child: ChoiceBox(
+              key: const ValueKey<String>('settings:auto-refresh-seconds'),
+              value: ctl.autoRefreshSeconds,
+              choices: SettingsController.autoRefreshChoices,
+              labelOf: SettingsController.autoRefreshLabel,
+              shownOf: SettingsController.autoRefreshLabel,
+              rawOf: (v) => v != '0',
+              width: 72,
+              onChanged: ctl.setAutoRefreshSeconds,
+            ),
+          ),
+        ],
+        check(
+          'settings:reset-filters-game-switch',
+          'Reset filters when switching games',
+          rx,
+          desktop ? 316 : 268,
+          ctl.resetFiltersOnGameSwitch,
+          ctl.setResetFiltersOnGameSwitch,
+        ),
+        check(
+          'settings:hide-fake-players',
+          'Hide fake players',
+          rx,
+          desktop ? 336 : 288,
+          ctl.hideFakePlayers,
+          ctl.setHideFakePlayers,
+        ),
+        head(tr('Location').toUpperCase(), rx, desktop ? 378 : 330, raw: true),
+        check(
+          'settings:geoip-enabled',
+          'Look up country and region',
+          rx,
+          desktop ? 390 : 342,
+          geoEnabled,
+          _setGeoEnabled,
+          tip: 'Works offline with a local database.',
+        ),
         check(
           'settings:split-eu-regions',
-          'Split EU region into sub-regions',
+          'Split Europe into sub-regions',
           rx,
-          444,
+          desktop ? 410 : 362,
           ctl.splitEuRegions,
           geoEnabled && !ctl.filterByCountry ? ctl.setSplitEuRegions : null,
           enabled: geoEnabled && !ctl.filterByCountry,
@@ -534,7 +565,7 @@ class _SettingsInterface2003State extends State<SettingsInterface2003> {
           'settings:filter-by-country',
           'Filter by country instead of region',
           rx,
-          464,
+          desktop ? 430 : 382,
           ctl.filterByCountry,
           geoEnabled ? ctl.setFilterByCountry : null,
           enabled: geoEnabled,

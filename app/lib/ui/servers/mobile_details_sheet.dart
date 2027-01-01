@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart'
-    show GameDef, LiveResult, PlayerInfo, PlayerKind, Q3Text, RosterView, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
+    show FilteredPlayers, GameDef, LiveResult, PlayerInfo, PlayerKind, Q3Text, connectingText, cvarRows, detailLines, detailMapName, rankingOf, usesCaretColorCodes;
 
 import '../../core/band_data.dart';
 import '../../core/geo_service.dart';
@@ -17,7 +17,8 @@ import '../widgets/menus.dart';
 import '../widgets/paint.dart';
 import 'bottom_parts.dart' show footerTr;
 import 'country_flag.dart';
-import 'details_band.dart' show DetailsController, bandGameText, rosterOnlyPlayers;
+import 'details_band.dart' show DetailsController, bandGameText, namesOnlyPlayers;
+import 'fake_player_fade.dart';
 import 'mobile_game_picker.dart' show MobileDragHandle, MobileSheetCloseButton, MobileSheetFrame, compactMutedInk;
 import 'server_list.dart' show ServerName;
 
@@ -48,14 +49,23 @@ class MobileDetailsSheet extends StatefulWidget {
   State<MobileDetailsSheet> createState() => _MobileDetailsSheetState();
 }
 
-class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
+class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTickerProviderStateMixin {
   int _tab = 0;
   double _dragDy = 0;
   Timer? _noteWake;
   final GlobalKey _addToListKey = GlobalKey();
+  late final FakePlayerFadeTracker _fadeTracker = FakePlayerFadeTracker(
+    vsync: this,
+    onTick: () {
+      if (mounted) {
+        setState(() {});
+      }
+    },
+  );
 
   @override
   void dispose() {
+    _fadeTracker.dispose();
     _noteWake?.cancel();
     super.dispose();
   }
@@ -184,12 +194,36 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     final isHistory = model.tab == ServersTab.history;
 
     final rawPlayers = live?.players ?? const <PlayerInfo>[];
-    final roster = sameRow ? ctl.roster : const RosterView(<PlayerInfo>[]);
-    final players = roster.visible;
-    final cells = playerCells(family, players, times: ctl.times, gameKey: d?.key ?? f.gameKey);
+    final hideFakes = model.hideFakePlayers;
+    final filtered = sameRow ? ctl.filteredPlayers : const FilteredPlayers(<PlayerInfo>[]);
+    final players = filtered.visible;
+    final gameKeyId = d?.key ?? f.gameKey;
+    final cells = playerCells(
+      family,
+      players,
+      times: ctl.times,
+      gameKey: gameKeyId,
+      fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
+    );
+    final serverOffline = !r.online || (ctl.tried && !ctl.answered);
+    final animateFade = RehlswTheme.smoothOf(context) && hideFakes && !serverOffline && !filtered.bridging;
+    final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
+        ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
+        : const <PlayerCells>[];
+    final renderedPlayers = _fadeTracker.sync(
+      serverKey: r.key,
+      animate: animateFade,
+      visibleCells: cells,
+      hiddenCells: hiddenCells,
+    );
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
-    final connecting = (rawPlayers.isEmpty || roster.hidden > 0)
+    final validLiveHidden = r.liveHiddenFakesAt(model.mono());
+    final hasFakeDeduction = filtered.hidden > 0 ||
+        filtered.detected > 0 ||
+        filtered.bridging ||
+        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
+    final connecting = (rawPlayers.isEmpty || hasFakeDeduction)
         ? ''
         : connectingText(
             f.players,
@@ -198,13 +232,14 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
             playersExcludeBots: f.playersExcludeBots,
             listedExcludesBots: hasClassifiedNonHumans,
           );
+    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
     final cvars = cvarRows(family, live?.rules ?? const <(String, String)>[]);
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
-    final withScore = !rosterOnlyPlayers(d);
+    final withScore = !namesOnlyPlayers(d);
     final playersTabLabel = cells.isNotEmpty
         ? '${tr('Players')} (${cells.length})'
-        : (roster.hidden > 0
+        : ((filtered.hidden > 0 || filtered.bridging)
             ? '${tr('Players')} (0)'
             : (r.asked && (r.online || !ctl.queries)
                 ? '${tr('Players')} (${r.total})'
@@ -403,16 +438,16 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
                 c,
                 t,
                 family,
-                players,
-                cells,
+                players.isNotEmpty ? players : rawPlayers,
+                renderedPlayers,
                 connecting,
                 ctl.playersHint(f.players),
                 ctl.queries,
                 wardogs,
                 withScore: withScore,
                 caretCodes: caretCodes,
-                hiddenFake: roster.hidden,
-                checking: roster.checking,
+                statusLabel: fakeStatus.label,
+                statusTip: fakeStatus.tooltip,
               ),
               _ => _buildCvarsTab(
                 c,
@@ -510,62 +545,75 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
     RehlswTextStyles t,
     String family,
     List<PlayerInfo> players,
-    List<PlayerCells> cells,
+    List<({PlayerCells cell, double opacity})> renderedPlayers,
     String connecting,
     String? hint,
     bool queries,
     bool wardogs, {
     required bool withScore,
     required bool caretCodes,
-    int hiddenFake = 0,
-    bool checking = false,
+    String statusLabel = '',
+    String statusTip = '',
   }) {
-    final statusLine = <String>[
-      if (hiddenFake > 0) tr('$hiddenFake fake hidden'),
-      if (checking) tr('Checking players...'),
-    ].join(', ');
-    if (cells.isEmpty) {
+    final statusLine = statusLabel.isEmpty ? '' : tr(statusLabel);
+    final statusWidget = statusLine.isEmpty
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: c.sidebar,
+              border: Border(bottom: BorderSide(color: c.separator)),
+            ),
+            child: statusTip.isNotEmpty
+                ? HoverTip(
+                    message: () => tr(statusTip),
+                    raw: true,
+                    child: Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+                  )
+                : Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
+          );
+    if (renderedPlayers.isEmpty) {
       if (!queries && !wardogs || hint == needsDesktopQueriesNote) {
         return _buildEmptyHint(const DesktopQueryHint());
       }
       final msg = connecting.isNotEmpty ? connecting : (hint ?? 'Nobody is playing.');
-      return _buildEmptyHint(
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
-            if (statusLine.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 6),
-              Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
-            ],
-          ],
-        ),
+      final emptyBody = _buildEmptyHint(
+        PText(msg, textAlign: TextAlign.center, style: t.body.copyWith(color: compactMutedInk(c))),
+      );
+      if (statusWidget == null) {
+        return emptyBody;
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          statusWidget,
+          Expanded(child: emptyBody),
+        ],
       );
     }
+    final cells = <PlayerCells>[for (final rp in renderedPlayers) rp.cell];
     final withPing = pingColumn(family, players);
     final withTeam = teamColumn(cells);
     final withDeaths = deathsColumn(cells);
     final tailRows = <Widget>[
-      if (statusLine.isNotEmpty)
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Label(statusLine, style: t.secondary, color: compactMutedInk(c), raw: true),
-        ),
       if (connecting.isNotEmpty)
         Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Label(connecting, style: t.secondary, color: compactMutedInk(c)),
         ),
     ];
-    return ListView.builder(
+    final list = ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      itemCount: cells.length + tailRows.length,
+      itemCount: renderedPlayers.length + tailRows.length,
       itemBuilder: (context, i) {
-        if (i >= cells.length) {
-          return tailRows[i - cells.length];
+        if (i >= renderedPlayers.length) {
+          return tailRows[i - renderedPlayers.length];
         }
-        final p = cells[i];
-        final dimRow = p.kind != PlayerKind.human;
+        final entry = renderedPlayers[i];
+        final p = entry.cell;
+        final dimRow = p.kind != PlayerKind.human || p.isFake;
+        final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+        final displayName = p.isFake ? '$shownName$fakePlayerSuffix' : shownName;
         final meta = <String>[
           if (withTeam && p.team.isNotEmpty) p.team,
           if (withScore && p.score.isNotEmpty) p.score,
@@ -573,7 +621,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
           if (ownPlayTime(family) && p.time.isNotEmpty) p.time,
           if (withPing && p.ping.isNotEmpty) (dimRow ? p.ping : '${p.ping} ms'),
         ].join('  ');
-        return Container(
+        final rowWidget = Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.separator))),
           child: Row(
@@ -581,7 +629,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
               Expanded(
                 child: p.unnamed || dimRow
                     ? Label(
-                        dimRow && caretCodes ? Q3Text.plain(p.name) : p.name,
+                        displayName,
                         style: t.body,
                         color: compactMutedInk(c),
                         raw: true,
@@ -596,7 +644,18 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> {
             ],
           ),
         );
+        return entry.opacity < 0.999 ? Opacity(opacity: entry.opacity.clamp(0.0, 1.0), child: rowWidget) : rowWidget;
       },
+    );
+    if (statusWidget == null) {
+      return list;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        statusWidget,
+        Expanded(child: list),
+      ],
     );
   }
 

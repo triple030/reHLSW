@@ -22,7 +22,7 @@ import 'version.dart';
 
 /// Tabs of the Settings window (13 S19).
 enum SettingsTab {
-  interfaceTab('Interface'),
+  interfaceTab('General'),
   masters('Master Servers'),
   games('Supported Games');
 

@@ -1,6 +1,6 @@
-part of 'roster_filter.dart';
+part of 'fake_player_filter.dart';
 
-extension _RosterFilterA2s on RosterFilter {
+extension _FakePlayerFilterA2s on FakePlayerFilter {
   static (double, bool)? _extractA2sDuration(PlayerInfo p) {
     final d = p.durationSec;
     if (d != null) {
@@ -11,9 +11,9 @@ extension _RosterFilterA2s on RosterFilter {
   }
 
   void _pushAnchor(int nowMs, Map<String, (double, bool)> timed) {
-    _aAnchors.removeWhere((a) => nowMs - a.$1 > RosterFilter._aAnchorPruneMs);
+    _aAnchors.removeWhere((a) => nowMs - a.$1 > FakePlayerFilter._aAnchorPruneMs);
     _aAnchors.add((nowMs, timed));
-    while (_aAnchors.length > RosterFilter._aMaxAnchors) {
+    while (_aAnchors.length > FakePlayerFilter._aMaxAnchors) {
       _aAnchors.removeAt(0);
     }
   }
@@ -21,17 +21,17 @@ extension _RosterFilterA2s on RosterFilter {
   bool _isA2sProvenActive(int nowMs) {
     if (!_aServerProven || _aLastEventMs == null) return false;
     final sinceEvent = nowMs - _aLastEventMs!;
-    if (sinceEvent > RosterFilter._aHardEventCapMs) return false;
-    if (sinceEvent <= RosterFilter._aWindowMs) return true;
-    return _aLastCorrobMs != null && nowMs - _aLastCorrobMs! <= RosterFilter._aWindowMs;
+    if (sinceEvent > FakePlayerFilter._aHardEventCapMs) return false;
+    if (sinceEvent <= FakePlayerFilter._aWindowMs) return true;
+    return _aLastCorrobMs != null && nowMs - _aLastCorrobMs! <= FakePlayerFilter._aWindowMs;
   }
 
   void _pruneA2s(int nowMs) {
-    _aRecentVanished.removeWhere((_, v) => nowMs - v.lastSeenMs > RosterFilter._aWindowMs);
-    _aGhosts.removeWhere((_, g) => nowMs - g.lastSeenMs > RosterFilter._aWindowMs);
-    _aSwapTimes.removeWhere((ts) => nowMs - ts > RosterFilter._aWindowMs);
-    _aEventTimes.removeWhere((ts) => nowMs - ts > RosterFilter._aWindowMs);
-    _aAnchors.removeWhere((a) => nowMs - a.$1 > RosterFilter._aAnchorPruneMs);
+    _aRecentVanished.removeWhere((_, v) => nowMs - v.lastSeenMs > FakePlayerFilter._aWindowMs);
+    _aGhosts.removeWhere((_, g) => nowMs - g.lastSeenMs > FakePlayerFilter._aWindowMs);
+    _aSwapTimes.removeWhere((ts) => nowMs - ts > FakePlayerFilter._aWindowMs);
+    _aEventTimes.removeWhere((ts) => nowMs - ts > FakePlayerFilter._aWindowMs);
+    _aAnchors.removeWhere((a) => nowMs - a.$1 > FakePlayerFilter._aAnchorPruneMs);
     if (_aServerProven && !_isA2sProvenActive(nowMs)) {
       _aServerProven = false;
       _aGhosts.clear();
@@ -49,11 +49,11 @@ extension _RosterFilterA2s on RosterFilter {
     final candidates = <(int, Map<String, (double, bool)>)>[];
     for (final anc in _aAnchors) {
       final age = nowMs - anc.$1;
-      if (age >= RosterFilter._aAnchorMinAgeMs && age <= RosterFilter._aAnchorMaxAgeMs) {
+      if (age >= FakePlayerFilter._aAnchorMinAgeMs && age <= FakePlayerFilter._aAnchorMaxAgeMs) {
         candidates.add(anc);
       }
     }
-    if (candidates.isEmpty && dtMs >= RosterFilter._aAnchorMinAgeMs && _lastCommitMs != null) {
+    if (candidates.isEmpty && dtMs >= FakePlayerFilter._aAnchorMinAgeMs && _lastCommitMs != null) {
       candidates.add((_lastCommitMs!, _aPrevTimed));
     }
     if (candidates.isEmpty) return null;
@@ -104,7 +104,7 @@ extension _RosterFilterA2s on RosterFilter {
         final g = _aGhosts[surv[i].$1];
         if (g != null) {
           anyL++;
-          if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= RosterFilter._aWindowMs) {
+          if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= FakePlayerFilter._aWindowMs) {
             directL++;
           }
         }
@@ -115,7 +115,7 @@ extension _RosterFilterA2s on RosterFilter {
         final g = _aGhosts[surv[i].$1];
         if (g != null) {
           anyR++;
-          if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= RosterFilter._aWindowMs) {
+          if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= FakePlayerFilter._aWindowMs) {
             directR++;
           }
         }
@@ -136,7 +136,7 @@ extension _RosterFilterA2s on RosterFilter {
     return bestClass;
   }
 
-  RosterView _applyA2s(
+  FilteredPlayers _applyA2s(
     LiveResult res, {
     required String gameKey,
     required int nowMs,
@@ -156,11 +156,11 @@ extension _RosterFilterA2s on RosterFilter {
 
     if (!commit) {
       if (!validPacket || _family != 'a2s' || !_initialized || _gameKey != gameKey) {
-        return RosterView(res.players);
+        return FilteredPlayers(res.players);
       }
-      final curMap = RosterFilter._normMap(res);
+      final curMap = FakePlayerFilter._normMap(res);
       if (maxSlots != _maxSlots || (curMap != _map && curMap != _aPendingMap)) {
-        return RosterView(res.players);
+        return FilteredPlayers(res.players);
       }
       return _projectA2s(res.players, nowMs);
     }
@@ -168,8 +168,9 @@ extension _RosterFilterA2s on RosterFilter {
     if (_family != null && _family != 'a2s') {
       reset();
     }
+    _lastCommitResetReason = FakeFilterResetReason.none;
     if (!validPacket) {
-      return RosterView(res.players);
+      return FilteredPlayers(res.players);
     }
 
     // Duplicate-commit and non-increasing timestamp guards must run before any destructive resets.
@@ -180,12 +181,12 @@ extension _RosterFilterA2s on RosterFilter {
       return _projectA2s(res.players, nowMs);
     }
 
-    final curMap = RosterFilter._normMap(res);
+    final curMap = FakePlayerFilter._normMap(res);
     if (_initialized && (maxSlots != _maxSlots || _gameKey != gameKey)) {
       reset();
     }
 
-    // Empty roster grace tick: survive 1 transient empty tick without resetting; reset on 2nd consecutive empty tick.
+    // Empty player list grace tick: survive 1 transient empty tick without resetting, then reset on the 2nd.
     if (res.players.isEmpty) {
       if (_initialized && !_aEmptyGraceUsed) {
         _aEmptyGraceUsed = true;
@@ -193,7 +194,7 @@ extension _RosterFilterA2s on RosterFilter {
         return _projectA2s(res.players, nowMs);
       }
       reset();
-      return RosterView(res.players);
+      return FilteredPlayers(res.players);
     }
     _aEmptyGraceUsed = false;
 
@@ -319,7 +320,12 @@ extension _RosterFilterA2s on RosterFilter {
     // Play-time restart or confirmed 2-tick map change.
     final isPlayTimeRestart = surviving >= 4 && restarted * 4 >= surviving * 3;
     if (isPlayTimeRestart || (curMap != _map && _aPendingMap == curMap)) {
+      final wasProven = _aServerProven && _aGhosts.isNotEmpty;
+      final reason = isPlayTimeRestart ? FakeFilterResetReason.playTimeRestart : FakeFilterResetReason.mapChange;
       reset();
+      if (wasProven) {
+        _lastCommitResetReason = reason;
+      }
       _family = 'a2s';
       _gameKey = gameKey;
       _initialized = true;
@@ -334,7 +340,7 @@ extension _RosterFilterA2s on RosterFilter {
       _aAnchors.add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
-      return RosterView(res.players);
+      return FilteredPlayers(res.players);
     }
     if (curMap != _map) {
       // Single-tick map flicker: preserve existing proof, rebaseline cleanly, and skip learning new spoof evidence.
@@ -357,7 +363,7 @@ extension _RosterFilterA2s on RosterFilter {
     _pruneA2s(nowMs);
 
     final dtMs = nowMs - _lastCommitMs!;
-    if (dtMs > RosterFilter._aMaxDtMs) {
+    if (dtMs > FakePlayerFilter._aMaxDtMs) {
       _aPrevTimed = curTimed;
       _aPrevInvalidNames = curInvalidNames;
       _aPrevAllDurs = curAllDurs;
@@ -540,14 +546,14 @@ extension _RosterFilterA2s on RosterFilter {
         if (!matchedA.contains(a) && curTimed[a]!.$1 >= dtSec + 15.0) {
           final isDirect = curTimed[a]!.$1 >= dtSec + 60.0;
           final prevDirect = _aGhosts[a]?.directEvidenceMs;
-          RosterFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, isDirect ? nowMs : prevDirect));
+          FakePlayerFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, isDirect ? nowMs : prevDirect));
           newlyLabeled.add(a);
         }
       }
     } else if (isAsyncImp || isRetGhosts) {
       for (final a in arriving) {
         if (!matchedA.contains(a) && curTimed[a]!.$1 >= dtSec + 60.0) {
-          RosterFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, nowMs));
+          FakePlayerFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, nowMs));
           newlyLabeled.add(a);
         }
       }
@@ -573,10 +579,10 @@ extension _RosterFilterA2s on RosterFilter {
           if (next >= 2) {
             _aGhosts.remove(nm);
           } else {
-            RosterFilter._putCapped(_aGhosts, nm, _GhostEntry(next, nowMs, entry.directEvidenceMs));
+            FakePlayerFilter._putCapped(_aGhosts, nm, _GhostEntry(next, nowMs, entry.directEvidenceMs));
           }
         } else if (cur != null) {
-          RosterFilter._putCapped(_aGhosts, nm, _GhostEntry(0, nowMs, entry.directEvidenceMs));
+          FakePlayerFilter._putCapped(_aGhosts, nm, _GhostEntry(0, nowMs, entry.directEvidenceMs));
         } else {
           entry.streak = 0;
         }
@@ -593,7 +599,7 @@ extension _RosterFilterA2s on RosterFilter {
           entry.streak = 0;
         }
         if (cur != null) {
-          RosterFilter._putCapped(_aGhosts, nm, _GhostEntry(entry.streak, nowMs, entry.directEvidenceMs));
+          FakePlayerFilter._putCapped(_aGhosts, nm, _GhostEntry(entry.streak, nowMs, entry.directEvidenceMs));
         }
       }
     }
@@ -603,7 +609,7 @@ extension _RosterFilterA2s on RosterFilter {
       _aSplitConfirmCount++;
       for (final nm in ghostClass) {
         final prevDirect = _aGhosts[nm]?.directEvidenceMs;
-        RosterFilter._putCapped(_aGhosts, nm, _GhostEntry(0, nowMs, prevDirect));
+        FakePlayerFilter._putCapped(_aGhosts, nm, _GhostEntry(0, nowMs, prevDirect));
       }
     }
 
@@ -646,7 +652,7 @@ extension _RosterFilterA2s on RosterFilter {
     final omittedGap = curDeficit > 0 && curDeficit >= vanished.length;
     for (final v in vanished) {
       if (!matchedV.contains(v)) {
-        RosterFilter._putCapped(_aRecentVanished, v, _VanishedEntry(nowMs, _aPrevTimed[v]!.$1, omittedGap));
+        FakePlayerFilter._putCapped(_aRecentVanished, v, _VanishedEntry(nowMs, _aPrevTimed[v]!.$1, omittedGap));
       }
     }
 
@@ -661,10 +667,10 @@ extension _RosterFilterA2s on RosterFilter {
     return _projectA2s(res.players, nowMs);
   }
 
-  RosterView _projectA2s(List<PlayerInfo> players, int nowMs) {
+  FilteredPlayers _projectA2s(List<PlayerInfo> players, int nowMs) {
     final active = _isA2sProvenActive(nowMs);
     if (!active || _aGhosts.isEmpty || players.isEmpty) {
-      return RosterView(players, filtering: active);
+      return FilteredPlayers(players, filtering: active);
     }
     final nameCounts = <String, int>{};
     for (final p in players) {
@@ -684,12 +690,12 @@ extension _RosterFilterA2s on RosterFilter {
       }
     }
     if (hidden.isEmpty) {
-      return RosterView(players, filtering: true);
+      return FilteredPlayers(players, filtering: true);
     }
     final visible = <PlayerInfo>[
       for (var i = 0; i < players.length; i++)
         if (!hidden.contains(i)) players[i],
     ];
-    return RosterView(visible, hidden: hidden.length, hiddenIndices: hidden, filtering: true);
+    return FilteredPlayers(visible, hidden: hidden.length, hiddenIndices: hidden, filtering: true, detected: hidden.length);
   }
 }

@@ -70,6 +70,10 @@ class BandTable extends StatefulWidget {
     required this.ui,
     required this.columns,
     required this.rows,
+    this.rowKeys,
+    this.rowOpacities,
+    this.rowSuffixes,
+    this.suffixColumn = 0,
     this.hint,
     this.copyRow,
     this.extraRowMenu,
@@ -83,6 +87,19 @@ class BandTable extends StatefulWidget {
 
   /// Cells: text, dim, colour codes drawn.
   final List<List<(String, bool, bool)>> rows;
+
+  /// Optional stable row keys parallel to [rows] (preserved across column sorting).
+  final List<String>? rowKeys;
+
+  /// Optional per-row opacity values in `0..1` parallel to [rows] (preserved across column sorting).
+  final List<double>? rowOpacities;
+
+  /// Optional display-only suffixes parallel to [rows] appended to [suffixColumn] without affecting sort or copy.
+  final List<String?>? rowSuffixes;
+
+  /// Column index that receives [rowSuffixes] visually.
+  final int suffixColumn;
+
   final String? hint;
 
   /// Ctrl+C: the text of one row (cells without colour codes); the selected rows go one per line.
@@ -121,32 +138,49 @@ class BandTableState extends State<BandTable> {
     _sortCol = cols.indexWhere((c) => c.title == _sortTitle);
   }
   List<List<(String, bool, bool)>>? _sorted;
+  List<int>? _sortedOrder;
   Object? _sortedOf;
   (int, bool)? _sortedBy;
 
-  /// The rows as shown: the given ones, or sorted by the chosen title.
-  List<List<(String, bool, bool)>> get _rows {
+  void _ensureSorted() {
     final given = widget.rows;
     _keepSort();
     if (_sortCol < 0) {
-      return given;
+      _sorted = null;
+      _sortedOrder = null;
+      _sortedOf = null;
+      _sortedBy = null;
+      return;
     }
     if (_sorted != null && identical(_sortedOf, given) && _sortedBy == (_sortCol, _asc)) {
-      return _sorted!;
+      return;
     }
     final k = _sortCol;
-    String cellOf(List<(String, bool, bool)> r) => k < r.length ? Q3Text.plain(r[k].$1) : '';
-    final out = List<List<(String, bool, bool)>>.of(given);
+    String cellOf(int idx) {
+      final r = given[idx];
+      return k < r.length ? Q3Text.plain(r[k].$1) : '';
+    }
+    final order = List<int>.generate(given.length, (i) => i);
     // a stable sort: rows of equal cells keep the order given
-    final at = <List<(String, bool, bool)>, int>{for (var i = 0; i < given.length; i++) given[i]: i};
-    out.sort((a, b) {
+    order.sort((a, b) {
       final c = naturalCompare(cellOf(a), cellOf(b));
-      return c != 0 ? (_asc ? c : -c) : at[a]!.compareTo(at[b]!);
+      return c != 0 ? (_asc ? c : -c) : a.compareTo(b);
     });
-    _sorted = out;
+    _sortedOrder = order;
+    _sorted = <List<(String, bool, bool)>>[for (final i in order) given[i]];
     _sortedOf = given;
     _sortedBy = (_sortCol, _asc);
-    return out;
+  }
+
+  /// The rows as shown: the given ones, or sorted by the chosen title.
+  List<List<(String, bool, bool)>> get _rows {
+    _ensureSorted();
+    return _sorted ?? widget.rows;
+  }
+
+  int _origIndex(int shownIndex) {
+    final order = _sortedOrder;
+    return order == null ? shownIndex : order[shownIndex];
   }
 
   /// The column a title shows as sorted.
@@ -222,11 +256,16 @@ class BandTableState extends State<BandTable> {
   }
 
   List<String> get _keys {
+    final rows = _rows;
+    final explicit = widget.rowKeys;
     final n = <String, int>{};
-    return [
-      for (final r in _rows)
+    return <String>[
+      for (var i = 0; i < rows.length; i++)
         () {
-          final k = r.isEmpty ? '' : r.first.$1;
+          final orig = _origIndex(i);
+          final k = explicit != null && orig < explicit.length
+              ? explicit[orig]
+              : (rows[i].isEmpty ? '' : rows[i].first.$1);
           final c = (n[k] ?? 0) + 1;
           n[k] = c;
           return c == 1 ? k : '$k#$c';
@@ -428,7 +467,12 @@ class BandTableState extends State<BandTable> {
     for (var ri = 0; ri < limit; ri++) {
       final r = rows[ri];
       if (colIndex < r.length) {
-        longest = math.max(longest, _textWidth(Q3Text.plain(r[colIndex].$1), body));
+        final orig = _origIndex(ri);
+        final suffix = colIndex == widget.suffixColumn && widget.rowSuffixes != null && orig < widget.rowSuffixes!.length
+            ? (widget.rowSuffixes![orig] ?? '')
+            : '';
+        final text = suffix.isEmpty ? Q3Text.plain(r[colIndex].$1) : '${Q3Text.plain(r[colIndex].$1)}$suffix';
+        longest = math.max(longest, _textWidth(text, body));
       }
     }
     _fitLongestCache[colIndex] = (rowsRef: rows, style: body, smooth: smooth, width: longest);
@@ -740,30 +784,34 @@ class BandTableState extends State<BandTable> {
                     )
                   else
                     for (var i = 0; i < count; i++)
-                      Positioned(
-                        left: 0,
-                        width: aw,
-                        top: m.rowHeader + i * rowH,
-                        height: rowH,
-                        child: Listener(
+                      () {
+                        final shownIdx = _first + i;
+                        final origIdx = _origIndex(shownIdx);
+                        final rowOpacity = widget.rowOpacities != null && origIdx < widget.rowOpacities!.length
+                            ? widget.rowOpacities![origIdx].clamp(0.0, 1.0)
+                            : 1.0;
+                        final rowSuffix = widget.rowSuffixes != null && origIdx < widget.rowSuffixes!.length
+                            ? widget.rowSuffixes![origIdx]
+                            : null;
+                        final rowContent = Listener(
                           behavior: HitTestBehavior.opaque,
-                          onPointerDown: (e) => _press(_first + i, e),
+                          onPointerDown: (e) => _press(shownIdx, e),
                           child: Stack(
                             children: <Widget>[
                               // a kit skin: striped rows and the strong selection (13 S92)
                               if (c.kit?.pick('ListRow', <String, String>{
-                                    'State': listRowState(selected: _sel.contains(keys[_first + i]) && focused),
+                                    'State': listRowState(selected: _sel.contains(keys[shownIdx]) && focused),
                                   })
                                   case final band?)
                                 Positioned.fill(
-                                  key: _sel.contains(keys[_first + i]) ? ValueKey<String>('band-sel:${widget.id}:${keys[_first + i]}${focused ? '' : ':dim'}') : null,
+                                  key: _sel.contains(keys[shownIdx]) ? ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}') : null,
                                   child: KitBox(set: 'ListRow', pick: band),
                                 )
                               // selection (S8): the selection grey, the hover grey while the panel has no focus
-                              else if (_sel.contains(keys[_first + i]))
+                              else if (_sel.contains(keys[shownIdx]))
                                 Positioned.fill(
                                   child: DecoratedBox(
-                                    key: ValueKey<String>('band-sel:${widget.id}:${keys[_first + i]}${focused ? '' : ':dim'}'),
+                                    key: ValueKey<String>('band-sel:${widget.id}:${keys[shownIdx]}${focused ? '' : ':dim'}'),
                                     decoration: BoxDecoration(color: focused ? c.selection : c.hover, borderRadius: BorderRadius.circular(m.radiusRow)),
                                   ),
                                 ),
@@ -777,15 +825,21 @@ class BandTableState extends State<BandTable> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: <Widget>[
                                         for (var k = 0; k < cols.length; k++)
-                                          if (cols[k].$1 < _rows[_first + i].length)
-                                            cell(
-                                              k,
-                                              _rows[_first + i][cols[k].$1].$1,
-                                              false,
-                                              dim: _rows[_first + i][cols[k].$1].$2,
-                                              codes: _rows[_first + i][cols[k].$1].$3,
-                                              sel: _sel.contains(keys[_first + i]) && focused,
-                                            )
+                                          if (cols[k].$1 < _rows[shownIdx].length)
+                                            () {
+                                              final rawCell = _rows[shownIdx][cols[k].$1];
+                                              final displayText = (rowSuffix != null && rowSuffix.isNotEmpty && cols[k].$1 == widget.suffixColumn)
+                                                  ? '${rawCell.$1}$rowSuffix'
+                                                  : rawCell.$1;
+                                              return cell(
+                                                k,
+                                                displayText,
+                                                false,
+                                                dim: rawCell.$2,
+                                                codes: rawCell.$3,
+                                                sel: _sel.contains(keys[shownIdx]) && focused,
+                                              );
+                                            }()
                                           else
                                             cell(k, '', false),
                                       ],
@@ -795,8 +849,15 @@ class BandTableState extends State<BandTable> {
                               ),
                             ],
                           ),
-                        ),
-                      ),
+                        );
+                        return Positioned(
+                          left: 0,
+                          width: aw,
+                          top: m.rowHeader + i * rowH,
+                          height: rowH,
+                          child: rowOpacity < 0.999 ? Opacity(opacity: rowOpacity, child: rowContent) : rowContent,
+                        );
+                      }(),
                   if (hLane > 0)
                     Positioned(
                       left: 0,

@@ -519,10 +519,12 @@ void main() {
       query: const Endpoint('8.8.4.77', 28960),
       feedExtraBotsMono: Duration.zero,
     );
-    expect(row.row.players, '0 (10) / 32');
+    expect(row.row.players, '0 / 32');
     expect(row.humans, 0);
+    expect(row.bots, 0);
 
-    // Single-packet live UDP reply (extraBots == 0, bots == 0) preserves feed extraBots within TTL.
+    // Single-packet live UDP reply (extraBots == 0, bots == 0) preserves feed extraBots within TTL,
+    // keeping hidden fake players separated from real bots (2 / 32, 0 bots).
     final livePing = ServerRecord(
       name: 'CoD4 Server',
       game: cod4.name,
@@ -538,13 +540,16 @@ void main() {
     expect(row.rec.bots, 10);
     expect(row.rec.extraBots, 10);
     expect(row.humans, 2);
-    expect(row.row.players, '2 (12) / 32');
+    expect(row.bots, 0);
+    expect(row.row.players, '2 / 32');
 
-    // Live reply that sees 4 bots directly reaches baseline 10 without double-adding 10 on top of 4.
+    // Live reply that sees 4 real bots directly reaches baseline 10 (4 real + 6 hidden fake -> 2 (6) / 32).
     row.answer(livePing.copyWith(players: 12, bots: 4, pingMs: 33), mono: const Duration(minutes: 5));
     expect(row.rec.bots, 10);
     expect(row.rec.extraBots, 6);
     expect(row.humans, 2);
+    expect(row.bots, 4);
+    expect(row.row.players, '2 (6) / 32');
 
     // Carried live update (pingMs > 0, extraBots > 0) must NOT renew the TTL timestamp.
     row.answer(

@@ -2,8 +2,46 @@ import 'dart:math' as math;
 
 import 'package:rehlsw_core/rehlsw_core.dart';
 
-/// Summary counts for the Preview band's Players header, avoiding double-counting between
-/// declared server bots, feed `extraBots`, classified bot rows, and live-hidden fake rows.
+/// Mutually exclusive fake-player status shown in Players headers across Preview, Info, 2003 Info, and Mobile.
+enum FakePlayerStatusKind { none, checking, hidden, detected }
+
+/// Computes the calm, mutually exclusive fake-player header status and optional hover tooltip.
+({FakePlayerStatusKind kind, String label, String tooltip, int count}) fakePlayerHeaderStatus({
+  required FilteredPlayers filtered,
+  required bool hideFakePlayers,
+}) {
+  if (hideFakePlayers) {
+    if (filtered.bridging) {
+      return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
+    }
+    if (filtered.hidden > 0) {
+      final n = filtered.hidden;
+      return (
+        kind: FakePlayerStatusKind.hidden,
+        label: 'Fake players hidden',
+        tooltip: n == 1 ? '1 fake player hidden' : '$n fake players hidden',
+        count: n,
+      );
+    }
+    if (filtered.checking) {
+      return (kind: FakePlayerStatusKind.checking, label: 'Checking players...', tooltip: '', count: 0);
+    }
+    return (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0);
+  }
+  if (filtered.detected > 0) {
+    final n = filtered.detected;
+    return (
+      kind: FakePlayerStatusKind.detected,
+      label: 'Fake players detected',
+      tooltip: n == 1 ? '1 fake player detected' : '$n fake players detected',
+      count: n,
+    );
+  }
+  return (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0);
+}
+
+/// Summary counts for the Preview band's Players header, keeping real bots strictly separate from
+/// feed `extraBots` and live-hidden fake players.
 ({int shownHumans, int nonHiddenBots, int hiddenFake}) playersHeaderSummary({
   required ServerRecord rec,
   required int rowHumans,
@@ -19,14 +57,15 @@ import 'package:rehlsw_core/rehlsw_core.dart';
   final inferredTotal = hideFakePlayers ? math.max(rec.extraBots, validLiveHidden) : 0;
   final effectiveHidden = hideFakePlayers ? hiddenFake : 0;
   final remainingInferred = math.max(0, inferredTotal - effectiveHidden);
-  final nonHiddenBots = declaredBots + remainingInferred;
   if (effectiveHidden > 0) {
     final subtractDeclared = (classifiedBotRows > 0 || rec.playersExcludeBots) ? 0 : declaredBots;
     final shownHumans = math.max(0, listedHumans - subtractDeclared - remainingInferred);
-    return (shownHumans: shownHumans, nonHiddenBots: nonHiddenBots, hiddenFake: effectiveHidden);
+    return (shownHumans: shownHumans, nonHiddenBots: declaredBots, hiddenFake: effectiveHidden);
   }
-  final shownHumans = rowBots == 0 && classifiedBotRows == 0 && listedHumans > rowHumans ? listedHumans : rowHumans;
-  return (shownHumans: shownHumans, nonHiddenBots: rowBots, hiddenFake: 0);
+  final shownHumans = (inferredTotal == 0 && rowBots == 0 && classifiedBotRows == 0 && listedHumans > rowHumans)
+      ? listedHumans
+      : rowHumans;
+  return (shownHumans: shownHumans, nonHiddenBots: declaredBots, hiddenFake: 0);
 }
 
 /// Texts of the Preview band (06 S0, S8, S10, S13) without widgets.
@@ -50,6 +89,8 @@ class PlayerCells {
     this.deaths = '',
     this.unnamed = false,
     this.kind = PlayerKind.human,
+    this.isFake = false,
+    this.stableKey = '',
   });
   final String name;
   final String score;
@@ -68,6 +109,29 @@ class PlayerCells {
 
   /// Player classification (human, bot, connecting).
   final PlayerKind kind;
+
+  /// True when this row is a detected fake player (shown muted with ` (fake)` when Hide fake players is OFF or fading out).
+  final bool isFake;
+
+  /// Stable identity key computed before score sorting (`name#occ`).
+  final String stableKey;
+
+  /// Returns a copy marked as fake for fade-out presentation.
+  PlayerCells asFake() => isFake
+      ? this
+      : PlayerCells(
+          name,
+          score,
+          time,
+          ping,
+          estimated: estimated,
+          team: team,
+          deaths: deaths,
+          unnamed: unnamed,
+          kind: kind,
+          isFake: true,
+          stableKey: stableKey,
+        );
 }
 
 /// The name of a team the server sent (06 S8): UT and other GameSpy 1 games count 0 Red, 1 Blue, 2 Green, 3 Gold,
@@ -179,8 +243,16 @@ int _kindSortRank(PlayerKind kind) => switch (kind) {
 };
 
 /// The rows, sorted humans first, then non-humans, by score (highest first, then as sent).
-List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTimes? times, String gameKey = ''}) {
+/// When [fakeIndices] is provided, matching indices into [players] are marked [PlayerCells.isFake] before sorting.
+List<PlayerCells> playerCells(
+  String family,
+  List<PlayerInfo> players, {
+  PlayerTimes? times,
+  String gameKey = '',
+  Set<int> fakeIndices = const <int>{},
+}) {
   final out = <(int, int, PlayerCells)>[];
+  final seenNames = <String, int>{};
   for (var i = 0; i < players.length; i++) {
     final p = players[i];
     if (isConnectingGhost(family, p)) {
@@ -201,6 +273,9 @@ List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTi
     }
     final isUnnamed = _cleanPlayerName(p.name).isEmpty;
     final displayName = isUnnamed ? (family == 'goldsrc' ? '(hidden)' : '(unnamed)') : p.name;
+    final occ = (seenNames[displayName] ?? 0) + 1;
+    seenNames[displayName] = occ;
+    final stableKey = occ == 1 ? displayName : '$displayName#$occ';
     final scoreText = (family == 'q3' && p.score == -9999) ? 'Spec' : '${p.score}';
     out.add((
       p.score,
@@ -215,6 +290,8 @@ List<PlayerCells> playerCells(String family, List<PlayerInfo> players, {PlayerTi
         deaths: p.deaths == null ? '' : '${p.deaths}',
         unnamed: isUnnamed,
         kind: p.kind,
+        isFake: fakeIndices.contains(i),
+        stableKey: stableKey,
       ),
     ));
   }

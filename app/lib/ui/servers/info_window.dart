@@ -24,6 +24,7 @@ import '../window/native_window.dart';
 import '../window/window_frame.dart';
 import '../window/window_views.dart';
 import 'details_band.dart';
+import 'fake_player_fade.dart';
 import 'info_window_2003.dart';
 import 'server_list.dart' show nameRuns;
 
@@ -90,8 +91,16 @@ class ServerInfoWindow extends StatefulWidget {
   State<ServerInfoWindow> createState() => _ServerInfoWindowState();
 }
 
-class _ServerInfoWindowState extends State<ServerInfoWindow> {
+class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerProviderStateMixin {
   late final DetailsController _details = DetailsController(widget.model, paused: widget.paused, queries: widget.queries)..pin(widget.row);
+  late final FakePlayerFadeTracker _fadeTracker = FakePlayerFadeTracker(
+    vsync: this,
+    onTick: () {
+      if (mounted) {
+        setState(() {});
+      }
+    },
+  );
 
   final FocusScopeNode _keys = FocusScopeNode(debugLabel: 'info window keys');
   String _named = '';
@@ -134,6 +143,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
 
   @override
   void dispose() {
+    _fadeTracker.dispose();
     _details.removeListener(_rename);
     _keys.dispose();
     // closed: the tracking stops
@@ -273,7 +283,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
     String latency,
     List<(String, String)> lines,
     List<PlayerInfo> players,
-    List<PlayerCells> cells,
+    List<({PlayerCells cell, double opacity})> renderedPlayers,
+    String statusLabel,
+    String statusTip,
     int hidden,
     bool checking,
   }) _infoData() {
@@ -328,9 +340,30 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
             if (ac.isNotEmpty) ('Anticheat Tool', ac),
           ];
     final family = d?.family ?? '';
-    final roster = _details.roster;
-    final players = roster.visible;
-    final cells = playerCells(family, players, times: _details.times, gameKey: d?.key ?? f.gameKey);
+    final hideFakes = widget.model.hideFakePlayers;
+    final filtered = _details.filteredPlayers;
+    final players = filtered.visible;
+    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final gameKeyId = d?.key ?? f.gameKey;
+    final cells = playerCells(
+      family,
+      players,
+      times: _details.times,
+      gameKey: gameKeyId,
+      fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
+    );
+    final serverOffline = !r.online || (_details.tried && !_details.answered);
+    final animateFade = widget.ui.smoothWindows && hideFakes && !serverOffline && !filtered.bridging;
+    final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
+        ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
+        : const <PlayerCells>[];
+    final renderedPlayers = _fadeTracker.sync(
+      serverKey: r.key,
+      animate: animateFade,
+      visibleCells: cells,
+      hiddenCells: hiddenCells,
+    );
+    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
     return (
       wardogs: wardogs,
       hasLiveRules: hasLiveRules,
@@ -340,9 +373,11 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       latency: latency,
       lines: lines,
       players: players,
-      cells: cells,
-      hidden: roster.hidden,
-      checking: roster.checking,
+      renderedPlayers: renderedPlayers,
+      statusLabel: fakeStatus.label,
+      statusTip: fakeStatus.tooltip,
+      hidden: filtered.hidden,
+      checking: filtered.checking,
     );
   }
 
@@ -369,12 +404,17 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       pings: data.showLatency ? r.pings : const <int>[],
       lines: data.lines,
       playerRows: <(String, String, String)>[
-        for (final x in data.cells) (x.name, x.score, data.withTime ? x.time : x.ping),
+        for (final x in data.renderedPlayers) (x.cell.name, x.cell.score, data.withTime ? x.cell.time : x.cell.ping),
+      ],
+      playerRowMeta: <(bool, double)>[
+        for (final x in data.renderedPlayers) (x.cell.isFake, x.opacity),
       ],
       playerLastHeader: data.withTime ? 'Time' : 'Ping',
-      playersHint: data.players.isEmpty ? _details.playersHint(f.players) ?? '' : '',
+      playersHint: data.renderedPlayers.isEmpty ? _details.playersHint(f.players) ?? '' : '',
       hiddenFake: data.hidden,
       checking: data.checking,
+      fakeStatus: data.statusLabel,
+      fakeStatusTip: data.statusTip,
       cvarsOpen: _cvarsOpen,
       cvars: cvarRows(d?.family ?? '', live?.rules ?? const <(String, String)>[]),
       cvarsHint: _details.cvarsHint() ?? '',
@@ -415,7 +455,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
     final family = d?.family ?? '';
     final caretCodes = usesCaretColorCodes(d);
     final cvarColorCodes = family == 'q3' || family == 'd3' || family == 'qw';
-    final withScore = !rosterOnlyPlayers(d);
+    final withScore = !namesOnlyPlayers(d);
 
     Widget label(String s, double right, double top, double h, {TextStyle? style, Color? color}) => Positioned(
       left: 0,
@@ -542,8 +582,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
       ],
     );
     // the players table grows with the window; the foot keeps its place at the bottom
-    final players = data.players;
-    final cells = data.cells;
+    final renderedPlayers = data.renderedPlayers;
+    final hasFadingRows = _fadeTracker.isAnimating;
+    final hasFakeRows = renderedPlayers.any((rp) => rp.cell.isFake);
     final buttonsTop = box.maxHeight - m.px(33);
     final checkTop = showAutoRetry ? box.maxHeight - m.px(69) : buttonsTop;
     String rowText(List<String> cells) => cells.skip(1).where((x) => x.isNotEmpty).join('\t');
@@ -581,19 +622,28 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
                   child: Row(
                     children: <Widget>[
                       Label('Players on this server:', style: t.body, color: c.textSecondary),
-                      if (data.hidden > 0 || data.checking) ...<Widget>[
+                      if (data.statusLabel.isNotEmpty) ...<Widget>[
                         SizedBox(width: m.px(6)),
                         Flexible(
-                          child: Label(
-                            <String>[
-                              if (data.hidden > 0) tr('${data.hidden} fake hidden'),
-                              if (data.checking) tr('Checking players...'),
-                            ].join(', '),
-                            style: t.secondary,
-                            color: c.textMuted,
-                            ellipsis: true,
-                            raw: true,
-                          ),
+                          child: data.statusTip.isNotEmpty
+                              ? HoverTip(
+                                  message: () => tr(data.statusTip),
+                                  raw: true,
+                                  child: Label(
+                                    tr(data.statusLabel),
+                                    style: t.secondary,
+                                    color: c.textMuted,
+                                    ellipsis: true,
+                                    raw: true,
+                                  ),
+                                )
+                              : Label(
+                                  tr(data.statusLabel),
+                                  style: t.secondary,
+                                  color: c.textMuted,
+                                  ellipsis: true,
+                                  raw: true,
+                                ),
                         ),
                       ],
                     ],
@@ -624,15 +674,26 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> {
                         BandColumn(data.withTime ? 'Time' : 'Ping', lx(data.withTime ? 68 : 66), right: true, tip: data.withTime ? timeTip : null),
                       ],
                       rows: <List<(String, bool, bool)>>[
-                        for (var i = 0; i < cells.length; i++)
-                          <(String, bool, bool)>[
-                            ('${i + 1}', false, false),
-                            (cells[i].name, cells[i].unnamed, !cells[i].unnamed && caretCodes),
-                            if (withScore) (cells[i].score, false, false),
-                            (data.withTime ? cells[i].time : cells[i].ping, false, false),
-                          ],
+                        for (var i = 0; i < renderedPlayers.length; i++)
+                          () {
+                            final p = renderedPlayers[i].cell;
+                            final dimRow = p.kind != PlayerKind.human || p.isFake;
+                            final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
+                            return <(String, bool, bool)>[
+                              ('${i + 1}', dimRow, false),
+                              (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
+                              if (withScore) (p.score, dimRow, false),
+                              (data.withTime ? p.time : p.ping, dimRow, false),
+                            ];
+                          }(),
                       ],
-                      hint: players.isEmpty ? _details.playersHint(f.players) : null,
+                      rowKeys: <String>[for (final rp in renderedPlayers) rp.cell.stableKey],
+                      rowOpacities: hasFadingRows ? <double>[for (final rp in renderedPlayers) rp.opacity] : null,
+                      rowSuffixes: hasFakeRows
+                          ? <String?>[for (final rp in renderedPlayers) rp.cell.isFake ? fakePlayerSuffix : null]
+                          : null,
+                      suffixColumn: 1,
+                      hint: renderedPlayers.isEmpty ? _details.playersHint(f.players) : null,
                       copyRow: rowText,
                       rowMenu: <(String, String Function(List<String>))>[
                         ('Copy name', (cells) => cells.length > 1 ? cells[1] : ''),

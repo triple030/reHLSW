@@ -305,7 +305,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
   /// Setting key controlling whether fake/spoofed players are hidden across the list, details, and preview (`1` on by default).
   static const String hideFakePlayersKey = 'srv.hideFakePlayers';
 
-  /// True when fake/spoofed players are hidden in occupancy and live preview rosters.
+  /// True when fake/spoofed players are hidden in occupancy and live preview player lists.
   bool hideFakePlayers = true;
 
   /// Narrow tick fired when [hideFakePlayers] changes so DetailsController and open info windows rebuild immediately.

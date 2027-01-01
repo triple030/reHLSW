@@ -254,7 +254,7 @@ class _PxPainter extends CustomPainter {
 
 /// One line of text by size in a box as high as the old label (16 for 13, else 14), baseline 12 or 10.
 class PxLabel extends StatelessWidget {
-  const PxLabel(this.text, {super.key, this.size = 13, this.color, this.width});
+  const PxLabel(this.text, {super.key, this.size = 13, this.color, this.width, this.raw = false});
 
   final String text;
   final double size;
@@ -262,12 +262,13 @@ class PxLabel extends StatelessWidget {
 
   /// Cut with "..." at this width; null: as wide as the text.
   final double? width;
+  final bool raw;
 
   @override
   Widget build(BuildContext context) {
     final s = S3.of(context);
     final col = color ?? s.base;
-    final t = width == null ? tr(text) : Px.fit(text, width!, size: size);
+    final t = width == null ? (raw ? text : tr(text)) : Px.fit(text, width!, size: size, raw: raw);
     final w = width ?? Px.measure(t, size: size, raw: true);
     return PxCanvas(
       sig: (t, col, size),
@@ -459,13 +460,29 @@ class PxValue extends StatelessWidget {
 
 /// One row of a [PxList]: its cells, each plain or in colour runs.
 class PxRow {
-  const PxRow(this.cells, {this.runs = const <int, List<(String, Color?)>>{}, this.dimFirst = false});
+  const PxRow(
+    this.cells, {
+    this.runs = const <int, List<(String, Color?)>>{},
+    this.dimFirst = false,
+    this.dimAll = false,
+    this.opacity = 1.0,
+    this.suffixes = const <int, String>{},
+  });
 
   final List<String> cells;
   final Map<int, List<(String, Color?)>> runs;
 
   /// The first cell (the row number) in the dim colour.
   final bool dimFirst;
+
+  /// All cells rendered in the dim colour (e.g. detected fake rows).
+  final bool dimAll;
+
+  /// Visual opacity in `0..1` for smooth fade-out transitions.
+  final double opacity;
+
+  /// Optional display-only suffixes by column index (never affects sorting or copying).
+  final Map<int, String> suffixes;
 }
 
 /// The small sunken list of the old app (players, server variables): the window colour title row of 18 px, rows 17
@@ -555,7 +572,15 @@ class _PxListState extends State<PxList> {
     final end = math.min(widget.rows.length, _top + _vis + 1);
     for (var i = _top; i < end; i++) {
       final row = widget.rows[order[i]];
-      h = Object.hash(h, row.dimFirst, Object.hashAll(row.cells), row.runs.length);
+      h = Object.hash(
+        h,
+        row.dimFirst,
+        row.dimAll,
+        (row.opacity * 255).round(),
+        row.suffixes.length,
+        Object.hashAll(row.cells),
+        row.runs.length,
+      );
       if (row.runs.isNotEmpty) {
         for (final entry in row.runs.entries) {
           h = Object.hash(h, entry.key, Object.hashAll(entry.value));
@@ -733,20 +758,30 @@ class _PxListState extends State<PxList> {
                   Px.fill(canvas, s.selection, 1, y, w - 2, 17);
                 }
                 final row = widget.rows[order[i]];
+                final rowAlpha = row.opacity.clamp(0.0, 1.0);
+                Color withOpacity(Color col) =>
+                    rowAlpha >= 0.999 ? col : col.withValues(alpha: col.a * rowAlpha);
                 for (var c = 0; c < row.cells.length && c < widget.colX.length; c++) {
                   final x = cx(c), r = right(c);
-                  final base = sel ? s.onSelection : (c == 0 && row.dimFirst ? s.dim : s.base);
+                  final base = withOpacity(
+                    sel ? s.onSelection : (row.dimAll || (c == 0 && row.dimFirst) ? s.dim : s.base),
+                  );
                   canvas
                     ..save()
                     ..clipRect(Rect.fromLTWH(x, y, math.max(1, r - x), 17));
-                  final runs = row.runs[c];
+                  final runs = row.dimAll ? null : row.runs[c];
+                  final suffix = row.suffixes[c] ?? '';
                   if (runs != null) {
                     var px = x;
                     for (final (seg, col) in runs) {
-                      px += Px.draw(canvas, seg, col ?? base, px, y + 13, size: 11, raw: widget.rawCells);
+                      px += Px.draw(canvas, seg, col == null ? base : withOpacity(col), px, y + 13, size: 11, raw: widget.rawCells);
+                    }
+                    if (suffix.isNotEmpty) {
+                      Px.draw(canvas, suffix, base, px, y + 13, size: 11, raw: true);
                     }
                   } else {
-                    Px.draw(canvas, row.cells[c], base, x, y + 13, size: 11, raw: widget.rawCells);
+                    final text = suffix.isEmpty ? row.cells[c] : '${row.cells[c]}$suffix';
+                    Px.draw(canvas, text, base, x, y + 13, size: 11, raw: widget.rawCells || suffix.isNotEmpty);
                   }
                   canvas.restore();
                 }

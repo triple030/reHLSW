@@ -131,7 +131,7 @@ void main() {
     expect(find.text('Einstellungen'), findsWidgets);
     expect(find.text('\u00dcbernehmen'), findsOneWidget);
     expect(find.text('Schlie\u00dfen'), findsOneWidget);
-    expect(find.text('Oberfl\u00e4che'), findsWidgets);
+    expect(find.text('Allgemein'), findsWidgets);
     final left = <String>{
       for (final s in shown(t))
         if (s.length > 1 && RegExp('[A-Za-z]{3}').hasMatch(s) && german[s] == null && !german.containsValue(s)) s,

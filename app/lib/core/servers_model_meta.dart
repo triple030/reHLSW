@@ -275,7 +275,7 @@ mixin _ServersModelMeta on _ServersModelBase {
     if (_disposed) {
       return;
     }
-    if (r.liveRosterHidden > 0 && r.liveRosterMono != null) {
+    if (r.liveHiddenFakes > 0 && r.liveHiddenFakesMono != null) {
       _liveOverlayRows.add(r);
       _scheduleLiveOverlayExpiry();
     } else {
@@ -297,20 +297,22 @@ mixin _ServersModelMeta on _ServersModelBase {
     Duration? soonest;
     final candidates = _liveOverlayRows.toList();
     for (final r in candidates) {
-      final at = r.liveRosterMono;
-      if (r.liveRosterHidden <= 0 || at == null) {
+      final at = r.liveHiddenFakesMono;
+      if (r.liveHiddenFakes <= 0 || at == null) {
         _liveOverlayRows.remove(r);
         continue;
       }
+      final exp = r.liveHiddenFakesExpiryMono ?? (at + ListRow.liveHiddenFakesTtl);
       final age = now - at;
-      final rem = ListRow.liveRosterHiddenTtl - age;
+      final rem = exp - now;
       if (age < Duration.zero || rem <= Duration.zero) {
         final changed = r.pruneExpiredLiveOverlay(now);
-        final nextAt = r.liveRosterMono;
-        if (r.liveRosterHidden <= 0 || nextAt == null) {
+        final nextAt = r.liveHiddenFakesMono;
+        if (r.liveHiddenFakes <= 0 || nextAt == null) {
           _liveOverlayRows.remove(r);
         } else {
-          final nextRem = ListRow.liveRosterHiddenTtl - (now - nextAt);
+          final nextExp = r.liveHiddenFakesExpiryMono ?? (nextAt + ListRow.liveHiddenFakesTtl);
+          final nextRem = nextExp - now;
           if (nextRem > Duration.zero && (soonest == null || nextRem < soonest)) {
             soonest = nextRem;
           }

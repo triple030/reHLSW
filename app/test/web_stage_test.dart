@@ -1216,8 +1216,10 @@ void main() {
     });
 
     testWidgets('dropdown opened inside a modal dialog appears above both dialog and window, and Escape closes only the dropdown', (t) async {
-      await pumpStage(t, skin: 'reHLSW', page: const Size(1920, 1080));
-      // shrink the floating window so the tall Language dropdown overflows past both Settings and stage-window
+      final (_, ui) = await pumpStage(t, skin: 'reHLSW', page: const Size(1920, 1080));
+      ui.stepText(3);
+      await t.pumpAndSettle();
+      // shrink the floating window so the tall Theme dropdown overflows past both Settings and stage-window
       await drag(t, window(t).bottomCenter, const Offset(0, -280));
       final win = window(t);
       await t.tap(key('nav:Settings'));

@@ -430,7 +430,7 @@ class SettingsWindow extends StatelessWidget {
                       ),
                     ),
                     Container(height: 1, color: px2003 ? bevelDark : c.separator),
-                    // Footer: status note (S19) + Close / Apply buttons
+                    // Footer: Web Lite Reset to defaults + status note (S19) + Close / Apply buttons
                     ButtonBarHeight(
                       height: centreIn(footH, m.heightButton).height,
                       child: Container(
@@ -439,6 +439,14 @@ class SettingsWindow extends StatelessWidget {
                         padding: EdgeInsets.symmetric(horizontal: m.px(compact ? 8 : 10)),
                         child: Row(
                           children: <Widget>[
+                            if (webLite && hasApply) ...<Widget>[
+                              SkinButton(
+                                key: const ValueKey<String>('settings:reset-defaults'),
+                                label: 'Reset to defaults',
+                                onTap: () => unawaited(confirmWebResetDefaults(context, ctl)),
+                              ),
+                              SizedBox(width: m.px(compact ? 6 : 8)),
+                            ],
                             Expanded(
                               child: ctl.note.isEmpty
                                   ? const SizedBox()

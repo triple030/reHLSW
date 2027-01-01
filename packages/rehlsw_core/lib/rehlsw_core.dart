@@ -25,7 +25,7 @@ export 'src/filter/ban_list.dart';
 export 'src/filter/client_observer.dart';
 export 'src/filter/fake_rules.dart';
 export 'src/filter/observer.dart';
-export 'src/filter/roster_filter.dart';
+export 'src/filter/fake_player_filter.dart';
 export 'src/geo/geo_countries.dart';
 export 'src/geo/offline_geoip.dart';
 export 'src/join/deep_link.dart';

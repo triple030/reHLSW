@@ -28,6 +28,7 @@ import 'country_flag.dart';
 import 'details_controller.dart';
 import 'details_ping_graph.dart';
 import 'details_tables.dart';
+import 'fake_player_fade.dart';
 import 'lists_parts.dart' show showSkinDialog;
 import 'map_preview_panel.dart';
 
@@ -306,7 +307,15 @@ class DetailsBody extends StatefulWidget {
   State<DetailsBody> createState() => _BodyState();
 }
 
-class _BodyState extends State<DetailsBody> {
+class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin {
+  late final FakePlayerFadeTracker _fadeTracker = FakePlayerFadeTracker(
+    vsync: this,
+    onTick: () {
+      if (mounted) {
+        setState(() {});
+      }
+    },
+  );
   // Raw widths while a grip is dragged.
   double? _dragInfo, _dragPlayers, _dragCvars;
   String _lastRulesSig = '';
@@ -465,6 +474,7 @@ class _BodyState extends State<DetailsBody> {
 
   @override
   void dispose() {
+    _fadeTracker.dispose();
     widget.controller.removeListener(_onPreviewSourceChanged);
     widget.controller.model.rowsTick.removeListener(_onPreviewSourceChanged);
     widget.ui.removeListener(_onPreviewSourceChanged);
@@ -771,15 +781,43 @@ class _BodyState extends State<DetailsBody> {
     }
     final keyW = _keyWidth(t.list).clamp(lx(72), lx(112));
     final rawPlayers = live?.players ?? const <PlayerInfo>[];
-    final roster = controller.roster;
-    final players = roster.visible;
+    final hideFakes = controller.model.hideFakePlayers;
+    final filtered = controller.filteredPlayers;
+    final players = filtered.visible;
     final activeRcon = _activeRconFor(r);
     final useRconPlayers = rawPlayers.isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
-    final cells = playerCells(family, players, times: controller.times, gameKey: d?.key ?? f.gameKey);
+    final gameKeyId = d?.key ?? f.gameKey;
+    final cells = playerCells(
+      family,
+      players,
+      times: controller.times,
+      gameKey: gameKeyId,
+      fakeIndices: hideFakes ? const <int>{} : filtered.hiddenIndices,
+    );
+    final validLiveHidden = r.liveHiddenFakesAt(controller.model.mono());
+    final serverOffline = !r.online || (controller.tried && !controller.answered);
+    final animateFade = _ui.smoothWindows && hideFakes && !serverOffline && !filtered.bridging && !useRconPlayers;
+    final hiddenCells = (animateFade && filtered.hiddenIndices.isNotEmpty)
+        ? FakePlayerFadeTracker.hiddenCellsOf(family, rawPlayers, filtered.hiddenIndices, gameKey: gameKeyId)
+        : const <PlayerCells>[];
+    final renderedPlayers = _fadeTracker.sync(
+      serverKey: r.key,
+      animate: animateFade,
+      visibleCells: cells,
+      hiddenCells: hiddenCells,
+    );
+    final renderedCells = <PlayerCells>[for (final rp in renderedPlayers) rp.cell];
+    final hasFadingRows = _fadeTracker.isAnimating;
+    final hasFakeRows = renderedCells.any((p) => p.isFake);
+    final playerRowKeys = <String>[for (final p in renderedCells) p.stableKey];
+    final playerRowOpacities = hasFadingRows ? <double>[for (final rp in renderedPlayers) rp.opacity] : null;
+    final playerRowSuffixes = hasFakeRows
+        ? <String?>[for (final p in renderedCells) p.isFake ? fakePlayerSuffix : null]
+        : null;
     final withTime = ownPlayTime(family);
-    final withPing = pingColumn(family, players);
+    final withPing = pingColumn(family, players.isNotEmpty ? players : rawPlayers);
     // 06 S8: Team and Deaths only when the server sends them, the team line over the table
-    final withTeam = teamColumn(cells), withDeaths = deathsColumn(cells);
+    final withTeam = teamColumn(renderedCells), withDeaths = deathsColumn(renderedCells);
     String trTeam(String name) => switch (name) {
       'Red' || 'Blue' || 'Green' || 'Gold' => tr(name),
       _ => name,
@@ -788,8 +826,12 @@ class _BodyState extends State<DetailsBody> {
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;
     final classifiedBotRows = cells.where((p) => p.kind == PlayerKind.bot).length;
     final hasClassifiedNonHumans = listedHumans < cells.length;
+    final hasFakeDeduction = filtered.hidden > 0 ||
+        filtered.detected > 0 ||
+        filtered.bridging ||
+        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
     // 06 S8a: an empty list (no answer, players not listed) is no sign of anyone connecting
-    final connecting = (rawPlayers.isEmpty || roster.hidden > 0)
+    final connecting = (rawPlayers.isEmpty || hasFakeDeduction)
         ? ''
         : connectingText(
             f.players,
@@ -869,10 +911,9 @@ class _BodyState extends State<DetailsBody> {
     final cvarsSub = cvars.isNotEmpty
         ? '${cvars.length}'
         : (controller.tried && controller.answered && (controller.queries || wardogs) ? '0' : '');
-    final withScore = !rosterOnlyPlayers(d);
+    final withScore = !namesOnlyPlayers(d);
     final withPingLine = !controller.unpinged(r);
     final noPlayerProto = !useRconPlayers && rawPlayers.isEmpty && (family.isEmpty || !hasDirectEndpoint(r));
-    final serverOffline = !r.online || (controller.tried && !controller.answered);
     final waitingFirstQuery = !controller.tried && controller.queries && controller.misses == 0 && !r.online && withPingLine;
     final headerSummary = playersHeaderSummary(
       rec: f,
@@ -880,10 +921,11 @@ class _BodyState extends State<DetailsBody> {
       rowBots: r.bots,
       listedHumans: listedHumans,
       classifiedBotRows: classifiedBotRows,
-      hiddenFake: roster.hidden,
-      validLiveHidden: r.liveRosterHiddenAt(controller.model.mono()),
-      hideFakePlayers: controller.model.hideFakePlayers,
+      hiddenFake: filtered.hidden,
+      validLiveHidden: validLiveHidden,
+      hideFakePlayers: hideFakes,
     );
+    final fakeStatus = fakePlayerHeaderStatus(filtered: filtered, hideFakePlayers: hideFakes);
     final playersHead = useRconPlayers
         ? '${activeRcon.players.length} (RCON)'
         : serverOffline
@@ -893,24 +935,28 @@ class _BodyState extends State<DetailsBody> {
               headerSummary.nonHiddenBots > 0
                   ? tr('${headerSummary.shownHumans} + ${counted(headerSummary.nonHiddenBots, 'bot')}')
                   : '${headerSummary.shownHumans}',
-            if (headerSummary.hiddenFake > 0) tr('${headerSummary.hiddenFake} fake hidden'),
-            if (roster.checking) tr('Checking players...'),
+            if (fakeStatus.label.isNotEmpty) tr(fakeStatus.label),
             if (connecting.isNotEmpty) tr(connecting.replaceAll(RegExp(r' (are|is) connecting'), ' connecting')),
           ].join(', ');
     final gameKey = d?.key ?? '';
-    Widget? teamSubWidget(TextStyle st, Color col) {
+    Widget? playersSubWidget(TextStyle st, Color col) {
       final counts = <String, int>{};
       for (final p in cells) {
         if (p.team.isNotEmpty) {
           counts[p.team] = (counts[p.team] ?? 0) + 1;
         }
       }
-      if (counts.length < 2) {
-        return null;
-      }
-      final hasFlag = counts.keys.any((name) => bf2TeamFlagCode(gameKey, name).isNotEmpty);
-      if (!hasFlag) {
-        return null;
+      final hasTeamFlags = counts.length >= 2 && counts.keys.any((name) => bf2TeamFlagCode(gameKey, name).isNotEmpty);
+      if (!hasTeamFlags) {
+        if (fakeStatus.tooltip.isEmpty || playersHead.isEmpty) {
+          return null;
+        }
+        final fullSub = <String>[playersHead, teams].where((x) => x.isNotEmpty).join('   ');
+        return HoverTip(
+          message: () => tr(fakeStatus.tooltip),
+          raw: true,
+          child: Label(fullSub, style: st, color: col, ellipsis: true, raw: true),
+        );
       }
       final sorted = counts.entries.toList()..sort((a, b) => a.value != b.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
       final spans = <InlineSpan>[];
@@ -954,12 +1000,15 @@ class _BodyState extends State<DetailsBody> {
           spans.add(TextSpan(text: '${trTeam(e.key)} ${e.value}'));
         }
       }
-      return Text.rich(
+      final rich = Text.rich(
         TextSpan(style: st.copyWith(color: col), children: spans),
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,
       );
+      return fakeStatus.tooltip.isNotEmpty
+          ? HoverTip(message: () => tr(fakeStatus.tooltip), raw: true, child: rich)
+          : rich;
     }
     return LayoutBuilder(
       builder: (context, box) {
@@ -1036,9 +1085,9 @@ class _BodyState extends State<DetailsBody> {
                       <(String, bool, bool)>[(rp.name, false, caretCodes), (rp.id, false, false), (rp.ping, false, false)],
                   ]
                 : <List<(String, bool, bool)>>[
-                    for (final p in cells)
+                    for (final p in renderedCells)
                       () {
-                        final dimRow = p.kind != PlayerKind.human;
+                        final dimRow = p.kind != PlayerKind.human || p.isFake;
                         final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
                         return <(String, bool, bool)>[
                           (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
@@ -1050,7 +1099,10 @@ class _BodyState extends State<DetailsBody> {
                         ];
                       }(),
                   ],
-            hint: !useRconPlayers && players.isEmpty ? controller.playersHint(f.players) : null,
+            rowKeys: useRconPlayers ? null : playerRowKeys,
+            rowOpacities: useRconPlayers ? null : playerRowOpacities,
+            rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
+            hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
             copyRow: playerRowText,
             rowMenu: const <(String, String Function(List<String>))>[('Copy name', playerName), ('Copy row', playerRowText)],
             onPanelMenu: _panelMenu,
@@ -1230,7 +1282,7 @@ class _BodyState extends State<DetailsBody> {
                               () => setState(() => _compactTab = 0),
                               key: const ValueKey<String>('details:compact-tab-players'),
                               rawSub: true,
-                              subWidget: teamSubWidget(t.secondary, c.textMuted),
+                              subWidget: playersSubWidget(t.secondary, c.textMuted),
                             ),
                           if (showC)
                             tabBtn(
@@ -1516,7 +1568,7 @@ class _BodyState extends State<DetailsBody> {
                 px,
                 cols.players,
                 rawSub: true,
-                subWidget: teamSubWidget(t.secondary, c.textMuted),
+                subWidget: playersSubWidget(t.secondary, c.textMuted),
               ),
               // the table sits in a sunken well with the list background
               Positioned(left: px, top: tableTop, width: cols.players, height: tableH, child: const BandWell()),
@@ -1560,9 +1612,9 @@ class _BodyState extends State<DetailsBody> {
                             ],
                         ]
                       : <List<(String, bool, bool)>>[
-                          for (final p in cells)
+                          for (final p in renderedCells)
                             () {
-                              final dimRow = p.kind != PlayerKind.human;
+                              final dimRow = p.kind != PlayerKind.human || p.isFake;
                               final shownName = dimRow && caretCodes ? Q3Text.plain(p.name) : p.name;
                               return <(String, bool, bool)>[
                                 (shownName, p.unnamed || dimRow, !p.unnamed && !dimRow && caretCodes),
@@ -1574,7 +1626,10 @@ class _BodyState extends State<DetailsBody> {
                               ];
                             }(),
                         ],
-                  hint: !useRconPlayers && players.isEmpty ? controller.playersHint(f.players) : null,
+                  rowKeys: useRconPlayers ? null : playerRowKeys,
+                  rowOpacities: useRconPlayers ? null : playerRowOpacities,
+                  rowSuffixes: useRconPlayers ? null : playerRowSuffixes,
+                  hint: !useRconPlayers && renderedCells.isEmpty ? controller.playersHint(f.players) : null,
                   copyRow: playerRowText,
                   rowMenu: const <(String, String Function(List<String>))>[('Copy name', playerName), ('Copy row', playerRowText)],
                   onPanelMenu: _panelMenu,

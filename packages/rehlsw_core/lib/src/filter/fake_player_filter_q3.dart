@@ -1,6 +1,6 @@
-part of 'roster_filter.dart';
+part of 'fake_player_filter.dart';
 
-extension _RosterFilterQ3 on RosterFilter {
+extension _FakePlayerFilterQ3 on FakePlayerFilter {
   static bool _isUnambiguousQ3Drop(int prev, int cur) {
     if (prev < 0 || prev > 20 || cur < 1 || cur > 20) return false;
     final diff = prev - cur;
@@ -25,10 +25,10 @@ extension _RosterFilterQ3 on RosterFilter {
   }
 
   bool _isQ3OrdinaryProvenActive(int nowMs) =>
-      _bServerProven && _bLastProofTickMs != null && nowMs - _bLastProofTickMs! <= RosterFilter._bProofExpireMs;
+      _bServerProven && _bLastProofTickMs != null && nowMs - _bLastProofTickMs! <= FakePlayerFilter._bProofExpireMs;
 
   bool _isQ3RapidProvenActive(int nowMs) =>
-      _bHiServerProven && _bHiLastProofMs != null && nowMs - _bHiLastProofMs! <= RosterFilter._bProofExpireMs;
+      _bHiServerProven && _bHiLastProofMs != null && nowMs - _bHiLastProofMs! <= FakePlayerFilter._bProofExpireMs;
 
   int _knownRapidPositives(Map<String, int> unique, int nowMs) {
     var n = 0;
@@ -38,7 +38,7 @@ extension _RosterFilterQ3 on RosterFilter {
           s <= 200 &&
           seen != null &&
           seen.$2 > 0 &&
-          nowMs - seen.$1 <= RosterFilter._bHistoryWindowMs) {
+          nowMs - seen.$1 <= FakePlayerFilter._bHistoryWindowMs) {
         n++;
       }
     });
@@ -60,7 +60,7 @@ extension _RosterFilterQ3 on RosterFilter {
     _bPrevScoreCounts = curScoreCounts;
     curUnique.forEach((k, s) {
       if (s >= 1 && s <= 200) {
-        RosterFilter._putCapped(_bHiSeen, k, (nowMs, s));
+        FakePlayerFilter._putCapped(_bHiSeen, k, (nowMs, s));
       }
     });
     _recordSnapshot(snapSig);
@@ -71,7 +71,7 @@ extension _RosterFilterQ3 on RosterFilter {
   void _recordSnapshot(String sig) {
     _bSeenSnapshots.remove(sig);
     _bSeenSnapshots.add(sig);
-    while (_bSeenSnapshots.length > RosterFilter._bMaxSnapshots) {
+    while (_bSeenSnapshots.length > FakePlayerFilter._bMaxSnapshots) {
       _bSeenSnapshots.removeAt(0);
     }
   }
@@ -93,7 +93,7 @@ extension _RosterFilterQ3 on RosterFilter {
     return sb.toString();
   }
 
-  RosterView _applyQ3(
+  FilteredPlayers _applyQ3(
     LiveResult res, {
     required String gameKey,
     required int nowMs,
@@ -104,12 +104,12 @@ extension _RosterFilterQ3 on RosterFilter {
 
     if (!commit) {
       if (!validPacket || _family != 'q3' || !_initialized || _gameKey != gameKey) {
-        return RosterView(res.players);
+        return FilteredPlayers(res.players);
       }
-      final curMap = RosterFilter._normMap(res);
+      final curMap = FakePlayerFilter._normMap(res);
       if (curMap != _map || maxSlots != _maxSlots) {
         if (!_isQ3RapidProvenActive(nowMs)) {
-          return RosterView(res.players);
+          return FilteredPlayers(res.players);
         }
         final roGroups = <String, List<(int, int)>>{};
         for (var i = 0; i < res.players.length; i++) {
@@ -133,7 +133,7 @@ extension _RosterFilterQ3 on RosterFilter {
           if (rows.length == 1) {
             final s = rows[0].$2;
             roUnique[key] = s;
-            if (s >= RosterFilter._bHiMinArrivalScore && s <= 200) {
+            if (s >= FakePlayerFilter._bHiMinArrivalScore && s <= 200) {
               roHighCount++;
             }
             final prev = _bPrevUnique[key];
@@ -154,15 +154,15 @@ extension _RosterFilterQ3 on RosterFilter {
         final roGapMs = _lastCommitMs == null ? -1 : nowMs - _lastCommitMs!;
         final roHiTransition = roMapChanged &&
             roGapMs > 0 &&
-            roGapMs <= RosterFilter._bMaxDtMs &&
+            roGapMs <= FakePlayerFilter._bMaxDtMs &&
             !_bSeenSnapshots.contains(_snapshotSignature(curMap, maxSlots, roGroups));
         final roReset = roComp > 0 &&
             (roAllZero ||
                 (roComp >= 3 && roPrevSum > 0 && roCurSum * 100 <= roPrevSum * 35) ||
                 (roPrevPos >= 4 && roDropZero * 4 >= roPrevPos * 3));
-        if ((overlap < 5 && _knownRapidPositives(roUnique, nowMs) < RosterFilter._bHiMinKnown) ||
+        if ((overlap < 5 && _knownRapidPositives(roUnique, nowMs) < FakePlayerFilter._bHiMinKnown) ||
             (roReset && (!roHiTransition || roHighCount < 3))) {
-          return RosterView(res.players);
+          return FilteredPlayers(res.players);
         }
         return _projectQ3(res.players, nowMs, rapidOnly: true);
       }
@@ -172,8 +172,9 @@ extension _RosterFilterQ3 on RosterFilter {
     if (_family != null && _family != 'q3') {
       reset();
     }
+    _lastCommitResetReason = FakeFilterResetReason.none;
     if (!validPacket) {
-      return RosterView(res.players);
+      return FilteredPlayers(res.players);
     }
 
     // Duplicate-commit and non-increasing timestamp guards must run before any destructive resets.
@@ -216,7 +217,7 @@ extension _RosterFilterQ3 on RosterFilter {
       }
     });
 
-    final curMap = RosterFilter._normMap(res);
+    final curMap = FakePlayerFilter._normMap(res);
     final snapSig = _snapshotSignature(curMap, maxSlots, groups);
     final isExactReplay = _bSeenSnapshots.contains(snapSig);
 
@@ -238,16 +239,20 @@ extension _RosterFilterQ3 on RosterFilter {
           }
         }
         rapidContinuity = _isQ3RapidProvenActive(nowMs) &&
-            _knownRapidPositives(curUnique, nowMs) >= RosterFilter._bHiMinKnown;
+            _knownRapidPositives(curUnique, nowMs) >= FakePlayerFilter._bHiMinKnown;
         if (nzSurv < 5 && !rapidContinuity) {
+          final wasProven = _bServerProven || _bHiServerProven;
           reset();
+          if (wasProven && mapChanged && !slotsChanged) {
+            _lastCommitResetReason = FakeFilterResetReason.mapChange;
+          }
         } else {
           if (validMapTransition || rapidContinuity) {
             _resetOrdinaryQ3();
             suppressOrdinaryThisTick = true;
           }
           hiTransition =
-              validMapTransition && !isExactReplay && gapMs > 0 && gapMs <= RosterFilter._bMaxDtMs;
+              validMapTransition && !isExactReplay && gapMs > 0 && gapMs <= FakePlayerFilter._bMaxDtMs;
           if (hiTransition) {
             _bHiLastTransitionMs = nowMs;
             if (nzSurv >= 5) {
@@ -271,7 +276,7 @@ extension _RosterFilterQ3 on RosterFilter {
     // Maintain 0..20 exemption table for out-of-range scores.
     curUnique.forEach((key, score) {
       if (score < 0 || score > 20) {
-        RosterFilter._putCapped(_bExemptNames, key, nowMs);
+        FakePlayerFilter._putCapped(_bExemptNames, key, nowMs);
         _bUnambigDrops.remove(key);
         _bStrongPosDrops.remove(key);
         _bSecPosDrops.remove(key);
@@ -280,7 +285,7 @@ extension _RosterFilterQ3 on RosterFilter {
         _bRises.remove(key);
         _bNoDropStreak.remove(key);
       } else if (_bExemptNames.containsKey(key)) {
-        RosterFilter._putCapped(_bExemptNames, key, nowMs);
+        FakePlayerFilter._putCapped(_bExemptNames, key, nowMs);
       }
     });
 
@@ -354,7 +359,7 @@ extension _RosterFilterQ3 on RosterFilter {
             (comparableCount >= 3 && prevSum > 0 && curSum * 100 <= prevSum * 35) ||
             (prevPos >= 4 && dropToZero * 4 >= prevPos * 3));
 
-    final highScoreCount = curUnique.values.where((s) => s >= RosterFilter._bHiMinArrivalScore && s <= 200).length;
+    final highScoreCount = curUnique.values.where((s) => s >= FakePlayerFilter._bHiMinArrivalScore && s <= 200).length;
     final skipResetForRapid = rapidContinuity && hiTransition && highScoreCount >= 3;
     if (isGlobalReset && !skipResetForRapid) {
       _resetOrdinaryQ3();
@@ -364,7 +369,7 @@ extension _RosterFilterQ3 on RosterFilter {
     }
 
     final dtMs = nowMs - _lastCommitMs!;
-    if (dtMs > RosterFilter._bMaxDtMs) {
+    if (dtMs > FakePlayerFilter._bMaxDtMs) {
       _bDupStableCount.clear();
       _bDupInRangeCount.clear();
       _bDupStrongPosDrops.clear();
@@ -438,17 +443,17 @@ extension _RosterFilterQ3 on RosterFilter {
         var hasPos45 = false;
         var posCount60 = 0;
         for (final ts in list) {
-          if (nowMs - ts <= RosterFilter._bHistoryWindowMs) {
+          if (nowMs - ts <= FakePlayerFilter._bHistoryWindowMs) {
             posCount60++;
           }
-          if (nowMs - ts <= RosterFilter._bProofWindowMs) {
+          if (nowMs - ts <= FakePlayerFilter._bProofWindowMs) {
             hasPos45 = true;
             dropTicks45.add(ts);
           }
         }
         if (hasPos45) {
           secNames45.add(k);
-          final hasRise = _bRises[k]?.any((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs) ?? false;
+          final hasRise = _bRises[k]?.any((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs) ?? false;
           if (hasRise || posCount60 >= 2) {
             oscillatingNames.add(k);
           }
@@ -456,13 +461,13 @@ extension _RosterFilterQ3 on RosterFilter {
       });
       _bStrongPosDrops.forEach((k, list) {
         if (_bExemptNames.containsKey(k)) return;
-        if (list.any((ts) => nowMs - ts <= RosterFilter._bProofWindowMs)) {
+        if (list.any((ts) => nowMs - ts <= FakePlayerFilter._bProofWindowMs)) {
           strongNames45.add(k);
         }
       });
       _bUnambigDrops.forEach((k, list) {
         if (_bExemptNames.containsKey(k)) return;
-        if (list.any((ts) => nowMs - ts <= RosterFilter._bProofWindowMs)) {
+        if (list.any((ts) => nowMs - ts <= FakePlayerFilter._bProofWindowMs)) {
           unambigNames45.add(k);
         }
       });
@@ -590,7 +595,7 @@ extension _RosterFilterQ3 on RosterFilter {
 
     // Isolated rapid map+score high-score reroller mode.
     final recentRapidTransition =
-        hiTransition || (_bHiLastTransitionMs != null && nowMs - _bHiLastTransitionMs! <= RosterFilter._bProofWindowMs);
+        hiTransition || (_bHiLastTransitionMs != null && nowMs - _bHiLastTransitionMs! <= FakePlayerFilter._bProofWindowMs);
     if ((_bFakeMapTransitions.isNotEmpty || _isQ3RapidProvenActive(nowMs)) && !isExactReplay) {
       var tickHiQual = false;
       for (final k in comparable) {
@@ -598,10 +603,10 @@ extension _RosterFilterQ3 on RosterFilter {
         final cur = curUnique[k]!;
         if (prev < 1 || prev > 200 || cur < 0 || cur > 200) continue;
         if (cur == 0) {
-          if (hiTransition && prev >= RosterFilter._bHiMinArrivalScore) {
+          if (hiTransition && prev >= FakePlayerFilter._bHiMinArrivalScore) {
             final list = _bHiAnyDrops[k] ?? <int>[];
             list.add(nowMs);
-            RosterFilter._putCapped(_bHiAnyDrops, k, list);
+            FakePlayerFilter._putCapped(_bHiAnyDrops, k, list);
           }
           continue;
         }
@@ -609,13 +614,13 @@ extension _RosterFilterQ3 on RosterFilter {
         if (diff >= 11 && _bPrevScoreCounts[prev] == 1 && curScoreCounts[cur] == 1) {
           final list = _bHiDrops[k] ?? <int>[];
           list.add(nowMs);
-          RosterFilter._putCapped(_bHiDrops, k, list);
+          FakePlayerFilter._putCapped(_bHiDrops, k, list);
           tickHiQual = true;
         }
         if ((diff >= 2 && diff != 5 && diff != 10) || (hiTransition && cur - prev >= 20)) {
           final list = _bHiAnyDrops[k] ?? <int>[];
           list.add(nowMs);
-          RosterFilter._putCapped(_bHiAnyDrops, k, list);
+          FakePlayerFilter._putCapped(_bHiAnyDrops, k, list);
         }
       }
       // Track rolling-window non-consecutive drops/jumps across rapid map changes (never tags previously unseen humans).
@@ -623,20 +628,20 @@ extension _RosterFilterQ3 on RosterFilter {
         curUnique.forEach((k, cur) {
           if (cur < 0 || cur > 200 || _bPrevAllNames.contains(k)) return;
           final seen = _bHiSeen[k];
-          if (seen == null || nowMs - seen.$1 > RosterFilter._bHistoryWindowMs || seen.$2 < 1 || seen.$2 > 200) return;
+          if (seen == null || nowMs - seen.$1 > FakePlayerFilter._bHistoryWindowMs || seen.$2 < 1 || seen.$2 > 200) return;
           final diff = seen.$2 - cur;
           if ((cur >= 1 && diff >= 2 && diff != 5 && diff != 10) ||
               (cur == 0 && seen.$2 >= 11) ||
               (nowMs - seen.$1 <= 15000 && cur - seen.$2 >= 20)) {
             final list = _bHiAnyDrops[k] ?? <int>[];
             list.add(nowMs);
-            RosterFilter._putCapped(_bHiAnyDrops, k, list);
+            FakePlayerFilter._putCapped(_bHiAnyDrops, k, list);
           }
         });
       }
       var hiNames45 = 0;
       _bHiDrops.forEach((_, list) {
-        if (list.any((ts) => nowMs - ts <= RosterFilter._bProofWindowMs)) {
+        if (list.any((ts) => nowMs - ts <= FakePlayerFilter._bProofWindowMs)) {
           hiNames45++;
         }
       });
@@ -667,26 +672,26 @@ extension _RosterFilterQ3 on RosterFilter {
       });
     }
 
-    pruneInts(_bUnambigDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bStrongPosDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bSecPosDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bSecZeroDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bOneDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bRises, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bDupStrongPosDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bDupSecPosDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bDupSumDrops, RosterFilter._bHistoryWindowMs);
-    pruneInts(_bDupOneDrops, RosterFilter._bHistoryWindowMs);
-    _bExemptNames.removeWhere((_, ts) => nowMs - ts > RosterFilter._bHistoryWindowMs);
+    pruneInts(_bUnambigDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bStrongPosDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bSecPosDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bSecZeroDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bOneDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bRises, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bDupStrongPosDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bDupSecPosDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bDupSumDrops, FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bDupOneDrops, FakePlayerFilter._bHistoryWindowMs);
+    _bExemptNames.removeWhere((_, ts) => nowMs - ts > FakePlayerFilter._bHistoryWindowMs);
     if (_bServerProven && !_isQ3OrdinaryProvenActive(nowMs)) {
       _bServerProven = false;
       _bLastProofTickMs = null;
     }
 
-    _bFakeMapTransitions.removeWhere((tr) => nowMs - tr.$1 > RosterFilter._bProofWindowMs);
-    _bHiSeen.removeWhere((_, entry) => nowMs - entry.$1 > RosterFilter._bHistoryWindowMs);
-    pruneInts(_bHiDrops, RosterFilter._bProofWindowMs);
-    pruneInts(_bHiAnyDrops, RosterFilter._bHistoryWindowMs);
+    _bFakeMapTransitions.removeWhere((tr) => nowMs - tr.$1 > FakePlayerFilter._bProofWindowMs);
+    _bHiSeen.removeWhere((_, entry) => nowMs - entry.$1 > FakePlayerFilter._bHistoryWindowMs);
+    pruneInts(_bHiDrops, FakePlayerFilter._bProofWindowMs);
+    pruneInts(_bHiAnyDrops, FakePlayerFilter._bHistoryWindowMs);
     if (_bHiServerProven && !_isQ3RapidProvenActive(nowMs)) {
       _bHiServerProven = false;
       _bHiLastProofMs = null;
@@ -694,12 +699,12 @@ extension _RosterFilterQ3 on RosterFilter {
     }
   }
 
-  RosterView _projectQ3(List<PlayerInfo> players, int nowMs, {bool rapidOnly = false}) {
+  FilteredPlayers _projectQ3(List<PlayerInfo> players, int nowMs, {bool rapidOnly = false}) {
     final ordActive = !rapidOnly && _isQ3OrdinaryProvenActive(nowMs);
     final hiActive = _isQ3RapidProvenActive(nowMs);
     final active = ordActive || hiActive;
     if (!active || players.isEmpty) {
-      return RosterView(players, filtering: active);
+      return FilteredPlayers(players, filtering: active);
     }
 
     final groups = <String, List<(int, int)>>{};
@@ -717,19 +722,19 @@ extension _RosterFilterQ3 on RosterFilter {
         final (idx, score) = rows[0];
         if (ordActive && !_bExemptNames.containsKey(key) && score >= 0 && score <= 20) {
           final hasStrongPos =
-              _bStrongPosDrops[key]?.any((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs) ?? false;
+              _bStrongPosDrops[key]?.any((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs) ?? false;
           if (hasStrongPos) {
             hidden.add(idx);
           } else {
             final secPosTicks = _bSecPosDrops[key]
-                    ?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs)
+                    ?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs)
                     .toSet()
                     .length ??
                 0;
             final secZeroCount =
-                _bSecZeroDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs).length ?? 0;
+                _bSecZeroDrops[key]?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs).length ?? 0;
             final oneTicks = _bOneDrops[key]
-                    ?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs)
+                    ?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs)
                     .toSet()
                     .length ??
                 0;
@@ -744,7 +749,7 @@ extension _RosterFilterQ3 on RosterFilter {
         }
         if (hiActive && score >= 0 && score <= 200) {
           final dropHits = _bHiAnyDrops[key]
-                  ?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs)
+                  ?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs)
                   .length ??
               0;
           if (dropHits >= (score == 0 ? 2 : 1)) {
@@ -760,16 +765,16 @@ extension _RosterFilterQ3 on RosterFilter {
           return;
         }
         final strongPosTicks = <int>{
-          ...?_bDupStrongPosDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
+          ...?_bDupStrongPosDrops[key]?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs),
         };
         final secPosTicks = <int>{
-          ...?_bDupSecPosDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
+          ...?_bDupSecPosDrops[key]?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs),
         };
         final sumTicks = <int>{
-          ...?_bDupSumDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
+          ...?_bDupSumDrops[key]?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs),
         };
         final oneTicks = <int>{
-          ...?_bDupOneDrops[key]?.where((ts) => nowMs - ts <= RosterFilter._bHistoryWindowMs),
+          ...?_bDupOneDrops[key]?.where((ts) => nowMs - ts <= FakePlayerFilter._bHistoryWindowMs),
         };
         final allTicks = <int>{...secPosTicks, ...sumTicks, ...oneTicks};
         if (strongPosTicks.isNotEmpty || secPosTicks.length >= 2 || sumTicks.length >= 2 || allTicks.length >= 3) {
@@ -783,12 +788,12 @@ extension _RosterFilterQ3 on RosterFilter {
     });
 
     if (hidden.isEmpty) {
-      return RosterView(players, filtering: true);
+      return FilteredPlayers(players, filtering: true);
     }
     final visible = <PlayerInfo>[
       for (var i = 0; i < players.length; i++)
         if (!hidden.contains(i)) players[i],
     ];
-    return RosterView(visible, hidden: hidden.length, hiddenIndices: hidden, filtering: true);
+    return FilteredPlayers(visible, hidden: hidden.length, hiddenIndices: hidden, filtering: true, detected: hidden.length);
   }
 }

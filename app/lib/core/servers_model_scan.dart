@@ -1243,7 +1243,7 @@ mixin _ServersModelScan on _ServersModelBase {
     if (nextFake == null && playersNotBelievable(rec.players, rec.listed)) {
       nextFake = 'claims ${rec.players} players, player list has ${rec.listed}';
     }
-    nextFake ??= r.liveRosterFake;
+    nextFake ??= r.liveFakeReason;
     if (nextFake == null && r.fake != null) {
       final clearedTenant = r.fake!.startsWith('farm') && protectedTenant;
       if (!clearedTenant) {

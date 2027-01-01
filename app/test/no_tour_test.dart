@@ -70,10 +70,10 @@ void main() {
   testWidgets('2003 Original Settings: 560 x 570, balanced two-column layout', (t) async {
     expect(SettingsWindow.size2003, const Size(560, 570));
     await settings(t, '2003', '2003 Original');
-    expect(t.getTopLeft(key('settings:theme-customize')), const Offset(284, 159));
-    expect(t.getTopLeft(key('settings:theme-import')), const Offset(446, 159));
-    expect(t.getTopLeft(key('settings:density')), const Offset(284, 250));
-    expect(t.getTopLeft(key('settings:links-register')), const Offset(21, 438));
+    expect(t.getTopLeft(key('settings:theme-customize')), const Offset(284, 153));
+    expect(t.getTopLeft(key('settings:theme-import')), const Offset(415, 153));
+    expect(t.getTopLeft(key('settings:density')), Offset(t.getTopLeft(key('settings:theme')).dx, 183));
+    expect(t.getTopLeft(key('settings:links-register')), const Offset(21, 373));
   });
 
   /// The app on [settings] as main starts it outside check runs.

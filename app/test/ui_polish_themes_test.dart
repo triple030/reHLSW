@@ -580,10 +580,12 @@ void main() {
       final autoRefresh = t.getRect(_k('settings:auto-refresh-seconds'));
       final splitEu = t.getRect(_k('settings:split-eu-regions'));
       final filterCountry = t.getRect(_k('settings:filter-by-country'));
-      expectNoOverlap(autoRefresh, splitEu, 'Interface auto-refresh vs split-eu-regions ($label)');
-      expectNoOverlap(autoRefresh, filterCountry, 'Interface auto-refresh vs filter-by-country ($label)');
-      expect(autoRefresh.width, 64.0, reason: '2003 auto-refresh keeps 64 px width ($label)');
-      expect(autoRefresh.right, lessThan(splitEu.left), reason: 'auto-refresh stays left of right column ($label)');
+      final hideFakes = t.getRect(_k('settings:hide-fake-players'));
+      expectNoOverlap(autoRefresh, splitEu, 'General auto-refresh vs split-eu-regions ($label)');
+      expectNoOverlap(autoRefresh, filterCountry, 'General auto-refresh vs filter-by-country ($label)');
+      expectNoOverlap(autoRefresh, hideFakes, 'General auto-refresh vs hide-fake-players ($label)');
+      expect(autoRefresh.width, 72.0, reason: '2003 auto-refresh keeps 72 px width ($label)');
+      expect(autoRefresh.bottom, lessThanOrEqualTo(splitEu.top), reason: 'auto-refresh stays above Location group ($label)');
       for (final key in const <String>['settings:skin', 'settings:theme', 'settings:density', 'settings:start-window']) {
         expect(t.getRect(_k(key)).right, lessThanOrEqualTo(winRect.right - 9), reason: '$key stays inside 2003 frame ($label)');
       }

@@ -16,8 +16,8 @@ const String bandNoCvars = 'This server sends no cvars.';
 /// True when [r] has a direct host:port endpoint (false for invite-only or hub URI rows like WARDOGS or SS14).
 bool hasDirectEndpoint(ListRow r) => r.rec.host.isNotEmpty && r.rec.port > 0;
 
-/// True when [d] only provides a player username roster without scores (e.g. Luanti HTTPS API).
-bool rosterOnlyPlayers(GameDef? d) => d != null && d.key == 'luanti';
+/// True when [d] only provides a player username list without scores (e.g. Luanti HTTPS API).
+bool namesOnlyPlayers(GameDef? d) => d != null && d.key == 'luanti';
 
 class _CachedDetail {
   const _CachedDetail(this.live, this.at, this.times, [this.livePings = const <int>[]]);
@@ -41,9 +41,17 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   void _onHideFakePlayersChanged() {
     if (_disposed) return;
     final r = row;
-    final curLive = _rosterEffectiveSource ?? live;
+    var occChanged = false;
+    if (!model.hideFakePlayers) {
+      occChanged = _clearBridge(clearRowVote: true);
+      _clearLastCalm();
+    }
+    final curLive = _filteredEffectiveSource ?? live;
     if (r != null && curLive != null) {
-      _roster = _projectVisibleRoster(_rawRoster, r, game, curLive);
+      _filtered = _projectFilteredPlayers(_rawFiltered, r, game, curLive);
+    }
+    if (occChanged && r != null) {
+      model.rowTouched(r, occupancyChanged: true);
     }
     _notify();
   }
@@ -87,7 +95,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       ..info = cur
       ..rules = nextRules.isNotEmpty ? nextRules : List<(String, String)>.of(live?.rules ?? const <(String, String)>[]);
     live = res;
-    _setRoster(r, game, res, commit: false);
+    _setFilteredPlayers(r, game, res, commit: false);
     answered = true;
     tried = true;
     _cachePut(r.key, res);
@@ -152,7 +160,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   int _trackerTicks = 0;
   Duration? _playersFreshAtMono;
   int _partialCarryStreak = 0;
-  int _syntheticRosterStreak = 0;
+  int _syntheticPlayersStreak = 0;
   int? _initialListedPlayers;
   bool _syntheticBannedThisRow = false;
   bool _reused = false;
@@ -165,17 +173,31 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   ServerTracker? _tracker;
   PlayerTimes? _cachedTimes;
   final List<int> _livePings = <int>[];
-  final RosterFilter _rosterFilter = RosterFilter();
-  RosterView _rawRoster = const RosterView(<PlayerInfo>[]);
-  RosterView _roster = const RosterView(<PlayerInfo>[]);
-  LiveResult? _rosterLive;
-  LiveResult? _rosterEffectiveSource;
-  LiveResult? _lastValidRosterSource;
-  int _rosterCommittedTicks = 0;
-  int _rosterMaxHidden = 0;
-  int? _rosterLastNewMaxTick;
-  Duration? _rosterLastFreshMono;
+  final FakePlayerFilter _fakeFilter = FakePlayerFilter();
+  FilteredPlayers _rawFiltered = const FilteredPlayers(<PlayerInfo>[]);
+  FilteredPlayers _filtered = const FilteredPlayers(<PlayerInfo>[]);
+  LiveResult? _filteredLive;
+  LiveResult? _filteredEffectiveSource;
+  LiveResult? _lastValidFilterSource;
+  int _fakeFilterCommittedTicks = 0;
+  Duration? _fakeFilterLastFreshMono;
   Timer? _checkingTimer;
+
+  // Calm map-change / play-time-restart bridge: holds the last proven calm display up to 9s while
+  // FakePlayerFilter cleanly re-proves from scratch on the new map.
+  static const Duration _mapBridgeDuration = Duration(seconds: 9);
+  List<PlayerInfo> _lastCalmVisible = const <PlayerInfo>[];
+  int _lastCalmHidden = 0;
+  int _lastCalmHumans = 0;
+  int _lastCalmMaxSlots = 0;
+  String _lastCalmMap = '';
+  Duration? _bridgeUntilMono;
+  List<PlayerInfo> _bridgeVisible = const <PlayerInfo>[];
+  int _bridgeHidden = 0;
+  int _bridgeCalmHumans = 0;
+  int _bridgeMaxSlots = 0;
+  bool _bridgeSawReset = false;
+  Timer? _bridgeTimer;
 
   static const Duration _checkingFreshTtl = Duration(seconds: 12);
 
@@ -189,7 +211,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       _cancelCheckingTimer();
       return;
     }
-    final lastFresh = _rosterLastFreshMono;
+    final lastFresh = _fakeFilterLastFreshMono;
     if (lastFresh == null) {
       _cancelCheckingTimer();
       return;
@@ -203,9 +225,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       _checkingTimer = null;
       if (_disposed) return;
       final r = row;
-      final src = _rosterEffectiveSource ?? live;
-      if (r != null && src != null && _roster.checking) {
-        _roster = _projectVisibleRoster(_rawRoster, r, game, src);
+      final src = _filteredEffectiveSource ?? live;
+      if (r != null && src != null && _filtered.checking) {
+        _filtered = _projectFilteredPlayers(_rawFiltered, r, game, src);
         _notify();
       }
     });
@@ -213,18 +235,110 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _dropCheckingIfNeeded() {
     _cancelCheckingTimer();
-    if (_roster.checking) {
-      _roster = RosterView(
-        _roster.visible,
-        hidden: _roster.hidden,
-        hiddenIndices: _roster.hiddenIndices,
-        filtering: _roster.filtering,
+    if (_filtered.checking && !_filtered.bridging) {
+      _filtered = FilteredPlayers(
+        _filtered.visible,
+        hidden: _filtered.hidden,
+        detected: _filtered.detected,
+        hiddenIndices: _filtered.hiddenIndices,
+        filtering: _filtered.filtering,
         checking: false,
       );
     }
   }
 
-  static bool _sameRosterScope(LiveResult a, LiveResult b) =>
+  bool _isBridgeActive(Duration nowMono) =>
+      _bridgeUntilMono != null &&
+      nowMono < _bridgeUntilMono! &&
+      model.hideFakePlayers &&
+      answered &&
+      _wanted;
+
+  void _startBridge(Duration nowMono, {required int maxSlots, bool sawReset = false}) {
+    if (_bridgeUntilMono != null) {
+      if (sawReset) {
+        _bridgeSawReset = true;
+      }
+      return;
+    }
+    if (!model.hideFakePlayers || _lastCalmHidden <= 0) {
+      return;
+    }
+    if (maxSlots <= 0 || (_lastCalmMaxSlots > 0 && maxSlots != _lastCalmMaxSlots)) {
+      return;
+    }
+    final until = nowMono + _mapBridgeDuration;
+    _bridgeUntilMono = until;
+    _bridgeVisible = _lastCalmVisible;
+    _bridgeHidden = _lastCalmHidden;
+    _bridgeCalmHumans = _lastCalmHumans;
+    _bridgeMaxSlots = _lastCalmMaxSlots > 0 ? _lastCalmMaxSlots : maxSlots;
+    _bridgeSawReset = sawReset;
+    _bridgeTimer?.cancel();
+    _bridgeTimer = Timer(_mapBridgeDuration + const Duration(milliseconds: 50), _onBridgeExpired);
+  }
+
+  /// Projects a bridge hidden count that keeps list occupancy aligned with [_bridgeCalmHumans]
+  /// even when the new map reports a different raw total than the previous map.
+  int _bridgeHiddenFor(ListRow r, ServerRecord? info) {
+    final rec = info ?? r.rec;
+    final base = serverOccupancy(rec);
+    final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
+    final rawHumansAndFakes = (base.total - declaredBots).clamp(0, base.total);
+    if (rawHumansAndFakes <= _bridgeCalmHumans) {
+      return 0;
+    }
+    return rawHumansAndFakes - _bridgeCalmHumans;
+  }
+
+  void _onBridgeExpired() {
+    _bridgeTimer = null;
+    if (_disposed || _bridgeUntilMono == null) {
+      return;
+    }
+    final r = row;
+    final occChanged = _clearBridge(clearRowVote: true, targetRow: r);
+    _clearLastCalm();
+    final src = _filteredEffectiveSource ?? live;
+    if (r != null && src != null) {
+      _filtered = _projectFilteredPlayers(_rawFiltered, r, game, src);
+    }
+    if (occChanged && r != null) {
+      model.rowTouched(r, occupancyChanged: true);
+    }
+    _notify();
+  }
+
+  bool _clearBridge({bool clearRowVote = false, ListRow? targetRow}) {
+    _bridgeTimer?.cancel();
+    _bridgeTimer = null;
+    final hadBridge = _bridgeUntilMono != null;
+    _bridgeUntilMono = null;
+    _bridgeVisible = const <PlayerInfo>[];
+    _bridgeHidden = 0;
+    _bridgeCalmHumans = 0;
+    _bridgeMaxSlots = 0;
+    _bridgeSawReset = false;
+    if (clearRowVote && hadBridge) {
+      final r = targetRow ?? row;
+      if (r != null) {
+        final changed = r.clearLiveHiddenFakes(source: this, nowMono: model.mono());
+        model.trackLiveOverlayRow(r);
+        return changed;
+      }
+    }
+    return false;
+  }
+
+  void _clearLastCalm() {
+    _lastCalmVisible = const <PlayerInfo>[];
+    _lastCalmHidden = 0;
+    _lastCalmHumans = 0;
+    _lastCalmMaxSlots = 0;
+    _lastCalmMap = '';
+  }
+
+  static bool _sameFilterScope(LiveResult a, LiveResult b) =>
       (a.info?.map.trim().toLowerCase() ?? '') == (b.info?.map.trim().toLowerCase() ?? '') &&
       (a.info?.max ?? 0) == (b.info?.max ?? 0);
 
@@ -241,59 +355,70 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
-  /// Filtered player roster for the currently selected server.
-  RosterView get roster {
+  /// Filtered player list for the currently selected server.
+  FilteredPlayers get filteredPlayers {
     final curLive = live;
     if (curLive == null) {
-      return const RosterView(<PlayerInfo>[]);
+      return const FilteredPlayers(<PlayerInfo>[]);
     }
-    if (!model.hideFakePlayers) {
-      return RosterView(curLive.players);
-    }
-    if (!identical(curLive, _rosterLive)) {
+    if (!identical(curLive, _filteredLive)) {
       final r = row;
       if (r == null) {
-        return RosterView(curLive.players);
+        return FilteredPlayers(curLive.players);
       }
-      final raw = _rosterOf(r, game, curLive, commit: false);
-      return _projectVisibleRoster(raw, r, game, curLive, scheduleTimer: false);
+      final raw = _filterPlayersOf(r, game, curLive, commit: false);
+      return _projectFilteredPlayers(raw, r, game, curLive, scheduleTimer: false);
     }
-    if (_roster.checking) {
-      final lastFresh = _rosterLastFreshMono;
+    if (_filtered.bridging) {
+      if (!_isBridgeActive(model.mono())) {
+        return _projectFilteredPlayers(_rawFiltered, row!, game, _filteredEffectiveSource ?? curLive, scheduleTimer: false);
+      }
+      return _filtered;
+    }
+    if (!model.hideFakePlayers) {
+      return _filtered;
+    }
+    if (_filtered.checking) {
+      final lastFresh = _fakeFilterLastFreshMono;
       final stale = lastFresh == null || (model.mono() - lastFresh) > _checkingFreshTtl;
       if (!_wanted || !answered || stale) {
-        return RosterView(
-          _roster.visible,
-          hidden: _roster.hidden,
-          hiddenIndices: _roster.hiddenIndices,
-          filtering: _roster.filtering,
+        return FilteredPlayers(
+          _filtered.visible,
+          hidden: _filtered.hidden,
+          detected: _filtered.detected,
+          hiddenIndices: _filtered.hiddenIndices,
+          filtering: _filtered.filtering,
           checking: false,
         );
       }
     }
-    return _roster;
+    return _filtered;
   }
 
-  void _clearRoster() {
+  void _clearFilteredPlayers({bool clearRowBridgeVote = false, ListRow? prevRow}) {
     _cancelCheckingTimer();
-    _rawRoster = const RosterView(<PlayerInfo>[]);
-    _roster = const RosterView(<PlayerInfo>[]);
-    _rosterLive = null;
-    _rosterEffectiveSource = null;
-    _lastValidRosterSource = null;
-    _rosterCommittedTicks = 0;
-    _rosterMaxHidden = 0;
-    _rosterLastNewMaxTick = null;
-    _rosterLastFreshMono = null;
+    _clearBridge(clearRowVote: clearRowBridgeVote, targetRow: prevRow);
+    _clearLastCalm();
+    _rawFiltered = const FilteredPlayers(<PlayerInfo>[]);
+    _filtered = const FilteredPlayers(<PlayerInfo>[]);
+    _filteredLive = null;
+    _filteredEffectiveSource = null;
+    _lastValidFilterSource = null;
+    _fakeFilterCommittedTicks = 0;
+    _fakeFilterLastFreshMono = null;
   }
 
-  bool _computeChecking(RosterView rawView, ListRow r, GameDef? d, LiveResult res) {
+  bool _computeChecking(FilteredPlayers rawView, ListRow r, GameDef? d, LiveResult res) {
     if (!model.hideFakePlayers || !queries || !answered || !_wanted) {
+      return false;
+    }
+    // Never show Checking players... when fake players are already identified and hidden.
+    if (rawView.hidden > 0) {
       return false;
     }
     final family = d?.family ?? '';
     final gameKey = d?.key ?? r.rec.gameKey;
-    if (!RosterFilter.supports(family, gameKey)) {
+    if (!FakePlayerFilter.supports(family, gameKey)) {
       return false;
     }
     if (r.rec.tv || (res.info?.tv ?? false)) {
@@ -302,11 +427,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (!res.playersReceived || res.infoOnlyFallback || res.playersTruncated || res.players.isEmpty) {
       return false;
     }
-    if (RosterFilter.supportsA2s(family, gameKey) &&
+    if (FakePlayerFilter.supportsA2s(family, gameKey) &&
         classifyLiveA2sPlayers(res, max: res.info?.max ?? r.rec.max) == A2sPlayerState.privacySummary) {
       return false;
     }
-    final lastFresh = _rosterLastFreshMono;
+    final lastFresh = _fakeFilterLastFreshMono;
     if (lastFresh == null) {
       return false;
     }
@@ -314,17 +439,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (age < Duration.zero || age > _checkingFreshTtl) {
       return false;
     }
-    final warmUp = r.rec.extraBots > 0 && rawView.hidden == 0 && _rosterCommittedTicks < 6;
-    final converging = rawView.filtering &&
-        rawView.visible.isNotEmpty &&
-        _rosterLastNewMaxTick != null &&
-        (_rosterCommittedTicks - _rosterLastNewMaxTick!) <= 2 &&
-        _rosterCommittedTicks <= 10;
-    return warmUp || converging;
+    return r.rec.extraBots > 0 && rawView.hidden == 0 && _fakeFilterCommittedTicks < 6;
   }
 
-  RosterView _projectVisibleRoster(
-    RosterView rawView,
+  FilteredPlayers _projectFilteredPlayers(
+    FilteredPlayers rawView,
     ListRow r,
     GameDef? d,
     LiveResult res, {
@@ -332,69 +451,145 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   }) {
     if (!model.hideFakePlayers) {
       if (scheduleTimer) _cancelCheckingTimer();
-      return RosterView(res.players);
+      return FilteredPlayers(
+        res.players,
+        hidden: 0,
+        detected: rawView.hidden,
+        hiddenIndices: rawView.hiddenIndices,
+        filtering: rawView.filtering,
+        checking: false,
+      );
+    }
+    if (_isBridgeActive(model.mono())) {
+      if (scheduleTimer) _cancelCheckingTimer();
+      return FilteredPlayers(
+        _bridgeVisible,
+        hidden: 0,
+        detected: 0,
+        hiddenIndices: const <int>{},
+        filtering: true,
+        checking: true,
+        bridging: true,
+      );
+    }
+    if (rawView.hidden > 0) {
+      if (scheduleTimer) _cancelCheckingTimer();
+      return FilteredPlayers(
+        rawView.visible,
+        hidden: rawView.hidden,
+        detected: rawView.hidden,
+        hiddenIndices: rawView.hiddenIndices,
+        filtering: rawView.filtering,
+        checking: false,
+      );
     }
     final checking = _computeChecking(rawView, r, d, res);
     if (scheduleTimer) _syncCheckingTimer(checking);
     if (!checking && !rawView.checking) {
       return rawView;
     }
-    return RosterView(
+    return FilteredPlayers(
       rawView.visible,
-      hidden: rawView.hidden,
-      hiddenIndices: rawView.hiddenIndices,
+      hidden: 0,
+      detected: 0,
+      hiddenIndices: const <int>{},
       filtering: rawView.filtering,
       checking: checking,
     );
   }
 
-  void _refreshProjectedRoster(ListRow r, GameDef? d, LiveResult res) {
-    _roster = _projectVisibleRoster(_rawRoster, r, d, _rosterEffectiveSource ?? res);
+  void _refreshProjectedPlayers(ListRow r, GameDef? d, LiveResult res) {
+    _filtered = _projectFilteredPlayers(_rawFiltered, r, d, _filteredEffectiveSource ?? res);
   }
 
-  bool _setRoster(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
-    _rosterLive = res;
+  bool _setFilteredPlayers(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+    _filteredLive = res;
     if (res == null) {
-      _rawRoster = const RosterView(<PlayerInfo>[]);
-      _roster = const RosterView(<PlayerInfo>[]);
-      _rosterEffectiveSource = null;
+      _rawFiltered = const FilteredPlayers(<PlayerInfo>[]);
+      _filtered = const FilteredPlayers(<PlayerInfo>[]);
+      _filteredEffectiveSource = null;
       return false;
     }
     final validSource = res.playersReceived && !res.infoOnlyFallback && !res.playersTruncated;
     if (validSource) {
-      final rawView = _rosterOf(r, d, res, commit: commit);
-      final acceptedFresh = commit && queries && !identical(res, _lastValidRosterSource);
+      final rawView = _filterPlayersOf(r, d, res, commit: commit);
+      final acceptedFresh = commit && queries && !identical(res, _lastValidFilterSource);
       if (acceptedFresh) {
-        _rosterCommittedTicks++;
-        _rosterLastFreshMono = model.mono();
-        if (rawView.hidden > _rosterMaxHidden) {
-          _rosterMaxHidden = rawView.hidden;
-          _rosterLastNewMaxTick = _rosterCommittedTicks;
+        final nowMono = model.mono();
+        final infoPlayers = res.info?.players ?? res.players.length;
+        final infoMax = res.info?.max ?? r.rec.max;
+        final infoMap = (res.info?.map ?? r.rec.map).trim().toLowerCase();
+        final mapDiffersFromCalm = _lastCalmHidden > 0 &&
+            _lastCalmMap.isNotEmpty &&
+            infoMap.isNotEmpty &&
+            infoMap != _lastCalmMap &&
+            (infoMax == 0 || infoMax == _lastCalmMaxSlots);
+        _fakeFilterCommittedTicks++;
+        _fakeFilterLastFreshMono = nowMono;
+        if (res.players.isEmpty || infoPlayers == 0) {
+          _clearBridge();
+          _clearLastCalm();
+        } else if (_bridgeUntilMono != null && infoMax > 0 && _bridgeMaxSlots > 0 && infoMax != _bridgeMaxSlots) {
+          _clearBridge();
+          _clearLastCalm();
+        } else if (_fakeFilter.lastCommitResetReason != FakeFilterResetReason.none) {
+          if (model.hideFakePlayers) {
+            _startBridge(nowMono, maxSlots: infoMax, sawReset: true);
+          } else {
+            _clearBridge();
+            _clearLastCalm();
+          }
+        } else if (_bridgeUntilMono != null && nowMono >= _bridgeUntilMono!) {
+          _clearBridge();
+          _clearLastCalm();
+          if (rawView.hidden > 0) {
+            _lastCalmVisible = List<PlayerInfo>.unmodifiable(rawView.visible);
+            _lastCalmHidden = rawView.hidden;
+            _lastCalmHumans = rawView.visible.where((p) => p.kind == PlayerKind.human).length;
+            _lastCalmMaxSlots = infoMax;
+            _lastCalmMap = infoMap;
+          }
+        } else if (_bridgeUntilMono != null && mapDiffersFromCalm && !_bridgeSawReset) {
+          // Still on tick 1 of the new map (flicker guard before 2-tick reset): keep bridging without
+          // letting stale old-map ghost names cancel the bridge early.
+        } else if (rawView.hidden > 0) {
+          _clearBridge();
+          _lastCalmVisible = List<PlayerInfo>.unmodifiable(rawView.visible);
+          _lastCalmHidden = rawView.hidden;
+          _lastCalmHumans = rawView.visible.where((p) => p.kind == PlayerKind.human).length;
+          _lastCalmMaxSlots = infoMax;
+          _lastCalmMap = infoMap;
+        } else if (mapDiffersFromCalm && model.hideFakePlayers) {
+          // First changed-map complete tick arrived without a prior partial: start bridge immediately so
+          // new-map fake names do not flash before tick 2 confirms the map change.
+          _startBridge(nowMono, maxSlots: infoMax > 0 ? infoMax : _lastCalmMaxSlots);
+        } else if (_bridgeUntilMono == null && !rawView.filtering) {
+          _clearLastCalm();
         }
       }
-      _rawRoster = rawView;
-      _lastValidRosterSource = res;
-      _rosterEffectiveSource = res;
-      _roster = _projectVisibleRoster(rawView, r, d, res);
+      _rawFiltered = rawView;
+      _lastValidFilterSource = res;
+      _filteredEffectiveSource = res;
+      _filtered = _projectFilteredPlayers(rawView, r, d, res);
       return acceptedFresh;
     }
-    final src = _lastValidRosterSource;
+    final src = _lastValidFilterSource;
     if (src != null &&
         res.players.isNotEmpty &&
-        _sameRosterScope(src, res) &&
+        _sameFilterScope(src, res) &&
         _samePlayerList(src.players, res.players)) {
-      // Reused raw roster (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply):
+      // Reused raw players (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply):
       // re-project read-only against the last valid source without committing fallback evidence.
-      final rawView = _rosterOf(r, d, src, commit: false);
-      _rawRoster = rawView;
-      _rosterEffectiveSource = src;
-      _roster = _projectVisibleRoster(rawView, r, d, src);
+      final rawView = _filterPlayersOf(r, d, src, commit: false);
+      _rawFiltered = rawView;
+      _filteredEffectiveSource = src;
+      _filtered = _projectFilteredPlayers(rawView, r, d, src);
       return false;
     }
-    final rawView = _rosterOf(r, d, res, commit: commit);
-    _rawRoster = rawView;
-    _rosterEffectiveSource = res;
-    _roster = _projectVisibleRoster(rawView, r, d, res);
+    final rawView = _filterPlayersOf(r, d, res, commit: commit);
+    _rawFiltered = rawView;
+    _filteredEffectiveSource = res;
+    _filtered = _projectFilteredPlayers(rawView, r, d, res);
     return false;
   }
 
@@ -404,29 +599,44 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
     final nowMono = model.mono();
     if (res.players.isEmpty && (res.info?.players ?? 0) == 0) {
-      final changed = r.clearLiveRosterHidden();
+      final changed = r.clearLiveHiddenFakes();
       model.trackLiveOverlayRow(r);
       return changed;
     }
-    if (!_rawRoster.filtering && _rawRoster.hidden == 0) {
+    if (_isBridgeActive(nowMono) && _bridgeHidden > 0) {
+      final projectedHidden = _bridgeHiddenFor(r, res.info);
+      final changed = projectedHidden > 0
+          ? r.setLiveHiddenFakes(
+              projectedHidden,
+              mono: nowMono,
+              source: this,
+              map: res.info?.map ?? r.rec.map,
+              maxSlots: _bridgeMaxSlots,
+              bridgeUntilMono: _bridgeUntilMono,
+            )
+          : r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+      model.trackLiveOverlayRow(r);
+      return changed;
+    }
+    if (!_rawFiltered.filtering && _rawFiltered.hidden == 0) {
       // Drop any prior vote owned by this controller (e.g. after a detector reset) without wiping other active controllers.
-      final changed = r.clearLiveRosterHidden(source: this, nowMono: nowMono);
+      final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
       model.trackLiveOverlayRow(r);
       return changed;
     }
-    if (_rawRoster.hidden > 0) {
-      final changed = r.setLiveRosterHidden(
-        _rawRoster.hidden,
+    if (_rawFiltered.hidden > 0) {
+      final changed = r.setLiveHiddenFakes(
+        _rawFiltered.hidden,
         mono: nowMono,
         source: this,
         map: res.info?.map ?? r.rec.map,
         maxSlots: res.info?.max ?? r.rec.max,
-        exemptMapClear: _rosterFilter.rapidMapMode,
+        exemptMapClear: _fakeFilter.rapidMapMode,
       );
       model.trackLiveOverlayRow(r);
       return changed;
     }
-    final changed = r.clearLiveRosterHidden(source: this, nowMono: nowMono);
+    final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
     model.trackLiveOverlayRow(r);
     return changed;
   }
@@ -435,17 +645,17 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (prev == null) return;
     final hasSibling = _active.any((c) => !c._disposed && !identical(c, this) && identical(c.row, prev));
     if (!hasSibling) return;
-    if (prev.clearLiveRosterHidden(source: this, nowMono: model.mono())) {
+    if (prev.clearLiveHiddenFakes(source: this, nowMono: model.mono())) {
       model.trackLiveOverlayRow(prev);
       model.rowTouched(prev, occupancyChanged: true);
     }
   }
 
-  RosterView _rosterOf(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
+  FilteredPlayers _filterPlayersOf(ListRow r, GameDef? d, LiveResult? res, {required bool commit}) {
     if (res == null) {
-      return const RosterView(<PlayerInfo>[]);
+      return const FilteredPlayers(<PlayerInfo>[]);
     }
-    return _rosterFilter.apply(
+    return _fakeFilter.apply(
       res,
       family: d?.family ?? '',
       gameKey: d?.key ?? r.rec.gameKey,
@@ -537,8 +747,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (!tried) {
       return queryingSlow ? 'Querying...' : null;
     }
-    final rv = roster;
-    if (rv.hidden > 0 && rv.visible.isEmpty) {
+    final rv = filteredPlayers;
+    if ((rv.hidden > 0 || rv.bridging) && rv.visible.isEmpty) {
       return 'Nobody is playing.';
     }
     if (row != null && model.isWardogsRow(row!)) {
@@ -666,7 +876,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return liveBots;
   }
 
-  bool _updateLiveRosterFake(ListRow r, GameDef d, LiveResult res, {bool isCompleteTick = true}) {
+  bool _updateLivePlayerFake(ListRow r, GameDef d, LiveResult res, {bool isCompleteTick = true}) {
     final isTv = r.rec.tv || (res.info?.tv ?? false);
     if (d.family != 'goldsrc' || isTv || !res.playersReceived) {
       return false;
@@ -674,10 +884,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final claimed = res.info?.players ?? r.rec.players;
     final maxSlots = res.info?.max ?? r.rec.max;
     final playerState = classifyLiveA2sPlayers(res, max: maxSlots);
-    final prev = r.liveRosterFake;
+    final prev = r.liveFakeReason;
     if (playerState == A2sPlayerState.privacySummary) {
-      _syntheticRosterStreak = 0;
-      r.liveRosterFake = null;
+      _syntheticPlayersStreak = 0;
+      r.liveFakeReason = null;
       final before = r.fake;
       if (prev != null && r.fake == prev) {
         r.fake = null;
@@ -695,7 +905,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       tv: isTv,
       bots: effectiveLiveBots(r, res),
     );
-    r.liveRosterFake = next;
+    r.liveFakeReason = next;
     final before = r.fake;
     final allowed = model.net.bans?.isAllowed(r.rec.host, r.rec.port) == true;
     if (next != null && !allowed) {
@@ -705,20 +915,20 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (isCompleteTick) {
       if (next == syntheticRosterReason) {
-        _syntheticRosterStreak++;
+        _syntheticPlayersStreak++;
         final countDiscrepancy = claimed - res.players.length >= 10;
         final feedInflation = _initialListedPlayers != null && _initialListedPlayers! <= 2 && claimed >= 20;
-        final corroborated = _syntheticRosterStreak >= 2 || countDiscrepancy || feedInflation;
+        final corroborated = _syntheticPlayersStreak >= 2 || countDiscrepancy || feedInflation;
         final bans = model.net.bans;
         if (!allowed && corroborated && !_syntheticBannedThisRow && bans != null) {
-          final ev = 'live preview: $claimed/$maxSlots (${res.players.length} listed), streak=$_syntheticRosterStreak';
+          final ev = 'live preview: $claimed/$maxSlots (${res.players.length} listed), streak=$_syntheticPlayersStreak';
           final look = Look(
             r.rec.host,
             r.rec.port,
             syntheticRosterReason,
             ev,
             false,
-            _syntheticRosterStreak,
+            _syntheticPlayersStreak,
             res.rules.length,
             res.players.length,
           );
@@ -728,7 +938,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _syntheticBannedThisRow = true;
         }
       } else {
-        _syntheticRosterStreak = 0;
+        _syntheticPlayersStreak = 0;
       }
     }
     return r.fake != before;
@@ -751,28 +961,32 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _trackerTicks = 0;
     _playersFreshAtMono = null;
     _partialCarryStreak = 0;
-    _syntheticRosterStreak = 0;
+    _syntheticPlayersStreak = 0;
     _initialListedPlayers = (next != null && next.asked && next.rec.pingMs == 0) ? next.rec.players : null;
     _syntheticBannedThisRow = false;
     _reused = false;
     _resolvingCarrier = false;
     _carrierResolved = false;
     _lastDetailSig = '';
-    _rosterFilter.reset();
-    _clearRoster();
+    _fakeFilter.reset();
+    final bridgeVoteCleared = _bridgeUntilMono != null;
+    _clearFilteredPlayers(clearRowBridgeVote: true, prevRow: prevRow);
+    if (bridgeVoteCleared && prevRow != null) {
+      model.rowTouched(prevRow, occupancyChanged: true);
+    }
     row = next;
     final noEndpoint = next != null && !hasDirectEndpoint(next);
     final wardogs = next != null && model.isWardogsRow(next);
     final cached = next == null ? null : _cacheGet(next.key);
     if (noEndpoint) {
       live = cached?.live ?? _snapshotLiveResult(next.rec, includeRawRules: !wardogs);
-      _setRoster(next, game, live, commit: false);
+      _setFilteredPlayers(next, game, live, commit: false);
       _cachedTimes = cached?.times;
       answered = true;
       tried = !wardogs || cached != null;
     } else if (cached != null) {
       live = cached.live;
-      _setRoster(next!, game, live, commit: false);
+      _setFilteredPlayers(next!, game, live, commit: false);
       _cachedTimes = cached.times;
       _livePings.addAll(cached.livePings);
       answered = true;
@@ -814,7 +1028,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       if (detail != null) {
         final res = detail.toLiveResult()..info = cur.rec;
         live = res;
-        _setRoster(cur, game, res, commit: false);
+        _setFilteredPlayers(cur, game, res, commit: false);
         answered = true;
         _cachePut(cur.key, res);
       }
@@ -996,7 +1210,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _timer = null;
     _pauseTimer?.cancel();
     _pauseTimer = null;
-    final wasChecking = _roster.checking;
+    final wasChecking = _filtered.checking;
     _dropCheckingIfNeeded();
     if (wasChecking) {
       _notify();
@@ -1031,7 +1245,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       live = LiveResult()
         ..info = r.rec
         ..playersReceived = false;
-      _setRoster(r, d, live, commit: false);
+      _setFilteredPlayers(r, d, live, commit: false);
       _reused = true;
     }
     answered = true;
@@ -1072,8 +1286,23 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _reused = false;
     misses = 0;
     live = partial;
-    _setRoster(r, d, partial, commit: false);
     answered = true;
+    final pPlayers = partial.info!.players;
+    final pMax = partial.info!.max;
+    final pMap = partial.info!.map.trim().toLowerCase();
+    if (pPlayers == 0 || (pMax > 0 && _bridgeMaxSlots > 0 && pMax != _bridgeMaxSlots)) {
+      _clearBridge(clearRowVote: true, targetRow: r);
+      _clearLastCalm();
+    } else if (model.hideFakePlayers &&
+        _bridgeUntilMono == null &&
+        _lastCalmHidden > 0 &&
+        _lastCalmMap.isNotEmpty &&
+        pMap.isNotEmpty &&
+        pMap != _lastCalmMap &&
+        (pMax == 0 || pMax == _lastCalmMaxSlots)) {
+      _startBridge(nowMono, maxSlots: pMax > 0 ? pMax : _lastCalmMaxSlots);
+    }
+    _setFilteredPlayers(r, d, partial, commit: false);
     final recordPing = !_tickSampled;
     _tickSampled = true;
     if (recordPing && partial.info!.pingMs > 0) {
@@ -1084,7 +1313,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         ? partial.info!.gameKey
         : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
     final occBefore = (r.humans, r.bots, r.total);
-    final overlayBefore = r.liveRosterHidden;
+    final overlayBefore = r.liveHiddenFakes;
     r.answer(
       partial.info!.copyWith(
         game: d.name,
@@ -1096,14 +1325,29 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       recordPing: recordPing,
       fromFeed: false,
     );
-    if (r.liveRosterHidden != overlayBefore) {
+    if (_isBridgeActive(nowMono) && _bridgeHidden > 0) {
+      final projectedHidden = _bridgeHiddenFor(r, partial.info);
+      if (projectedHidden > 0) {
+        r.setLiveHiddenFakes(
+          projectedHidden,
+          mono: nowMono,
+          source: this,
+          map: partial.info!.map,
+          maxSlots: _bridgeMaxSlots,
+          bridgeUntilMono: _bridgeUntilMono,
+        );
+      } else {
+        r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+      }
+      model.trackLiveOverlayRow(r);
+    } else if (r.liveHiddenFakes != overlayBefore) {
       model.trackLiveOverlayRow(r);
     }
     final occChanged = (r.humans, r.bots, r.total) != occBefore;
     var fakeChanged = false;
     if (partial.players.isNotEmpty) {
       r.setPlayers(partial.players, reportedCount: partial.info!.players);
-      fakeChanged = _updateLiveRosterFake(r, d, partial, isCompleteTick: false);
+      fakeChanged = _updateLivePlayerFake(r, d, partial, isCompleteTick: false);
     }
     model.rowTouched(r, fakeChanged: fakeChanged, occupancyChanged: occChanged);
     _notify();
@@ -1132,7 +1376,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       misses = 0;
       live = res;
       answered = true;
-      final accepted = _setRoster(r, d, res, commit: queries);
+      final accepted = _setFilteredPlayers(r, d, res, commit: queries);
       if (!alreadySampled && res.info!.pingMs > 0) {
         _recordLivePing(res.info!.pingMs);
       }
@@ -1150,7 +1394,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _partialCarryStreak = ServerTracker.maxPlayerCarryTicks;
       }
       final occBefore = (r.humans, r.bots, r.total);
-      final overlayBefore = r.liveRosterHidden;
+      final overlayBefore = r.liveHiddenFakes;
       r.answer(
         res.info!.copyWith(
           game: d.name,
@@ -1162,19 +1406,19 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         recordPing: !alreadySampled,
         fromFeed: false,
       );
-      final overlayChangedByAnswer = r.liveRosterHidden != overlayBefore;
+      final overlayChangedByAnswer = r.liveHiddenFakes != overlayBefore;
       if (overlayChangedByAnswer) {
         model.trackLiveOverlayRow(r);
       }
       final answerOccChanged = (r.humans, r.bots, r.total) != occBefore;
       occChanged = _publishLiveOverlay(r, res, acceptedFreshCommit: accepted) || answerOccChanged;
-      _refreshProjectedRoster(r, d, res);
+      _refreshProjectedPlayers(r, d, res);
       if ((res.info!.raw?['keywords'] ?? '').isEmpty && (r.rec.raw?['keywords'] ?? '').isNotEmpty) {
         res.info = res.info!.copyWith(raw: r.rec.raw);
       }
       _cachePut(r.key, res);
       r.setPlayers(res.players, reportedCount: res.info!.players);
-      fakeChanged = _updateLiveRosterFake(r, d, res);
+      fakeChanged = _updateLivePlayerFake(r, d, res);
       _logDetailUpdate(r, d, res);
     } else {
       _trackerSilentInRow++;
@@ -1199,7 +1443,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       misses++;
       if (!wasTried) {
         live = null;
-        _clearRoster();
+        _clearFilteredPlayers(clearRowBridgeVote: true, prevRow: r);
+      } else {
+        _clearBridge(clearRowVote: true, targetRow: r);
+        _clearLastCalm();
       }
       _cache.remove(r.key);
       answered = false;
@@ -1209,7 +1456,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         if (r.online) {
           _logSilent(r, d, 'tracker');
         }
-        final hadOverlay = r.liveRosterHidden > 0;
+        final hadOverlay = r.liveHiddenFakes > 0;
         r.silent(at: model.now(), mono: model.mono());
         if (hadOverlay) {
           model.trackLiveOverlayRow(r);
@@ -1291,7 +1538,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _trackerSilentInRow = 0;
         _reused = false;
         misses = 0;
-        final accepted = _setRoster(cur, d, res, commit: queries);
+        final accepted = _setFilteredPlayers(cur, d, res, commit: queries);
         if (info.pingMs > 0) {
           _recordLivePing(info.pingMs);
         }
@@ -1306,34 +1553,36 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _partialCarryStreak = ServerTracker.maxPlayerCarryTicks;
         }
         final occBefore = (cur.humans, cur.bots, cur.total);
-        final overlayBefore = cur.liveRosterHidden;
+        final overlayBefore = cur.liveHiddenFakes;
         cur.answer(
           info.copyWith(game: d.name, rehldsWon: info.rehldsWon ?? res.rehldsWon),
           at: model.now(),
           mono: nowMono,
           fromFeed: !queries,
         );
-        final overlayChangedByAnswer = cur.liveRosterHidden != overlayBefore;
+        final overlayChangedByAnswer = cur.liveHiddenFakes != overlayBefore;
         if (overlayChangedByAnswer) {
           model.trackLiveOverlayRow(cur);
         }
         final answerOccChanged = (cur.humans, cur.bots, cur.total) != occBefore;
         occChanged = _publishLiveOverlay(cur, res, acceptedFreshCommit: accepted) || answerOccChanged;
-        _refreshProjectedRoster(cur, d, res);
+        _refreshProjectedPlayers(cur, d, res);
         cur.setPlayers(res.players, reportedCount: info.players);
-        fakeChanged = _updateLiveRosterFake(cur, d, res);
+        fakeChanged = _updateLivePlayerFake(cur, d, res);
         _logDetailUpdate(cur, d, res);
       } else {
         misses++;
+        _clearBridge(clearRowVote: true, targetRow: cur);
+        _clearLastCalm();
         _dropCheckingIfNeeded();
-        _setRoster(cur, d, res, commit: false);
+        _setFilteredPlayers(cur, d, res, commit: false);
         _cache.remove(cur.key);
         if (queries) {
           _recordLivePing(0);
           if (cur.online) {
             _logSilent(cur, d, 'refresh');
           }
-          final hadOverlay = cur.liveRosterHidden > 0;
+          final hadOverlay = cur.liveHiddenFakes > 0;
           cur.silent(at: model.now(), mono: model.mono());
           if (hadOverlay) {
             model.trackLiveOverlayRow(cur);
@@ -1355,11 +1604,13 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       if (!_reuse(cur, d) && queries) {
         misses++;
         answered = false;
+        _clearBridge(clearRowVote: true, targetRow: cur);
+        _clearLastCalm();
         _recordLivePing(0);
         if (cur.online) {
           _logSilent(cur, d, 'refresh_err');
         }
-        final hadOverlay = cur.liveRosterHidden > 0;
+        final hadOverlay = cur.liveHiddenFakes > 0;
         cur.silent(at: model.now(), mono: model.mono());
         if (hadOverlay) {
           model.trackLiveOverlayRow(cur);
@@ -1387,15 +1638,15 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     live = res;
     answered = true;
     final d = game;
-    final accepted = _setRoster(r, d, res, commit: queries);
+    final accepted = _setFilteredPlayers(r, d, res, commit: queries);
     final occChanged = _publishLiveOverlay(r, res, acceptedFreshCommit: accepted);
-    _refreshProjectedRoster(r, d, res);
+    _refreshProjectedPlayers(r, d, res);
     if (res.info!.pingMs > 0) {
       _recordLivePing(res.info!.pingMs);
     }
     _cachePut(r.key, res);
     r.setPlayers(res.players, reportedCount: res.info?.players ?? -1);
-    final fakeChanged = d != null && _updateLiveRosterFake(r, d, res);
+    final fakeChanged = d != null && _updateLivePlayerFake(r, d, res);
     if (fakeChanged || occChanged) {
       model.rowTouched(r, fakeChanged: fakeChanged, occupancyChanged: occChanged);
     }
@@ -1460,14 +1711,18 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     _active.remove(this);
     _releaseOverlayVoteIfSiblingActive(prevRow);
+    final bridgeCleared = _bridgeUntilMono != null;
+    _clearFilteredPlayers(clearRowBridgeVote: true, prevRow: prevRow);
+    if (bridgeCleared && prevRow != null) {
+      model.rowTouched(prevRow, occupancyChanged: true);
+    }
     model.rowsTick.removeListener(_onModelRowsTick);
     model.hideFakePlayersTick.removeListener(_onHideFakePlayersChanged);
     _clearSlowTimer();
     _cancelCheckingTimer();
     WidgetsBinding.instance.removeObserver(this);
     _stopTracking();
-    _rosterFilter.reset();
-    _clearRoster();
+    _fakeFilter.reset();
     super.dispose();
   }
 }

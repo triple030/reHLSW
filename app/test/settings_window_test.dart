@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Directory;
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'package:rehlsw/main.dart' show Skin;
 import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/classic/pixel_parts.dart';
+import 'package:rehlsw/ui/classic/px2003.dart' show Px;
 import 'package:rehlsw/ui/servers/bottom_parts.dart' show NavBar;
 import 'package:rehlsw/ui/servers/server_list.dart';
 import 'package:rehlsw/ui/servers/sidebar.dart';
@@ -471,7 +473,7 @@ void main() {
   });
 
   for (final preset in const <plat.SizePreset>[plat.SizePreset.compact, plat.SizePreset.normal, plat.SizePreset.large]) {
-    testWidgets('SettingsWindow at ${preset.name} shows Offline GeoIP below Games without clipping and has no sound alerts', (t) async {
+    testWidgets('SettingsWindow at ${preset.name} shows General Option 1 layout cleanly without clipping and has no sound alerts', (t) async {
       final s = plat.Settings()..set('ui.density', preset.name);
       final ui = UiSettings(s);
       final ctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user');
@@ -495,15 +497,21 @@ void main() {
       expect(find.byKey(const ValueKey<String>('settings:sound-freeslot')), findsNothing);
 
       final closeRect = t.getRect(find.byKey(const ValueKey<String>('settings:close-on-launch')));
+      final linksRect = t.getRect(find.byKey(const ValueKey<String>('settings:links-register')));
+      final updateAutoRect = t.getRect(find.byKey(const ValueKey<String>('settings:update-auto')));
+      final hideFakesRect = t.getRect(find.byKey(const ValueKey<String>('settings:hide-fake-players')));
       final geoRect = t.getRect(find.byKey(const ValueKey<String>('settings:geoip-enabled')));
       final applyRect = t.getRect(find.byKey(const ValueKey<String>('settings:apply')));
-      final linksRect = t.getRect(find.byKey(const ValueKey<String>('settings:links-register')));
 
-      // Offline GeoIP stands in the right column directly below Games and fully above the footer.
-      expect(geoRect.left, closeOrEqual(closeRect.left, 2), reason: 'GeoIP aligned in right column with Games');
-      expect(geoRect.top, greaterThan(closeRect.bottom), reason: 'GeoIP stands below Games');
-      expect(geoRect.bottom, lessThan(applyRect.top), reason: 'GeoIP not clipped at footer (${preset.name})');
-      expect(linksRect.bottom, lessThan(applyRect.top), reason: 'Left column not clipped at footer (${preset.name})');
+      // Left column: Behavior (close-on-launch, links) above About reHLSW (update-auto).
+      expect(linksRect.left, closeOrEqual(closeRect.left, 2), reason: 'Behavior toggles aligned in left column');
+      expect(updateAutoRect.top, greaterThan(linksRect.bottom), reason: 'About reHLSW stands below Behavior');
+      expect(updateAutoRect.bottom, lessThan(applyRect.top), reason: 'Left column not clipped at footer (${preset.name})');
+
+      // Right column: Server list (hide-fake-players) above Location (geoip-enabled).
+      expect(geoRect.left, closeOrEqual(hideFakesRect.left, 2), reason: 'Location aligned in right column with Server list');
+      expect(geoRect.top, greaterThan(hideFakesRect.bottom), reason: 'Location stands below Server list');
+      expect(geoRect.bottom, lessThan(applyRect.top), reason: 'Location not clipped at footer (${preset.name})');
     });
   }
 
@@ -1065,14 +1073,24 @@ void main() {
       await t.pumpWidget(const SizedBox());
     }
 
-    // German translation with one wrapped toggle label still fits without scrolling at default size.
+    // German translation with new Option 1 labels still fits without scrolling at default size.
     Lang.use('German', const <String, String>{
+      'General': 'Allgemein',
+      'Behavior': 'Verhalten',
+      'Start window': 'Startfenster',
+      'Open rehlsw:// links': 'rehlsw://-Links \u00f6ffnen',
+      'About reHLSW': '\u00dcber reHLSW',
+      'Appearance': 'Aussehen',
+      'Customize...': 'Anpassen...',
+      'Window animations': 'Fensteranimationen',
       'Check for updates automatically': 'Automatisch nach Updates suchen',
       'Auto-refresh visible servers': 'Sichtbare Server automatisch aktualisieren',
-      'Reset filters when switching games': 'Filter beim Spielwechsel zuruecksetzen',
-      'Close all windows when a game starts': 'Fenster beim Spielstart schliessen',
-      'Offline GeoIP (Country & Region)': 'Offline-GeoIP (Land & Region)',
-      'Split EU region into sub-regions': 'EU-Region in Unterregionen aufteilen',
+      'Reset filters when switching games': 'Filter beim Spielwechsel zur\u00fccksetzen',
+      'Close all windows when a game starts': 'Fenster beim Spielstart schlie\u00dfen',
+      'Hide fake players': 'Fake-Spieler ausblenden',
+      'Location': 'Standort',
+      'Look up country and region': 'Land und Region ermitteln',
+      'Split Europe into sub-regions': 'Europa in Unterregionen aufteilen',
       'Filter by country instead of region': 'Nach Land statt nach Region filtern',
     });
     addTearDown(() => Lang.use('English', const <String, String>{}));
@@ -1260,6 +1278,106 @@ void main() {
     expect(ctl.hideFakePlayers, isTrue);
     expect(m.hideFakePlayers, isTrue);
     expect(ListRow.hideFakePlayersGlobal, isTrue);
+  });
+
+  testWidgets('General tab Option 1 renders cleanly across Dark, Light, High-Contrast, 2003, Web Lite, and EN/DE/EL/RU/HU at 1.0x..2.0x DPI', (t) async {
+    await t.runAsync(loadRealFonts);
+    Px.clearCache();
+    final tmpLangDir = Directory.systemTemp.createTempSync('rehlsw-general-opt1');
+    final langs = Lang.files(const plat.IoFs(), '../data', tmpLangDir.path);
+    addTearDown(() {
+      Lang.use('English', const <String, String>{});
+      NativeWindow.heightShift = 0;
+      if (tmpLangDir.existsSync()) {
+        tmpLangDir.deleteSync(recursive: true);
+      }
+    });
+
+    // Verify tab labels: General (Allgemein in German), Master Servers, Supported Games.
+    expect(SettingsTab.shown.map((x) => x.label).toList(), const <String>['General', 'Master Servers', 'Supported Games']);
+
+    final matrix = <(String skin, String theme, String locale, double dpi, bool webLite, int textStep)>[
+      ('reHLSW', 'reHLSW Dark', 'English', 1.0, false, 0),
+      ('reHLSW', 'reHLSW Bright', 'German', 1.0, false, 0),
+      ('reHLSW', 'High Contrast', 'English', 1.0, false, 0),
+      ('reHLSW', 'reHLSW Dark', 'Greek', 1.0, false, 0),
+      ('reHLSW', 'reHLSW Dark', 'Russian', 1.5, false, 0),
+      ('reHLSW', 'reHLSW Dark', 'Hungarian', 2.0, false, 0),
+      ('reHLSW', 'reHLSW Dark', 'German', 1.0, true, 0),
+      ('2003', '2003 Original', 'English', 1.0, false, 0),
+      ('2003', '2003 Original', 'English', 1.0, false, plat.Settings().chatFont.range.max),
+      ('2003', '2003 Original', 'German', 1.0, false, 0),
+      ('2003', '2003 Original', 'Greek', 1.0, false, 0),
+      ('2003', '2003 Original', 'Russian', 1.0, false, 0),
+      ('2003', '2003 Original', 'Hungarian', 1.0, false, 0),
+      ('2003', '2003 Original', 'German', 1.0, true, 0),
+    ];
+
+    for (final (skin, theme, locale, dpi, webLite, textStep) in matrix) {
+      if (locale == 'English') {
+        Lang.use('English', const <String, String>{});
+      } else {
+        await Lang.loadNow(langs, locale);
+      }
+      NativeWindow.heightShift = 0;
+      final s = plat.Settings()
+        ..set('ui.skin', skin)
+        ..set('ui.theme', theme);
+      final ui = UiSettings(s);
+      if (textStep != 0) {
+        ui.stepText(textStep);
+      }
+      final ctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user');
+      addTearDown(ctl.dispose);
+      final size = SettingsWindow.visibleSizeFor(ui);
+      await t.binding.setSurfaceSize(Size(size.width + 80, size.height + 80));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+
+      await t.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(dpi)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Skin(
+              ui: ui,
+              child: Overlay(
+                initialEntries: <OverlayEntry>[
+                  OverlayEntry(
+                    builder: (_) => Center(
+                      child: SizedBox(
+                        width: size.width,
+                        height: size.height,
+                        child: SettingsWindow(ctl: ctl, iconOf: (_) => 'quake3', onClose: () {}, webLite: webLite),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      final tag = '$skin/$theme/$locale/${dpi}x/web=$webLite/step=$textStep';
+      expect(t.takeException(), isNull, reason: 'Zero overflow/exceptions ($tag)');
+      expect(find.byKey(const ValueKey<String>('settings:hide-fake-players')), findsOneWidget, reason: tag);
+      expect(find.byKey(const ValueKey<String>('settings:geoip-enabled')), findsOneWidget, reason: tag);
+      expect(find.byKey(const ValueKey<String>('settings:smooth')), findsOneWidget, reason: tag);
+      if (webLite) {
+        expect(find.byKey(const ValueKey<String>('settings:reset-defaults')), findsOneWidget, reason: 'Web Lite footer reset ($tag)');
+      }
+      if (skin != '2003' && dpi == 1.0 && textStep == 0 && (locale == 'English' || locale == 'German')) {
+        final sv = t.widget<SingleChildScrollView>(
+          find.descendant(of: find.byType(SettingsInterfaceTab), matching: find.byType(SingleChildScrollView)),
+        );
+        expect(sv.controller!.position.maxScrollExtent, 0.0, reason: 'Zero scroll at default size ($tag)');
+      }
+      if (skin == '2003' && locale == 'English') {
+        expect(size, SettingsWindow.size2003, reason: '2003 English keeps 560x570 ($tag)');
+      }
+      await t.pumpWidget(const SizedBox());
+    }
   });
 }
 

@@ -16,6 +16,7 @@ import '../servers/bottom_parts.dart' show ChoiceBox;
 import '../widgets/controls.dart';
 import '../widgets/kit_box.dart';
 import '../widgets/list_keys.dart';
+import '../widgets/menus.dart' show HoverTip;
 import '../widgets/scroll_lane.dart';
 import 'theme_editor_dialog.dart';
 
@@ -214,6 +215,18 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
     setState(() {});
   }
 
+  double _measureLabel(String text, TextStyle style, TextScaler scaler) {
+    final tp = TextPainter(
+      text: TextSpan(text: tr(text), style: PixelFont.resolve(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width.ceilToDouble();
+    tp.dispose();
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = RehlswTheme.of(context);
@@ -226,10 +239,31 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
       if (curFont.isNotEmpty && !_fontChoices.contains(curFont)) curFont,
     ];
     final geoEnabled = ctl.settings.getBool(GeoService.enabledSettingKey, true);
+    final scaler = MediaQuery.textScalerOf(context);
 
     Widget heading(String text) => Padding(
       padding: EdgeInsets.only(bottom: m.px(3)),
       child: SectionHeading(text),
+    );
+
+    Widget inlineRow({
+      required String label,
+      required double labelW,
+      required Widget control,
+      Widget? trailing,
+    }) => Row(
+      children: <Widget>[
+        SizedBox(
+          width: labelW,
+          child: Label(label, style: t.body, color: c.textSecondary, ellipsis: true),
+        ),
+        SizedBox(width: m.px(6)),
+        Expanded(child: control),
+        if (trailing != null) ...<Widget>[
+          SizedBox(width: m.px(4)),
+          trailing,
+        ],
+      ],
     );
 
     // 13 S34: the two columns side by side; where they do not fit (the largest text step in a small window) the right
@@ -238,503 +272,508 @@ class _SettingsInterfaceTabState extends State<SettingsInterfaceTab> {
       builder: (context, sc) => LayoutBuilder(
         builder: (context, outer) {
           final narrow = outer.maxWidth < 480;
-          final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
+          final textScale = scaler.scale(1.0).clamp(1.0, 2.5);
           final stacked = outer.maxWidth - m.px(40) < (m.px(262) + m.px(16) + m.px(180)) * (textScale >= 1.5 ? textScale : 1.0);
           final langRowH = narrow ? math.max(32.0, m.px(32)) : m.px(17);
-          final langBoxH = narrow ? math.max(180.0, m.px(180)) : m.px(136);
+          final langBoxH = narrow ? math.max(180.0, m.px(180)) : m.px(124);
           return SingleChildScrollView(
-        controller: sc,
-        padding: EdgeInsets.fromLTRB(m.px(narrow ? 12 : 20), m.px(10), m.px(narrow ? 12 : 20), m.px(10)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Flex(
-              direction: stacked ? Axis.vertical : Axis.horizontal,
-              crossAxisAlignment: stacked ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+            controller: sc,
+            padding: EdgeInsets.fromLTRB(m.px(narrow ? 12 : 20), m.px(8), m.px(narrow ? 12 : 20), m.px(8)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // Left column: Language, Updates, Links
-                SizedBox(
-                  width: stacked ? null : m.px(262),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      heading('Language'),
-                      ListWell(
-                        height: langBoxH,
-                        decoration: BoxDecoration(
-                          color: c.list,
-                          borderRadius: BorderRadius.circular(m.radiusControl),
-                          border: Border.all(color: c.separator),
-                        ),
-                        child: ScrollLane(
-                          // 13 S19b (old NameList): arrows, Page, Home, End and type-ahead; the chosen row comes into view.
-                          // The 2 px above and below the rows stand outside the scrolled list, so a row's place is its
-                          // number times its height.
-                          builder: (context, lsc) => ListKeys(
-                            names: [for (final l in ctl.languages) l.name],
-                            selected: ctl.languages.indexWhere((l) => l.key.toLowerCase() == ctl.language.toLowerCase()),
-                            onSelect: (i) => ctl.setLanguage(ctl.languages[i].key),
-                            controller: lsc,
-                            rowHeight: langRowH,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: m.px(2)),
-                              child: ListView.builder(
-                                controller: lsc,
-                                padding: EdgeInsets.zero,
-                                itemExtent: langRowH,
-                                itemCount: ctl.languages.length,
-                                itemBuilder: (context, i) {
-                                  final item = ctl.languages[i];
-                                  final sel = item.key.toLowerCase() == ctl.language.toLowerCase();
-                                  return ListRowTap(
-                                    key: ValueKey<String>('settings:lang:${item.key}'),
-                                    onTap: () => ctl.setLanguage(item.key),
-                                    builder: (context, s) =>
-                                        kitRow(
-                                          context,
-                                          selected: sel,
-                                          hover: s == Pointer.hover,
-                                          height: langRowH,
-                                          padding: EdgeInsets.symmetric(horizontal: m.px(8)),
-                                          alignment: Alignment.centerLeft,
-                                          child: (c) => Label(item.name, style: t.body, color: c.text, ellipsis: true),
-                                        ) ??
-                                        Container(
-                                          height: langRowH,
-                                          margin: EdgeInsets.symmetric(horizontal: m.px(2)),
-                                          padding: EdgeInsets.symmetric(horizontal: m.px(6)),
-                                          alignment: Alignment.centerLeft,
-                                          decoration: BoxDecoration(
-                                            color: sel ? c.selection : (s == Pointer.hover ? c.hover : null),
-                                            borderRadius: BorderRadius.circular(m.radiusRow),
+                Flex(
+                  direction: stacked ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: stacked ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+                  children: <Widget>[
+                    // Left column: Language, Behavior, About reHLSW
+                    SizedBox(
+                      width: stacked ? null : m.px(262),
+                      child: LayoutBuilder(
+                        builder: (context, leftBox) {
+                          final lw = leftBox.maxWidth;
+                          final startLabelW = _measureLabel('Start window', t.body, scaler);
+                          final startInline = !narrow && startLabelW + m.px(8) + m.px(136) <= lw;
+                          final startChoiceW = startInline
+                              ? math.max(80.0, lw - startLabelW - m.px(8))
+                              : (m.px(lw) > lw ? (lw / m.layout).floorToDouble() : lw);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              heading('Language'),
+                              ListWell(
+                                height: langBoxH,
+                                decoration: BoxDecoration(
+                                  color: c.list,
+                                  borderRadius: BorderRadius.circular(m.radiusControl),
+                                  border: Border.all(color: c.separator),
+                                ),
+                                child: ScrollLane(
+                                  // 13 S19b (old NameList): arrows, Page, Home, End and type-ahead, keeping the chosen row in view.
+                                  builder: (context, lsc) => ListKeys(
+                                    names: [for (final l in ctl.languages) l.name],
+                                    selected: ctl.languages.indexWhere((l) => l.key.toLowerCase() == ctl.language.toLowerCase()),
+                                    onSelect: (i) => ctl.setLanguage(ctl.languages[i].key),
+                                    controller: lsc,
+                                    rowHeight: langRowH,
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(vertical: m.px(2)),
+                                      child: ListView.builder(
+                                        controller: lsc,
+                                        padding: EdgeInsets.zero,
+                                        itemExtent: langRowH,
+                                        itemCount: ctl.languages.length,
+                                        itemBuilder: (context, i) {
+                                          final item = ctl.languages[i];
+                                          final sel = item.key.toLowerCase() == ctl.language.toLowerCase();
+                                          return ListRowTap(
+                                            key: ValueKey<String>('settings:lang:${item.key}'),
+                                            onTap: () => ctl.setLanguage(item.key),
+                                            builder: (context, s) =>
+                                                kitRow(
+                                                  context,
+                                                  selected: sel,
+                                                  hover: s == Pointer.hover,
+                                                  height: langRowH,
+                                                  padding: EdgeInsets.symmetric(horizontal: m.px(8)),
+                                                  alignment: Alignment.centerLeft,
+                                                  child: (c) => Label(item.name, style: t.body, color: c.text, ellipsis: true),
+                                                ) ??
+                                                Container(
+                                                  height: langRowH,
+                                                  margin: EdgeInsets.symmetric(horizontal: m.px(2)),
+                                                  padding: EdgeInsets.symmetric(horizontal: m.px(6)),
+                                                  alignment: Alignment.centerLeft,
+                                                  decoration: BoxDecoration(
+                                                    color: sel ? c.selection : (s == Pointer.hover ? c.hover : null),
+                                                    borderRadius: BorderRadius.circular(m.radiusRow),
+                                                  ),
+                                                  child: Label(item.name, style: t.body, color: sel ? c.onSelection : c.textSecondary, ellipsis: true),
+                                                ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (desktop) ...<Widget>[
+                                SizedBox(height: m.px(6)),
+                                LayoutBuilder(
+                                  builder: (context, box) {
+                                    final gap = m.px(6).roundToDouble();
+                                    final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
+                                    final pair = narrow
+                                        ? null
+                                        : _pairWidths(
+                                            'Open folder...',
+                                            'New template',
+                                            avail,
+                                            (avail / 2).floorToDouble(),
+                                            pad: m.spaceButtonPad,
+                                            style: t.body,
+                                            textScaler: scaler,
+                                          );
+                                    if (pair == null) {
+                                      return Wrap(
+                                        spacing: gap,
+                                        runSpacing: m.px(6),
+                                        children: <Widget>[
+                                          SkinButton(
+                                            key: const ValueKey<String>('settings:lang-folder'),
+                                            label: 'Open folder...',
+                                            onTap: ctl.openLanguageFolder,
                                           ),
-                                          child: Label(item.name, style: t.body, color: sel ? c.onSelection : c.textSecondary, ellipsis: true),
+                                          SkinButton(
+                                            key: const ValueKey<String>('settings:lang-template'),
+                                            label: 'New template',
+                                            onTap: ctl.createLanguageTemplate,
+                                          ),
+                                        ],
+                                      );
+                                    }
+                                    return Row(
+                                      children: <Widget>[
+                                        SizedBox(
+                                          width: pair.$1,
+                                          child: SkinButton(
+                                            key: const ValueKey<String>('settings:lang-folder'),
+                                            label: 'Open folder...',
+                                            onTap: ctl.openLanguageFolder,
+                                          ),
                                         ),
+                                        SizedBox(width: gap),
+                                        SizedBox(
+                                          width: pair.$2,
+                                          child: SkinButton(
+                                            key: const ValueKey<String>('settings:lang-template'),
+                                            label: 'New template',
+                                            onTap: ctl.createLanguageTemplate,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                SizedBox(height: m.px(10)),
+                                heading('Behavior'),
+                                if (startInline)
+                                  Row(
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: startLabelW,
+                                        child: Label('Start window', style: t.body, color: c.textSecondary),
+                                      ),
+                                      SizedBox(width: m.px(8)),
+                                      Expanded(
+                                        child: ChoiceBox(
+                                          key: const ValueKey<String>('settings:start-window'),
+                                          value: ctl.startWindow,
+                                          choices: SettingsController.startWindowChoices,
+                                          labelOf: SettingsController.startWindowLabel,
+                                          shownOf: SettingsController.startWindowLabel,
+                                          width: startChoiceW / m.layout,
+                                          onChanged: ctl.setStartWindow,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else ...<Widget>[
+                                  Label('Start window', style: t.secondary, color: c.textSecondary),
+                                  SizedBox(height: m.px(3)),
+                                  ChoiceBox(
+                                    key: const ValueKey<String>('settings:start-window'),
+                                    value: ctl.startWindow,
+                                    choices: SettingsController.startWindowChoices,
+                                    labelOf: SettingsController.startWindowLabel,
+                                    shownOf: SettingsController.startWindowLabel,
+                                    width: startChoiceW,
+                                    onChanged: ctl.setStartWindow,
+                                  ),
+                                ],
+                                SizedBox(height: m.px(6)),
+                                ToggleSwitch(
+                                  key: const ValueKey<String>('settings:close-on-launch'),
+                                  value: ctl.closeOnLaunch,
+                                  label: 'Close all windows when a game starts',
+                                  onChanged: ctl.setCloseOnLaunch,
+                                ),
+                                SizedBox(height: m.px(6)),
+                                ToggleSwitch(
+                                  key: const ValueKey<String>('settings:links-register'),
+                                  value: ctl.linksManagedExternally ? true : ctl.registerLinks,
+                                  label: 'Open rehlsw:// links',
+                                  onChanged: ctl.linksManagedExternally ? null : ctl.setRegisterLinks,
+                                ),
+                              ],
+                              SizedBox(height: m.px(10)),
+                              heading('About reHLSW'),
+                              Label('Version ${ctl.versionText}', style: t.secondary, color: c.textMuted),
+                              SizedBox(height: m.px(4)),
+                              LayoutBuilder(
+                                builder: (context, box) {
+                                  final gap = m.px(6).roundToDouble();
+                                  final checkLabel = ctl.checkingUpdates ? 'Checking...' : 'Check for updates';
+                                  final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
+                                  final pair = !desktop
+                                      ? (0.0, box.maxWidth.floorToDouble())
+                                      : (narrow
+                                          ? null
+                                          : _pairWidths(
+                                              checkLabel,
+                                              'Credits...',
+                                              avail,
+                                              (avail * 3 / 5).floorToDouble(),
+                                              pad: m.spaceButtonPad,
+                                              style: t.body,
+                                              textScaler: scaler,
+                                            ));
+                                  if (pair == null) {
+                                    return Wrap(
+                                      spacing: gap,
+                                      runSpacing: m.px(6),
+                                      children: <Widget>[
+                                        SkinButton(
+                                          key: const ValueKey<String>('settings:check-updates'),
+                                          label: checkLabel,
+                                          onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
+                                        ),
+                                        SkinButton(
+                                          key: const ValueKey<String>('settings:credits'),
+                                          label: 'Credits...',
+                                          onTap: () => unawaited(showCredits(context)),
+                                        ),
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    children: <Widget>[
+                                      if (desktop) ...<Widget>[
+                                        SizedBox(
+                                          width: pair.$1,
+                                          child: SkinButton(
+                                            key: const ValueKey<String>('settings:check-updates'),
+                                            label: checkLabel,
+                                            onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
+                                          ),
+                                        ),
+                                        SizedBox(width: gap),
+                                      ],
+                                      SizedBox(
+                                        width: pair.$2,
+                                        child: SkinButton(
+                                          key: const ValueKey<String>('settings:credits'),
+                                          label: 'Credits...',
+                                          onTap: () => unawaited(showCredits(context)),
+                                        ),
+                                      ),
+                                    ],
                                   );
                                 },
                               ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (desktop) ...<Widget>[
-                        SizedBox(height: m.px(6)),
-                        LayoutBuilder(
-                          builder: (context, box) {
-                            final gap = m.px(6).roundToDouble();
-                            final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
-                            final pair = narrow
-                                ? null
-                                : _pairWidths(
-                                    'Open folder...',
-                                    'New template',
-                                    avail,
-                                    (avail / 2).floorToDouble(),
-                                    pad: m.spaceButtonPad,
-                                    style: t.body,
-                                    textScaler: MediaQuery.textScalerOf(context),
-                                  );
-                            if (pair == null) {
-                              return Wrap(
-                                spacing: gap,
-                                runSpacing: m.px(6),
-                                children: <Widget>[
-                                  SkinButton(
-                                    key: const ValueKey<String>('settings:lang-folder'),
-                                    label: 'Open folder...',
-                                    onTap: ctl.openLanguageFolder,
-                                  ),
-                                  SkinButton(
-                                    key: const ValueKey<String>('settings:lang-template'),
-                                    label: 'New template',
-                                    onTap: ctl.createLanguageTemplate,
-                                  ),
-                                ],
-                              );
-                            }
-                            return Row(
-                              children: <Widget>[
-                                SizedBox(
-                                  width: pair.$1,
-                                  child: SkinButton(
-                                    key: const ValueKey<String>('settings:lang-folder'),
-                                    label: 'Open folder...',
-                                    onTap: ctl.openLanguageFolder,
-                                  ),
-                                ),
-                                SizedBox(width: gap),
-                                SizedBox(
-                                  width: pair.$2,
-                                  child: SkinButton(
-                                    key: const ValueKey<String>('settings:lang-template'),
-                                    label: 'New template',
-                                    onTap: ctl.createLanguageTemplate,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                      SizedBox(height: m.px(12)),
-                      heading(desktop ? 'Updates' : 'Version'),
-                      Label('Version ${ctl.versionText}', style: t.secondary, color: c.textMuted),
-                      SizedBox(height: m.px(5)),
-                      LayoutBuilder(
-                        builder: (context, box) {
-                          final gap = m.px(6).roundToDouble();
-                          final checkLabel = ctl.checkingUpdates ? 'Checking...' : 'Check for updates';
-                          final avail = math.max(0.0, box.maxWidth.floorToDouble() - gap);
-                          final pair = !desktop
-                              ? (0.0, box.maxWidth.floorToDouble())
-                              : (narrow
-                                  ? null
-                                  : _pairWidths(
-                                      checkLabel,
-                                      'Credits...',
-                                      avail,
-                                      (avail * 3 / 5).floorToDouble(),
-                                      pad: m.spaceButtonPad,
-                                      style: t.body,
-                                      textScaler: MediaQuery.textScalerOf(context),
-                                    ));
-                          if (pair == null) {
-                            return Wrap(
-                              spacing: gap,
-                              runSpacing: m.px(6),
-                              children: <Widget>[
-                                SkinButton(
-                                  key: const ValueKey<String>('settings:check-updates'),
-                                  label: checkLabel,
-                                  onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
-                                ),
-                                SkinButton(
-                                  key: const ValueKey<String>('settings:credits'),
-                                  label: 'Credits...',
-                                  onTap: () => unawaited(showCredits(context)),
-                                ),
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: <Widget>[
                               if (desktop) ...<Widget>[
-                                SizedBox(
-                                  width: pair.$1,
-                                  child: SkinButton(
-                                    key: const ValueKey<String>('settings:check-updates'),
-                                    label: checkLabel,
-                                    onTap: ctl.checkingUpdates ? null : () => unawaited(ctl.runUpdateCheck()),
+                                SizedBox(height: m.px(6)),
+                                ToggleSwitch(
+                                  key: const ValueKey<String>('settings:update-auto'),
+                                  value: ctl.packageManaged ? false : ctl.autoUpdates,
+                                  label: 'Check for updates automatically',
+                                  onChanged: ctl.packageManaged ? null : ctl.setAutoUpdates,
+                                ),
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    SizedBox(width: m.px(16), height: m.px(16)),
+                    // Right column: Appearance, Server list, Location
+                    _Grow(
+                      grow: !stacked,
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final w = box.maxWidth;
+                          final maxInlineLabel = math.min(w * 0.36, m.px(88));
+                          final rawLabelW = <double>[
+                            _measureLabel('Skin', t.body, scaler),
+                            _measureLabel('Theme', t.body, scaler),
+                            if (c.kit == null && desktop) _measureLabel('Font', t.body, scaler),
+                          ].fold<double>(m.px(42), math.max);
+                          final labelW = rawLabelW.clamp(m.px(40), math.max(m.px(40), maxInlineLabel)).toDouble();
+                          final inlineChoiceW = math.max(80.0, (w - labelW - m.px(6)) / m.layout);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              heading('Appearance'),
+                              inlineRow(
+                                label: 'Skin',
+                                labelW: labelW,
+                                control: ChoiceBox(
+                                  key: const ValueKey<String>('settings:skin'),
+                                  value: ctl.skin,
+                                  choices: ctl.skinNames,
+                                  width: inlineChoiceW,
+                                  onChanged: ctl.selectSkin,
+                                ),
+                              ),
+                              SizedBox(height: m.px(5)),
+                              inlineRow(
+                                label: 'Theme',
+                                labelW: labelW,
+                                control: ChoiceBox(
+                                  key: const ValueKey<String>('settings:theme'),
+                                  value: ctl.theme,
+                                  choices: ctl.themeNames,
+                                  width: inlineChoiceW,
+                                  onChanged: ctl.selectTheme,
+                                ),
+                                trailing: ctl.coloursAtBase
+                                    ? null
+                                    : IntrinsicWidth(
+                                        child: SkinButton(
+                                          key: const ValueKey<String>('settings:colour-reset'),
+                                          label: 'Reset',
+                                          height: 20,
+                                          onTap: ctl.resetColours,
+                                        ),
+                                      ),
+                              ),
+                              SizedBox(height: m.px(5)),
+                              Builder(
+                                builder: (context) {
+                                  final gap = m.px(6).roundToDouble();
+                                  final avail = math.max(0.0, w.floorToDouble() - gap);
+                                  final pair = narrow
+                                      ? null
+                                      : _pairWidths(
+                                          'Customize...',
+                                          'Import...',
+                                          avail,
+                                          (avail * 1 / 2).floorToDouble(),
+                                          pad: m.spaceButtonPad,
+                                          style: t.body,
+                                          textScaler: scaler,
+                                        );
+                                  if (pair == null) {
+                                    return Wrap(
+                                      spacing: gap,
+                                      runSpacing: m.px(6),
+                                      children: <Widget>[
+                                        SkinButton(
+                                          key: const ValueKey<String>('settings:theme-customize'),
+                                          label: 'Customize...',
+                                          onTap: () => unawaited(showThemeEditor(context, ctl)),
+                                        ),
+                                        SkinButton(
+                                          key: const ValueKey<String>('settings:theme-import'),
+                                          label: 'Import...',
+                                          onTap: () => unawaited(ctl.importTheme()),
+                                        ),
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: pair.$1,
+                                        child: SkinButton(
+                                          key: const ValueKey<String>('settings:theme-customize'),
+                                          label: 'Customize...',
+                                          onTap: () => unawaited(showThemeEditor(context, ctl)),
+                                        ),
+                                      ),
+                                      SizedBox(width: gap),
+                                      SizedBox(
+                                        width: pair.$2,
+                                        child: SkinButton(
+                                          key: const ValueKey<String>('settings:theme-import'),
+                                          label: 'Import...',
+                                          onTap: () => unawaited(ctl.importTheme()),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                              SizedBox(height: m.px(6)),
+                              Label('Size', style: t.secondary, color: c.textSecondary),
+                              SizedBox(height: m.px(2)),
+                              SegmentedBar<plat.SizePreset>(
+                                key: const ValueKey<String>('settings:density'),
+                                items: const <(plat.SizePreset, String)>[
+                                  (plat.SizePreset.compact, 'Compact'),
+                                  (plat.SizePreset.normal, 'Default'),
+                                  (plat.SizePreset.large, 'Large'),
+                                ],
+                                selected: ctl.density,
+                                onChanged: ctl.selectDensity,
+                              ),
+                              if (c.kit == null && desktop) ...<Widget>[
+                                SizedBox(height: m.px(6)),
+                                inlineRow(
+                                  label: 'Font',
+                                  labelW: labelW,
+                                  control: ChoiceBox(
+                                    key: const ValueKey<String>('settings:font'),
+                                    value: curFont,
+                                    choices: fontChoices,
+                                    labelOf: (f) => f.isEmpty ? SettingsInterfaceTab.defaultFontLabel : f,
+                                    shownOf: (f) => f.isEmpty ? SettingsInterfaceTab.defaultFontLabel : f,
+                                    rawOf: (f) => f.isNotEmpty,
+                                    maxMenuHeight: 340,
+                                    width: inlineChoiceW,
+                                    onChanged: _setFont,
+                                  ),
+                                  trailing: curFont.isEmpty
+                                      ? null
+                                      : IntrinsicWidth(
+                                          child: SkinButton(
+                                            key: const ValueKey<String>('settings:font-reset'),
+                                            label: 'Reset',
+                                            height: 20,
+                                            onTap: () => _setFont(''),
+                                          ),
+                                        ),
+                                ),
+                              ],
+                              SizedBox(height: m.px(6)),
+                              ToggleSwitch(
+                                key: const ValueKey<String>('settings:smooth'),
+                                value: ctl.smoothWindows,
+                                label: 'Window animations',
+                                onChanged: ctl.setSmoothWindows,
+                              ),
+                              SizedBox(height: m.px(10)),
+                              heading('Server list'),
+                              if (desktop) ...<Widget>[
+                                ToggleSwitch(
+                                  key: const ValueKey<String>('settings:auto-refresh-toggle'),
+                                  value: ctl.autoRefreshSeconds != '0',
+                                  label: 'Auto-refresh visible servers',
+                                  onChanged: ctl.setAutoRefreshEnabled,
+                                ),
+                                SizedBox(height: m.px(4)),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: ChoiceBox(
+                                    key: const ValueKey<String>('settings:auto-refresh-seconds'),
+                                    value: ctl.autoRefreshSeconds,
+                                    choices: SettingsController.autoRefreshChoices,
+                                    labelOf: SettingsController.autoRefreshLabel,
+                                    shownOf: SettingsController.autoRefreshLabel,
+                                    rawOf: (v) => v != '0',
+                                    width: 84,
+                                    onChanged: ctl.setAutoRefreshSeconds,
                                   ),
                                 ),
-                                SizedBox(width: gap),
+                                SizedBox(height: m.px(6)),
                               ],
-                              SizedBox(
-                                width: pair.$2,
-                                child: SkinButton(
-                                  key: const ValueKey<String>('settings:credits'),
-                                  label: 'Credits...',
-                                  onTap: () => unawaited(showCredits(context)),
+                              ToggleSwitch(
+                                key: const ValueKey<String>('settings:reset-filters-game-switch'),
+                                value: ctl.resetFiltersOnGameSwitch,
+                                label: 'Reset filters when switching games',
+                                onChanged: ctl.setResetFiltersOnGameSwitch,
+                              ),
+                              SizedBox(height: m.px(6)),
+                              ToggleSwitch(
+                                key: const ValueKey<String>('settings:hide-fake-players'),
+                                value: ctl.hideFakePlayers,
+                                label: 'Hide fake players',
+                                onChanged: ctl.setHideFakePlayers,
+                              ),
+                              SizedBox(height: m.px(10)),
+                              heading('Location'),
+                              HoverTip(
+                                message: () => 'Works offline with a local database.',
+                                child: ToggleSwitch(
+                                  key: const ValueKey<String>('settings:geoip-enabled'),
+                                  value: geoEnabled,
+                                  label: 'Look up country and region',
+                                  onChanged: _setGeoEnabled,
                                 ),
+                              ),
+                              SizedBox(height: m.px(6)),
+                              ToggleSwitch(
+                                key: const ValueKey<String>('settings:split-eu-regions'),
+                                value: ctl.splitEuRegions,
+                                label: 'Split Europe into sub-regions',
+                                onChanged: geoEnabled && !ctl.filterByCountry ? ctl.setSplitEuRegions : null,
+                              ),
+                              SizedBox(height: m.px(6)),
+                              ToggleSwitch(
+                                key: const ValueKey<String>('settings:filter-by-country'),
+                                value: ctl.filterByCountry,
+                                label: 'Filter by country instead of region',
+                                onChanged: geoEnabled ? ctl.setFilterByCountry : null,
                               ),
                             ],
                           );
                         },
                       ),
-                      if (desktop) ...<Widget>[
-                        SizedBox(height: m.px(8)),
-                        ToggleSwitch(
-                          key: const ValueKey<String>('settings:update-auto'),
-                          value: ctl.packageManaged ? false : ctl.autoUpdates,
-                          label: 'Check for updates automatically',
-                          onChanged: ctl.packageManaged ? null : ctl.setAutoUpdates,
-                        ),
-                        SizedBox(height: m.px(12)),
-                        heading('Links'),
-                        ToggleSwitch(
-                          key: const ValueKey<String>('settings:links-register'),
-                          value: ctl.linksManagedExternally ? true : ctl.registerLinks,
-                          label: 'Register rehlsw:// links',
-                          onChanged: ctl.linksManagedExternally ? null : ctl.setRegisterLinks,
-                        ),
-                      ],
-                      SizedBox(height: m.px(12)),
-                      heading('Server list'),
-                      if (desktop) ...<Widget>[
-                        ToggleSwitch(
-                          key: const ValueKey<String>('settings:auto-refresh-toggle'),
-                          value: ctl.autoRefreshSeconds != '0',
-                          label: 'Auto-refresh visible servers',
-                          onChanged: ctl.setAutoRefreshEnabled,
-                        ),
-                        SizedBox(height: m.px(6)),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: ChoiceBox(
-                            key: const ValueKey<String>('settings:auto-refresh-seconds'),
-                            value: ctl.autoRefreshSeconds,
-                            choices: SettingsController.autoRefreshChoices,
-                            labelOf: SettingsController.autoRefreshLabel,
-                            shownOf: SettingsController.autoRefreshLabel,
-                            rawOf: (v) => v != '0',
-                            width: 84,
-                            onChanged: ctl.setAutoRefreshSeconds,
-                          ),
-                        ),
-                        SizedBox(height: m.px(8)),
-                      ],
-                      ToggleSwitch(
-                        key: const ValueKey<String>('settings:reset-filters-game-switch'),
-                        value: ctl.resetFiltersOnGameSwitch,
-                        label: 'Reset filters when switching games',
-                        onChanged: ctl.setResetFiltersOnGameSwitch,
-                      ),
-                      SizedBox(height: m.px(6)),
-                      ToggleSwitch(
-                        key: const ValueKey<String>('settings:hide-fake-players'),
-                        value: ctl.hideFakePlayers,
-                        label: 'Hide fake players',
-                        onChanged: ctl.setHideFakePlayers,
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: m.px(16), height: m.px(20)),
-                // Right column: Skin, Theme, Size, Smooth, Font, Start Window, Games, GeoIP
-                _Grow(
-                  grow: !stacked,
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final w = box.maxWidth;
-                      final choiceW = m.px(w) > w ? (w / m.layout).floorToDouble() : w;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          heading('Skin'),
-                          ChoiceBox(
-                            key: const ValueKey<String>('settings:skin'),
-                            value: ctl.skin,
-                            choices: ctl.skinNames,
-                            width: choiceW,
-                            onChanged: ctl.selectSkin,
-                          ),
-                          SizedBox(height: m.px(8)),
-                          SizedBox(
-                            height: m.px(18),
-                            child: Row(
-                              children: <Widget>[
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 1),
-                                  child: SectionHeading('Theme'),
-                                ),
-                                if (!ctl.coloursAtBase) ...<Widget>[
-                                  SizedBox(width: m.px(8)),
-                                  Expanded(
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: IntrinsicWidth(
-                                        child: SkinButton(
-                                          key: const ValueKey<String>('settings:colour-reset'),
-                                          label: 'Reset',
-                                          height: 18,
-                                          onTap: ctl.resetColours,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          SizedBox(height: m.px(3)),
-                          ChoiceBox(
-                            key: const ValueKey<String>('settings:theme'),
-                            value: ctl.theme,
-                            choices: ctl.themeNames,
-                            width: choiceW,
-                            onChanged: ctl.selectTheme,
-                          ),
-                          SizedBox(height: m.px(6)),
-                          Builder(
-                            builder: (context) {
-                              final gap = m.px(6).roundToDouble();
-                              final avail = math.max(0.0, w.floorToDouble() - gap);
-                              final pair = narrow
-                                  ? null
-                                  : _pairWidths(
-                                      'Customize theme...',
-                                      'Import...',
-                                      avail,
-                                      (avail * 3 / 5).floorToDouble(),
-                                      pad: m.spaceButtonPad,
-                                      style: t.body,
-                                      textScaler: MediaQuery.textScalerOf(context),
-                                    );
-                              if (pair == null) {
-                                return Wrap(
-                                  spacing: gap,
-                                  runSpacing: m.px(6),
-                                  children: <Widget>[
-                                    SkinButton(
-                                      key: const ValueKey<String>('settings:theme-customize'),
-                                      label: 'Customize theme...',
-                                      onTap: () => unawaited(showThemeEditor(context, ctl)),
-                                    ),
-                                    SkinButton(
-                                      key: const ValueKey<String>('settings:theme-import'),
-                                      label: 'Import...',
-                                      onTap: () => unawaited(ctl.importTheme()),
-                                    ),
-                                  ],
-                                );
-                              }
-                              return Row(
-                                children: <Widget>[
-                                  SizedBox(
-                                    width: pair.$1,
-                                    child: SkinButton(
-                                      key: const ValueKey<String>('settings:theme-customize'),
-                                      label: 'Customize theme...',
-                                      onTap: () => unawaited(showThemeEditor(context, ctl)),
-                                    ),
-                                  ),
-                                  SizedBox(width: gap),
-                                  SizedBox(
-                                    width: pair.$2,
-                                    child: SkinButton(
-                                      key: const ValueKey<String>('settings:theme-import'),
-                                      label: 'Import...',
-                                      onTap: () => unawaited(ctl.importTheme()),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                          SizedBox(height: m.px(12)),
-                          heading('Size'),
-                          SegmentedBar<plat.SizePreset>(
-                            key: const ValueKey<String>('settings:density'),
-                            items: const <(plat.SizePreset, String)>[
-                              (plat.SizePreset.compact, 'Compact'),
-                              (plat.SizePreset.normal, 'Default'),
-                              (plat.SizePreset.large, 'Large'),
-                            ],
-                            selected: ctl.density,
-                            onChanged: ctl.selectDensity,
-                          ),
-                          SizedBox(height: m.px(8)),
-                          ToggleSwitch(
-                            key: const ValueKey<String>('settings:smooth'),
-                            value: ctl.smoothWindows,
-                            label: 'Smooth Window Rendering',
-                            onChanged: ctl.setSmoothWindows,
-                          ),
-                          if (c.kit == null && desktop) ...<Widget>[
-                            SizedBox(height: m.px(12)),
-                            SizedBox(
-                              height: m.px(18),
-                              child: Row(
-                                children: <Widget>[
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 1),
-                                    child: SectionHeading('Font'),
-                                  ),
-                                  if (curFont.isNotEmpty) ...<Widget>[
-                                    SizedBox(width: m.px(8)),
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerRight,
-                                        child: IntrinsicWidth(
-                                          child: SkinButton(
-                                            key: const ValueKey<String>('settings:font-reset'),
-                                            label: 'Reset',
-                                            height: 18,
-                                            onTap: () => _setFont(''),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: m.px(3)),
-                            ChoiceBox(
-                              key: const ValueKey<String>('settings:font'),
-                              value: curFont,
-                              choices: fontChoices,
-                              labelOf: (f) => f.isEmpty ? SettingsInterfaceTab.defaultFontLabel : f,
-                              shownOf: (f) => f.isEmpty ? SettingsInterfaceTab.defaultFontLabel : f,
-                              rawOf: (f) => f.isNotEmpty,
-                              maxMenuHeight: 340,
-                              width: choiceW,
-                              onChanged: _setFont,
-                            ),
-                          ],
-                          if (desktop) ...<Widget>[
-                            SizedBox(height: m.px(12)),
-                            heading('Start Window'),
-                            ChoiceBox(
-                              key: const ValueKey<String>('settings:start-window'),
-                              value: ctl.startWindow,
-                              choices: SettingsController.startWindowChoices,
-                              labelOf: SettingsController.startWindowLabel,
-                              shownOf: SettingsController.startWindowLabel,
-                              width: choiceW,
-                              onChanged: ctl.setStartWindow,
-                            ),
-                            SizedBox(height: m.px(12)),
-                            heading('Games'),
-                            ToggleSwitch(
-                              key: const ValueKey<String>('settings:close-on-launch'),
-                              value: ctl.closeOnLaunch,
-                              label: 'Close all windows when a game starts',
-                              onChanged: ctl.setCloseOnLaunch,
-                            ),
-                          ],
-                          SizedBox(height: m.px(12)),
-                          heading('GeoIP'),
-                          ToggleSwitch(
-                            key: const ValueKey<String>('settings:geoip-enabled'),
-                            value: geoEnabled,
-                            label: 'Offline GeoIP (Country & Region)',
-                            onChanged: _setGeoEnabled,
-                          ),
-                          SizedBox(height: m.px(6)),
-                          ToggleSwitch(
-                            key: const ValueKey<String>('settings:split-eu-regions'),
-                            value: ctl.splitEuRegions,
-                            label: 'Split EU region into sub-regions',
-                            onChanged: geoEnabled && !ctl.filterByCountry ? ctl.setSplitEuRegions : null,
-                          ),
-                          SizedBox(height: m.px(6)),
-                          ToggleSwitch(
-                            key: const ValueKey<String>('settings:filter-by-country'),
-                            value: ctl.filterByCountry,
-                            label: 'Filter by country instead of region',
-                            onChanged: geoEnabled ? ctl.setFilterByCountry : null,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            if (widget.webLite) ...<Widget>[
-              SizedBox(height: m.px(16)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SkinButton(
-                  key: const ValueKey<String>('settings:reset-defaults'),
-                  label: 'Reset to defaults',
-                  onTap: () => unawaited(confirmWebResetDefaults(context, ctl)),
-                ),
-              ),
-            ],
-          ],
-        ),
           );
         },
       ),

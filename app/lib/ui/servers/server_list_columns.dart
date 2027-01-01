@@ -235,7 +235,7 @@ const double minColumnWidth = 20;
 const Key rowBandKey = ValueKey<String>('row-band');
 
 /// Tooltip of the Players header (design window-extra-players-tooltip).
-const String playersTip = 'Bright: humans, dim: bots';
+const String playersTip = 'Bright: players, dim: bots. Fake players are not counted.';
 
 /// What the list asks the window to do.
 class ServerListActions {

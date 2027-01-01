@@ -146,9 +146,9 @@ void main() {
     });
   });
 
-  group('RosterFilter Algorithm A (GoldSrc / A2S)', () {
+  group('FakePlayerFilter Algorithm A (GoldSrc / A2S)', () {
     test('proves rotating ghost server on 2 swaps with returningCount >= 4 and hides only ghosts', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       final real1 = PlayerInfo('RealOne', 14, _fmtTime(600));
       final real2 = PlayerInfo('RealTwo', 9, _fmtTime(420));
 
@@ -218,7 +218,7 @@ void main() {
     });
 
     test('proves server on 3 swaps without returning names and expires after 60s', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> wave(String prefix, int anchorSec, int baseSec) => [
             PlayerInfo('RealAnchor', 20, _fmtTime(anchorSec)),
             for (var i = 0; i < 8; i++) PlayerInfo('${prefix}_$i', i, _fmtTime(baseSec + i * 37)),
@@ -260,7 +260,7 @@ void main() {
     });
 
     test('commit: false is strictly read-only and never mutates filter state', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> wave(String prefix, int base) => [
             for (var i = 0; i < 8; i++) PlayerInfo('${prefix}_$i', i, _fmtTime(base + i * 41)),
           ];
@@ -292,7 +292,7 @@ void main() {
     });
 
     test('cancels mass renames, honors rehabilitation, and skips < 15s / duplicate / blank rows', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       // Mass rename: 10 players rename simultaneously with coherent +2s durations.
       final beforeRename = [
         for (var i = 0; i < 10; i++) PlayerInfo('Old_$i', i, _fmtTime(500 + i * 50)),
@@ -387,7 +387,7 @@ void main() {
     });
 
     test('honors TV, truncated, privacySummary, >32 partial, map/slot change, restart, and dt > 15s guards', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> wave(String w, int base) => [
             for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(base + i * 31)),
           ];
@@ -571,9 +571,9 @@ void main() {
     });
   });
 
-  group('RosterFilter Algorithm B (Quake 3)', () {
+  group('FakePlayerFilter Algorithm B (Quake 3)', () {
     test('proves randomized Q3 fake scores, preserves real/exempt/bot rows, and handles duplicate groups', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> tick(
         int f1,
         int f2,
@@ -654,7 +654,7 @@ void main() {
     });
 
     test('ignores penalty drops (-1, -5, -10) and global round/match resets', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> scores(List<int> s) => [
             for (var i = 0; i < s.length; i++) PlayerInfo('P$i', s[i], '30'),
           ];
@@ -723,7 +723,7 @@ void main() {
     });
 
     test('expires Q3 proof after 90s of quiet ticks', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> mk(int a, int b, int c) => [
             PlayerInfo('A', a, '30'),
             PlayerInfo('B', b, '30'),
@@ -755,7 +755,7 @@ void main() {
     test('600 simulated normal GoldSrc/Source servers never hide any player', () {
       final rng = math.Random(20261231);
       for (var srv = 0; srv < 600; srv++) {
-        final filter = RosterFilter();
+        final filter = FakePlayerFilter();
         final maxSlots = const [12, 16, 20, 24, 32, 64][rng.nextInt(6)];
         var map = 'de_map_${rng.nextInt(5)}';
         var nextId = 1;
@@ -824,7 +824,7 @@ void main() {
     test('600 simulated normal Quake 3 family servers never hide any player', () {
       final rng = math.Random(20261232);
       for (var srv = 0; srv < 600; srv++) {
-        final filter = RosterFilter();
+        final filter = FakePlayerFilter();
         var map = 'mp_map_${rng.nextInt(5)}';
         var nextId = 1;
         final active = <String, int>{};
@@ -892,7 +892,7 @@ void main() {
     });
 
     test('caps _bExemptNames and prunes departed exempt names past 60s', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       var nowMs = 1000;
       for (var wave = 0; wave < 40; wave++) {
         final players = <PlayerInfo>[
@@ -908,7 +908,7 @@ void main() {
         );
         nowMs += 1000;
       }
-      expect(filter.trackedExemptCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+      expect(filter.trackedExemptCount, lessThanOrEqualTo(FakePlayerFilter.maxTrackedNames));
 
       // After >60s with only one current player, all departed exempt names are pruned.
       nowMs += 70000;
@@ -936,7 +936,7 @@ void main() {
     });
 
     test('caps GoldSrc _aGhosts and _aRecentVanished under sustained unique-name swap floods', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       var nowMs = 1000;
       for (var wave = 0; wave < 100; wave++) {
         final players = <PlayerInfo>[
@@ -952,12 +952,12 @@ void main() {
         );
         nowMs += 500;
       }
-      expect(filter.trackedGhostCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
-      expect(filter.trackedVanishedCount, lessThanOrEqualTo(RosterFilter.maxTrackedNames));
+      expect(filter.trackedGhostCount, lessThanOrEqualTo(FakePlayerFilter.maxTrackedNames));
+      expect(filter.trackedVanishedCount, lessThanOrEqualTo(FakePlayerFilter.maxTrackedNames));
     });
   });
 
-  group('RosterFilter v2 precision, eligibility, split-clock, fast Q3, and adversarial suite', () {
+  group('FakePlayerFilter v2 precision, eligibility, split-clock, fast Q3, and adversarial suite', () {
     test('wire float32 duration plumbing preserves valid floats, fails closed on invalid floats, and omits JSON', () async {
       final infoPkt = BytesBuilder()
         ..add([0xFF, 0xFF, 0xFF, 0xFF, 0x49, 48])
@@ -995,8 +995,8 @@ void main() {
       expect(res.players[0].durationSec, closeTo(123.75, 0.01));
       expect(res.players[2].durationSec!.isNaN, isTrue);
 
-      // T5: invalid wire floats fail closed in RosterFilter (never trigger impossible arrivals).
-      final filter = RosterFilter();
+      // T5: invalid wire floats fail closed in FakePlayerFilter (never trigger impossible arrivals).
+      final filter = FakePlayerFilter();
       for (var step = 0; step < 5; step++) {
         final badPlayers = <PlayerInfo>[
           for (var i = 0; i < 8; i++)
@@ -1016,15 +1016,15 @@ void main() {
     });
 
     test('supportsA2s and supports cover goldsrc/source, exclude rust, and cover q3', () {
-      expect(RosterFilter.supportsA2s('goldsrc', 'counterstrike16'), isTrue);
-      expect(RosterFilter.supportsA2s('source', 'teamfortress2'), isTrue);
-      expect(RosterFilter.supportsA2s('goldsrc', 'rust'), isFalse);
-      expect(RosterFilter.supportsA2s('source', 'Rust'), isFalse);
-      expect(RosterFilter.supports('q3', 'callofduty4'), isTrue);
-      expect(RosterFilter.supports('gs1', 'ut99'), isFalse);
+      expect(FakePlayerFilter.supportsA2s('goldsrc', 'counterstrike16'), isTrue);
+      expect(FakePlayerFilter.supportsA2s('source', 'teamfortress2'), isTrue);
+      expect(FakePlayerFilter.supportsA2s('goldsrc', 'rust'), isFalse);
+      expect(FakePlayerFilter.supportsA2s('source', 'Rust'), isFalse);
+      expect(FakePlayerFilter.supports('q3', 'callofduty4'), isTrue);
+      expect(FakePlayerFilter.supports('gs1', 'ut99'), isFalse);
 
       // Rust never filters even under bulk rotating arrivals.
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> wave(String w, int base) => [
             for (var i = 0; i < 8; i++) PlayerInfo('${w}_$i', i, _fmtTime(base + i * 31)),
           ];
@@ -1037,7 +1037,7 @@ void main() {
 
     test('A2S split-clock propagation locks 100% of proxy suffix at both 1.05s and 2.0s polling with 0 real FP', () {
       for (final stepMs in const <int>[1050, 2000]) {
-        final filter = RosterFilter();
+        final filter = FakePlayerFilter();
         final realNames = [for (var i = 0; i < 8; i++) 'Real_$i'];
         final proxyPool = [for (var i = 0; i < 24; i++) 'Proxy_$i'];
         final realBase = [for (var i = 0; i < 8; i++) 400.0 + i * 37.5];
@@ -1124,7 +1124,7 @@ void main() {
 
     test('A2S adversarial clean controls T1 short-list, T2 stale-cache bounce, and T3 duplicate/blank resolution', () {
       // T1: Clean short-list 20 -> 5 -> 20 with claimed=20 and continuous clocks.
-      final f1 = RosterFilter();
+      final f1 = FakePlayerFilter();
       List<PlayerInfo> mkClean(int count, double dt) => [
             for (var i = 0; i < count; i++)
               PlayerInfo('Clean_$i', i, _fmtTime((600 + i * 25 + dt).floor()), durationSec: 600.0 + i * 25 + dt),
@@ -1138,7 +1138,7 @@ void main() {
       expect(t1Final.filtering, isFalse);
 
       // T2: Uniform -13.98s stale-cache bounce + fresh recovery.
-      final f2 = RosterFilter();
+      final f2 = FakePlayerFilter();
       List<PlayerInfo> mkBounce(double offset) => [
             for (var i = 0; i < 8; i++)
               PlayerInfo('Coop_$i', i, _fmtTime((500 + i * 40 + offset).floor()), durationSec: 500.0 + i * 40 + offset),
@@ -1152,7 +1152,7 @@ void main() {
       expect(f2.trackedGhostCount, 0);
 
       // T3: Duplicate "Player" x2 -> x1 (3600s) + blank "" -> "Named" (1800s) cancelled via prevAllDurs.
-      final f3 = RosterFilter();
+      final f3 = FakePlayerFilter();
       final t3a = <PlayerInfo>[
         const PlayerInfo('Player', 5, '1:00:00', durationSec: 3600.0),
         const PlayerInfo('Player', 2, '1:01:00', durationSec: 3660.0),
@@ -1173,7 +1173,7 @@ void main() {
     });
 
     test('Q3 v2 fast convergence, T6 mixed-human guards (zero-drop, 2x -1, dup loopholes), and 8-tick self-heal', () {
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> mk({
         required List<int> bots,
         required int zeroHuman,
@@ -1244,7 +1244,7 @@ void main() {
 
       // 8 subsequent reroll ticks without HealHuman dropping -> HealHuman self-heals back to visible!
       var nowMs = 7000;
-      late RosterView healed;
+      late FilteredPlayers healed;
       for (var step = 0; step < 8; step++) {
         nowMs += 2000;
         final b = step.isEven ? [16, 10, 17, 11, 12] : [10, 17, 11, 18, 7];
@@ -1261,7 +1261,7 @@ void main() {
       expect(healed.visible.any((p) => p.name == 'HealHuman'), isTrue);
 
       // Clean 3-player server with single 2-point or 3-point score penalties never proves or hides players.
-      final fPen = RosterFilter();
+      final fPen = FakePlayerFilter();
       fPen.apply(
         _q3Tick(const [PlayerInfo('Alice', 8, '30'), PlayerInfo('Bob', 8, '30'), PlayerInfo('Carol', 8, '30')]),
         family: 'q3',
@@ -1292,7 +1292,7 @@ void main() {
 
     test('Q3 rapid map+score reroller catches high-score rerollers, expires after 90s, and ignores T7 A->B->A->B replays', () {
       // Rapid map+score reroller (surviving non-zero humans >= 5 across map & maxSlots changes).
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> mkRapid(List<int> scores) => [
             for (var i = 0; i < scores.length; i++) PlayerInfo('Rapid_$i', scores[i], '45'),
           ];
@@ -1309,7 +1309,7 @@ void main() {
 
       // Quiet ticks for > 90s expire rapid-map proof cleanly.
       var nowMs = 7000;
-      late RosterView expired;
+      late FilteredPlayers expired;
       for (var i = 0; i < 11; i++) {
         nowMs += 9500;
         expired = filter.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_map3', max: 32), family: 'q3', gameKey: 'cod2', nowMs: nowMs, tv: false, commit: true);
@@ -1318,7 +1318,7 @@ void main() {
       expect(expired.hidden, 0);
 
       // T7: Cached alternating A -> B -> A -> B snapshot replay never proves rapid-map mode.
-      final replayFilter = RosterFilter();
+      final replayFilter = FakePlayerFilter();
       final snapA = _q3Tick(mkRapid([120, 95, 84, 73, 62, 51]), map: 'mp_a', max: 24);
       final snapB = _q3Tick(mkRapid([40, 28, 35, 19, 44, 31]), map: 'mp_b', max: 24);
       for (var step = 0; step < 6; step++) {
@@ -1335,14 +1335,14 @@ void main() {
       }
 
       // Rapid-map proof must NOT self-renew on non-qualifying score rises within the 45s window.
-      final noRenew = RosterFilter();
+      final noRenew = FakePlayerFilter();
       noRenew.apply(_q3Tick(mkRapid([120, 95, 84, 73, 62, 51]), map: 'mp_1', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       noRenew.apply(_q3Tick(mkRapid([40, 28, 35, 19, 44, 31]), map: 'mp_2', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
       final p0 = noRenew.apply(_q3Tick(mkRapid([90, 12, 18, 80, 21, 11]), map: 'mp_3', max: 24), family: 'q3', gameKey: 'cod2', nowMs: 7000, tv: false, commit: true);
       expect(p0.filtering, isTrue);
       // Distinct non-qualifying rising scores every 5s must expire at >90s from t=7000 (not extend to 135s).
       var t = 7000;
-      late RosterView after95s;
+      late FilteredPlayers after95s;
       for (var step = 1; step <= 20; step++) {
         t += 5000;
         after95s = noRenew.apply(
@@ -1361,7 +1361,7 @@ void main() {
     test('Q3 rapid-map low-overlap preservation, arrival/rolling drops, 3-map & dt<=10s guards, handover reset, and mixed-human safety', () {
       // 1. Proven rapid-map server stays locked through 2..4 survivor draws, 35% aggregate drops,
       //    and single-overlap zero rolls, while hiding returning/impossible-arrival fake pool members.
-      final filter = RosterFilter();
+      final filter = FakePlayerFilter();
       List<PlayerInfo> mk(Map<String, int> scores, {List<PlayerInfo> extra = const <PlayerInfo>[]}) => [
             for (final e in scores.entries) PlayerInfo(e.key, e.value, '45'),
             ...extra,
@@ -1455,7 +1455,7 @@ void main() {
       expect(zeroReset.hidden, 0);
 
       // 2. Proven rapid-map server handing over to a brand-new real roster (0 known names) resets and hides nobody.
-      final fHandover = RosterFilter();
+      final fHandover = FakePlayerFilter();
       fHandover.apply(_q3Tick(mk({'F1': 80, 'F2': 75, 'F3': 70, 'F4': 65, 'F5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       fHandover.apply(_q3Tick(mk({'F1': 40, 'F2': 35, 'F3': 82, 'F4': 25, 'F5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
       expect(
@@ -1475,7 +1475,7 @@ void main() {
       expect(handover.hidden, 0);
 
       // 3. Stale cache mp_a + live-scoring mp_b (only 2 distinct maps) NEVER proves rapid-map mode.
-      final fStale = RosterFilter();
+      final fStale = FakePlayerFilter();
       final snapA = _q3Tick(mk({'A1': 60, 'A2': 50, 'A3': 45, 'A4': 40, 'A5': 35}), map: 'mp_a', max: 32);
       fStale.apply(snapA, family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       fStale.apply(_q3Tick(mk({'A1': 30, 'A2': 25, 'A3': 20, 'A4': 18, 'A5': 15}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
@@ -1486,7 +1486,7 @@ void main() {
       expect(staleRes.hidden, 0);
 
       // 4. Map changes separated by > 10s (12s polling gap) never count as rapid transitions.
-      final fGap = RosterFilter();
+      final fGap = FakePlayerFilter();
       fGap.apply(_q3Tick(mk({'G1': 90, 'G2': 80, 'G3': 70, 'G4': 60, 'G5': 50}), map: 'mp_1', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       fGap.apply(_q3Tick(mk({'G1': 40, 'G2': 35, 'G3': 30, 'G4': 25, 'G5': 20}), map: 'mp_2', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 13000, tv: false, commit: true);
       final gapRes = fGap.apply(_q3Tick(mk({'G1': 15, 'G2': 12, 'G3': 10, 'G4': 8, 'G5': 5}), map: 'mp_3', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 25000, tv: false, commit: true);
@@ -1494,7 +1494,7 @@ void main() {
       expect(fGap.rapidMapMode, isFalse);
 
       // 5. Mixed real humans stay visible through steady scoring, rename, bot->human flip, clipped 1-tick absence, and duplicate names.
-      final fMixed = RosterFilter();
+      final fMixed = FakePlayerFilter();
       fMixed.apply(
         _q3Tick(
           mk(
@@ -1566,7 +1566,7 @@ void main() {
 
       // 7. Slot-only change with global score collapse (199 -> 5) clears rapid proof on commit,
       //    never hides on commit: false read-only projection, and also resets across a >10s polling gap.
-      final fSlotReset = RosterFilter();
+      final fSlotReset = FakePlayerFilter();
       fSlotReset.apply(_q3Tick(mk({'F1': 80, 'F2': 75, 'F3': 70, 'F4': 65, 'F5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       fSlotReset.apply(_q3Tick(mk({'F1': 40, 'F2': 35, 'F3': 82, 'F4': 25, 'F5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
       expect(
@@ -1606,7 +1606,7 @@ void main() {
       expect(slotCollapsed.hidden, 0);
 
       // 8. Settled same-map server with distinct non-replay qualifying drops past 45s does NOT renew rapid proof indefinitely.
-      final fSettle = RosterFilter();
+      final fSettle = FakePlayerFilter();
       fSettle.apply(_q3Tick(mk({'S1': 80, 'S2': 75, 'S3': 70, 'S4': 65, 'S5': 60}), map: 'mp_a', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 1000, tv: false, commit: true);
       fSettle.apply(_q3Tick(mk({'S1': 40, 'S2': 35, 'S3': 82, 'S4': 25, 'S5': 74}), map: 'mp_b', max: 32), family: 'q3', gameKey: 'cod2', nowMs: 4000, tv: false, commit: true);
       expect(
@@ -1616,7 +1616,7 @@ void main() {
       // Stay on mp_c for 180s with unique, non-replayed qualifying drops every 9s: after >45s without map transitions,
       // drops stop renewing rapid proof, so rapid mode expires cleanly within 90s of last corroborated renewal.
       var ts = 7000;
-      late RosterView settledEnd;
+      late FilteredPlayers settledEnd;
       for (var step = 1; step <= 20; step++) {
         ts += 9000;
         final scores = step.isOdd
@@ -1631,7 +1631,7 @@ void main() {
 
     test('clean-control hardening: mixed NaN A2S, <3-survivor bounce, Q3 cross-map isolation, zero-drop isolation, and dup [3,9]->[0,3]', () {
       // 1. A2S mixed valid/NaN wire durations never manufacture vanished/returning ghosts.
-      final fNan = RosterFilter();
+      final fNan = FakePlayerFilter();
       for (var tick = 0; tick < 6; tick++) {
         final badNow = tick.isOdd;
         final dt = tick * 2.0;
@@ -1652,7 +1652,7 @@ void main() {
       }
 
       // 2. A2S stale-cache bounce with only 2 survivors + 3 returning leavers never proves in 1 event.
-      final fSmallBounce = RosterFilter();
+      final fSmallBounce = FakePlayerFilter();
       fSmallBounce.apply(
         _a2sTick([
           for (var i = 0; i < 5; i++) PlayerInfo('P_$i', i, _fmtTime(600 + i * 20), durationSec: 600.0 + i * 20),
@@ -1687,7 +1687,7 @@ void main() {
       expect(smallBounceRes.hidden, 0);
 
       // 3. Q3 cross-map transition with >= 5 non-zero survivors never contaminates ordinary 0..20 proof.
-      final fCrossMap = RosterFilter();
+      final fCrossMap = FakePlayerFilter();
       List<PlayerInfo> q3Players(List<int> s) => [for (var i = 0; i < s.length; i++) PlayerInfo('H_$i', s[i], '30')];
       fCrossMap.apply(_q3Tick(q3Players([10, 11, 12, 15, 16]), map: 'mp_a'), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
       fCrossMap.apply(_q3Tick(q3Players([7, 8, 12, 15, 16]), map: 'mp_b'), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
@@ -1696,7 +1696,7 @@ void main() {
       expect(cmRes.hidden, 0);
 
       // 4. Q3 zero-drops never satisfy the ordinary 0..20 server proof gate.
-      final fZero = RosterFilter();
+      final fZero = FakePlayerFilter();
       fZero.apply(_q3Tick(q3Players([10, 11, 12, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
       fZero.apply(_q3Tick(q3Players([7, 8, 12, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
       final zeroRes = fZero.apply(_q3Tick(q3Players([0, 0, 9, 20])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);
@@ -1704,7 +1704,7 @@ void main() {
       expect(zeroRes.hidden, 0);
 
       // 5. Q3 duplicate leave/join [3, 9] -> [0, 3] never hides humans on an already-proven server.
-      final fDup = RosterFilter();
+      final fDup = FakePlayerFilter();
       List<PlayerInfo> mkDup(List<int> bots, List<int> dup) => [
             for (var i = 0; i < bots.length; i++) PlayerInfo('B_$i', bots[i], '40'),
             for (final s in dup) PlayerInfo('SameName', s, '25'),
@@ -1716,7 +1716,7 @@ void main() {
       expect(dupRes.visible.where((p) => p.name == 'SameName').length, 2);
 
       // 6. Q3 duplicate group [5, 9] -> [5, 7] (single -2 drop) on a proven server must NOT hide both players.
-      final fDup2 = RosterFilter();
+      final fDup2 = FakePlayerFilter();
       fDup2.apply(_q3Tick(mkDup([15, 14, 16, 12], [5, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 1000, tv: false, commit: true);
       fDup2.apply(_q3Tick(mkDup([11, 18, 12, 15], [5, 9])), family: 'q3', gameKey: 'callofduty4', nowMs: 3000, tv: false, commit: true);
       final dupSmall = fDup2.apply(_q3Tick(mkDup([17, 11, 18, 11], [5, 7])), family: 'q3', gameKey: 'callofduty4', nowMs: 5000, tv: false, commit: true);

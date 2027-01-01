@@ -12,6 +12,7 @@ import '../widgets/controls.dart' show CheckLabel, Label;
 import '../widgets/menus.dart';
 import '../widgets/two_lines.dart';
 import 'details_band.dart' show naturalCompare;
+import 'fake_player_fade.dart' show fakePlayerSuffix;
 
 /// Translated detail label with trailing colon, reusing existing base keys.
 String infoDetailLabel(String key) => switch (key) {
@@ -83,10 +84,13 @@ class InfoBody2003 extends StatelessWidget {
     required this.pings,
     required this.lines,
     required this.playerRows,
+    this.playerRowMeta = const <(bool, double)>[],
     this.playerLastHeader = 'Ping',
     required this.playersHint,
     this.hiddenFake = 0,
     this.checking = false,
+    this.fakeStatus = '',
+    this.fakeStatusTip = '',
     required this.cvarsOpen,
     required this.cvars,
     required this.cvarsHint,
@@ -113,10 +117,13 @@ class InfoBody2003 extends StatelessWidget {
   final List<int> pings;
   final List<(String, String)> lines;
   final List<(String, String, String)> playerRows;
+  final List<(bool, double)> playerRowMeta;
   final String playerLastHeader;
   final String playersHint;
   final int hiddenFake;
   final bool checking;
+  final String fakeStatus;
+  final String fakeStatusTip;
   final bool cvarsOpen;
   final List<List<String>> cvars;
   final String cvarsHint;
@@ -245,6 +252,14 @@ class InfoBody2003 extends StatelessWidget {
     Widget at(double x, double y, double w, double hh, Widget child) =>
         Positioned(left: x, top: y + dy, width: math.max(0.0, w), height: math.max(0.0, hh), child: child);
 
+    final resolvedStatus = fakeStatus.isNotEmpty
+        ? tr(fakeStatus)
+        : (hiddenFake > 0 ? tr('Fake players hidden') : (checking ? tr('Checking players...') : ''));
+    final resolvedStatusTip = fakeStatusTip.isNotEmpty
+        ? tr(fakeStatusTip)
+        : (hiddenFake > 0 ? tr(hiddenFake == 1 ? '1 fake player hidden' : '$hiddenFake fake players hidden') : '');
+    final statusX = 20 + Px.measure('Players on this server:') + 8;
+    final statusAvailW = (mainW - 20) - statusX;
     return ColoredBox(
       color: s.window,
       child: Stack(
@@ -273,6 +288,8 @@ class InfoBody2003 extends StatelessWidget {
                 labelTop,
                 hiddenFake,
                 checking,
+                resolvedStatus,
+                resolvedStatusTip,
                 s,
                 Px.look,
                 Lang.changes.value,
@@ -323,30 +340,29 @@ class InfoBody2003 extends StatelessWidget {
                 }
                 canvas.restore();
                 Px.draw(canvas, 'Players on this server:', s.base, 20, labelTop + 12);
-                if (hiddenFake > 0 || checking) {
-                  final xStatus = 20 + Px.measure('Players on this server:') + 8;
-                  final availW = (mainW - 20) - xStatus;
-                  if (availW > 8) {
-                    final hiddenStr = hiddenFake > 0 ? tr('$hiddenFake fake hidden') : '';
-                    final checkStr = checking ? tr('Checking players...') : '';
-                    var status = <String>[
-                      if (hiddenStr.isNotEmpty) hiddenStr,
-                      if (checkStr.isNotEmpty) checkStr,
-                    ].join(', ');
-                    if (hiddenStr.isNotEmpty && checkStr.isNotEmpty && Px.measure(status, size: 11, raw: true) > availW) {
-                      status = hiddenStr;
-                    }
-                    canvas
-                      ..save()
-                      ..clipRect(Rect.fromLTWH(xStatus, labelTop - 2, availW, 18));
-                    Px.draw(canvas, status, s.dim, xStatus, labelTop + 12, size: 11, raw: true);
-                    canvas.restore();
-                  }
+                if (resolvedStatus.isNotEmpty && statusAvailW > 8) {
+                  canvas
+                    ..save()
+                    ..clipRect(Rect.fromLTWH(statusX, labelTop - 2, statusAvailW, 18));
+                  Px.draw(canvas, resolvedStatus, s.dim, statusX, labelTop + 12, size: 11, raw: true);
+                  canvas.restore();
                 }
               },
             ),
             ),
           ),
+          if (resolvedStatus.isNotEmpty && resolvedStatusTip.isNotEmpty && statusAvailW > 8)
+            Positioned(
+              left: statusX,
+              top: labelTop + dy - 1,
+              width: math.min(statusAvailW, Px.measure(resolvedStatus, size: 11, raw: true) + 4),
+              height: 16,
+              child: HoverTip(
+                message: () => resolvedStatusTip,
+                raw: true,
+                child: const SizedBox.expand(),
+              ),
+            ),
           at(fieldX, 42, fieldR - fieldX, 22, PxValue(plain, key: const ValueKey<String>('info-field:Server'), runs: _runs(name, s, c))),
           at(fieldX, 70, fieldR - fieldX, 22, PxValue(game, key: const ValueKey<String>('info-field:Game'))),
           at(fieldX, 98, fieldR - fieldX, 22, PxValue(address, key: const ValueKey<String>('info-field:IP Address'), lock: locked)),
@@ -373,11 +389,18 @@ class InfoBody2003 extends StatelessWidget {
                       colX: <double>[0, nameX - 8, -150, -80],
                       rows: <PxRow>[
                         for (var i = 0; i < playerRows.length; i++)
-                          PxRow(
-                            <String>['${i + 1}', nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3],
-                            dimFirst: true,
-                            runs: <int, List<(String, Color?)>>{1: ?_runs(playerRows[i].$1, s, c)},
-                          ),
+                          () {
+                            final meta = i < playerRowMeta.length ? playerRowMeta[i] : (false, 1.0);
+                            final isFake = meta.$1;
+                            return PxRow(
+                              <String>['${i + 1}', nameRuns(playerRows[i].$1).map((x) => x.$1).join(), playerRows[i].$2, playerRows[i].$3],
+                              dimFirst: true,
+                              dimAll: isFake,
+                              opacity: meta.$2,
+                              suffixes: isFake ? const <int, String>{1: fakePlayerSuffix} : const <int, String>{},
+                              runs: isFake ? const <int, List<(String, Color?)>>{} : <int, List<(String, Color?)>>{1: ?_runs(playerRows[i].$1, s, c)},
+                            );
+                          }(),
                       ],
                       hint: playersHint,
                       compare: naturalCompare,
