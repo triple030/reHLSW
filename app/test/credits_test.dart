@@ -19,7 +19,7 @@ void main() {
   group('Credits (S98k)', () {
     test('lines: version, headings, https links anywhere in a line, gaps; no dead masters or trace of the reference tool', () {
       final l = creditsLines('1.0.0');
-      expect(l[0].text, 'Copyright (C) 2026 triple030 and reHLSW contributors');
+      expect(l[0].text, 'Copyright (C) 2026 triple and reHLSW contributors');
       expect(l[1].text, 'Licensed under GNU AGPL-3.0-or-later. Comes with ABSOLUTELY NO WARRANTY.');
       expect(l[2].text, 'Source code: github.com/triple030/reHLSW');
       expect(l[2].pieces.last, (text: 'github.com/triple030/reHLSW', url: 'https://github.com/triple030/reHLSW'));

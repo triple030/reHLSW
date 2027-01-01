@@ -1,7 +1,7 @@
 /// The text of the Credits window: "# " a heading, `[name](https://address)` a link
 /// anywhere in a line, an empty line a gap, `{version}` the version.
 const String creditsText = '''
-Copyright (C) 2026 triple030 and reHLSW contributors
+Copyright (C) 2026 triple and reHLSW contributors
 Licensed under GNU AGPL-3.0-or-later. Comes with ABSOLUTELY NO WARRANTY.
 Source code: [github.com/triple030/reHLSW](https://github.com/triple030/reHLSW)
 

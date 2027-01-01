@@ -45,7 +45,7 @@ This document governs only voluntary upstream contributions submitted to this re
 
 You retain copyright in your contributions. This is a non-exclusive license grant, not a copyright assignment.
 
-By submitting a pull request, patch, or other original contribution to source code, build scripts, tools, or tests, you license your contribution to the project and its users under `AGPL-3.0-or-later`, and you grant the project maintainer (`triple030`) a perpetual, worldwide, non-exclusive, irrevocable, royalty-free, transferable, and sublicensable license to use, reproduce, modify, distribute, make available to the public, and relicense your contribution under other OSI-approved open-source licenses.
+By submitting a pull request, patch, or other original contribution to source code, build scripts, tools, or tests, you license your contribution to the project and its users under `AGPL-3.0-or-later`, and you grant the project maintainer (`triple`) a perpetual, worldwide, non-exclusive, irrevocable, royalty-free, transferable, and sublicensable license to use, reproduce, modify, distribute, make available to the public, and relicense your contribution under other OSI-approved open-source licenses.
 
 If your submission includes properly attributed third-party code under a compatible open-source license, that third-party work remains governed by its own compatible license rather than the OSI-relicensing grant above.
 

@@ -15,7 +15,7 @@ Third-party game icons under `assets/icons/games/` and public-domain flags (`ass
 
 All first-party source code and first-party icon and logo files in this repository are licensed under the GNU Affero General Public License v3.0 or later ([LICENSE.txt](LICENSE.txt)). Prior copyright grants on released versions (including `v1.0.0` and `v1.1.0`) remain unchanged.
 
-In accordance with Section 7(e) of the GNU AGPL-3.0, the copyright license does not grant any rights under trademark law to use the `reHLSW` name, app icons, logos, or wordmarks as product branding. All trademark and official branding rights in the `reHLSW` name and visual identity are reserved by the project maintainer (`triple030`).
+In accordance with Section 7(e) of the GNU AGPL-3.0, the copyright license does not grant any rights under trademark law to use the `reHLSW` name, app icons, logos, or wordmarks as product branding. All trademark and official branding rights in the `reHLSW` name and visual identity are reserved by the project maintainer (`triple`).
 
 ## Permitted uses
 
