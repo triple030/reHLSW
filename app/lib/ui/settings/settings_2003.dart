@@ -8,6 +8,8 @@ import '../../core/geo_service.dart';
 import '../../core/host_caps.dart';
 import '../../core/lang.dart' show Lang, tr;
 import '../../core/settings_controller.dart';
+import '../../theme/kit.dart' show SkinKit;
+import '../../theme/theme.dart';
 import '../classic/px2003.dart';
 import '../home/about_windows.dart';
 import '../servers/bottom_parts.dart' show ChoiceBox;
@@ -90,8 +92,19 @@ class SettingsShell2003 extends StatelessWidget {
   /// The page of a tab other than Interface.
   final Widget Function(SettingsTab tab) page;
 
+  static final Map<(plat.SizePreset, SkinKit?), RehlswMetrics> _normMetricsCache =
+      <(plat.SizePreset, SkinKit?), RehlswMetrics>{};
+
+  static RehlswMetrics _normalizedMetrics(plat.SizePreset preset, SkinKit? kit) =>
+      _normMetricsCache.putIfAbsent((preset, kit), () {
+        final base = metricsFor(preset: preset, textPx: 0);
+        return kit == null ? base : kit.chrome(base);
+      });
+
   @override
   Widget build(BuildContext context) {
+    final c = RehlswTheme.of(context);
+    final m = RehlswTheme.metricsOf(context);
     final s = S3.of(context);
     final hasApply = ctl.tab == SettingsTab.interfaceTab;
     var x = 8.0;
@@ -115,7 +128,7 @@ class SettingsShell2003 extends StatelessWidget {
       x += Tab2003.widthOf(tab.label);
     }
     final tabsEnd = x;
-    return ColoredBox(
+    final shell = ColoredBox(
       key: const ValueKey<String>('settings-window'),
       color: s.window,
       child: LayoutBuilder(
@@ -178,6 +191,23 @@ class SettingsShell2003 extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+    final norm = m.layout != 1.0 || m.textSize != 0;
+    final effMetrics = norm ? _normalizedMetrics(ctl.density, c.kit) : m;
+    final listExtra = RehlswTheme.listExtraOf(context);
+    final effText = norm
+        ? RehlswTextStyles(effMetrics, listExtra: listExtra, fontFamily: c.kit?.textFamily)
+        : RehlswTheme.textOf(context);
+    return RehlswTheme(
+      colors: c,
+      metrics: effMetrics,
+      text: effText,
+      listExtra: listExtra,
+      smoothWindows: RehlswTheme.smoothOf(context),
+      child: DefaultTextStyle(
+        style: effText.body.copyWith(color: c.text),
+        child: shell,
       ),
     );
   }

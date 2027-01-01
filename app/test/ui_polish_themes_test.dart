@@ -514,4 +514,136 @@ void main() {
     await t.pumpWidget(const SizedBox());
     mTb.dispose();
   });
+
+  testWidgets('2003 Settings keeps clean non-overlapping layout at 1.0x, DPI textScaler 1.25x..2.0x, and max text zoom', (t) async {
+    await t.runAsync(loadRealFonts);
+    addTearDown(t.view.reset);
+
+    void expectNoOverlap(Rect a, Rect b, String reason) {
+      final inter = a.intersect(b);
+      expect(inter.width <= 0 || inter.height <= 0, isTrue, reason: '$reason (overlap ${inter.width.toStringAsFixed(1)}x${inter.height.toStringAsFixed(1)})');
+    }
+
+    final maxStep = plat.Settings().chatFont.range.max;
+    for (final (zoomStep, textScale, sz, label) in <(int, double, Size, String)>[
+      (0, 1.0, SettingsWindow.size2003, '1.0x normal'),
+      (0, 1.25, SettingsWindow.size2003, '1.25x DPI'),
+      (0, 1.5, SettingsWindow.size2003, '1.5x DPI'),
+      (0, 2.0, SettingsWindow.size2003, '2.0x DPI'),
+      (maxStep, 1.0, SettingsWindow.size2003, 'uxMaxText 560x570'),
+      (maxStep, 1.0, const Size(560, 514), 'uxMaxText 560x514'),
+    ]) {
+      final settings = plat.Settings()
+        ..zoomStep = zoomStep
+        ..set('ui.skin', '2003')
+        ..set('ui.theme', '2003 Original');
+      final ui = UiSettings(settings);
+      final sctl = SettingsController(ui: ui, catalog: catalog, fs: plat.MemFs(), userDir: '/user');
+      addTearDown(sctl.dispose);
+      // Select Quake 3 on Master Servers so the non-Steam Default button is shown.
+      sctl.selectMasterByKey('quake3');
+
+      t.view.physicalSize = Size(sz.width + 40, sz.height + 40);
+      t.view.devicePixelRatio = 1;
+
+      Widget host() => MediaQuery(
+        data: MediaQueryData.fromView(t.view).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Skin(
+            ui: ui,
+            child: Overlay(
+              key: UniqueKey(),
+              initialEntries: <OverlayEntry>[
+                OverlayEntry(
+                  builder: (_) => Center(
+                    child: SizedBox(
+                      width: sz.width,
+                      height: sz.height,
+                      child: SettingsWindow(ctl: sctl, iconOf: (_) => 'quake3', onClose: () {}),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // 1. Interface tab: auto-refresh dropdown never overlaps GeoIP checkboxes; all 5 combos stay inside window.
+      sctl.tab = SettingsTab.interfaceTab;
+      await t.pumpWidget(host());
+      await t.pump();
+      expect(t.takeException(), isNull, reason: 'Interface $label');
+
+      final winRect = t.getRect(_k('settings-window'));
+      final autoRefresh = t.getRect(_k('settings:auto-refresh-seconds'));
+      final splitEu = t.getRect(_k('settings:split-eu-regions'));
+      final filterCountry = t.getRect(_k('settings:filter-by-country'));
+      expectNoOverlap(autoRefresh, splitEu, 'Interface auto-refresh vs split-eu-regions ($label)');
+      expectNoOverlap(autoRefresh, filterCountry, 'Interface auto-refresh vs filter-by-country ($label)');
+      expect(autoRefresh.width, 64.0, reason: '2003 auto-refresh keeps 64 px width ($label)');
+      expect(autoRefresh.right, lessThan(splitEu.left), reason: 'auto-refresh stays left of right column ($label)');
+      for (final key in const <String>['settings:skin', 'settings:theme', 'settings:density', 'settings:start-window']) {
+        expect(t.getRect(_k(key)).right, lessThanOrEqualTo(winRect.right - 9), reason: '$key stays inside 2003 frame ($label)');
+      }
+
+      // 2. Master Servers tab: Default button never overlaps bottom New game... button.
+      sctl.tab = SettingsTab.masters;
+      await t.pumpWidget(host());
+      await t.pump();
+      expect(t.takeException(), isNull, reason: 'Masters $label');
+
+      final mastersDefault = t.getRect(_k('settings:masters-default'));
+      final newGame = t.getRect(_k('settings:masters:New game...'));
+      expectNoOverlap(mastersDefault, newGame, 'Masters Default vs New game... ($label)');
+      expect(mastersDefault.bottom, lessThanOrEqualTo(newGame.top), reason: 'Masters Default sits above bottom bar ($label)');
+
+      await t.pumpWidget(const SizedBox());
+    }
+
+    // 3. Live zoom transition (0 -> maxStep -> 0) keeps SettingsMastersTab mounted without dropping unsaved edits.
+    final liveSettings = plat.Settings()
+      ..set('ui.skin', '2003')
+      ..set('ui.theme', '2003 Original');
+    final liveUi = UiSettings(liveSettings);
+    final liveCtl = SettingsController(ui: liveUi, catalog: catalog, fs: plat.MemFs(), userDir: '/user')
+      ..selectMasterByKey('quake3')
+      ..tab = SettingsTab.masters;
+    addTearDown(liveCtl.dispose);
+    t.view.physicalSize = const Size(600, 610);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Skin(
+          ui: liveUi,
+          child: Overlay(
+            initialEntries: <OverlayEntry>[
+              OverlayEntry(
+                builder: (_) => Center(
+                  child: SizedBox(
+                    width: SettingsWindow.size2003.width,
+                    height: SettingsWindow.size2003.height,
+                    child: SettingsWindow(ctl: liveCtl, iconOf: (_) => 'quake3', onClose: () {}),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    final editFinder = _k('settings:masters-edit');
+    await t.enterText(editFinder, 'custom.master.example:27950');
+    await t.pump();
+    liveUi.stepText(maxStep);
+    await t.pump();
+    expect(t.widget<EditableText>(editFinder).controller.text, 'custom.master.example:27950');
+    liveUi.resetText();
+    await t.pump();
+    expect(t.widget<EditableText>(editFinder).controller.text, 'custom.master.example:27950');
+    await t.pumpWidget(const SizedBox());
+  });
 }
