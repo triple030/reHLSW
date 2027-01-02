@@ -130,8 +130,8 @@ class _IoLogSocket implements CloseableLogSocket, LocalIpsLogSocket {
   void close() {
     if (_closed) return;
     _closed = true;
-    unawaited(_sub.cancel());
     s.close();
+    unawaited(_sub.cancel());
     onClose?.call();
     _notifyWake();
   }

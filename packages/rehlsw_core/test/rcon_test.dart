@@ -930,7 +930,17 @@ map     : de_dust2 at: 0 x, 0 y, 0 z
       } finally {
         first.close();
       }
-      final reopened = await openLogSocket('127.0.0.1', port: fixedPort);
+      // Allow the OS event loop a brief moment to finish closing the underlying UDP descriptor.
+      LogSocket? reopened;
+      for (var attempt = 0; attempt < 20; attempt++) {
+        try {
+          reopened = await openLogSocket('127.0.0.1', port: fixedPort);
+          break;
+        } on LogPortInUseException {
+          if (attempt == 19) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 25));
+        }
+      }
       expect(reopened, isNotNull);
       expect(reopened!.port, fixedPort);
       reopened.close();

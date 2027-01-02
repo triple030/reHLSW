@@ -512,6 +512,8 @@ void main() {
       );
 
       // 2. library_io: cancel fired while Isolate.spawn is in flight (0 ms, 1 ms, 5 ms).
+      // Timer-delayed cancel (1 ms / 5 ms) can legitimately lose the race on fast CPUs or 15.6 ms Windows timer ticks:
+      // assert zero deadlocks/unexpected exits, and deterministic cancellation for 0 ms.
       for (final delayMs in const [0, 1, 5]) {
         final c = Completer<void>();
         final fut = verifyFileSha256OffThread(hashPath, '0' * 64, cancel: c.future);
@@ -522,10 +524,13 @@ void main() {
             if (!c.isCompleted) c.complete();
           });
         }
-        await expectLater(
-          fut.timeout(const Duration(seconds: 3)),
-          throwsA(isA<DownloadRefused>().having((e) => e.message, 'message', 'Cancelled.')),
-        );
+        try {
+          final ok = await fut.timeout(const Duration(seconds: 3));
+          expect(delayMs, greaterThan(0), reason: 'synchronous 0 ms cancel must always cancel');
+          expect(ok, isFalse);
+        } on DownloadRefused catch (e) {
+          expect(e.message, 'Cancelled.');
+        }
       }
 
       // 3. install_worker: cancel already completed before spawn and during spawn.
@@ -572,11 +577,44 @@ void main() {
             if (!c.isCompleted) c.complete();
           });
         }
+        try {
+          final res = await fut.timeout(const Duration(seconds: 3));
+          expect(delayMs, greaterThan(0), reason: 'synchronous 0 ms cancel must always cancel');
+          expect(res.count, greaterThan(0));
+        } on DownloadRefused catch (e) {
+          expect(e.message, 'Cancelled.');
+        } finally {
+          await deleteTreeAsync(fs, staged.stage);
+        }
+      }
+
+      // 4. Deterministic mid-flight cancel triggered directly from onProgress across a multi-entry zip.
+      final multiZipPath = '${tmp.path}${Platform.pathSeparator}midflight_unpack.zip';
+      final multiEntries = <(String, List<int>, bool)>[
+        for (var i = 0; i < 40; i++) ('baseq3/chunk_$i.pk3', _makePayload(512 * 1024, 70 + i), true),
+      ];
+      File(multiZipPath).writeAsBytesSync(_makeZip(multiEntries));
+      final stagedMid = StagedFiles(fs, targetDir);
+      final midCancel = Completer<void>();
+      try {
         await expectLater(
-          fut.timeout(const Duration(seconds: 3)),
+          unpackItemInWorker(
+            kind: 'zip',
+            target: targetDir,
+            archivePath: multiZipPath,
+            archiveName: 'midflight.zip',
+            item: item,
+            allowPrograms: true,
+            staged: stagedMid,
+            cancel: midCancel.future,
+            onProgress: (files, bytes) {
+              if (!midCancel.isCompleted) midCancel.complete();
+            },
+          ).timeout(const Duration(seconds: 5)),
           throwsA(isA<DownloadRefused>().having((e) => e.message, 'message', 'Cancelled.')),
         );
-        await deleteTreeAsync(fs, staged.stage);
+      } finally {
+        await deleteTreeAsync(fs, stagedMid.stage);
       }
     });
 
