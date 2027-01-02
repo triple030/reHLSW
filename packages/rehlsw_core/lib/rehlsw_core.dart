@@ -42,6 +42,7 @@ export 'src/lan/lan_scan.dart';
 export 'src/lan/lan_search.dart';
 export 'src/lan/lan_text.dart';
 export 'src/library/cod4_detection.dart';
+export 'src/library/cod4x_assets.dart';
 export 'src/library/library_download.dart';
 export 'src/library/game_actions.dart';
 export 'src/library/game_data.dart';
