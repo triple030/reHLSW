@@ -382,7 +382,10 @@ void main() {
       'NA High',
       'NA Low',
     ]);
+    expect(m.geoRegions, ['All', 'Asia East', 'EU', 'NA East']);
+    m.setSplitEuRegions(true);
     expect(m.geoRegions, ['All', 'Asia East', 'EU Central', 'EU North', 'NA East']);
+    m.setSplitEuRegions(false);
     expect(m.modes, ['All', 'Standard', 'Limited Gear', 'Infantry Only', 'Hardcore']);
 
     // Clicking Country again flips region order while keeping populated servers first inside each region

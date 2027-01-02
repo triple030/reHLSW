@@ -691,13 +691,25 @@ mixin _ServersModelMeta on _ServersModelBase {
   }
 
   /// Normalizes a region filter value for the active game/tab.
-  /// On non-WARDOGS tabs:
-  /// - When [splitEuRegions] is false, legacy or WARDOGS EU sub-regions map to `EU`.
-  /// - When [splitEuRegions] is true, EU sub-regions stay intact and broad `EU` / `Europe` falls back to `''` (`All`).
+  /// - On WARDOGS: collapses EU sub-regions to `EU` when [splitEuRegions] is false, keeps native EU sub-regions and
+  ///   maps broad `EU`/`Europe` to `''` (`All`) when [splitEuRegions] is true, and preserves non-EU labels verbatim.
+  /// - On non-WARDOGS tabs: maps EU sub-regions to `EU` when [splitEuRegions] is false, or keeps EU sub-regions and
+  ///   maps broad `EU`/`Europe` to `''` (`All`) when [splitEuRegions] is true.
   @override
   String _normalizeGeoRegion(String raw) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty || isWardogsGame) {
+    if (trimmed.isEmpty) {
+      return '';
+    }
+    if (isWardogsGame) {
+      final sub = euSubRegionLabelOf(trimmed);
+      if (sub.isNotEmpty) {
+        return splitEuRegions ? sub : GeoRegion.eu.label;
+      }
+      final lower = trimmed.toLowerCase();
+      if (lower == 'eu' || lower == 'europe') {
+        return splitEuRegions ? '' : GeoRegion.eu.label;
+      }
       return trimmed;
     }
     if (splitEuRegions) {

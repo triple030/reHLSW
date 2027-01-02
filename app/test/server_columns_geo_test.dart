@@ -339,11 +339,13 @@ void main() {
         ),
       );
       addTearDown(m.dispose);
+      m.setSplitEuRegions(true);
       m.chooseGame(wd.name);
       m.setFilters(geoRegion: 'EU North');
       expect(m.fGeoRegion, 'EU North');
       expect(m.selectedGeoRegion, 'EU North');
 
+      m.setSplitEuRegions(false);
       m.setTab(ServersTab.lists);
       expect(m.isWardogsGame, isFalse);
       expect(m.fGeoRegion, 'EU');
@@ -358,9 +360,11 @@ void main() {
 
       // Switching directly from WARDOGS to another game clears fGeoRegion cleanly.
       m.setTab(ServersTab.internet);
+      m.setSplitEuRegions(true);
       m.chooseGame(wd.name);
       m.setFilters(geoRegion: 'EU North');
       expect(m.fGeoRegion, 'EU North');
+      m.setSplitEuRegions(false);
       m.chooseGame('Half-Life (Steam)');
       expect(m.fGeoRegion, isEmpty);
       expect(m.selectedGeoRegion, 'All');
@@ -487,12 +491,80 @@ void main() {
       expect(m.geoRegions, broadChoices);
       expect(m.view.map((r) => r.rec.name).toSet(), <String>{'Frankfurt', 'Paris'});
 
-      // WARDOGS always shows its native server sub-regions regardless of splitEuRegions.
+      // WARDOGS respects splitEuRegions: collapses EU sub-regions to EU when off, splits when on, and preserves non-EU verbatim.
       m.chooseGame(wd.name);
       await pumpEventQueue();
-      expect(m.geoRegions, <String>['All', 'EU Central', 'EU North']);
+      expect(m.splitEuRegions, isFalse);
+      expect(m.geoRegions, <String>['All', 'EU']);
+      m.setFilters(geoRegion: 'EU');
+      expect(m.view.map((r) => r.rec.name).toSet(), <String>{'WD North', 'WD Central'});
+
+      // Off -> On with broad EU selected normalizes to All and never injects broad EU into choices.
       ctl.setSplitEuRegions(true);
+      expect(m.splitEuRegions, isTrue);
+      expect(m.fGeoRegion, isEmpty);
+      expect(m.selectedGeoRegion, 'All');
       expect(m.geoRegions, <String>['All', 'EU Central', 'EU North']);
+
+      // Selecting EU North narrows to WD North, and On -> Off collapses back to broad EU.
+      m.setFilters(geoRegion: 'EU North');
+      expect(m.view.map((r) => r.rec.name).toList(), <String>['WD North']);
+      ctl.setSplitEuRegions(false);
+      expect(m.splitEuRegions, isFalse);
+      expect(m.fGeoRegion, 'EU');
+      expect(m.selectedGeoRegion, 'EU');
+      expect(m.geoRegions, <String>['All', 'EU']);
+      expect(m.view.map((r) => r.rec.name).toSet(), <String>{'WD North', 'WD Central'});
+
+      // Tab round-trip and reload persistence keep splitEuRegions normalized on WARDOGS.
+      ctl.setSplitEuRegions(true);
+      m.setFilters(geoRegion: 'EU Central');
+      m.setTab(ServersTab.lists);
+      m.setTab(ServersTab.internet);
+      expect(m.fGeoRegion, 'EU Central');
+      expect(m.geoRegions, <String>['All', 'EU Central', 'EU North']);
+
+      final reloadedOff = model(
+        settings: plat.Settings()
+          ..set('srv.game.0', wd.name)
+          ..set('srv.f.geoRegion', 'EU North')
+          ..set('srv.splitEuRegions', '0'),
+      );
+      addTearDown(reloadedOff.dispose);
+      expect(reloadedOff.fGeoRegion, 'EU');
+      expect(reloadedOff.geoRegions, <String>['All', 'EU']);
+
+      final reloadedOn = model(
+        settings: plat.Settings()
+          ..set('srv.game.0', wd.name)
+          ..set('srv.f.geoRegion', 'EU')
+          ..set('srv.splitEuRegions', '1'),
+      );
+      addTearDown(reloadedOn.dispose);
+      expect(reloadedOn.fGeoRegion, isEmpty);
+      expect(reloadedOn.geoRegions, <String>['All']);
+
+      // Sync from another tab (persist: false) normalizes without writing settings back.
+      var saves = 0;
+      final tabSettings = plat.Settings()
+        ..set('srv.game.0', wd.name)
+        ..set('srv.f.geoRegion', 'EU Central')
+        ..set('srv.splitEuRegions', '1');
+      final tabModel = ServersModel(
+        catalog: catalog,
+        net: FakeNet(),
+        settings: tabSettings,
+        fs: plat.MemFs(),
+        userDir: '/user',
+        save: () => saves++,
+      );
+      addTearDown(tabModel.dispose);
+      expect(tabModel.fGeoRegion, 'EU Central');
+      saves = 0;
+      tabSettings.set('srv.splitEuRegions', '0');
+      tabModel.syncGeoSettings(persist: false);
+      expect(tabModel.fGeoRegion, 'EU');
+      expect(saves, 0);
     });
 
     testWidgets('Settings Split EU region toggle works live in Modern and 2003 skins and disables when GeoIP is off', (t) async {
@@ -1159,15 +1231,20 @@ void main() {
       expect(m.filtersAtReset, isTrue);
       expect(m.view.length, 4);
 
-      // WARDOGS always stays in native Region mode even when filterByCountry is ON.
+      // WARDOGS always stays in Region mode even when filterByCountry is ON (collapsing EU when splitEuRegions is off).
       m.setFilters(geoCountry: 'Germany');
       m.chooseGame(wd.name);
       await pumpEventQueue();
       expect(m.fGeoCountry, isEmpty);
       expect(m.geoCountryFilterActive, isFalse);
+      expect(m.geoRegions, const <String>['All', 'EU']);
+      m.setFilters(geoRegion: 'EU');
+      expect(m.view.map((r) => r.rec.name).toSet(), <String>{'WD North', 'WD Central'});
+      m.setSplitEuRegions(true);
       expect(m.geoRegions, const <String>['All', 'EU Central', 'EU North']);
       m.setFilters(geoRegion: 'EU North');
       expect(m.view.map((r) => r.rec.name).toList(), <String>['WD North']);
+      m.setSplitEuRegions(false);
 
       // Reset to defaults disables filterByCountry and clears any country filter.
       m.chooseGame('Half-Life (Steam)');

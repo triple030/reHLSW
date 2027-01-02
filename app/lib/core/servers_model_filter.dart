@@ -786,29 +786,32 @@ mixin _ServersModelFilter on _ServersModelBase {
     return ['All', ...out.take(200)];
   }
 
-  /// Geographic region choices: WARDOGS lists its server regions; other games use offline GeoIP regions.
+  /// Geographic region choices: WARDOGS lists its server regions (collapsing EU sub-regions to `EU` when
+  /// [splitEuRegions] is false); other games use offline GeoIP regions.
   List<String> get geoRegions {
     if (isWardogsGame) {
       final seen = <String>{};
       final keys = <String, String>{};
       final out = <String>[];
+      void addRegion(String raw) {
+        final norm = _normalizeGeoRegion(raw);
+        if (norm.isEmpty) return;
+        final lower = norm.toLowerCase();
+        if (seen.add(lower)) {
+          keys[norm] = lower;
+          out.add(norm);
+        }
+      }
+
       final source = _source;
       for (var i = 0; i < source.length; i++) {
         final reg = source[i].row.effectiveWardogsRegion;
         if (reg.isNotEmpty) {
-          final lower = reg.toLowerCase();
-          if (seen.add(lower)) {
-            keys[reg] = lower;
-            out.add(reg);
-          }
+          addRegion(reg);
         }
       }
       if (fGeoRegion.isNotEmpty) {
-        final lower = fGeoRegion.toLowerCase();
-        if (seen.add(lower)) {
-          keys[fGeoRegion] = lower;
-          out.add(fGeoRegion);
-        }
+        addRegion(fGeoRegion);
       }
       out.sort((a, b) => keys[a]!.compareTo(keys[b]!));
       return <String>['All', ...out];

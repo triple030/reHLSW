@@ -182,6 +182,7 @@ Future<void> main() async {
       Lang.load(langs, settings.language);
     }
     GeoService.instance.setEnabled(settings.getBool(GeoService.enabledSettingKey, true));
+    model.syncGeoSettings(persist: false);
     model.syncHideFakePlayers(persist: false);
     ui.notifyThemesChanged();
     model.touched();
