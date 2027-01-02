@@ -27,6 +27,8 @@ class MapPreviewSpec {
     this.subdirs = const <String>[],
     this.pk3Prefixes = const <String>['levelshots'],
     this.tryCcSuffix = false,
+    this.squareDisplayAspect,
+    this.squareDisplayMaxEdge,
   });
 
   final String key;
@@ -41,6 +43,25 @@ class MapPreviewSpec {
 
   /// Try `<map>_cc` levelshot fallback (Wolfenstein: Enemy Territory command map shots).
   final bool tryCcSuffix;
+
+  /// Optional display aspect ratio (`width / height`) for square (`width == height`) archive/game textures
+  /// that the game engine renders stretched onto a 4:3 or 16:9 loading screen.
+  final double? squareDisplayAspect;
+
+  /// Optional maximum square edge eligible for [squareDisplayAspect] correction (e.g. `128` for stock Quake 3
+  /// `128x128` levelshots so `512x512` wireframe pro maps stay square).
+  final int? squareDisplayMaxEdge;
+}
+
+/// Returns the square display aspect ratio to apply for [spec] and original texture dimensions, or null when
+/// the image should keep its stored aspect ratio.
+double? squareDisplayAspectFor(MapPreviewSpec? spec, int width, int height) {
+  final aspect = spec?.squareDisplayAspect;
+  if (aspect == null || !aspect.isFinite || aspect <= 0) return null;
+  if (width <= 0 || width != height) return null;
+  final maxEdge = spec?.squareDisplayMaxEdge;
+  if (maxEdge != null && width > maxEdge) return null;
+  return aspect;
 }
 
 /// All games supported by the local desktop map preview loader, keyed by catalog game key.
@@ -106,12 +127,15 @@ const Map<String, MapPreviewSpec> mapPreviewSpecs = <String, MapPreviewSpec>{
     kind: MapPreviewKind.pk3,
     steamAppIds: <int>[2200],
     subdirs: <String>['missionpack', 'baseq3'],
+    squareDisplayAspect: 4 / 3,
+    squareDisplayMaxEdge: 128,
   ),
   'rtcw': MapPreviewSpec(
     key: 'rtcw',
     kind: MapPreviewKind.pk3,
     steamAppIds: <int>[9010],
     subdirs: <String>['main'],
+    squareDisplayAspect: 4 / 3,
   ),
   'wolfenstein_et': MapPreviewSpec(
     key: 'wolfenstein_et',
@@ -166,12 +190,14 @@ const Map<String, MapPreviewSpec> mapPreviewSpecs = <String, MapPreviewSpec>{
     kind: MapPreviewKind.pk3,
     steamAppIds: <int>[2620],
     subdirs: <String>['main'],
+    squareDisplayAspect: 4 / 3,
   ),
   'callofduty_uo': MapPreviewSpec(
     key: 'callofduty_uo',
     kind: MapPreviewKind.pk3,
     steamAppIds: <int>[2640],
     subdirs: <String>['uo', 'main'],
+    squareDisplayAspect: 4 / 3,
   ),
 
   // Wave 2 optional: Call of Duty 2 / 4 (.iwd / .iwi)
@@ -180,12 +206,14 @@ const Map<String, MapPreviewSpec> mapPreviewSpecs = <String, MapPreviewSpec>{
     kind: MapPreviewKind.iwd,
     steamAppIds: <int>[2630],
     subdirs: <String>['main'],
+    squareDisplayAspect: 16 / 9,
   ),
   'callofduty4': MapPreviewSpec(
     key: 'callofduty4',
     kind: MapPreviewKind.iwd,
     steamAppIds: <int>[7940],
     subdirs: <String>['main'],
+    squareDisplayAspect: 16 / 9,
   ),
 
   // Wave 2 optional: Battlefield 2 / 2142

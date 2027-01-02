@@ -9,6 +9,10 @@ void setMapPreviewUserDataDir(String? dir) {}
 
 void setDefaultMapPreviewUserDataDir(String? dir) {}
 
+void setMapPreviewShippedDataDir(String? dir) {}
+
+void setDefaultMapPreviewShippedDataDir(String? dir) {}
+
 bool supportsMapPreviewGame(String game) => _testLoader != null;
 
 bool hasLocalMapPreviewAssets(String game) => false;

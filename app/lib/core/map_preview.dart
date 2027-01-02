@@ -15,6 +15,7 @@ export 'map_preview_catalog.dart'
         normalizeMapPreviewGameKey,
         resolveMapshotGameKey,
         sanitizeMapshotSegment,
+        squareDisplayAspectFor,
         userMapshotCandidates,
         wardogsMapshotCandidates;
 
@@ -27,6 +28,12 @@ abstract final class MapPreviewLoader {
 
   /// Sets the user data directory only if no directory has been explicitly configured yet.
   static void setDefaultUserDataDir(String? dir) => impl.setDefaultMapPreviewUserDataDir(dir);
+
+  /// Configures the read-only shipped data directory so `<shippedDataDir>/mapshots/<gameKey>/` is used as a fallback.
+  static void setShippedDataDir(String? dir) => impl.setMapPreviewShippedDataDir(dir);
+
+  /// Sets the shipped data directory only if no directory has been explicitly configured yet.
+  static void setDefaultShippedDataDir(String? dir) => impl.setDefaultMapPreviewShippedDataDir(dir);
 
   static bool supportsGame(String game) => impl.supportsMapPreviewGame(game);
 

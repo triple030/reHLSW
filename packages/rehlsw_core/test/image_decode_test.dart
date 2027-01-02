@@ -328,5 +328,43 @@ void main() {
       expect(scaled.height, 480);
       expect(scaled.rgba.sublist(0, 4), [40, 120, 200, 255]);
     });
+
+    test('downsampleRgba resamples square textures to targetAspect without upscaling or distorting non-square', () {
+      DecodedImage solid(int w, int h) {
+        final rgba = Uint8List(w * h * 4);
+        for (var i = 0; i < rgba.length; i += 4) {
+          rgba[i] = 10;
+          rgba[i + 1] = 20;
+          rgba[i + 2] = 30;
+          rgba[i + 3] = 255;
+        }
+        return DecodedImage(width: w, height: h, rgba: rgba);
+      }
+
+      // 1024x1024 square -> 640x360 at 16/9 and 640x480 at 4/3.
+      final cod = downsampleRgba(solid(1024, 1024), maxEdge: 640, targetAspect: 16 / 9);
+      expect(cod.width, 640);
+      expect(cod.height, 360);
+      expect(cod.rgba.sublist(0, 4), [10, 20, 30, 255]);
+
+      final rtcw = downsampleRgba(solid(1024, 1024), maxEdge: 640, targetAspect: 4 / 3);
+      expect(rtcw.width, 640);
+      expect(rtcw.height, 480);
+
+      // 512x512 square -> 512x288 at 16/9 and 512x384 at 4/3 (no upscale).
+      final codSmall = downsampleRgba(solid(512, 512), maxEdge: 640, targetAspect: 16 / 9);
+      expect(codSmall.width, 512);
+      expect(codSmall.height, 288);
+
+      // 128x128 Q3 stock levelshot -> 128x96 at 4/3 (no upscale).
+      final q3 = downsampleRgba(solid(128, 128), maxEdge: 640, targetAspect: 4 / 3);
+      expect(q3.width, 128);
+      expect(q3.height, 96);
+
+      // Non-square 1024x512 ignores targetAspect and keeps native 2:1 proportion (640x320).
+      final nonSquare = downsampleRgba(solid(1024, 512), maxEdge: 640, targetAspect: 4 / 3);
+      expect(nonSquare.width, 640);
+      expect(nonSquare.height, 320);
+    });
   });
 }

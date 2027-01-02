@@ -18,7 +18,9 @@ SYSTEM = {
     'secur32.dll', 'userenv.dll', 'wininet.dll', 'winhttp.dll', 'dnsapi.dll', 'setupapi.dll', 'shcore.dll', 'netapi32.dll',
 }
 NEEDED = ['rehlsw.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat', 'data/flutter_assets/AssetManifest.bin',
-          'data/flutter_assets/NOTICES.Z', 'data/shipped/games/index.yml', 'data/shipped/lang/_template.txt']
+          'data/flutter_assets/NOTICES.Z', 'data/shipped/games/index.yml', 'data/shipped/lang/_template.txt',
+          'data/shipped/mapshots/wardogs/bakurani.jpg', 'data/shipped/mapshots/wardogs/ozeti.jpg',
+          'data/shipped/mapshots/wardogs/sabatulo.jpg', 'data/shipped/mapshots/wardogs/zestafona.jpg']
 APP_SO_WARN_MB = 14.0
 APP_SO_MAX_MB = 15.0
 FORBIDDEN = re.compile(r'(?i)(^|/)(settings\.json|library\.json|servers\.cache\.json|instance\.lock|\.env|errors\.log|'

@@ -201,6 +201,7 @@ Future<void> _start(List<String> args, ErrorLog log) async {
   final env = AppEnv.load(paths, errorLine: log.add);
   ShutdownHooks.register(env.closeNetwork);
   MapPreviewLoader.setUserDataDir(paths.user);
+  MapPreviewLoader.setShippedDataDir(paths.shipped);
   ShutdownHooks.register(MapPreviewLoader.clearCache);
   PerfProbe.mark('env');
   GeoService.instance.setEnabled(env.settings.getBool(GeoService.enabledSettingKey, true));

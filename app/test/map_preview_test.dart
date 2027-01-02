@@ -265,6 +265,7 @@ void main() {
   tearDown(() {
     MapPreviewLoader.setTestLoader(null);
     MapPreviewLoader.setUserDataDir(null);
+    MapPreviewLoader.setShippedDataDir(null);
     clearGameRootsForTest();
     MapPreviewLoader.clearCache();
     if (tmp.existsSync()) {
@@ -808,6 +809,187 @@ void main() {
         expect(MapPreviewLoader.supportsGame('arma3'), isFalse);
         expect(await MapPreviewLoader.load('arma3', 'escape'), isNull);
       }
+    });
+  });
+
+  test('squareDisplayAspectFor applies exact ratios for CoD/RtCW/Q3<=128 and leaves pro Q3 and other games untouched', () {
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('callofduty2'), 512, 512), closeTo(16 / 9, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('callofduty4'), 1024, 1024), closeTo(16 / 9, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('rtcw'), 512, 512), closeTo(4 / 3, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('callofduty'), 512, 512), closeTo(4 / 3, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('callofduty_uo'), 512, 512), closeTo(4 / 3, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('quake3'), 128, 128), closeTo(4 / 3, 1e-9));
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('quake3'), 512, 512), isNull, reason: '512x512 Q3 pro wireframes stay square');
+    expect(squareDisplayAspectFor(mapPreviewSpecFor('callofduty2'), 640, 360), isNull, reason: 'non-square textures stay native');
+    for (final k in const <String>[
+      'wolfenstein_et',
+      'warfork',
+      'warsow',
+      'dod_source',
+      'cs_source',
+      'teamfortress2',
+      'garrysmod',
+      'quakelive',
+      'counterstrike2',
+      'counterstrike_go',
+      'left4dead2',
+      'left4dead',
+      'battlefield2',
+      'battlefield2142',
+    ]) {
+      expect(squareDisplayAspectFor(mapPreviewSpecFor(k), 512, 512), isNull, reason: '$k must not stretch');
+    }
+  });
+
+  testWidgets('square aspect correction fixes CoD2 IWI, RtCW PNG, and Q3 128x128 while preserving Q3 512x512 and user mapshots', (t) async {
+    final sep = Platform.pathSeparator;
+
+    Uint8List squareTga(int size) {
+      final out = Uint8List(18 + size * size * 3);
+      final bd = ByteData.sublistView(out);
+      out[2] = 2;
+      bd.setUint16(12, size, Endian.little);
+      bd.setUint16(14, size, Endian.little);
+      out[16] = 24;
+      out[17] = 0x20;
+      return out;
+    }
+
+    // CoD2 square 64x64 RGBA/TGA-like IWI (uncompressed RGB24 format 0x02) -> 64x36 (16:9).
+    final cod2Dir = Directory('${tmp.path}${sep}cod2${sep}main')..createSync(recursive: true);
+    const iwiSize = 64;
+    final iwiBytes = Uint8List(28 + iwiSize * iwiSize * 3);
+    final ibd = ByteData.sublistView(iwiBytes);
+    iwiBytes[0] = 0x49;
+    iwiBytes[1] = 0x57;
+    iwiBytes[2] = 0x69;
+    iwiBytes[3] = 5;
+    iwiBytes[4] = 0x02;
+    iwiBytes[5] = 0x02;
+    ibd.setUint16(6, iwiSize, Endian.little);
+    ibd.setUint16(8, iwiSize, Endian.little);
+    ibd.setUint16(10, 1, Endian.little);
+    ibd.setUint32(12, iwiBytes.length, Endian.little);
+    File('${cod2Dir.path}${sep}iw_00.iwd').writeAsBytesSync(
+      _buildZip([(name: 'images/loadscreen_mp_toujane.iwi', data: iwiBytes, deflate: false, fakeUncompressedSize: null)]),
+    );
+    setGameRootForTest('callofduty2', '${tmp.path}${sep}cod2');
+
+    // RtCW encoded 512x512 PNG -> 512x384 (4:3).
+    final rtcwDir = Directory('${tmp.path}${sep}rtcw${sep}main')..createSync(recursive: true);
+    File('${rtcwDir.path}${sep}mp_pak0.pk3').writeAsBytesSync(
+      _buildZip([(name: 'levelshots/mp_beach.png', data: _validPngOfSize(512, 512), deflate: false, fakeUncompressedSize: null)]),
+    );
+    setGameRootForTest('rtcw', '${tmp.path}${sep}rtcw');
+
+    // Q3 128x128 TGA -> 128x96 (4:3); Q3 512x512 PNG -> stays 512x512.
+    final q3Dir = Directory('${tmp.path}${sep}q3${sep}baseq3')..createSync(recursive: true);
+    File('${q3Dir.path}${sep}pak0.pk3').writeAsBytesSync(
+      _buildZip([
+        (name: 'levelshots/q3dm17.tga', data: squareTga(128), deflate: false, fakeUncompressedSize: null),
+        (name: 'levelshots/pro-q3dm6.png', data: _validPngOfSize(512, 512), deflate: false, fakeUncompressedSize: null),
+      ]),
+    );
+    setGameRootForTest('quake3', '${tmp.path}${sep}q3');
+
+    // User mapshot override for RtCW stays square (never stretched).
+    final userDir = Directory('${tmp.path}${sep}user')..createSync(recursive: true);
+    final userRtcw = Directory('${userDir.path}${sep}mapshots${sep}rtcw')..createSync(recursive: true);
+    File('${userRtcw.path}${sep}mp_custom.png').writeAsBytesSync(_validPngOfSize(200, 200));
+    MapPreviewLoader.setUserDataDir(userDir.path);
+
+    await t.runAsync(() async {
+      final cod2 = await MapPreviewLoader.load('callofduty2', 'mp_toujane');
+      expect(cod2, isNotNull);
+      expect(cod2!.width, 64);
+      expect(cod2.height, 36);
+      cod2.dispose();
+
+      final rtcw = await MapPreviewLoader.load('rtcw', 'mp_beach');
+      expect(rtcw, isNotNull);
+      expect(rtcw!.width, 512);
+      expect(rtcw.height, 384);
+      rtcw.dispose();
+
+      final q3Stock = await MapPreviewLoader.load('quake3', 'q3dm17');
+      expect(q3Stock, isNotNull);
+      expect(q3Stock!.width, 128);
+      expect(q3Stock.height, 96);
+      q3Stock.dispose();
+
+      final q3Pro = await MapPreviewLoader.load('quake3', 'pro-q3dm6');
+      expect(q3Pro, isNotNull);
+      expect(q3Pro!.width, 512);
+      expect(q3Pro.height, 512);
+      q3Pro.dispose();
+
+      final userShot = await MapPreviewLoader.load('rtcw', 'mp_custom');
+      expect(userShot, isNotNull);
+      expect(userShot!.width, 200);
+      expect(userShot.height, 200);
+      userShot.dispose();
+    });
+  });
+
+  testWidgets('shipped mapshots fallback supports WARDOGS, lets user overrides win, and recovers from corrupt user file', (t) async {
+    final sep = Platform.pathSeparator;
+    final userDir = Directory('${tmp.path}${sep}user_data')..createSync(recursive: true);
+    final shippedDir = Directory('${tmp.path}${sep}shipped_data')..createSync(recursive: true);
+    final shippedWd = Directory('${shippedDir.path}${sep}mapshots${sep}wardogs')..createSync(recursive: true);
+    File('${shippedWd.path}${sep}bakurani.png').writeAsBytesSync(_validPngOfSize(12, 6));
+    File('${shippedWd.path}${sep}bakurani_dayearlyclear.png').writeAsBytesSync(_validPngOfSize(14, 6));
+
+    MapPreviewLoader.setUserDataDir(userDir.path);
+    MapPreviewLoader.setShippedDataDir(shippedDir.path);
+
+    expect(MapPreviewLoader.supportsGame('wardogs'), isTrue);
+    expect(MapPreviewLoader.hasLocalAssets('wardogs'), isTrue);
+
+    await t.runAsync(() async {
+      final shipped = await MapPreviewLoader.load('wardogs', 'Bakurani (Clear, morning)', sky: 'DayEarlyClear');
+      expect(shipped, isNotNull);
+      expect(shipped!.width, 14);
+      shipped.dispose();
+
+      // Corrupt user override with identical candidate stem must fall back to valid shipped mapshot.
+      final userWd = Directory('${userDir.path}${sep}mapshots${sep}wardogs')..createSync(recursive: true);
+      final corrupt = Uint8List.fromList(<int>[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+        0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01,
+        0x03, 0x63, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      File('${userWd.path}${sep}bakurani_dayearlyclear.png').writeAsBytesSync(corrupt);
+
+      final recovered = await MapPreviewLoader.load('wardogs', 'Bakurani (Clear, morning)', sky: 'DayEarlyClear');
+      expect(recovered, isNotNull);
+      expect(recovered!.width, 14, reason: 'corrupt user PNG must not block valid shipped mapshot');
+      recovered.dispose();
+
+      // Valid user override immediately supersedes cached shipped fallback.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      File('${userWd.path}${sep}bakurani_dayearlyclear.png').writeAsBytesSync(_validPngOfSize(20, 6));
+      final override = await MapPreviewLoader.load('wardogs', 'Bakurani (Clear, morning)', sky: 'DayEarlyClear');
+      expect(override, isNotNull);
+      expect(override!.width, 20);
+      override.dispose();
+
+      // Real repository bundled data/mapshots/wardogs contains all 24 slim JPEGs and loads cleanly.
+      final repoData = Directory('${Directory.current.parent.path}${sep}data');
+      final repoWd = Directory('${repoData.path}${sep}mapshots${sep}wardogs');
+      final jpgs = repoWd.listSync().whereType<File>().where((f) => f.path.toLowerCase().endsWith('.jpg')).toList();
+      expect(jpgs.length, 24);
+      final totalBytes = jpgs.fold<int>(0, (s, f) => s + f.lengthSync());
+      expect(totalBytes, lessThan(700 * 1024));
+
+      MapPreviewLoader.setUserDataDir(null);
+      MapPreviewLoader.setShippedDataDir(repoData.path);
+      final real = await MapPreviewLoader.load('wardogs', 'Bakurani (Clear, morning)', sky: 'DayEarlyClear');
+      expect(real, isNotNull);
+      expect(real!.width, 640);
+      expect(real.height, 238);
+      real.dispose();
     });
   });
 }

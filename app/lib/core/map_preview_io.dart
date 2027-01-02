@@ -47,8 +47,11 @@ const int _payloadEncoded = 2;
 
 Future<ui.Image?> Function(String game, String map)? _testLoader;
 String _userDataDir = '';
-final Map<String, ({bool exists, int mtimeUs, DateTime at})> _userMapshotsDirCache =
-    <String, ({bool exists, int mtimeUs, DateTime at})>{};
+String _shippedDataDir = '';
+final Map<String, ({bool exists, int sig, DateTime at})> _userMapshotsDirCache =
+    <String, ({bool exists, int sig, DateTime at})>{};
+final Map<String, ({bool exists, int sig, DateTime at})> _shippedMapshotsDirCache =
+    <String, ({bool exists, int sig, DateTime at})>{};
 final Map<String, int> _lastMapshotsMtimeUs = <String, int>{};
 final Map<String, String> _gameRootOverrides = <String, String>{};
 final Set<String> _gamesWithAssets = <String>{};
@@ -80,6 +83,7 @@ final class _DecodeJob {
     required this.candidateDirs,
     required this.rootOverride,
     required this.userDataDir,
+    required this.shippedDataDir,
     required this.gen,
     required this.startMs,
     this.skipCandidates = const <String>[],
@@ -93,6 +97,7 @@ final class _DecodeJob {
   final List<String> candidateDirs;
   final String? rootOverride;
   final String userDataDir;
+  final String shippedDataDir;
   final int gen;
   final int startMs;
   final List<String> skipCandidates;
@@ -121,6 +126,27 @@ void setDefaultMapPreviewUserDataDir(String? dir) {
   _lastMapshotsMtimeUs.clear();
 }
 
+void setMapPreviewShippedDataDir(String? dir) {
+  final next = (dir ?? '').trim();
+  if (next == _shippedDataDir) return;
+  _shippedDataDir = next;
+  _shippedMapshotsDirCache.clear();
+  clearMapPreviewCache();
+}
+
+void setDefaultMapPreviewShippedDataDir(String? dir) {
+  if (_shippedDataDir.isNotEmpty) return;
+  final next = (dir ?? '').trim();
+  if (next.isEmpty) return;
+  try {
+    if (!Directory(next).existsSync()) return;
+  } on Object {
+    return;
+  }
+  _shippedDataDir = next;
+  _shippedMapshotsDirCache.clear();
+}
+
 bool _isPathInside(String baseCanon, String targetCanon) {
   final sep = Platform.pathSeparator;
   final normBase = Platform.isWindows ? baseCanon.toLowerCase() : baseCanon;
@@ -129,22 +155,28 @@ bool _isPathInside(String baseCanon, String targetCanon) {
   return normTarget.startsWith(prefix);
 }
 
-({bool exists, int mtimeUs}) _statUserMapshotsDir(String gameKey, {bool useTtl = true}) {
-  if (_userDataDir.isEmpty) return const (exists: false, mtimeUs: 0);
+({bool exists, int sig}) _statMapshotsDir(
+  String baseDir,
+  Map<String, ({bool exists, int sig, DateTime at})> cache,
+  String gameKey, {
+  bool useTtl = true,
+  bool includeFiles = false,
+}) {
+  if (baseDir.isEmpty) return const (exists: false, sig: 0);
   final cleanKey = sanitizeMapshotSegment(gameKey);
-  if (cleanKey.isEmpty) return const (exists: false, mtimeUs: 0);
+  if (cleanKey.isEmpty) return const (exists: false, sig: 0);
   final now = DateTime.now();
   if (useTtl) {
-    final cached = _userMapshotsDirCache[cleanKey];
+    final cached = cache[cleanKey];
     if (cached != null && now.difference(cached.at) < _mapshotsDirStatTtl) {
-      return (exists: cached.exists, mtimeUs: cached.mtimeUs);
+      return (exists: cached.exists, sig: cached.sig);
     }
   }
   var exists = false;
-  var mtimeUs = 0;
+  var sig = 0;
   try {
     final sep = Platform.pathSeparator;
-    final userDir = Directory(_userDataDir);
+    final userDir = Directory(baseDir);
     if (userDir.existsSync()) {
       final userCanon = userDir.resolveSymbolicLinksSync();
       final root = Directory('$userCanon${sep}mapshots');
@@ -157,7 +189,20 @@ bool _isPathInside(String baseCanon, String targetCanon) {
             if (_isPathInside(rootCanon, subCanon)) {
               exists = true;
               final stat = Directory(subCanon).statSync();
-              mtimeUs = stat.modified.microsecondsSinceEpoch;
+              sig = stat.modified.microsecondsSinceEpoch;
+              if (includeFiles) {
+                var h = sig ^ 0x9E3779B9;
+                var count = 0;
+                for (final ent in Directory(subCanon).listSync(followLinks: false)) {
+                  if (ent is! File) continue;
+                  if (++count > 256) break;
+                  final fStat = ent.statSync();
+                  h = (h * 31 + ent.path.hashCode) & 0x3FFFFFFF;
+                  h = (h * 31 + fStat.size) & 0x3FFFFFFF;
+                  h = (h * 31 + fStat.modified.microsecondsSinceEpoch) & 0x3FFFFFFF;
+                }
+                sig = h == 0 ? 1 : h;
+              }
             }
           }
         }
@@ -165,21 +210,25 @@ bool _isPathInside(String baseCanon, String targetCanon) {
     }
   } on Object {
     exists = false;
-    mtimeUs = 0;
+    sig = 0;
   }
-  if (_userMapshotsDirCache.length >= 64) {
-    _userMapshotsDirCache.clear();
+  if (cache.length >= 64) {
+    cache.clear();
   }
-  _userMapshotsDirCache[cleanKey] = (exists: exists, mtimeUs: mtimeUs, at: now);
-  return (exists: exists, mtimeUs: mtimeUs);
+  cache[cleanKey] = (exists: exists, sig: sig, at: now);
+  return (exists: exists, sig: sig);
 }
 
-bool _hasUserMapshotsDir(String gameKey) => _statUserMapshotsDir(gameKey, useTtl: true).exists;
+bool _hasUserMapshotsDir(String gameKey) =>
+    _statMapshotsDir(_userDataDir, _userMapshotsDirCache, gameKey, useTtl: true).exists;
+
+bool _hasShippedMapshotsDir(String gameKey) =>
+    _statMapshotsDir(_shippedDataDir, _shippedMapshotsDirCache, gameKey, useTtl: true).exists;
 
 void _syncUserMapshotsDirMtime(String gameKey) {
   if (_userDataDir.isEmpty) return;
-  final state = _statUserMapshotsDir(gameKey, useTtl: false);
-  final sig = state.exists ? (state.mtimeUs == 0 ? 1 : state.mtimeUs) : 0;
+  final state = _statMapshotsDir(_userDataDir, _userMapshotsDirCache, gameKey, useTtl: false, includeFiles: true);
+  final sig = state.exists ? (state.sig == 0 ? 1 : state.sig) : 0;
   final prev = _lastMapshotsMtimeUs[gameKey];
   if (prev == sig) return;
   _lastMapshotsMtimeUs[gameKey] = sig;
@@ -201,12 +250,12 @@ bool supportsMapPreviewGame(String game) {
   if (_testLoader != null) return true;
   if (normalizeMapPreviewGameKey(game) != null) return true;
   final key = resolveMapshotGameKey(game);
-  return key != null && _hasUserMapshotsDir(key);
+  return key != null && (_hasUserMapshotsDir(key) || _hasShippedMapshotsDir(key));
 }
 
 bool hasLocalMapPreviewAssets(String game) {
   final key = resolveMapshotGameKey(game);
-  return key != null && (_gamesWithAssets.contains(key) || _hasUserMapshotsDir(key));
+  return key != null && (_gamesWithAssets.contains(key) || _hasUserMapshotsDir(key) || _hasShippedMapshotsDir(key));
 }
 
 final RegExp _workshopReqKeyRx = RegExp(r'^workshop/\d+/[a-z0-9][a-z0-9_-]{0,63}(?:\.bsp)?$');
@@ -305,6 +354,7 @@ Future<ui.Image?> loadMapPreview(
     candidateDirs: List<String>.unmodifiable(candidateDirs),
     rootOverride: _gameRootOverrides[gameKey],
     userDataDir: _userDataDir,
+    shippedDataDir: _shippedDataDir,
     gen: _cacheGen,
     startMs: DateTime.now().millisecondsSinceEpoch,
   );
@@ -439,6 +489,7 @@ Future<void> _pumpWorker() async {
     job.candidateDirs,
     job.rootOverride,
     job.userDataDir,
+    job.shippedDataDir,
     job.skipCandidates,
   ));
 }
@@ -529,7 +580,10 @@ Future<void> _finishImageDecode(
     if (payloadKind == _payloadRgba) {
       img = await _rgbaToImage(width, height, bytes);
     } else if (payloadKind == _payloadEncoded) {
-      img = await _encodedToImage(width, height, bytes);
+      final targetAspect = sourceKind == 'mapshots'
+          ? null
+          : squareDisplayAspectFor(mapPreviewSpecs[job.gameKey], width, height);
+      img = await _encodedToImage(width, height, bytes, targetAspect: targetAspect);
     } else {
       return;
     }
@@ -543,7 +597,7 @@ Future<void> _finishImageDecode(
         'game=${job.gameKey} map=${job.map} dirs=[$dirStr] hit=false source=$sourceKind entry=$entryDesc reason=decode_err size=0x0 ms=$ms err=$errStr',
       );
     }
-    if (job.gen == _cacheGen && sourceKind == 'mapshots' && job.skipCandidates.length < 4) {
+    if (job.gen == _cacheGen && sourceKind == 'mapshots' && job.skipCandidates.length < 8) {
       final mapshotPrefix = '${job.gameKey}:mapshots/';
       if (resolvedKey.startsWith(mapshotPrefix)) {
         final failedCandidate = resolvedKey.substring(mapshotPrefix.length);
@@ -557,6 +611,7 @@ Future<void> _finishImageDecode(
             candidateDirs: job.candidateDirs,
             rootOverride: job.rootOverride,
             userDataDir: job.userDataDir,
+            shippedDataDir: job.shippedDataDir,
             gen: job.gen,
             startMs: job.startMs,
             skipCandidates: List<String>.unmodifiable(<String>[...job.skipCandidates, failedCandidate]),
@@ -601,10 +656,23 @@ Future<ui.Image> _rgbaToImage(int width, int height, Uint8List rgba) {
   return c.future;
 }
 
-Future<ui.Image> _encodedToImage(int width, int height, Uint8List encoded) async {
+Future<ui.Image> _encodedToImage(
+  int width,
+  int height,
+  Uint8List encoded, {
+  double? targetAspect,
+}) async {
   int? targetW;
   int? targetH;
-  if (width > _maxPreviewEdge || height > _maxPreviewEdge) {
+  if (targetAspect != null && targetAspect.isFinite && targetAspect > 0 && width == height) {
+    if (targetAspect >= 1.0) {
+      targetW = width > _maxPreviewEdge ? _maxPreviewEdge : width;
+      targetH = (targetW / targetAspect).round().clamp(1, _maxPreviewEdge);
+    } else {
+      targetH = height > _maxPreviewEdge ? _maxPreviewEdge : height;
+      targetW = (targetH * targetAspect).round().clamp(1, _maxPreviewEdge);
+    }
+  } else if (width > _maxPreviewEdge || height > _maxPreviewEdge) {
     if (width >= height) {
       targetW = _maxPreviewEdge;
     } else {
@@ -721,6 +789,7 @@ void clearMapPreviewCache() {
   _gamesWithAssets.clear();
   _lastCandidateSig.clear();
   _userMapshotsDirCache.clear();
+  _shippedMapshotsDirCache.clear();
   _lastMapshotsMtimeUs.clear();
   _disposeWorker();
 }
@@ -832,12 +901,19 @@ void _previewWorkerMain(SendPort replyPort) {
   }
 
   cmdPort.listen((Object? msg) {
-    if (msg is! (String, int, String, String, String, List<String>, String?, String, List<String>)) return;
-    final (op, reqId, gameKey, map, sky, candidateDirs, rootOverride, userDataDir, skipCandidates) = msg;
+    if (msg is! (String, int, String, String, String, List<String>, String?, String, String, List<String>)) return;
+    final (op, reqId, gameKey, map, sky, candidateDirs, rootOverride, userDataDir, shippedDataDir, skipCandidates) = msg;
     if (op != 'decode') return;
     try {
-      // 1. Check generic local user mapshots folder (<userDataDir>/mapshots/<gameKey>/<candidate>.{png,jpg,jpeg}).
-      final userHit = _tryLoadUserMapshot(userDataDir, gameKey, map, sky, skipCandidates: skipCandidates);
+      // 1. Check user mapshots (<userDataDir>/mapshots/<gameKey>/<candidate>.{png,jpg,jpeg}) first.
+      final userHit = _tryLoadMapshotFromDir(
+        userDataDir,
+        'user',
+        gameKey,
+        map,
+        sky,
+        skipCandidates: skipCandidates,
+      );
       if (userHit.payload != null) {
         sendHit(
           reqId,
@@ -849,14 +925,40 @@ void _previewWorkerMain(SendPort replyPort) {
         return;
       }
 
+      // 2. Fall back to bundled read-only shipped mapshots (<shippedDataDir>/mapshots/<gameKey>/).
+      final shippedHit = _tryLoadMapshotFromDir(
+        shippedDataDir,
+        'shipped',
+        gameKey,
+        map,
+        sky,
+        skipCandidates: skipCandidates,
+      );
+      if (shippedHit.payload != null) {
+        sendHit(
+          reqId,
+          gameKey,
+          true,
+          shippedHit.payload!,
+          shippedHit.dirPath.isEmpty ? const <String>[] : <String>[shippedHit.dirPath],
+        );
+        return;
+      }
+
+      final hasMapshotDir = userHit.hasDir || shippedHit.hasDir;
+      final mapshotDirs = <String>[
+        if (userHit.dirPath.isNotEmpty) userHit.dirPath,
+        if (shippedHit.dirPath.isNotEmpty) shippedHit.dirPath,
+      ];
+
     final spec = mapPreviewSpecs[gameKey];
     if (spec == null) {
       sendMiss(
         reqId,
         gameKey,
-        userHit.hasDir,
-        reason: userHit.hasDir ? 'map_not_in_mapshots' : 'unsupported_game',
-        dirs: userHit.dirPath.isEmpty ? const <String>[] : <String>[userHit.dirPath],
+        hasMapshotDir,
+        reason: hasMapshotDir ? 'map_not_in_mapshots' : 'unsupported_game',
+        dirs: mapshotDirs,
       );
       return;
     }
@@ -879,7 +981,7 @@ void _previewWorkerMain(SendPort replyPort) {
     if (state.provider == null) {
       final missAt = state.lastRootMissAt;
       if (rootOverride == null && missAt != null && DateTime.now().difference(missAt) < _rootRetryTtl) {
-        sendMiss(reqId, gameKey, userHit.hasDir, reason: 'root_retry_ttl', dirs: state.resolvedRoots);
+        sendMiss(reqId, gameKey, hasMapshotDir, reason: 'root_retry_ttl', dirs: state.resolvedRoots);
         return;
       }
 
@@ -888,7 +990,7 @@ void _previewWorkerMain(SendPort replyPort) {
       if (roots.isEmpty) {
         state.lastRootMissAt = DateTime.now();
         state.hasAssets = false;
-        sendMiss(reqId, gameKey, userHit.hasDir, reason: 'no_install_dirs', dirs: roots);
+        sendMiss(reqId, gameKey, hasMapshotDir, reason: 'no_install_dirs', dirs: roots);
         return;
       }
 
@@ -897,7 +999,7 @@ void _previewWorkerMain(SendPort replyPort) {
         if (built == null || built.isEmpty) {
           state.lastRootMissAt = DateTime.now();
           state.hasAssets = false;
-          sendMiss(reqId, gameKey, userHit.hasDir, reason: 'no_assets_indexed', dirs: roots);
+          sendMiss(reqId, gameKey, hasMapshotDir, reason: 'no_assets_indexed', dirs: roots);
           return;
         }
         state.provider = built;
@@ -907,7 +1009,7 @@ void _previewWorkerMain(SendPort replyPort) {
         state.provider = null;
         state.hasAssets = false;
         state.lastRootMissAt = DateTime.now();
-        sendMiss(reqId, gameKey, userHit.hasDir, reason: 'index_error', dirs: roots);
+        sendMiss(reqId, gameKey, hasMapshotDir, reason: 'index_error', dirs: roots);
         return;
       }
     }
@@ -916,14 +1018,14 @@ void _previewWorkerMain(SendPort replyPort) {
     try {
       payload = state.provider!.decode(map);
     } on Object {
-      sendMiss(reqId, gameKey, state.hasAssets || userHit.hasDir, reason: 'decode_error', dirs: state.resolvedRoots);
+      sendMiss(reqId, gameKey, state.hasAssets || hasMapshotDir, reason: 'decode_error', dirs: state.resolvedRoots);
       return;
     }
     if (payload == null) {
-      sendMiss(reqId, gameKey, state.hasAssets || userHit.hasDir, reason: 'map_not_in_index', dirs: state.resolvedRoots);
+      sendMiss(reqId, gameKey, state.hasAssets || hasMapshotDir, reason: 'map_not_in_index', dirs: state.resolvedRoots);
       return;
     }
-    sendHit(reqId, gameKey, state.hasAssets || userHit.hasDir, payload, state.resolvedRoots);
+    sendHit(reqId, gameKey, state.hasAssets || hasMapshotDir, payload, state.resolvedRoots);
     } on Object {
       sendMiss(reqId, gameKey, false, reason: 'worker_error');
     }
@@ -949,14 +1051,15 @@ Uint8List? _readBoundedFile(File file, int maxBytes) {
   }
 }
 
-({bool hasDir, String dirPath, _WorkerPayload? payload}) _tryLoadUserMapshot(
-  String userDataDir,
+({bool hasDir, String dirPath, _WorkerPayload? payload}) _tryLoadMapshotFromDir(
+  String baseDir,
+  String rootTag,
   String gameKey,
   String rawMap,
   String rawSky, {
   List<String> skipCandidates = const <String>[],
 }) {
-  if (userDataDir.isEmpty) {
+  if (baseDir.isEmpty) {
     return const (hasDir: false, dirPath: '', payload: null);
   }
   final cleanGame = sanitizeMapshotSegment(gameKey);
@@ -966,7 +1069,7 @@ Uint8List? _readBoundedFile(File file, int maxBytes) {
   final sep = Platform.pathSeparator;
   final String gameCanon;
   try {
-    final userDir = Directory(userDataDir);
+    final userDir = Directory(baseDir);
     if (!userDir.existsSync()) {
       return const (hasDir: false, dirPath: '', payload: null);
     }
@@ -998,8 +1101,9 @@ Uint8List? _readBoundedFile(File file, int maxBytes) {
   const exts = <String>['png', 'jpg', 'jpeg'];
   for (final candidate in candidates) {
     if (sanitizeMapshotSegment(candidate) != candidate) continue;
-    if (skipCandidates.contains(candidate)) continue;
     for (final ext in exts) {
+      final token = '$rootTag/$candidate.$ext';
+      if (skipCandidates.contains(token)) continue;
       final file = File('$gameCanon$sep$candidate.$ext');
       if (!file.existsSync()) continue;
       final String fileCanon;
@@ -1012,10 +1116,10 @@ Uint8List? _readBoundedFile(File file, int maxBytes) {
       final bytes = _readBoundedFile(File(fileCanon), _maxMapshotFileBytes);
       if (bytes == null || bytes.isEmpty) continue;
       final payload = _encodedPayload(
-        'mapshots/$candidate',
+        'mapshots/$token',
         bytes,
         sourceKind: 'mapshots',
-        entryDesc: 'mapshots/$cleanGame/$candidate.$ext',
+        entryDesc: 'mapshots/$rootTag/$cleanGame/$candidate.$ext',
       );
       if (payload != null) {
         return (hasDir: true, dirPath: gameCanon, payload: payload);
@@ -1025,8 +1129,14 @@ Uint8List? _readBoundedFile(File file, int maxBytes) {
   return (hasDir: true, dirPath: gameCanon, payload: null);
 }
 
-_WorkerPayload _rgbaPayload(String key, DecodedImage img, {String sourceKind = 'loose', String entryDesc = ''}) {
-  final scaled = downsampleRgba(img, maxEdge: _maxPreviewEdge);
+_WorkerPayload _rgbaPayload(
+  String key,
+  DecodedImage img, {
+  String sourceKind = 'loose',
+  String entryDesc = '',
+  double? targetAspect,
+}) {
+  final scaled = downsampleRgba(img, maxEdge: _maxPreviewEdge, targetAspect: targetAspect);
   return _WorkerPayload(
     resolvedKey: key,
     kind: _payloadRgba,
@@ -1210,7 +1320,7 @@ _GamePreviewProvider? _buildProviderForSpec(MapPreviewSpec spec, List<String> ro
         iwdMode: spec.kind == MapPreviewKind.iwd,
         tryCcSuffix: spec.tryCcSuffix,
       );
-      return _Pk3PreviewProvider(idx);
+      return _Pk3PreviewProvider(idx, spec);
 
     case MapPreviewKind.bf2:
       final idx = Bf2LevelshotIndex.build(roots, preferredModSubdirs: spec.subdirs);
@@ -1320,9 +1430,10 @@ final class _Cs2PreviewProvider implements _GamePreviewProvider {
 }
 
 final class _Pk3PreviewProvider implements _GamePreviewProvider {
-  _Pk3PreviewProvider(this._index);
+  _Pk3PreviewProvider(this._index, this._spec);
 
   final Pk3LevelshotIndex _index;
+  final MapPreviewSpec _spec;
 
   @override
   bool get isEmpty => _index.isEmpty;
@@ -1342,13 +1453,37 @@ final class _Pk3PreviewProvider implements _GamePreviewProvider {
           if (payload != null) return payload;
         case Pk3AssetFormat.tga:
           final img = decodeTga(bytes);
-          if (img != null) return _rgbaPayload(key, img, sourceKind: src.sourceKind, entryDesc: desc);
+          if (img != null) {
+            return _rgbaPayload(
+              key,
+              img,
+              sourceKind: src.sourceKind,
+              entryDesc: desc,
+              targetAspect: squareDisplayAspectFor(_spec, img.width, img.height),
+            );
+          }
         case Pk3AssetFormat.dds:
           final img = decodeDds(bytes);
-          if (img != null) return _rgbaPayload(key, img, sourceKind: src.sourceKind, entryDesc: desc);
+          if (img != null) {
+            return _rgbaPayload(
+              key,
+              img,
+              sourceKind: src.sourceKind,
+              entryDesc: desc,
+              targetAspect: squareDisplayAspectFor(_spec, img.width, img.height),
+            );
+          }
         case Pk3AssetFormat.iwi:
           final img = decodeIwi(bytes);
-          if (img != null) return _rgbaPayload(key, img, sourceKind: src.sourceKind, entryDesc: desc);
+          if (img != null) {
+            return _rgbaPayload(
+              key,
+              img,
+              sourceKind: src.sourceKind,
+              entryDesc: desc,
+              targetAspect: squareDisplayAspectFor(_spec, img.width, img.height),
+            );
+          }
       }
     }
     return null;

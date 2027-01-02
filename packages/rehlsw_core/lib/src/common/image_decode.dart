@@ -692,20 +692,38 @@ Uint8List? extractPngFromVtexC(Uint8List bytes, {int maxDimension = 4096}) {
   return null;
 }
 
-/// Downsamples an RGBA8888 [DecodedImage] proportionally when either edge exceeds [maxEdge].
-/// Returns [src] unchanged when already within [maxEdge].
-DecodedImage downsampleRgba(DecodedImage src, {int maxEdge = 640}) {
-  if (maxEdge < 1 || (src.width <= maxEdge && src.height <= maxEdge)) {
+/// Downsamples an RGBA8888 [DecodedImage] proportionally when either edge exceeds [maxEdge],
+/// or resamples square (`width == height`) textures directly into [targetAspect] (width / height) when set.
+/// Returns [src] unchanged when already at the target dimensions.
+DecodedImage downsampleRgba(DecodedImage src, {int maxEdge = 640, double? targetAspect}) {
+  if (maxEdge < 1 || src.width < 1 || src.height < 1) {
     return src;
   }
   final int dstW;
   final int dstH;
-  if (src.width >= src.height) {
-    dstW = maxEdge;
-    dstH = ((src.height * maxEdge) / src.width).round().clamp(1, maxEdge);
+  final useAspect = targetAspect != null && targetAspect.isFinite && targetAspect > 0 && src.width == src.height;
+  if (useAspect) {
+    if (targetAspect >= 1.0) {
+      dstW = src.width > maxEdge ? maxEdge : src.width;
+      dstH = (dstW / targetAspect).round().clamp(1, maxEdge);
+    } else {
+      dstH = src.height > maxEdge ? maxEdge : src.height;
+      dstW = (dstH * targetAspect).round().clamp(1, maxEdge);
+    }
+    if (dstW == src.width && dstH == src.height) {
+      return src;
+    }
   } else {
-    dstH = maxEdge;
-    dstW = ((src.width * maxEdge) / src.height).round().clamp(1, maxEdge);
+    if (src.width <= maxEdge && src.height <= maxEdge) {
+      return src;
+    }
+    if (src.width >= src.height) {
+      dstW = maxEdge;
+      dstH = ((src.height * maxEdge) / src.width).round().clamp(1, maxEdge);
+    } else {
+      dstH = maxEdge;
+      dstW = ((src.width * maxEdge) / src.height).round().clamp(1, maxEdge);
+    }
   }
   final out = Uint8List(dstW * dstH * 4);
   final sw = src.width;
