@@ -1765,6 +1765,10 @@ class JoinController {
 
   /// Directly connects to [r] using a specific locally configured client [entry] (e.g. from the Crossplay `Join with` submenu).
   Future<JoinOutcome> connectWithEntry(ListRow r, JoinEntry entry) async {
+    final joinRow = rowOf(r);
+    if (flow.isAsking(joinRow.at)) {
+      return const JoinOutcome('ignored');
+    }
     final joinGen = ++_joinGen;
     _said = '';
     if (retrying != null && retrying!.key != r.key) {
@@ -1809,6 +1813,9 @@ class JoinController {
 
   /// "Connect using other client" (J14): the fitting entries, AVAILABLE GAMES, every other entry; the pick starts.
   Future<JoinOutcome> otherClient(ListRow r) async {
+    if (flow.isAsking(rowOf(r).at)) {
+      return const JoinOutcome('ignored');
+    }
     final joinGen = ++_joinGen;
     _said = '';
     if (retrying != null && retrying!.key != r.key) {

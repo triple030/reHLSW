@@ -489,9 +489,12 @@ class JoinAdapter extends AreaAdapter {
         final f = _Flow(entries: [_q3Entry], quick: const QuickAnswer(1, 16, false));
         final o = await f.join(const JoinRow(host: '198.51.100.21', port: 27960, game: 'Quake 3 Arena', title: 'My server', max: 16));
         _check(o.kind == 'started' && f.flow.history.all.single.title == 'My server', 'history keeps the title');
-        final f2 = _Flow(quick: const QuickAnswer(1, 16, false));
-        await f2.join(const JoinRow(host: '198.51.100.21', port: 27960, online: false));
-        _check(f2.flow.history.all.isEmpty, 'an offline row records nothing');
+        final f2 = _Flow(entries: [_q3Entry], quick: null);
+        final o2 = await f2.join(const JoinRow(host: '198.51.100.21', port: 27960, game: 'Quake 3 Arena', title: 'Offline server', online: false));
+        _check(o2.kind == 'started' && f2.flow.history.all.length == 1, 'an unresponsive row that starts records in history');
+        final f3 = _Flow(entries: [_q3Entry], quick: const QuickAnswer(16, 16, false));
+        final o3 = await f3.join(const JoinRow(host: '198.51.100.21', port: 27960, game: 'Quake 3 Arena', online: false, max: 16));
+        _check(o3.kind == 'cancel' && f3.flow.history.all.isEmpty, 'cancelled live full join records nothing');
         return {'historyFirst': '${f.flow.history.all.first.host}:${f.flow.history.all.first.port}'};
       case 'steam-or-exe':
         final out = <String>[];
@@ -602,11 +605,22 @@ class JoinAdapter extends AreaAdapter {
       final online = s != 'offline';
       final m = RegExp(r'(\d+)/(\d+)').firstMatch(s);
       final players = m == null ? 0 : int.parse(m.group(1)!), max = m == null ? 0 : int.parse(m.group(2)!);
-      final f = _Flow(entries: [_q3Entry], quick: QuickAnswer(players, max, s.contains('locked')));
+      final f = _Flow(entries: [_q3Entry], quick: online ? QuickAnswer(players, max, s.contains('locked')) : null);
       final o = await f.join(JoinRow(host: '198.51.100.9', port: 27960, game: 'Quake 3 Arena', online: online, players: 0, max: 16));
       if (s.contains('16/16')) fullTextSeen = fullText(JoinRow(host: 'h', port: 1, players: players, max: max));
       out.add(f.ui.asked.isNotEmpty ? f.ui.asked.first : o.kind == 'started' ? 'start the library entry' : o.kind);
     }
+    // extra: offline row with stale 16/16 and no live answer launches directly (never triggers Server is full / Auto-retry)
+    final staleFull = _Flow(entries: [_q3Entry], quick: null);
+    final staleFullOut = await staleFull.join(const JoinRow(host: '198.51.100.9', port: 27960, game: 'Quake 3 Arena', online: false, players: 16, max: 16));
+    _check(staleFullOut.kind == 'started' && staleFull.ui.asked.isEmpty, 'stale offline full row starts directly without asking');
+    // extra: offline row that answers live as full or locked triggers normal full/password prompts
+    final revivedFull = _Flow(entries: [_q3Entry], quick: const QuickAnswer(16, 16, false));
+    await revivedFull.join(const JoinRow(host: '198.51.100.9', port: 27960, game: 'Quake 3 Arena', online: false, players: 0, max: 16));
+    _check(revivedFull.ui.asked.single.startsWith('ask: Server is full'), 'offline row answering live full asks Server is full');
+    final revivedLocked = _Flow(entries: [_q3Entry], quick: const QuickAnswer(3, 16, true));
+    await revivedLocked.join(const JoinRow(host: '198.51.100.9', port: 27960, game: 'Quake 3 Arena', online: false, players: 0, max: 16));
+    _check(revivedLocked.ui.asked.single.startsWith('ask: Server password'), 'offline row answering live locked asks password');
     // extra: the quick answer decides over the list values, a second click while it runs is ignored
     final f = _Flow(entries: [_q3Entry], quick: const QuickAnswer(16, 16, false));
     await f.join(const JoinRow(host: '198.51.100.9', port: 27960, game: 'Quake 3 Arena', players: 1, max: 16));

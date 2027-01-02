@@ -2,7 +2,7 @@
   "id": "join-questions",
   "area": "07-join-launch",
   "spec": "docs/spec/07-join-launch.md#join-flow",
-  "what": "J16: join order: offline rows do nothing; a quick ask first (1.5 s); full asks; locked asks the password; then the start",
+  "what": "J16: join order: a quick ask first (1.5 s); offline rows that stay silent still launch; live full asks; locked asks the password; then the start",
   "input": {
     "scenarios": [
       "offline",
@@ -13,7 +13,7 @@
   },
   "expected": {
     "result": [
-      "nothing",
+      "start the library entry",
       "ask: Server is full (Auto-retry, Join anyway, Cancel)",
       "ask: Server password (Connect, Cancel)",
       "start the library entry"

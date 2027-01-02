@@ -670,15 +670,15 @@ void main() {
       await closeApp(t);
     });
 
-    testWidgets('07 J16a (J-05) ($look): Connect on a server that did not answer says why nothing starts', (t) async {
+    testWidgets('07 J16a (J-05) ($look): Connect on a server that did not answer still launches the client', (t) async {
       final r = Run(look);
       await r.open(t);
       final dead = r.at('198.51.100.52');
       expect(dead.online, isFalse);
       await r.choose(t, dead);
       await r.connect(t);
-      expect(r.launcher.started, isEmpty);
-      expect(r.m.note.isNotEmpty || openDialogs(t).isNotEmpty, isTrue, reason: 'the click does nothing and the window says nothing');
+      expect(r.launcher.started, hasLength(1), reason: 'an unresponsive row must still allow direct connect');
+      expect(r.m.note.isNotEmpty, isTrue);
       await closeApp(t);
     });
 

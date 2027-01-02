@@ -200,7 +200,7 @@ class JoinRow {
         qport: qport,
         game: game,
         title: title,
-        online: online,
+        online: true,
         locked: locked,
         players: players,
         max: max,
@@ -457,7 +457,6 @@ class JoinFlow {
       password = kept.$2;
       force = asked = true;
     }
-    if (!r.online) return const JoinOutcome('nothing');
     if (r.invite.isNotEmpty) return _invite(r, isStale: isStale);
     if (!safeJoinAddress(r.host, r.port)) {
       log.log('Join refused: not a plain address');
@@ -491,7 +490,7 @@ class JoinFlow {
     }
     if (password != null) password = cleanTypedPassword(password);
     log.hide(password);
-    if (!force && r.full) {
+    if (!force && r.online && r.full) {
       final b = await ui.ask(fullTitle, fullText(r), const ['Auto-retry', 'Join anyway', 'Cancel']);
       if (stale()) return const JoinOutcome('cancel');
       if (b == 'Auto-retry') return const JoinOutcome('autoRetry');
