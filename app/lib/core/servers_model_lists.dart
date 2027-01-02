@@ -339,7 +339,7 @@ mixin _ServersModelLists on _ServersModelBase {
     }
     note = added > 0
         ? 'Added to ${list.toLowerCase() == 'favorites' ? 'favorites' : list}'
-        : (existing > 0 ? 'These servers are already in the favorites.' : 'Please enter an address like 192.168.1.10:27015 (or a list of them)');
+        : (existing > 0 ? 'These servers are already in the favorites.' : noAddressTyped);
     _changed();
     return added > 0;
   }
@@ -368,6 +368,11 @@ mixin _ServersModelLists on _ServersModelBase {
     if (_disposed || _enterAddressGen != gen || _navRev != nav0) {
       return false;
     }
+    if (port == null) {
+      note = noAddressTyped;
+      _changed(view: false);
+      return false;
+    }
     final addr = qport > 0 ? '$host:$port:$qport' : '$host:$port';
     final targetKey = rowKey(host, port);
     setTab(ServersTab.lists);
@@ -375,7 +380,7 @@ mixin _ServersModelLists on _ServersModelBase {
       useList(ServersModel.favorites);
     }
     final navAfter = _navRev;
-    await addServers(ServersModel.favorites, addr);
+    await addServers(ServersModel.favorites, addr, resolvePorts: false);
     if (_disposed || _enterAddressGen != gen || _navRev != navAfter) {
       return false;
     }
@@ -393,8 +398,8 @@ mixin _ServersModelLists on _ServersModelBase {
   }
 
   /// 05 L18, L18c: [text] with a port for every host written without one (1 to 5 of them); the notice says which host
-  /// is looked for, for as long as its ports are tried.
-  Future<String> _withPorts(String text) async {
+  /// is looked for, for as long as its ports are tried. Hosts that cannot resolve or answer stay portless and are rejected.
+  Future<String> _withPorts(String text, {bool? queries}) async {
     final hosts = noPortHosts(text);
     if (hosts.isEmpty || hosts.length > 5) {
       return text;
@@ -404,7 +409,10 @@ mixin _ServersModelLists on _ServersModelBase {
       if (_disposed) {
         return t;
       }
-      t = withPort(t, h, await findPort(h, each: () => _looking(h)));
+      final port = await findPort(h, each: () => _looking(h), queries: queries);
+      if (port != null) {
+        t = withPort(t, h, port);
+      }
     }
     return t;
   }
@@ -414,12 +422,18 @@ mixin _ServersModelLists on _ServersModelBase {
     _changed(view: false);
   }
 
-  /// L18: the first of the usual game ports at which [host] answers (1.8 s each), else 27015.
+  /// L18: the first of the usual game ports at which [host] answers (1.8 s each).
+  /// Falls back to 27015 only for valid IPv4 literals, `localhost`, or hostnames that actually resolve via DNS;
+  /// returns null for unresolvable names (or non-IPv4 hosts without ports on Web where DNS/UDP are unavailable).
   /// [each] hears every port before it is tried.
-  Future<int> findPort(String host, {void Function()? each}) async {
+  Future<int?> findPort(String host, {void Function()? each, bool? queries}) async {
+    final canQuery = queries ?? hostHasQueries;
+    if (!canQuery) {
+      return isIpv4Address(host) ? 27015 : null;
+    }
     for (final p in noPortCandidates) {
       if (_disposed) {
-        return 27015;
+        return null;
       }
       each?.call();
       try {
@@ -430,13 +444,30 @@ mixin _ServersModelLists on _ServersModelBase {
         // no answer on this port
       }
     }
-    return 27015;
+    if (_disposed) {
+      return null;
+    }
+    if (isIpv4Address(host) || host.toLowerCase() == 'localhost') {
+      return 27015;
+    }
+    final resolver = queryResolve ?? net.queryEnv?.net.resolve;
+    if (resolver != null) {
+      try {
+        final resolved = await resolver(host, 1500);
+        if (!_disposed && resolved != null && resolved.trim().isNotEmpty) {
+          return 27015;
+        }
+      } on Object {
+        // DNS resolution failed
+      }
+    }
+    return null;
   }
 
   /// Add a server (05 L17b): every address of [text] into [list], hosts without a port by
   /// L18, the new entries with [game] (a game to join with; '' = none); the note.
-  Future<String> addServers(String list, String text, {String game = ''}) async {
-    final t = await _withPorts(text);
+  Future<String> addServers(String list, String text, {String game = '', bool resolvePorts = true, bool? queries}) async {
+    final t = resolvePorts ? await _withPorts(text, queries: queries) : text;
     if (_disposed) {
       return '';
     }

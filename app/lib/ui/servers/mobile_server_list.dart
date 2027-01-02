@@ -128,16 +128,38 @@ class _MobileServerListState extends State<MobileServerList> {
         (model.tab == ServersTab.lan || (model.tab == ServersTab.internet && model.game.isNotEmpty));
     final text = hint.isNotEmpty ? hint : 'No servers match the filters.';
     final emptyInk = compactMutedInk(c);
+    final canReset = !busy &&
+        (model.tab == ServersTab.lists || model.tab == ServersTab.history) &&
+        model.entryCount > 0 &&
+        (!model.filtersAtReset || model.game.isNotEmpty);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: busy
-            ? BusyText(text, style: t.body.copyWith(color: emptyInk))
-            : PText(
-                text,
-                textAlign: TextAlign.center,
-                style: t.body.copyWith(color: emptyInk),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            busy
+                ? BusyText(text, style: t.body.copyWith(color: emptyInk))
+                : PText(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: t.body.copyWith(color: emptyInk),
+                  ),
+            if (canReset) ...<Widget>[
+              const SizedBox(height: 12),
+              SkinButton(
+                key: const ValueKey<String>('empty:reset-filters'),
+                label: 'Reset filters',
+                kind: ButtonKind.subtle,
+                heightPx: 34,
+                onTap: () {
+                  if (model.game.isNotEmpty) model.chooseGame('');
+                  if (!model.filtersAtReset) model.resetFilters();
+                },
               ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -45,4 +45,61 @@ void main() {
     expect(hosts('steam://connect/198.51.100.7:27015/secret'), ['198.51.100.7:27015']);
     expect(hosts('look: http://play.example.org/ and udp://198.51.100.9:27960'), ['play.example.org:27015', '198.51.100.9:27960']);
   });
+
+  test('RFC-1123 host validation rejects double dots, edge hyphens, invalid TLDs, and oversized labels', () {
+    final longLabel = '${'a' * 64}.org';
+    for (final bad in <String>[
+      'a..example.org',
+      '-abc.example',
+      'abc-.example',
+      'abc.-def.org',
+      'abc.1',
+      'abc.x',
+      'foo.123',
+      longLabel,
+      '.example.org',
+      'example.org.',
+    ]) {
+      expect(isValidServerHost(bad), isFalse, reason: bad);
+      expect(parseAddress('$bad:27015'), isNull, reason: bad);
+    }
+    for (final good in <String>[
+      '192.168.1.10',
+      'localhost',
+      'gamebox',
+      'play.example.org',
+      '3dgames.example',
+      'srv.xn--p1ai',
+      'a-b.c-d.de',
+    ]) {
+      expect(isValidServerHost(good), isTrue, reason: good);
+      expect(parseAddress('$good:27015'), (good, 27015), reason: good);
+    }
+  });
+
+  test('NamedLists.fromTextChecked prunes malformed hosts and bare Web ghost entries while keeping valid entries', () {
+    final json = netJson(<String, Object?>{
+      'schemaVersion': 1,
+      'Current': 'Favorites',
+      'Lists': <String, Object?>{
+        'Favorites': <Object?>[
+          <String, Object?>{'Key': '', 'Game': '', 'Host': 'asdf', 'Port': 27015, 'QPort': 0, 'Title': ''},
+          <String, Object?>{'Key': '', 'Game': '', 'Host': 'a..b.org', 'Port': 27015, 'QPort': 0, 'Title': ''},
+          <String, Object?>{'Key': '', 'Game': '', 'Host': 'localhost', 'Port': 27015, 'QPort': 0, 'Title': ''},
+          <String, Object?>{'Key': '', 'Game': 'Quake 3 Arena', 'Host': 'lanbox', 'Port': 27960, 'QPort': 0, 'Title': 'LAN'},
+          <String, Object?>{'Key': '', 'Game': '', 'Host': '198.51.100.7', 'Port': 27015, 'QPort': 0, 'Title': ''},
+        ],
+      },
+    });
+    final desktop = NamedLists.fromTextChecked(json, pruneBareHosts: false);
+    expect(desktop.pruned, 1);
+    expect(desktop.lists.entries('Favorites').length, 4);
+
+    final web = NamedLists.fromTextChecked(json, pruneBareHosts: true);
+    expect(web.pruned, 2);
+    expect(
+      web.lists.entries('Favorites').map((e) => '${e.host}:${e.port}').toList(),
+      <String>['localhost:27015', 'lanbox:27960', '198.51.100.7:27015'],
+    );
+  });
 }

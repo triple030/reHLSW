@@ -2930,9 +2930,27 @@ mixin _ServersModelScan on _ServersModelBase {
     final listName = from == ServersTab.lists ? lists.current : null;
     final gap = refreshSeconds(settings.get('servers.refreshSeconds'));
     final t = now();
-    final due = all
-        ? List.of(_entriesOf(tab))
-        : _entriesOf(tab).where((r) => r.askedAt == null || _age(r.askedAt!, at: t) >= gap).take(refreshEntriesMax).toList();
+    bool isAskableEntry(ListRow r) {
+      if (isWardogsRow(r)) return true;
+      if (r.rec.invite.isNotEmpty && r.rec.host.isEmpty) return true;
+      return net.canAsk(catalog.byName(r.rec.game));
+    }
+
+    final entries = _entriesOf(tab);
+    final due = <ListRow>[];
+    for (final r in entries) {
+      if (!isAskableEntry(r)) {
+        if (all) r.pending = false;
+        continue;
+      }
+      if (!all && r.askedAt != null && _age(r.askedAt!, at: t) < gap) {
+        continue;
+      }
+      due.add(r);
+      if (!all && due.length >= refreshEntriesMax) {
+        break;
+      }
+    }
     if (due.isEmpty) {
       return;
     }
@@ -3091,6 +3109,10 @@ mixin _ServersModelScan on _ServersModelBase {
     }
     final d = catalog.byName(r.rec.game);
     if (!net.canAsk(d)) {
+      r
+        ..pending = false
+        ..askedAt = now()
+        ..askedMono = _mono();
       return false;
     }
     final ask = _askSent(r);

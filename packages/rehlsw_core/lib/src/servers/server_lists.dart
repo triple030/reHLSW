@@ -13,7 +13,34 @@ import 'old_lists.dart';
 
 // Address input (L16 to L18).
 
-final RegExp _hostRx = RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.\-]{0,98}[A-Za-z0-9])?$');
+final RegExp _labelRx = RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?$');
+final RegExp _tldAlphaRx = RegExp(r'^[A-Za-z]{2,63}$');
+final RegExp _tldPunyRx = RegExp(r'^xn--[A-Za-z0-9](?:[A-Za-z0-9\-]{0,57}[A-Za-z0-9])?$', caseSensitive: false);
+final RegExp _digitsDots = RegExp(r'^[0-9.]+$');
+final RegExp _v4 = RegExp(r'^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$');
+
+/// True when [host] is a canonical dotted-quad IPv4 literal.
+bool isIpv4Address(String host) => _v4.hasMatch(host.trim());
+
+/// Strict RFC-1123 host validation: IPv4 literal, valid single-label host, or dotted domain with alphabetic / `xn--` TLD.
+bool isValidServerHost(String host) {
+  if (host.isEmpty || host.length > 100) return false;
+  if (_digitsDots.hasMatch(host)) return _v4.hasMatch(host);
+  if (host.startsWith('.') || host.endsWith('.') || host.contains('..')) return false;
+  final labels = host.split('.');
+  for (final label in labels) {
+    if (!_labelRx.hasMatch(label)) return false;
+  }
+  if (labels.length > 1) {
+    final tld = labels.last;
+    if (!_tldAlphaRx.hasMatch(tld) && !_tldPunyRx.hasMatch(tld)) return false;
+  }
+  return true;
+}
+
+/// True when [host] is a syntactically valid single-label hostname other than `localhost` (e.g. LAN machine `gamebox`).
+bool isBareHostname(String host) =>
+    isValidServerHost(host) && !host.contains('.') && host.toLowerCase() != 'localhost';
 
 /// "host" or "host:port" (default 27015); null when invalid.
 (String, int)? parseAddress(String? text) {
@@ -28,19 +55,13 @@ final RegExp _hostRx = RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.\-]{0,98}[A-Za-z0-9])?$'
     if (p == null || p < 1 || p > 65535) return null;
     port = p;
   }
-  return _hostRx.hasMatch(host) && !_numberNoAddress(host) ? (host, port) : null;
+  return isValidServerHost(host) ? (host, port) : null;
 }
-
-final RegExp _digitsDots = RegExp(r'^[0-9.]+$');
-final RegExp _v4 = RegExp(r'^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$');
-
-/// L16a: digits and dots that are no full IPv4 address (`12`, `192.168.1`): the system would read another address.
-bool _numberNoAddress(String host) => _digitsDots.hasMatch(host) && !_v4.hasMatch(host);
 
 /// L16a: a piece without a port is a host when it is an IPv4 address, `localhost` or a name with a dot; a bare name
 /// (a machine of the LAN) only when it is the whole text of its line ([alone]). Words of a sentence are no hosts.
 bool _hostWithoutPort(String host, {required bool alone}) =>
-    _hostRx.hasMatch(host) && !_numberNoAddress(host) && (alone || host.contains('.') || host.toLowerCase() == 'localhost');
+    isValidServerHost(host) && (alone || host.contains('.') || host.toLowerCase() == 'localhost');
 
 /// "host:port:queryport" or "host[:port]" (query port 0).
 (String, int, int)? parseAddressQ(String? text) {
@@ -463,24 +484,36 @@ class NamedLists {
   }
 
   /// favorites.json read back; a broken file reads as the default.
-  static NamedLists fromText(String? text) {
+  static NamedLists fromText(String? text, {bool pruneBareHosts = false}) =>
+      fromTextChecked(text, pruneBareHosts: pruneBareHosts).lists;
+
+  /// favorites.json read back along with the count of invalid or ghost entries pruned while loading.
+  static ({NamedLists lists, int pruned}) fromTextChecked(String? text, {bool pruneBareHosts = false}) {
     final s = NamedLists();
+    var pruned = 0;
     final j = text == null ? null : boundedJson(text, maxChars: maxListFile * 2, maxDepth: 8);
     if (j is Map && j['Lists'] is Map) {
       s._lists.clear();
       (j['Lists'] as Map).forEach((k, v) {
         if (k is! String || s._lists.length >= maxLists || cleanName(k).isEmpty) return;
-        s._lists[cleanName(k)] = _once([
-          if (v is List)
-            for (final e in v.take(maxListEntries))
-              if (_entryOf(e, stored: true) case final x?) x
-        ]);
+        final kept = <ListEntry>[];
+        if (v is List) {
+          for (final e in v.take(maxListEntries)) {
+            final parsed = _entryOf(e, stored: true, pruneBareHosts: pruneBareHosts);
+            if (parsed != null) {
+              kept.add(parsed);
+            } else {
+              pruned++;
+            }
+          }
+        }
+        s._lists[cleanName(k)] = _once(kept);
       });
       if (s._lists.isEmpty) s._lists['Favorites'] = [];
       final c = j['Current'] is String ? s._real(j['Current'] as String) : null;
       s.current = c ?? s._lists.keys.first;
     }
-    return s;
+    return (lists: s, pruned: pruned);
   }
 }
 
@@ -494,7 +527,7 @@ String _csvCell(String s) {
 /// The text of a .csv cell as written: the apostrophe of [_csvCell] before a formula sign goes.
 String _uncell(String s) => s.length > 1 && s[0] == "'" && '=+-@\t'.contains(s[1]) ? s.substring(1) : s;
 
-ListEntry? _entryOf(Object? e, {bool stored = false}) {
+ListEntry? _entryOf(Object? e, {bool stored = false, bool pruneBareHosts = false}) {
   if (e is! Map) return null;
   String str(String k) => e[k] is String ? e[k] as String : '';
   int num(String k) => e[k] is int ? e[k] as int : 0;
@@ -515,6 +548,9 @@ ListEntry? _entryOf(Object? e, {bool stored = false}) {
   } else {
     if (parseAddress('$host:$port') == null) return null;
     inviteOnly = false;
+  }
+  if (pruneBareHosts && !inviteOnly && isBareHostname(host) && game.trim().isEmpty && title.trim().isEmpty) {
+    return null;
   }
   // an import leaves an entry with an over long text out (L20); the user's own favorites.json keeps it, cleaned and cut as an
   // import cleans (a long game text of a server would drop the user's entry at the next start; a

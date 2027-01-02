@@ -16,6 +16,7 @@ import '../../core/rows.dart';
 import '../../core/servers_model.dart';
 import '../../core/ui_settings.dart';
 import '../../theme/theme.dart';
+import '../classic/old_parts.dart' show OldButton, oldLook;
 import '../classic/pixel_parts.dart';
 import '../widgets/controls.dart';
 import '../widgets/desktop_app.dart';
@@ -148,29 +149,77 @@ class ServerList extends StatelessWidget {
                   if (foot != null) Positioned(left: 0, bottom: 0, child: foot!),
                   if (controller.rows.isEmpty && !needsDesktop)
                     Positioned.fill(
-                      child: IgnorePointer(
-                        child: ListenableBuilder(
-                          listenable: controller.model.progressTick,
-                          builder: (context, _) {
-                            final hint = emptyOf?.call() ?? empty;
-                            if ((hint ?? '').isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            return Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(m.px(24)),
-                                child: (busy || (controller.model.scanning && (controller.model.tab == ServersTab.lan || (controller.model.tab == ServersTab.internet && controller.model.game.isNotEmpty))))
-                                    ? BusyText(hint!, style: t.body.copyWith(color: c.textMuted))
-                                    // 13 S22c: the look's face, a pixel face on whole pixels
-                                    : PText(
-                                        hint!,
-                                        textAlign: TextAlign.center,
-                                        style: t.body.copyWith(color: c.textMuted),
-                                      ),
+                      child: ListenableBuilder(
+                        listenable: controller.model.progressTick,
+                        builder: (context, _) {
+                          final md = controller.model;
+                          final hint = emptyOf?.call() ?? empty;
+                          if ((hint ?? '').isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final isBusy = busy ||
+                              (md.scanning &&
+                                  (md.tab == ServersTab.lan ||
+                                      (md.tab == ServersTab.internet && md.game.isNotEmpty)));
+                          final canReset = !isBusy &&
+                              (md.tab == ServersTab.lists || md.tab == ServersTab.history) &&
+                              md.entryCount > 0 &&
+                              (!md.filtersAtReset || md.game.isNotEmpty);
+                          final label = isBusy
+                              ? BusyText(hint!, style: t.body.copyWith(color: c.textMuted))
+                              // 13 S22c: the look's face, a pixel face on whole pixels
+                              : PText(
+                                  hint!,
+                                  textAlign: TextAlign.center,
+                                  style: t.body.copyWith(color: c.textMuted),
+                                );
+                          if (!canReset) {
+                            return IgnorePointer(
+                              child: Center(
+                                child: Padding(padding: EdgeInsets.all(m.px(24)), child: label),
                               ),
                             );
-                          },
-                        ),
+                          }
+                          final old = oldLook(context);
+                          return GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onSecondaryTapUp: actions.onEmptyMenu == null
+                                ? null
+                                : (d) => actions.onEmptyMenu!(d.globalPosition),
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(m.px(24)),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    label,
+                                    SizedBox(height: m.px(10)),
+                                    if (old != null)
+                                      OldButton(
+                                        'Reset filters',
+                                        key: const ValueKey<String>('empty:reset-filters'),
+                                        look: old,
+                                        onTap: () {
+                                          if (md.game.isNotEmpty) md.chooseGame('');
+                                          if (!md.filtersAtReset) md.resetFilters();
+                                        },
+                                      )
+                                    else
+                                      SkinButton(
+                                        key: const ValueKey<String>('empty:reset-filters'),
+                                        label: 'Reset filters',
+                                        kind: ButtonKind.subtle,
+                                        onTap: () {
+                                          if (md.game.isNotEmpty) md.chooseGame('');
+                                          if (!md.filtersAtReset) md.resetFilters();
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                 ],

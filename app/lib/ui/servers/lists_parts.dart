@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:rehlsw_core/rehlsw_core.dart' show DebugLog, Endpoint, NamedLists, ServerRecord, counted, listEntryId, noAddressTyped, noPortHosts, orderGames, parseAddresses, serverId, withPort;
+import 'package:rehlsw_core/rehlsw_core.dart' show DebugLog, Endpoint, NamedLists, ServerRecord, counted, isIpv4Address, listEntryId, noAddressTyped, noPortHosts, orderGames, parseAddresses, serverId, withPort;
 
 import '../../core/desktop.dart';
 import '../../core/host_caps.dart';
@@ -35,19 +35,30 @@ export 'list_files_io.dart' if (dart.library.js_interop) 'list_files_web.dart';
 
 /// 05 L18, L18b: [text] with a port for every host written without one (1 to 5 of them), each looked for by the model
 /// (L18); [at] hears the host looked for now and null at the end. Null when [gone] says that nobody waits any more.
-Future<String?> withPorts(ServersModel m, String text, {required void Function(String? host) at, required bool Function() gone}) async {
+Future<String?> withPorts(
+  ServersModel m,
+  String text, {
+  required void Function(String? host) at,
+  required bool Function() gone,
+  bool? queries,
+}) async {
   final hosts = noPortHosts(text);
   if (hosts.isEmpty || hosts.length > 5) {
     return text;
   }
+  final canQuery = queries ?? hostHasQueries;
   var t = text;
   for (final h in hosts) {
-    at(h);
-    final p = await m.findPort(h);
+    if (canQuery) {
+      at(h);
+    }
+    final p = await m.findPort(h, queries: canQuery);
     if (gone()) {
       return null;
     }
-    t = withPort(t, h, p);
+    if (p != null) {
+      t = withPort(t, h, p);
+    }
   }
   at(null);
   return t;
@@ -96,7 +107,7 @@ class _PasteBarState extends State<PasteBar> {
     if (t == null) {
       return;
     }
-    final note = await m.addServers(list, t);
+    final note = await m.addServers(list, t, resolvePorts: false);
     // a text with no address in it stays to be corrected
     if (mounted && _text.text == text && note != noAddressTyped) {
       _text.clear();
@@ -640,7 +651,7 @@ void askReplace(BuildContext context, ListFiles? files, String p, VoidCallback s
 /// Add a server: one or many addresses into the open list (Lists) or Favorites.
 /// The lines the Add a server dialog shows for a text (L16, L17): each address new or already there, bad pieces, hosts
 /// without a port; at most [max].
-List<String> addPreview(ServersModel m, String list, String text, {int max = 6}) {
+List<String> addPreview(ServersModel m, String list, String text, {int max = 6, bool queries = hostHasQueries}) {
   final (valid, bad) = parseAddresses(text);
   final have = {for (final e in m.lists.entries(list)) listEntryId(e)};
   final noPort = noPortHosts(text);
@@ -648,7 +659,7 @@ List<String> addPreview(ServersModel m, String list, String text, {int max = 6})
     for (final (h, p, q) in valid)
       if (!(p == 27015 && q == 0 && noPort.any((x) => x.toLowerCase() == h.toLowerCase())))
         '$h:$p${q > 0 ? ':$q' : ''}   ${have.contains(serverId(h, p)) ? 'already in $list' : 'new'}',
-    for (final h in noPort) '$h   needs a port',
+    for (final h in noPort) !queries && !isIpv4Address(h) ? '$h   not an address' : '$h   needs a port',
     for (final b in bad) '$b   not an address',
   ];
   return out.length <= max ? out : [...out.take(max - 1), '${out.length - max + 1} more'];
@@ -728,6 +739,7 @@ void showAddServer(BuildContext context, ServersModel m, {bool queries = hostHas
     final t = await withPorts(
       m,
       ctl.text,
+      queries: queries,
       at: (h) {
         if (!gone) {
           looking.value = h;
@@ -739,7 +751,7 @@ void showAddServer(BuildContext context, ServersModel m, {bool queries = hostHas
       return;
     }
     close();
-    _add(m, list, t, game);
+    _add(m, list, t, game, resolvePorts: false, queries: queries);
   }
 
   if (DebugLog.enabled) {
@@ -768,7 +780,7 @@ void showAddServer(BuildContext context, ServersModel m, {bool queries = hostHas
       final t = RehlswTheme.textOf(ctx);
       return StatefulBuilder(
         builder: (ctx, set) {
-          final lines = addPreview(m, list, ctl.text);
+          final lines = addPreview(m, list, ctl.text, queries: queries);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -841,14 +853,14 @@ void showAddServer(BuildContext context, ServersModel m, {bool queries = hostHas
   );
 }
 
-void _add(ServersModel m, String list, String text, String game) {
+void _add(ServersModel m, String list, String text, String game, {bool resolvePorts = true, bool? queries}) {
   if (m.lists.current != list) {
     m.useList(list);
   }
   unawaited(() async {
-    await m.addServers(list, text, game: game);
+    final note = await m.addServers(list, text, game: game, resolvePorts: resolvePorts, queries: queries);
     // 05 L17c, 08 G62: one address that fits no known game is offered as a new game
-    if (game.isEmpty && m.onUnknownGame != null) {
+    if (note != noAddressTyped && game.isEmpty && m.onUnknownGame != null) {
       final f = await m.unknownGameAt(text);
       if (f != null) {
         m.onUnknownGame!(f, text.trim(), ServersModel.proposedName(f.record));

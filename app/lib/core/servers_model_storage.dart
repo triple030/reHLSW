@@ -186,10 +186,15 @@ mixin _ServersModelStorage on _ServersModelBase {
     }
     final favPath = plat.joinPath(userDir, 'favorites.json');
     final listFile = fs.exists(favPath) || !fs.exists(plat.joinPath(userDir, 'lists.json')) ? 'favorites.json' : 'lists.json';
-    lists = NamedLists.fromText(_read(listFile, maxListFile, readable: NamedLists.readable))
+    final rawLists = _read(listFile, maxListFile, readable: NamedLists.readable);
+    final loadedLists = NamedLists.fromTextChecked(rawLists, pruneBareHosts: !hostHasQueries);
+    lists = loadedLists.lists
       ..changed = _invalidateListKeys
       ..refused = () => warn(_ServersModelBase.listsFull);
     _invalidateListKeys();
+    if (loadedLists.pruned > 0 && rawLists != null && rawLists.trim().isNotEmpty) {
+      saveLists();
+    }
     ignored = IgnoredServers.fromText(_read('ignored.txt', IgnoredServers.maxFile));
     history = History.fromText(_read('history.json', historyFileMax, readable: History.readable), now: now);
     _invalidateHistoryCache();
@@ -337,10 +342,14 @@ mixin _ServersModelStorage on _ServersModelBase {
     if (!NamedLists.readable(text)) {
       return;
     }
-    lists = NamedLists.fromText(text)
+    final loaded = NamedLists.fromTextChecked(text, pruneBareHosts: !hostHasQueries);
+    lists = loaded.lists
       ..changed = _invalidateListKeys
       ..refused = () => warn(_ServersModelBase.listsFull);
     _invalidateListKeys();
+    if (loaded.pruned > 0) {
+      saveLists();
+    }
     _changed();
   }
 
