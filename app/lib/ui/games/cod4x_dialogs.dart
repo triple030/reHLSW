@@ -54,7 +54,7 @@ Future<bool> showCod4xConsentDialog(
               look: old,
               color: dim ? OldInk.of(ctx, old).dim : OldInk.of(ctx, old).base,
               size: dim ? 11 : 13,
-              maxLines: 8,
+              maxLines: null,
               raw: raw,
             )
           : PText(
@@ -159,6 +159,7 @@ Future<bool> runCod4xInstallUi(
   void Function(String url)? openPage,
 }) async {
   final inst = installer ?? Cod4xInstaller(library: library);
+  inst.recoverIfNeeded(entry);
   final check = inst.inspectEntry(entry);
   if (!check.canInstall && check.status != Cod4xTargetStatus.alreadyInstalled) {
     if (context.mounted) {

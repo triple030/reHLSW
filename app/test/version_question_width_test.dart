@@ -75,5 +75,24 @@ void main() {
       expect(await r2, ('Cancel', false));
       await settle(t);
     });
+
+    testWidgets('$skin: narrow viewport wraps very long body without discarding lines', (t) async {
+      await pumpSkin(t, skin, size: const Size(640, 480));
+      final ui = AppJoinUi(() => t.element(find.byType(ServerList).first), iconOf: (_) => '');
+      final veryLong = List<String>.filled(
+        22,
+        'This server requires PunkBuster and a compatible Call of Duty 4 installation.',
+      ).join(' ');
+      final r = ui.askRemember('PunkBuster required', veryLong, const ['Start anyway', 'Cancel']);
+      await t.pumpAndSettle();
+      final body = find.byKey(const ValueKey<String>('version:text'));
+      expect(body, findsOneWidget);
+      // Must be taller than 20 wrapped lines in 2003 (20 * 17 = 340) so nothing past line 20 is silently dropped.
+      expect(t.getRect(body).height, greaterThan(340), reason: 'all wrapped lines rendered inside scroll view ($skin)');
+      await t.tap(find.byKey(const ValueKey<String>('version:Cancel')));
+      await t.pumpAndSettle();
+      expect(await r, ('Cancel', false));
+      await settle(t);
+    });
   }
 }

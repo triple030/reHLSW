@@ -411,5 +411,216 @@ void main() {
       expect(detected.cod4xActive, isTrue);
       expect(detected.displayVersion, 'CoD4X 21.8');
     });
+
+    test('failed AppData repair preserves pre-existing shim and crash recovery restores overwritten AppData from disk backup', () {
+      const gameDir = r'C:\Games\CoD4';
+      const exePath = r'C:\Games\CoD4\iw3mp.exe';
+      const localAppData = r'C:\Users\Alice\AppData\Local';
+      const appDataCod4 = r'C:\Users\Alice\AppData\Local\CallofDuty4MW';
+      const dataDir = r'C:\Users\Alice\AppData\Roaming\reHLSW';
+
+      final pe17 = _fakePe(0xF02C7DE8, 0xE44589FF);
+      final stockMiles = _fakeStockMiles();
+      final shimBytes = _fakeCod4xShim();
+      final oldLauncherBytes = Uint8List.fromList(latin1.encode('MZ...old-launcher...'));
+      final launcherBytes = Uint8List.fromList(latin1.encode('MZ...new-launcher...'));
+      final clientBytes = Uint8List.fromList(latin1.encode('MZ...CoD4 MP 21.8...'));
+
+      final testAssets = <Cod4xAsset>[
+        Cod4xAsset(
+          id: 'mss32',
+          repo: 'CoD4x-mss',
+          tag: '1.0.2',
+          fileName: 'mss32.dll',
+          root: Cod4xAssetRoot.gameDir,
+          relativePath: 'mss32.dll',
+          size: shimBytes.length,
+          sha256: sha256Hex(shimBytes),
+          license: 'MIT',
+          isDll: true,
+        ),
+        Cod4xAsset(
+          id: 'launcher',
+          repo: 'CoD4x-launcher',
+          tag: '1.1.3',
+          fileName: 'launcher.dll',
+          root: Cod4xAssetRoot.appData,
+          relativePath: 'bin/launcher.dll',
+          size: launcherBytes.length,
+          sha256: sha256Hex(launcherBytes),
+          license: 'MIT',
+          isDll: true,
+        ),
+        Cod4xAsset(
+          id: 'cod4x_021',
+          repo: 'CoD4x_Client_pub',
+          tag: '21.8',
+          fileName: 'cod4x_021.dll',
+          root: Cod4xAssetRoot.appData,
+          relativePath: 'bin/cod4x_021/cod4x_021.dll',
+          size: clientBytes.length,
+          sha256: sha256Hex(clientBytes),
+          license: 'MIT',
+          isDll: true,
+        ),
+      ];
+
+      // 1. Pre-existing shim + stock miles32.dll + old launcher.dll (missing cod4x_021.dll -> repairAppData).
+      // Inject write failure on cod4x_021.dll: rollback must preserve pre-existing shim AND restore old launcher.dll.
+      final fs = MemLibFs()
+        ..put(exePath, pe17)
+        ..put(r'C:\Games\CoD4\mss32.dll', shimBytes)
+        ..put(r'C:\Games\CoD4\miles32.dll', stockMiles)
+        ..put('$appDataCod4\\bin\\launcher.dll', oldLauncherBytes)
+        ..put('$dataDir\\stage\\launcher.dll', launcherBytes)
+        ..put('$dataDir\\stage\\cod4x_021.dll', clientBytes);
+
+      final ov = Cod4xOverlay(
+        fs,
+        dataDir: dataDir,
+        assets: testAssets,
+        writeFile: (dest, bytes) {
+          if (dest.endsWith('cod4x_021.dll')) {
+            throw StateError('injected repair failure');
+          }
+          fs.writeAtomic(dest, bytes);
+        },
+      );
+      final res = ov.commitStaged(
+        exePath: exePath,
+        localAppData: localAppData,
+        stagedById: <String, String>{
+          'launcher': '$dataDir\\stage\\launcher.dll',
+          'cod4x_021': '$dataDir\\stage\\cod4x_021.dll',
+        },
+      );
+      expect(res.ok, isFalse);
+      expect(res.rolledBack, isTrue);
+      expect(sha256Hex(fs.read(r'C:\Games\CoD4\mss32.dll', max: 1 << 20)!), sha256Hex(shimBytes), reason: 'pre-existing shim preserved');
+      expect(sha256Hex(fs.read(r'C:\Games\CoD4\miles32.dll', max: 1 << 20)!), sha256Hex(stockMiles), reason: 'miles32 preserved');
+      expect(sha256Hex(fs.read('$appDataCod4\\bin\\launcher.dll', max: 1 << 20)!), sha256Hex(oldLauncherBytes), reason: 'old launcher restored');
+
+      // 2. Simulate hard process crash mid-repair: pending receipt + on-disk backup remain, new launcher already written.
+      final id = ov.installIdFor(gameDir);
+      final appDataBackup = '$dataDir\\cod4x\\backups\\$id\\appdata\\launcher.orig';
+      fs
+        ..put(appDataBackup, oldLauncherBytes)
+        ..put('$appDataCod4\\bin\\launcher.dll', launcherBytes)
+        ..put(
+          ov.receiptPathFor(id),
+          Uint8List.fromList(utf8.encode(jsonEncode(Cod4xReceipt(
+            installId: id,
+            state: 'pending',
+            gameDir: gameDir,
+            appDataCod4Dir: appDataCod4,
+            exePath: exePath,
+            origIw3mpSha256: sha256Hex(pe17),
+            iw3mpBackupPath: ov.iw3mpBackupPathFor(id),
+            origMilesSha256: sha256Hex(stockMiles),
+            milesPreexisted: true,
+            shimPreexisted: true,
+            shimSha256: sha256Hex(shimBytes),
+            appDataFiles: <Cod4xTrackedFile>[
+              Cod4xTrackedFile(
+                id: 'launcher',
+                relativePath: 'bin/launcher.dll',
+                sha256: sha256Hex(launcherBytes),
+                createdByRehlsw: false,
+                backupPath: appDataBackup,
+                origSha256: sha256Hex(oldLauncherBytes),
+              ),
+              Cod4xTrackedFile(
+                id: 'cod4x_021',
+                relativePath: 'bin/cod4x_021/cod4x_021.dll',
+                sha256: sha256Hex(clientBytes),
+                createdByRehlsw: true,
+              ),
+            ],
+          ).toJson()))),
+        );
+      final recovered = Cod4xOverlay(fs, dataDir: dataDir, assets: testAssets).recoverPending(gameDir);
+      expect(recovered, isTrue);
+      expect(sha256Hex(fs.read(r'C:\Games\CoD4\mss32.dll', max: 1 << 20)!), sha256Hex(shimBytes));
+      expect(sha256Hex(fs.read('$appDataCod4\\bin\\launcher.dll', max: 1 << 20)!), sha256Hex(oldLauncherBytes));
+      expect(fs.exists(appDataBackup), isFalse);
+      expect(ov.readReceipt(gameDir), isNull);
+    });
+
+    test('uninstall keeps iw3mp.exe backup when iw3mp.exe is missing and catches write errors cleanly', () {
+      const gameDir = r'C:\Games\CoD4';
+      const exePath = r'C:\Games\CoD4\iw3mp.exe';
+      const localAppData = r'C:\Users\Alice\AppData\Local';
+      const dataDir = r'C:\Users\Alice\AppData\Roaming\reHLSW';
+
+      final pe17 = _fakePe(0xF02C7DE8, 0xE44589FF);
+      final stockMiles = _fakeStockMiles();
+      final shimBytes = _fakeCod4xShim();
+      final launcherBytes = Uint8List.fromList(latin1.encode('MZ...launcher...'));
+
+      final testAssets = <Cod4xAsset>[
+        Cod4xAsset(
+          id: 'mss32',
+          repo: 'CoD4x-mss',
+          tag: '1.0.2',
+          fileName: 'mss32.dll',
+          root: Cod4xAssetRoot.gameDir,
+          relativePath: 'mss32.dll',
+          size: shimBytes.length,
+          sha256: sha256Hex(shimBytes),
+          license: 'MIT',
+          isDll: true,
+        ),
+        Cod4xAsset(
+          id: 'launcher',
+          repo: 'CoD4x-launcher',
+          tag: '1.1.3',
+          fileName: 'launcher.dll',
+          root: Cod4xAssetRoot.appData,
+          relativePath: 'bin/launcher.dll',
+          size: launcherBytes.length,
+          sha256: sha256Hex(launcherBytes),
+          license: 'MIT',
+          isDll: true,
+        ),
+      ];
+
+      final fs = MemLibFs()
+        ..put(exePath, pe17)
+        ..put(r'C:\Games\CoD4\mss32.dll', stockMiles)
+        ..put('$dataDir\\stage\\mss32.dll', shimBytes)
+        ..put('$dataDir\\stage\\launcher.dll', launcherBytes);
+      final ov = Cod4xOverlay(fs, dataDir: dataDir, assets: testAssets);
+      final commit = ov.commitStaged(
+        exePath: exePath,
+        localAppData: localAppData,
+        stagedById: <String, String>{
+          'mss32': '$dataDir\\stage\\mss32.dll',
+          'launcher': '$dataDir\\stage\\launcher.dll',
+        },
+      );
+      expect(commit.ok, isTrue);
+
+      // Delete iw3mp.exe before uninstalling: backup MUST be preserved and iw3mpModified reported true.
+      fs.delete(exePath);
+      final un = ov.uninstall(gameDir: gameDir, localAppData: localAppData);
+      expect(un.ok, isTrue);
+      expect(un.iw3mpModified, isTrue);
+      expect(un.iw3mpBackupPath, isNotEmpty);
+      expect(fs.exists(un.iw3mpBackupPath), isTrue);
+
+      // Restore catches write failure cleanly without throwing.
+      final failingOv = Cod4xOverlay(
+        fs,
+        dataDir: dataDir,
+        assets: testAssets,
+        writeFile: (_, _) => throw StateError('disk full'),
+      );
+      final restoreErr = failingOv.restoreIw3mpBackup(
+        exePath: exePath,
+        backupPath: un.iw3mpBackupPath,
+        expectedSha256: un.origIw3mpSha256,
+      );
+      expect(restoreErr, contains('disk full'));
+    });
   });
 }

@@ -147,7 +147,9 @@ class OldLines extends StatelessWidget {
   final String look;
   final Color color;
   final double size;
-  final int maxLines;
+
+  /// Optional line cap; null renders every wrapped line (for use inside scroll views).
+  final int? maxLines;
 
   /// Wraps [text] (already translated when [raw] is true) to fit within [maxWidth] using pixel font metrics,
   /// breaking oversized words/paths or spaceless text across lines when needed.
@@ -196,9 +198,10 @@ class OldLines extends StatelessWidget {
       builder: (context, box) {
         final shown0 = raw ? text : tr(text);
         final lines = wrapLines(look, shown0, box.maxWidth, size: size, raw: true);
-        final shown = lines.take(maxLines < 1 ? 1 : maxLines).toList();
+        final cap = maxLines;
+        final shown = cap == null ? lines : lines.take(cap < 1 ? 1 : cap).toList();
         return PxCanvas(
-          sig: (shown0, color, size, box.maxWidth, look),
+          sig: (shown0, color, size, box.maxWidth, look, cap),
           size: Size(box.maxWidth, shown.length * lh),
           paint: (canvas, _) {
             for (var i = 0; i < shown.length; i++) {

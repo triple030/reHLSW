@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
+import 'package:rehlsw/ui/classic/old_parts.dart';
 import 'package:rehlsw/ui/games/cod4x_dialogs.dart';
+import 'package:rehlsw/ui/widgets/controls.dart';
 import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
 
 Future<BuildContext> _host(WidgetTester t, {RehlswColors? colors}) async {
@@ -53,6 +55,17 @@ void main() {
       expect(find.byKey(const ValueKey<String>('dialog:cod4x-consent')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('cod4x-consent:install')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('cod4x-consent:cancel')), findsOneWidget);
+      final texts = <String>[
+        for (final p in t.widgetList<PText>(find.byType(PText))) p.data ?? '',
+        for (final o in t.widgetList<OldLines>(find.byType(OldLines))) o.text,
+      ].join('\n');
+      expect(texts, contains('callofduty4x/CoD4x-mss (1.0.2)'));
+      expect(texts, contains('callofduty4x/CoD4x-launcher (1.1.3)'));
+      expect(texts, contains('callofduty4x/CoD4x_Client_pub (21.8)'));
+      expect(texts, contains('launcher.dll'));
+      expect(texts, contains('miles32.dll'));
+      expect(texts, contains('iw3mp.exe'));
+      expect(texts, contains(r'C:\Games\CoD4'));
       await t.tap(find.byKey(const ValueKey<String>('cod4x-consent:cancel')));
       await t.pumpAndSettle();
       expect(await cancelFut, isFalse);

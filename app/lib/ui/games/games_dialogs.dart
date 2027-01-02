@@ -177,7 +177,7 @@ Future<(String, bool)> showVersionQuestion(BuildContext context, String title, S
                 look: curOld,
                 color: OldInk.of(ctx, curOld).dim,
                 size: 13,
-                maxLines: 20,
+                maxLines: null,
               )
             : PText(
                 text,

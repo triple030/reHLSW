@@ -98,6 +98,38 @@ class Cod4xInstaller {
     return overlay.readReceipt(dir);
   }
 
+  /// Recovers any pending transaction for [entry] under locks when Call of Duty 4 is confirmed not running.
+  /// Returns true if recovery ran and modified the receipt state.
+  bool recoverIfNeeded(LibraryEntry entry) {
+    if (!isWindows) return false;
+    final exe = entry.exePath.trim();
+    final gameDir = pdir(exe);
+    final local = localAppData;
+    if (exe.isEmpty || gameDir.isEmpty || local.isEmpty) return false;
+    final existing = overlay.readReceipt(gameDir);
+    if (existing == null || !existing.isPending) return false;
+    final appDataCod4Dir = pjoin(local, 'CallofDuty4MW');
+    final locks = <String>[
+      RunningJobs.game('callofduty4'),
+      RunningJobs.folder(library.fs.realPath(gameDir)),
+      RunningJobs.folder(library.fs.realPath(appDataCod4Dir)),
+    ];
+    if (!RunningJobs.take(library.lib, locks)) return false;
+    try {
+      if (checkProcessState() != Cod4ProcessCheck.notRunning) return false;
+      final recovered = overlay.recoverPending(
+        gameDir,
+        isGameRunning: () => checkProcessState() != Cod4ProcessCheck.notRunning,
+      );
+      if (recovered) {
+        library.detectVersions(force: true);
+      }
+      return recovered;
+    } finally {
+      RunningJobs.release(library.lib, locks);
+    }
+  }
+
   /// Checks whether `iw3mp.exe` or `iw3sp.exe` is currently running.
   Cod4ProcessCheck checkProcessState() {
     final names = _runningNames();
@@ -116,28 +148,42 @@ class Cod4xInstaller {
     return Cod4ProcessCheck.notRunning;
   }
 
-  /// Probes create + rename + delete in [dir] so protected folders (`Program Files`) fail cleanly before downloading.
+  /// Probes create + rename + delete in [dir] with unique filenames so protected folders (`Program Files`) fail
+  /// cleanly before downloading without ever overwriting or deleting pre-existing user files.
   bool _probeWritable(String dir, {bool createIfMissing = false}) {
     final fs = library.fs;
-    final probeA = pjoin(dir, '.rehlsw_write_probe_a');
-    final probeB = pjoin(dir, '.rehlsw_write_probe_b');
+    final token = library.newId();
+    final probeA = pjoin(dir, '.rehlsw_write_probe_${token}_a');
+    final probeB = pjoin(dir, '.rehlsw_write_probe_${token}_b');
+    var createdA = false;
+    var createdB = false;
     try {
       if (createIfMissing) {
         fs.mkdirs(dir);
       }
       if (!fs.dirExists(dir)) return false;
+      if (fs.exists(probeA) || fs.exists(probeB)) return false;
       fs.writeAtomic(probeA, const <int>[0x72, 0x65]);
+      createdA = true;
       fs.move(probeA, probeB);
+      createdA = false;
+      createdB = true;
       fs.delete(probeB);
+      createdB = false;
       return true;
     } on Object {
-      for (final p in <String>[probeA, probeB]) {
-        if (fs.exists(p)) {
-          try {
-            fs.delete(p);
-          } on Object {
-            // best-effort cleanup
-          }
+      if (createdA && fs.exists(probeA)) {
+        try {
+          fs.delete(probeA);
+        } on Object {
+          // best-effort cleanup
+        }
+      }
+      if (createdB && fs.exists(probeB)) {
+        try {
+          fs.delete(probeB);
+        } on Object {
+          // best-effort cleanup
         }
       }
       return false;
@@ -314,8 +360,12 @@ class Cod4xInstaller {
         return const Cod4xInstallOutcome(ok: false, cancelled: true, error: 'Cancelled.');
       }
 
-      // Yield a microtask so UI paints verification state before atomic commit.
+      // Yield a microtask so UI paints verification state before atomic commit, then re-check cancel.
       await Future<void>.delayed(Duration.zero);
+      if (job.cancelled) {
+        job.finish(problem: 'Cancelled.');
+        return const Cod4xInstallOutcome(ok: false, cancelled: true, error: 'Cancelled.');
+      }
 
       final commit = ov.commitStaged(
         exePath: exePath,
@@ -398,9 +448,10 @@ class Cod4xInstaller {
       if (proc == Cod4ProcessCheck.unavailable) {
         return const Cod4xUninstallResult(ok: false, error: 'Could not verify running processes. Close Call of Duty 4 and try again.');
       }
+      // Pass all library CoD4 folders; overlay.uninstall skips any folder matching gameDir by canonical path.
       final otherDirs = <String>[
         for (final e in library.lib.entries)
-          if (e.id != entry.id && e.gameKey == 'callofduty4' && e.exePath.trim().isNotEmpty) pdir(e.exePath.trim()),
+          if (e.gameKey == 'callofduty4' && e.exePath.trim().isNotEmpty) pdir(e.exePath.trim()),
       ];
       final res = overlay.uninstall(
         gameDir: gameDir,
@@ -413,6 +464,8 @@ class Cod4xInstaller {
         library.touched();
       }
       return res;
+    } on Object catch (e) {
+      return Cod4xUninstallResult(ok: false, error: plainReason(e));
     } finally {
       RunningJobs.release(library.lib, locks);
     }
@@ -449,6 +502,8 @@ class Cod4xInstaller {
         library.touched();
       }
       return err;
+    } on Object catch (e) {
+      return plainReason(e);
     } finally {
       RunningJobs.release(library.lib, locks);
     }

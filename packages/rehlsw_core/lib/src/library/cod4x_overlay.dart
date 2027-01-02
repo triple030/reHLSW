@@ -83,6 +83,8 @@ class Cod4xTrackedFile {
     required this.relativePath,
     required this.sha256,
     required this.createdByRehlsw,
+    this.backupPath = '',
+    this.origSha256 = '',
   });
 
   final String id;
@@ -90,11 +92,25 @@ class Cod4xTrackedFile {
   final String sha256;
   final bool createdByRehlsw;
 
+  /// Optional on-disk backup path inside reHLSW's data dir for pre-existing AppData files overwritten during commit.
+  /// Used only for crash-safe rollback if the pending transaction fails or crashes; deleted once committed.
+  final String backupPath;
+  final String origSha256;
+
+  Cod4xTrackedFile withoutBackup() => Cod4xTrackedFile(
+        id: id,
+        relativePath: relativePath,
+        sha256: sha256,
+        createdByRehlsw: createdByRehlsw,
+      );
+
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
         'relativePath': relativePath,
         'sha256': sha256,
         'createdByRehlsw': createdByRehlsw,
+        if (backupPath.isNotEmpty) 'backupPath': backupPath,
+        if (origSha256.isNotEmpty) 'origSha256': origSha256,
       };
 
   static Cod4xTrackedFile? fromJson(Object? raw) {
@@ -103,9 +119,20 @@ class Cod4xTrackedFile {
     final rel = raw['relativePath'];
     final sha = raw['sha256'];
     final created = raw['createdByRehlsw'];
+    final backupPath = raw['backupPath'];
+    final origSha = raw['origSha256'];
     if (id is! String || rel is! String || sha is! String || created is! bool) return null;
+    if (backupPath != null && backupPath is! String) return null;
+    if (origSha != null && (origSha is! String || (origSha.isNotEmpty && origSha.length != 64))) return null;
     if (id.isEmpty || !safeRelative(rel) || sha.length != 64) return null;
-    return Cod4xTrackedFile(id: id, relativePath: rel, sha256: sha, createdByRehlsw: created);
+    return Cod4xTrackedFile(
+      id: id,
+      relativePath: rel,
+      sha256: sha,
+      createdByRehlsw: created,
+      backupPath: (backupPath as String?) ?? '',
+      origSha256: (origSha as String?) ?? '',
+    );
   }
 }
 
@@ -122,6 +149,7 @@ class Cod4xReceipt {
     required this.iw3mpBackupPath,
     required this.origMilesSha256,
     required this.milesPreexisted,
+    this.shimPreexisted = false,
     required this.shimSha256,
     required this.appDataFiles,
   });
@@ -139,6 +167,10 @@ class Cod4xReceipt {
   final String iw3mpBackupPath;
   final String origMilesSha256;
   final bool milesPreexisted;
+
+  /// True when a valid CoD4X shim already existed before this transaction (AppData repair).
+  /// Rollback must never remove or replace a pre-existing shim.
+  final bool shimPreexisted;
   final String shimSha256;
   final List<Cod4xTrackedFile> appDataFiles;
 
@@ -160,6 +192,7 @@ class Cod4xReceipt {
         iw3mpBackupPath: iw3mpBackupPath,
         origMilesSha256: origMilesSha256,
         milesPreexisted: milesPreexisted,
+        shimPreexisted: shimPreexisted,
         shimSha256: shimSha256,
         appDataFiles: appDataFiles ?? this.appDataFiles,
       );
@@ -175,6 +208,7 @@ class Cod4xReceipt {
         'iw3mpBackupPath': iw3mpBackupPath,
         'origMilesSha256': origMilesSha256,
         'milesPreexisted': milesPreexisted,
+        if (shimPreexisted) 'shimPreexisted': true,
         'shimSha256': shimSha256,
         'appDataFiles': <Object?>[for (final f in appDataFiles) f.toJson()],
       };
@@ -191,6 +225,7 @@ class Cod4xReceipt {
     final backupPath = raw['iw3mpBackupPath'];
     final origMiles = raw['origMilesSha256'];
     final milesPre = raw['milesPreexisted'];
+    final shimPre = raw['shimPreexisted'];
     final shimSha = raw['shimSha256'];
     final filesRaw = raw['appDataFiles'];
     if (ver != 1 ||
@@ -203,6 +238,7 @@ class Cod4xReceipt {
         backupPath is! String ||
         origMiles is! String ||
         milesPre is! bool ||
+        (shimPre != null && shimPre is! bool) ||
         shimSha is! String ||
         filesRaw is! List) {
       return null;
@@ -226,6 +262,7 @@ class Cod4xReceipt {
       iw3mpBackupPath: backupPath,
       origMilesSha256: origMiles,
       milesPreexisted: milesPre,
+      shimPreexisted: (shimPre as bool?) ?? false,
       shimSha256: shimSha,
       appDataFiles: files,
     );
@@ -691,10 +728,13 @@ class Cod4xOverlay {
     }
     final origIw3mpSha = sha256Hex(iw3mpBytes);
     final backupPath = iw3mpBackupPathFor(installId);
+    final appDataBackupDir = pjoin(pdir(backupPath), 'appdata');
     final needShim = check.status == Cod4xTargetStatus.eligibleFull || check.status == Cod4xTargetStatus.eligibleReuseMiles;
+    final shimPreexisted = check.status == Cod4xTargetStatus.repairAppData;
     final milesPreexisted = check.status == Cod4xTargetStatus.eligibleReuseMiles || check.status == Cod4xTargetStatus.repairAppData;
 
-    // Record preexisting AppData file states BEFORE writing so rollback and uninstall only delete files reHLSW created.
+    // Record preexisting AppData file states BEFORE writing, persisting on-disk backups inside reHLSW dataDir
+    // so crash recovery can restore overwritten files even across a process crash.
     final trackedAppData = <Cod4xTrackedFile>[];
     final previousAppDataBytes = <String, Uint8List>{};
     for (final asset in _appDataAssets) {
@@ -702,14 +742,26 @@ class Cod4xOverlay {
       final existed = fs.exists(dest);
       final oldBytes = existed ? fs.read(dest, max: _maxManagedFileBytes) : null;
       if (verifiedBytes.containsKey(asset.id)) {
-        if (oldBytes != null) {
+        var prevBackupPath = '';
+        var prevOrigSha = '';
+        if (existed) {
+          if (oldBytes == null) {
+            return Cod4xCommitResult(
+              ok: false,
+              error: 'Could not read existing ${asset.fileName} for backup before updating.',
+            );
+          }
           previousAppDataBytes[asset.id] = oldBytes;
+          prevOrigSha = sha256Hex(oldBytes);
+          prevBackupPath = pjoin(appDataBackupDir, '${asset.id}.orig');
         }
         trackedAppData.add(Cod4xTrackedFile(
           id: asset.id,
           relativePath: asset.relativePath,
           sha256: asset.sha256,
           createdByRehlsw: !existed,
+          backupPath: prevBackupPath,
+          origSha256: prevOrigSha,
         ));
       } else if (oldBytes != null && sha256Hex(oldBytes) == asset.sha256) {
         trackedAppData.add(Cod4xTrackedFile(
@@ -731,6 +783,7 @@ class Cod4xOverlay {
       iw3mpBackupPath: backupPath,
       origMilesSha256: check.origMilesSha256,
       milesPreexisted: milesPreexisted,
+      shimPreexisted: shimPreexisted,
       shimSha256: _shimAsset.sha256,
       appDataFiles: trackedAppData,
     );
@@ -743,10 +796,24 @@ class Cod4xOverlay {
     }
 
     try {
-      // 2. Persist pending journal receipt in reHLSW data folder.
+      // 2. Persist on-disk backups of any pre-existing AppData files we are about to overwrite BEFORE journaling/writing.
+      if (previousAppDataBytes.isNotEmpty) {
+        _metaFs.mkdirs(appDataBackupDir);
+        for (final tracked in trackedAppData) {
+          final prev = previousAppDataBytes[tracked.id];
+          if (prev == null || tracked.backupPath.isEmpty) continue;
+          _metaFs.writeAtomic(tracked.backupPath, prev);
+          final verifyPrev = _metaFs.read(tracked.backupPath, max: _maxManagedFileBytes);
+          if (verifyPrev == null || sha256Hex(verifyPrev) != tracked.origSha256) {
+            throw StateError('Pre-existing ${tracked.relativePath} backup verification failed.');
+          }
+        }
+      }
+
+      // 3. Persist pending journal receipt in reHLSW data folder.
       _writeReceipt(pendingReceipt);
 
-      // 3. Back up iw3mp.exe into reHLSW data folder (never inside the game dir) and verify its SHA-256.
+      // 4. Back up iw3mp.exe into reHLSW data folder (never inside the game dir) and verify its SHA-256.
       onProgress?.call('Backing up iw3mp.exe...', 0.72);
       _metaFs.mkdirs(pdir(backupPath));
       _metaFs.writeAtomic(backupPath, iw3mpBytes);
@@ -755,7 +822,7 @@ class Cod4xOverlay {
         throw StateError('iw3mp.exe backup verification failed.');
       }
 
-      // 4. Commit AppData payload files first (inert until shim is active).
+      // 5. Commit AppData payload files first (inert until shim is active).
       onProgress?.call('Installing CoD4X files...', 0.80);
       for (final asset in _appDataAssets) {
         final bytes = verifiedBytes[asset.id];
@@ -772,7 +839,7 @@ class Cod4xOverlay {
         }
       }
 
-      // 5. Copy (never bare-rename) stock mss32.dll -> miles32.dll and verify SHA-256.
+      // 6. Copy (never bare-rename) stock mss32.dll -> miles32.dll and verify SHA-256.
       if (check.status == Cod4xTargetStatus.eligibleFull) {
         onProgress?.call('Backing up stock mss32.dll to miles32.dll...', 0.90);
         _writeFile(milesPath, stockMssBytes!);
@@ -782,12 +849,12 @@ class Cod4xOverlay {
         }
       }
 
-      // 6. Final process check right before atomic shim commit.
+      // 7. Final process check right before atomic shim commit.
       if (isGameRunning?.call() == true) {
         throw StateError('Call of Duty 4 was started during installation.');
       }
 
-      // 7. Commit verified CoD4X mss32.dll shim last.
+      // 8. Commit verified CoD4X mss32.dll shim last.
       if (needShim) {
         onProgress?.call('Installing CoD4X mss32.dll shim...', 0.95);
         final shimBytes = verifiedBytes[_shimAsset.id]!;
@@ -799,9 +866,13 @@ class Cod4xOverlay {
         }
       }
 
-      // 8. Finalize receipt to installed.
-      final installed = pendingReceipt.copyWith(state: 'installed');
+      // 9. Finalize receipt to installed (strip transient pre-commit AppData backup paths) and clean up temp backups.
+      final installed = pendingReceipt.copyWith(
+        state: 'installed',
+        appDataFiles: <Cod4xTrackedFile>[for (final f in trackedAppData) f.withoutBackup()],
+      );
       _writeReceipt(installed);
+      _cleanupAppDataBackups(pendingReceipt);
       onProgress?.call('CoD4X installed.', 1.0);
       return Cod4xCommitResult(ok: true, receipt: installed);
     } on Object catch (e) {
@@ -814,8 +885,35 @@ class Cod4xOverlay {
     }
   }
 
-  /// Idempotent reverse rollback of a pending transaction: restores stock `mss32.dll` first, removes newly created
-  /// `miles32.dll` only after stock `mss32.dll` is confirmed intact, restores/removes touched AppData files, and cleans `.tmp`.
+  void _cleanupAppDataBackups(Cod4xReceipt receipt) {
+    final dirs = <String>{};
+    for (final f in receipt.appDataFiles) {
+      if (f.backupPath.isEmpty) continue;
+      if (_metaFs.exists(f.backupPath)) {
+        try {
+          _metaFs.delete(f.backupPath);
+        } on Object {
+          // best-effort cleanup
+        }
+      }
+      final d = pdir(f.backupPath);
+      if (d.isNotEmpty) dirs.add(d);
+    }
+    for (final d in dirs) {
+      if (_metaFs.dirExists(d)) {
+        try {
+          _metaFs.deleteTree(d);
+        } on Object {
+          // best-effort cleanup
+        }
+      }
+    }
+  }
+
+  /// Idempotent reverse rollback of a pending transaction: restores stock `mss32.dll` first (only when the shim did
+  /// not already exist before this transaction), removes newly created `miles32.dll` only after stock `mss32.dll` is
+  /// confirmed intact, restores overwritten AppData files from memory or on-disk backups, removes newly created AppData
+  /// files, and cleans `.tmp`.
   bool _rollbackPending(
     Cod4xReceipt receipt, {
     Uint8List? stockMssBytes,
@@ -836,38 +934,40 @@ class Cod4xOverlay {
       }
     }
 
-    // 1. Restore stock mss32.dll first if it was replaced.
-    final curMss = fs.read(mssPath, max: 4 * 1024 * 1024);
-    final mssIsStock = curMss != null && sha256Hex(curMss) == receipt.origMilesSha256;
-    if (!mssIsStock) {
-      final source = stockMssBytes ?? fs.read(milesPath, max: 4 * 1024 * 1024);
-      if (source != null && sha256Hex(source) == receipt.origMilesSha256) {
-        try {
-          fs.writeAtomic(mssPath, source);
-        } on Object {
+    // 1. Only touch mss32.dll / miles32.dll when this transaction was installing the shim (never on repairAppData).
+    if (!receipt.shimPreexisted) {
+      final curMss = fs.read(mssPath, max: 4 * 1024 * 1024);
+      final mssIsStock = curMss != null && sha256Hex(curMss) == receipt.origMilesSha256;
+      if (!mssIsStock) {
+        final source = stockMssBytes ?? fs.read(milesPath, max: 4 * 1024 * 1024);
+        if (source != null && sha256Hex(source) == receipt.origMilesSha256) {
+          try {
+            fs.writeAtomic(mssPath, source);
+          } on Object {
+            clean = false;
+          }
+        } else {
           clean = false;
         }
-      } else {
-        clean = false;
+      }
+
+      // 2. Remove miles32.dll ONLY if we created it AND mss32.dll is confirmed restored to origMilesSha256.
+      final afterMss = fs.read(mssPath, max: 4 * 1024 * 1024);
+      final mssConfirmedStock = afterMss != null && sha256Hex(afterMss) == receipt.origMilesSha256;
+      if (!receipt.milesPreexisted && fs.exists(milesPath)) {
+        if (mssConfirmedStock) {
+          try {
+            fs.delete(milesPath);
+          } on Object {
+            clean = false;
+          }
+        } else {
+          clean = false;
+        }
       }
     }
 
-    // 2. Remove miles32.dll ONLY if we created it AND mss32.dll is confirmed restored to origMilesSha256.
-    final afterMss = fs.read(mssPath, max: 4 * 1024 * 1024);
-    final mssConfirmedStock = afterMss != null && sha256Hex(afterMss) == receipt.origMilesSha256;
-    if (!receipt.milesPreexisted && fs.exists(milesPath)) {
-      if (mssConfirmedStock) {
-        try {
-          fs.delete(milesPath);
-        } on Object {
-          clean = false;
-        }
-      } else {
-        clean = false;
-      }
-    }
-
-    // 3. Restore overwritten AppData files or delete newly created ones whose hash still matches.
+    // 3. Restore overwritten AppData files (from memory or crash-safe on-disk backup) or delete newly created ones.
     for (final tracked in receipt.appDataFiles.reversed) {
       final dest = pjoin(receipt.appDataCod4Dir, tracked.relativePath);
       final tmp = '$dest.tmp';
@@ -878,13 +978,23 @@ class Cod4xOverlay {
           clean = false;
         }
       }
-      final prev = previousAppDataBytes[tracked.id];
+      var prev = previousAppDataBytes[tracked.id];
+      if (prev == null && tracked.backupPath.isNotEmpty && _metaFs.exists(tracked.backupPath)) {
+        final diskPrev = _metaFs.read(tracked.backupPath, max: _maxManagedFileBytes);
+        if (diskPrev != null && (tracked.origSha256.isEmpty || sha256Hex(diskPrev) == tracked.origSha256)) {
+          prev = diskPrev;
+        }
+      }
       if (prev != null) {
         try {
+          fs.mkdirs(pdir(dest));
           fs.writeAtomic(dest, prev);
         } on Object {
           clean = false;
         }
+      } else if (tracked.backupPath.isNotEmpty) {
+        // Expected backup to restore an overwritten pre-existing file, but it could not be read.
+        clean = false;
       } else if (tracked.createdByRehlsw && fs.exists(dest)) {
         final cur = fs.read(dest, max: _maxManagedFileBytes);
         if (cur != null && sha256Hex(cur) == tracked.sha256) {
@@ -897,8 +1007,9 @@ class Cod4xOverlay {
       }
     }
 
-    // 4. Delete pending receipt only if rollback succeeded cleanly.
+    // 4. Clean transient AppData backup files and delete pending receipt only if rollback succeeded cleanly.
     if (clean) {
+      _cleanupAppDataBackups(receipt);
       final rp = receiptPathFor(receipt.installId);
       if (_metaFs.exists(rp)) {
         try {
@@ -922,7 +1033,8 @@ class Cod4xOverlay {
     final milesPath = pjoin(receipt.gameDir, 'miles32.dll');
     final mssBytes = fs.read(mssPath, max: 4 * 1024 * 1024);
     final milesBytes = fs.read(milesPath, max: 4 * 1024 * 1024);
-    final shimIntact = mssBytes != null && sha256Hex(mssBytes) == receipt.shimSha256;
+    final shimIntact = mssBytes != null &&
+        (sha256Hex(mssBytes) == receipt.shimSha256 || (receipt.shimPreexisted && hasCod4xShimMarkers(fs, mssPath)));
     final milesIntact = milesBytes != null && sha256Hex(milesBytes) == receipt.origMilesSha256;
     var appDataIntact = true;
     for (final f in receipt.appDataFiles) {
@@ -933,7 +1045,12 @@ class Cod4xOverlay {
       }
     }
     if (shimIntact && milesIntact && appDataIntact) {
-      _writeReceipt(receipt.copyWith(state: 'installed'));
+      final installed = receipt.copyWith(
+        state: 'installed',
+        appDataFiles: <Cod4xTrackedFile>[for (final f in receipt.appDataFiles) f.withoutBackup()],
+      );
+      _writeReceipt(installed);
+      _cleanupAppDataBackups(receipt);
       return true;
     }
     return _rollbackPending(receipt);
@@ -954,135 +1071,157 @@ class Cod4xOverlay {
     if (isGameRunning?.call() == true) {
       return const Cod4xUninstallResult(ok: false, error: 'Close Call of Duty 4 before removing CoD4X.');
     }
-    final receipt = readReceipt(gameDir);
+    var receipt = readReceipt(gameDir);
     if (receipt == null) {
       return const Cod4xUninstallResult(
         ok: false,
         error: 'No reHLSW CoD4X installation receipt found for this folder. Remove CoD4X manually.',
       );
     }
+    if (receipt.isPending) {
+      recoverPending(gameDir, isGameRunning: isGameRunning);
+      receipt = readReceipt(gameDir);
+      if (receipt == null) {
+        return const Cod4xUninstallResult(
+          ok: false,
+          error: 'An interrupted CoD4X installation was rolled back. No installed CoD4X receipt remains.',
+        );
+      }
+      if (receipt.isPending) {
+        return const Cod4xUninstallResult(
+          ok: false,
+          error: 'An interrupted CoD4X installation could not be recovered automatically.',
+        );
+      }
+    }
     final pathErr = _validateRoots(receipt.exePath, localAppData);
     if (pathErr != null) {
       return Cod4xUninstallResult(ok: false, error: pathErr);
     }
 
-    final mssPath = pjoin(gameDir, 'mss32.dll');
-    final milesPath = pjoin(gameDir, 'miles32.dll');
-    final mssBytes = fs.read(mssPath, max: 4 * 1024 * 1024);
-    final milesBytes = fs.read(milesPath, max: 4 * 1024 * 1024);
-    final mssSha = mssBytes == null ? '' : sha256Hex(mssBytes);
-    final milesSha = milesBytes == null ? '' : sha256Hex(milesBytes);
+    try {
+      final mssPath = pjoin(gameDir, 'mss32.dll');
+      final milesPath = pjoin(gameDir, 'miles32.dll');
+      final mssBytes = fs.read(mssPath, max: 4 * 1024 * 1024);
+      final milesBytes = fs.read(milesPath, max: 4 * 1024 * 1024);
+      final mssSha = mssBytes == null ? '' : sha256Hex(mssBytes);
+      final milesSha = milesBytes == null ? '' : sha256Hex(milesBytes);
 
-    var restoredStock = false;
-    var removedMiles = false;
+      var restoredStock = false;
+      var removedMiles = false;
 
-    if (mssSha == receipt.origMilesSha256) {
-      // Steam verify already restored stock mss32.dll: only delete miles32.dll if it matches our stock backup.
-      if (milesBytes != null && milesSha == receipt.origMilesSha256 && !receipt.milesPreexisted) {
-        fs.delete(milesPath);
-        removedMiles = true;
-      }
-    } else {
-      // Verify mss32.dll is our shim (or an auto-updated CoD4X shim) and miles32.dll matches original stock Miles hash.
-      final recognizedShim = mssBytes != null && (mssSha == receipt.shimSha256 || hasCod4xShimMarkers(fs, mssPath));
-      if (!recognizedShim) {
-        return const Cod4xUninstallResult(
-          ok: false,
-          error: 'mss32.dll is not a recognized CoD4X shim. Automatic removal stopped to protect your files.',
-        );
-      }
-      if (milesBytes == null || milesSha != receipt.origMilesSha256) {
-        return const Cod4xUninstallResult(
-          ok: false,
-          error: 'miles32.dll is missing or does not match the recorded stock Miles backup.',
-        );
-      }
-      // Restore stock mss32.dll atomically, verify SHA-256, then remove miles32.dll.
-      _writeFile(mssPath, milesBytes);
-      final afterMss = fs.read(mssPath, max: 4 * 1024 * 1024);
-      if (afterMss == null || sha256Hex(afterMss) != receipt.origMilesSha256) {
-        return const Cod4xUninstallResult(ok: false, error: 'Failed to verify restored stock mss32.dll.');
-      }
-      restoredStock = true;
-      if (!receipt.milesPreexisted) {
-        fs.delete(milesPath);
-        removedMiles = true;
-      }
-    }
-
-    // Check if any other CoD4 library entry still has a CoD4X shim (regardless of legacymode).
-    final normThis = pnorm(fs.realPath(gameDir));
-    var otherUsesCod4x = false;
-    for (final other in otherCod4GameDirs) {
-      final cleanOther = other.trim();
-      if (cleanOther.isEmpty) continue;
-      if (pnorm(fs.realPath(cleanOther)) == normThis) continue;
-      if (!fs.dirExists(cleanOther)) {
-        // Offline drive or unmounted install: conservatively preserve shared AppData.
-        otherUsesCod4x = true;
-        break;
-      }
-      if (hasCod4xShimMarkers(fs, pjoin(cleanOther, 'mss32.dll'))) {
-        otherUsesCod4x = true;
-        break;
-      }
-    }
-
-    final mergedOwned = <String, Cod4xTrackedFile>{
-      for (final f in _readSharedOwnership()) f.id: f,
-      for (final f in receipt.appDataFiles)
-        if (f.createdByRehlsw) f.id: f,
-    };
-
-    final removedAppData = <String>[];
-    final keptAppData = <String>[];
-    if (otherUsesCod4x) {
-      _writeSharedOwnership(mergedOwned.values.toList());
-    } else {
-      final appDataCod4Dir = pjoin(localAppData, 'CallofDuty4MW');
-      for (final f in mergedOwned.values) {
-        final dest = pjoin(appDataCod4Dir, f.relativePath);
-        if (!fs.exists(dest)) continue;
-        final cur = fs.read(dest, max: _maxManagedFileBytes);
-        if (cur != null && sha256Hex(cur) == f.sha256) {
-          fs.delete(dest);
-          removedAppData.add(f.relativePath);
-        } else {
-          keptAppData.add(f.relativePath);
+      if (mssSha == receipt.origMilesSha256) {
+        // Steam verify already restored stock mss32.dll: only delete miles32.dll if it matches our stock backup.
+        if (milesBytes != null && milesSha == receipt.origMilesSha256 && !receipt.milesPreexisted) {
+          fs.delete(milesPath);
+          removedMiles = true;
+        }
+      } else {
+        // Verify mss32.dll is our shim (or an auto-updated CoD4X shim) and miles32.dll matches original stock Miles hash.
+        final recognizedShim = mssBytes != null && (mssSha == receipt.shimSha256 || hasCod4xShimMarkers(fs, mssPath));
+        if (!recognizedShim) {
+          return const Cod4xUninstallResult(
+            ok: false,
+            error: 'mss32.dll is not a recognized CoD4X shim. Automatic removal stopped to protect your files.',
+          );
+        }
+        if (milesBytes == null || milesSha != receipt.origMilesSha256) {
+          return const Cod4xUninstallResult(
+            ok: false,
+            error: 'miles32.dll is missing or does not match the recorded stock Miles backup.',
+          );
+        }
+        // Restore stock mss32.dll atomically, verify SHA-256, then remove miles32.dll.
+        _writeFile(mssPath, milesBytes);
+        final afterMss = fs.read(mssPath, max: 4 * 1024 * 1024);
+        if (afterMss == null || sha256Hex(afterMss) != receipt.origMilesSha256) {
+          return const Cod4xUninstallResult(ok: false, error: 'Failed to verify restored stock mss32.dll.');
+        }
+        restoredStock = true;
+        if (!receipt.milesPreexisted) {
+          fs.delete(milesPath);
+          removedMiles = true;
         }
       }
-      _writeSharedOwnership(const <Cod4xTrackedFile>[]);
-    }
 
-    // Check whether launcher.dll replaced iw3mp.exe since installation.
-    final curIw3mp = fs.read(receipt.exePath, max: _maxManagedFileBytes);
-    final iw3mpModified = curIw3mp != null && sha256Hex(curIw3mp) != receipt.origIw3mpSha256;
-    final hasBackup = _metaFs.exists(receipt.iw3mpBackupPath);
-
-    // Delete receipt now; keep backup file if iw3mp.exe was modified so caller can offer explicit restore.
-    final rp = receiptPathFor(receipt.installId);
-    if (_metaFs.exists(rp)) {
-      _metaFs.delete(rp);
-    }
-    if (!iw3mpModified && hasBackup) {
-      try {
-        _metaFs.delete(receipt.iw3mpBackupPath);
-      } on Object {
-        // best-effort backup cleanup when exe was untouched
+      // Check if any other CoD4 library entry still has a CoD4X shim (regardless of legacymode).
+      final normThis = pnorm(fs.realPath(gameDir));
+      var otherUsesCod4x = false;
+      for (final other in otherCod4GameDirs) {
+        final cleanOther = other.trim();
+        if (cleanOther.isEmpty) continue;
+        if (pnorm(fs.realPath(cleanOther)) == normThis) continue;
+        if (!fs.dirExists(cleanOther)) {
+          // Offline drive or unmounted install: conservatively preserve shared AppData.
+          otherUsesCod4x = true;
+          break;
+        }
+        if (hasCod4xShimMarkers(fs, pjoin(cleanOther, 'mss32.dll'))) {
+          otherUsesCod4x = true;
+          break;
+        }
       }
-    }
 
-    return Cod4xUninstallResult(
-      ok: true,
-      restoredStockMiles: restoredStock,
-      removedMilesBackup: removedMiles,
-      removedAppDataFiles: removedAppData,
-      keptAppDataFiles: keptAppData,
-      sharedAppDataPreserved: otherUsesCod4x,
-      iw3mpModified: iw3mpModified && hasBackup,
-      iw3mpBackupPath: hasBackup ? receipt.iw3mpBackupPath : '',
-      origIw3mpSha256: receipt.origIw3mpSha256,
-    );
+      final mergedOwned = <String, Cod4xTrackedFile>{
+        for (final f in _readSharedOwnership()) f.id: f,
+        for (final f in receipt.appDataFiles)
+          if (f.createdByRehlsw) f.id: f,
+      };
+
+      final removedAppData = <String>[];
+      final keptAppData = <String>[];
+      if (otherUsesCod4x) {
+        _writeSharedOwnership(mergedOwned.values.toList());
+      } else {
+        final appDataCod4Dir = pjoin(localAppData, 'CallofDuty4MW');
+        for (final f in mergedOwned.values) {
+          final dest = pjoin(appDataCod4Dir, f.relativePath);
+          if (!fs.exists(dest)) continue;
+          final cur = fs.read(dest, max: _maxManagedFileBytes);
+          if (cur != null && sha256Hex(cur) == f.sha256) {
+            fs.delete(dest);
+            removedAppData.add(f.relativePath);
+          } else {
+            keptAppData.add(f.relativePath);
+          }
+        }
+        _writeSharedOwnership(const <Cod4xTrackedFile>[]);
+      }
+
+      // Check whether iw3mp.exe still matches the backed-up original hash.
+      // Never delete the backup if iw3mp.exe is missing, unreadable, oversized, or modified.
+      final curIw3mp = fs.read(receipt.exePath, max: _maxManagedFileBytes);
+      final iw3mpMatchesOriginal = curIw3mp != null && sha256Hex(curIw3mp) == receipt.origIw3mpSha256;
+      final iw3mpModified = !iw3mpMatchesOriginal;
+      final hasBackup = _metaFs.exists(receipt.iw3mpBackupPath);
+
+      // Delete receipt now; keep backup file unless iw3mp.exe is confirmed identical to the backed-up original.
+      final rp = receiptPathFor(receipt.installId);
+      if (_metaFs.exists(rp)) {
+        _metaFs.delete(rp);
+      }
+      if (iw3mpMatchesOriginal && hasBackup) {
+        try {
+          _metaFs.delete(receipt.iw3mpBackupPath);
+        } on Object {
+          // best-effort backup cleanup when exe is confirmed untouched
+        }
+      }
+
+      return Cod4xUninstallResult(
+        ok: true,
+        restoredStockMiles: restoredStock,
+        removedMilesBackup: removedMiles,
+        removedAppDataFiles: removedAppData,
+        keptAppDataFiles: keptAppData,
+        sharedAppDataPreserved: otherUsesCod4x,
+        iw3mpModified: iw3mpModified && hasBackup,
+        iw3mpBackupPath: hasBackup ? receipt.iw3mpBackupPath : '',
+        origIw3mpSha256: receipt.origIw3mpSha256,
+      );
+    } on Object catch (e) {
+      return Cod4xUninstallResult(ok: false, error: 'Failed to remove CoD4X: $e');
+    }
   }
 
   /// Restores the backed-up original `iw3mp.exe` ONLY after explicit user confirmation.
@@ -1102,20 +1241,24 @@ class Cod4xOverlay {
     if (_hasLinkOnPath(exePath) || _hasLinkOnPath(pdir(exePath))) {
       return 'Symbolic links or junctions in the Call of Duty 4 folder are not allowed.';
     }
-    final bytes = _metaFs.read(backupPath, max: _maxManagedFileBytes);
-    if (bytes == null || sha256Hex(bytes) != expectedSha256) {
-      return 'Original iw3mp.exe backup is missing or failed SHA-256 verification.';
-    }
-    _writeFile(exePath, bytes);
-    final check = fs.read(exePath, max: _maxManagedFileBytes);
-    if (check == null || sha256Hex(check) != expectedSha256) {
-      return 'Verification failed after restoring iw3mp.exe.';
-    }
     try {
-      _metaFs.delete(backupPath);
-    } on Object {
-      // best-effort cleanup
+      final bytes = _metaFs.read(backupPath, max: _maxManagedFileBytes);
+      if (bytes == null || sha256Hex(bytes) != expectedSha256) {
+        return 'Original iw3mp.exe backup is missing or failed SHA-256 verification.';
+      }
+      _writeFile(exePath, bytes);
+      final check = fs.read(exePath, max: _maxManagedFileBytes);
+      if (check == null || sha256Hex(check) != expectedSha256) {
+        return 'Verification failed after restoring iw3mp.exe.';
+      }
+      try {
+        _metaFs.delete(backupPath);
+      } on Object {
+        // best-effort cleanup
+      }
+      return null;
+    } on Object catch (e) {
+      return 'Could not restore iw3mp.exe: $e';
     }
-    return null;
   }
 }

@@ -913,12 +913,7 @@ class JoinFlow {
                   }
                   if (stale() || !ok) return const JoinOutcome('cancel');
                   final refreshed = inspectCod4!(resolved);
-                  final verified = refreshed != null &&
-                      (refreshed.cod4xActive ||
-                          (refreshed.legacyModeSet &&
-                              refreshed.hasCod4xShim &&
-                              (!refreshed.appDataKnown || refreshed.hasCod4xLauncher)));
-                  if (!verified) {
+                  if (refreshed == null || !refreshed.cod4xActive) {
                     return const JoinOutcome('failed', 'CoD4X installation could not be verified.');
                   }
                   info = refreshed;

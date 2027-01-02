@@ -160,8 +160,8 @@ class _OptionsWindowSizeState extends State<_OptionsWindowSize> {
 const double _modernLaunchFieldHeight = 56.0;
 const double _oldLaunchFieldHeight = 52.0;
 
-bool _showCod4xOptionsRow(String gameKey, LibraryEntry entry) =>
-    Platform.isWindows && gameKey == 'callofduty4' && entry.exePath.trim().isNotEmpty;
+bool _showCod4xOptionsRow(String gameKey, String exePath) =>
+    Platform.isWindows && gameKey == 'callofduty4' && exePath.trim().isNotEmpty;
 
 /// Design size of the Game Options window for [entry]: fits all active sections without scrolling on desktop monitors
 /// (the native window clamps to the monitor work area if a screen is shorter).
@@ -169,7 +169,7 @@ Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
-  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', entry);
+  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', d.exe);
   final params = o.params(JoinTemplates(lib.catalog));
   var h = 646.0;
   if (d.hasMods) {
@@ -306,27 +306,68 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   late final JoinTemplates _templates = JoinTemplates(widget.lib.catalog);
   TemplateParam? _hoverParam;
   bool _cod4xBusy = false;
+  String? _cod4xCacheKey;
+  Cod4xReceipt? _cod4xReceipt;
+  Cod4xTargetCheck? _cod4xCheck;
+
+  LibraryEntry _cod4xTargetEntry() {
+    final exe = _d.exe.trim();
+    return LibraryEntry(id: widget.entry.id)
+      ..title = widget.entry.title
+      ..gameKey = _d.preset?.key ?? widget.entry.gameKey
+      ..exePath = exe
+      ..path = pdir(exe)
+      ..launchOptions = _options.text;
+  }
+
+  void _syncCod4xCache({bool force = false}) {
+    final presetKey = _d.preset?.key ?? '';
+    final exe = _d.exe.trim();
+    final show = _showCod4xOptionsRow(presetKey, exe);
+    final key = show ? '$presetKey|$exe' : '';
+    if (!force && key == _cod4xCacheKey) return;
+    _cod4xCacheKey = key;
+    if (!show) {
+      _cod4xReceipt = null;
+      _cod4xCheck = null;
+      return;
+    }
+    final target = _cod4xTargetEntry();
+    final inst = Cod4xInstaller(library: widget.lib);
+    inst.recoverIfNeeded(target);
+    final receipt = inst.receiptFor(target);
+    _cod4xReceipt = receipt != null && receipt.isInstalled ? receipt : null;
+    _cod4xCheck = _cod4xReceipt == null ? inst.inspectEntry(target) : null;
+  }
 
   Future<void> _runCod4xInstall() async {
     if (_cod4xBusy) return;
+    final target = _cod4xTargetEntry();
     setState(() => _cod4xBusy = true);
     try {
-      await runCod4xInstallUi(context, widget.lib, widget.entry);
+      await runCod4xInstallUi(context, widget.lib, target);
     } finally {
       if (mounted) {
-        setState(() => _cod4xBusy = false);
+        setState(() {
+          _cod4xBusy = false;
+          _syncCod4xCache(force: true);
+        });
       }
     }
   }
 
   Future<void> _runCod4xUninstall() async {
     if (_cod4xBusy) return;
+    final target = _cod4xTargetEntry();
     setState(() => _cod4xBusy = true);
     try {
-      await runCod4xUninstallUi(context, widget.lib, widget.entry);
+      await runCod4xUninstallUi(context, widget.lib, target);
     } finally {
       if (mounted) {
-        setState(() => _cod4xBusy = false);
+        setState(() {
+          _cod4xBusy = false;
+          _syncCod4xCache(force: true);
+        });
       }
     }
   }
@@ -335,6 +376,7 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   void initState() {
     super.initState();
     widget.lib.changed.addListener(_libraryChanged);
+    _syncCod4xCache(force: true);
   }
 
   /// 13 S52i: the entry was removed while its window is open (another window removed it): closed without saving. S52k:
@@ -567,10 +609,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final e = widget.entry;
     // the Half-Life engine only: every A2S game has the family goldsrc (Arma 3 would show a Half-Life version)
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
-    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', e);
-    final cod4xInst = showCod4x ? Cod4xInstaller(library: widget.lib) : null;
-    final cod4xReceipt = cod4xInst?.receiptFor(e);
-    final cod4xCheck = showCod4x && cod4xReceipt == null ? cod4xInst!.inspectEntry(e) : null;
+    _syncCod4xCache();
+    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', _d.exe);
+    final cod4xReceipt = _cod4xReceipt;
+    final cod4xCheck = _cod4xCheck;
     final params = _d.params(_templates);
     final mods = _d.hasMods ? _d.mods : const <LibraryEntry>[];
     Widget heading(String s) => Padding(
@@ -902,10 +944,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final k = OldInk.of(context, look);
     final e = widget.entry;
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
-    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', e);
-    final cod4xInst = showCod4x ? Cod4xInstaller(library: widget.lib) : null;
-    final cod4xReceipt = cod4xInst?.receiptFor(e);
-    final cod4xCheck = showCod4x && cod4xReceipt == null ? cod4xInst!.inspectEntry(e) : null;
+    _syncCod4xCache();
+    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', _d.exe);
+    final cod4xReceipt = _cod4xReceipt;
+    final cod4xCheck = _cod4xCheck;
     final params = _d.params(_templates);
     final mods = _d.hasMods ? _d.mods : const <LibraryEntry>[];
     final pad = oldOptionsPad(look);
@@ -1325,7 +1367,7 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
-  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', entry);
+  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', d.exe);
   final params = o.params(JoinTemplates(lib.catalog));
   final pad = oldOptionsPad(look);
   var h = pad.top + 22 + (4 + 14) + (16 + 14) + (4 + 24) + (4 + 14) + (8 + 24) + (4 + 14);
