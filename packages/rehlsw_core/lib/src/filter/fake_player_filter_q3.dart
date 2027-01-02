@@ -416,6 +416,27 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
 
     // Ordinary 0..20 score drops, proof gate, self-heal, and duplicate groups (skipped across genuine map transitions).
     if (!suppressOrdinaryThisTick) {
+      // Quake 3 spectators in follow-cam copy the followed player's score and drop to 0 or another
+      // player's score when switching targets. Track scores of non-dropping players so follow-cam
+      // transitions on `quake3` never count as fake score drops.
+      Set<int>? q3NonDropPrev;
+      Set<int>? q3NonDropCur;
+      if (gameKey == 'quake3') {
+        q3NonDropPrev = <int>{};
+        q3NonDropCur = <int>{};
+        _bPrevUnique.forEach((other, prevScore) {
+          final curScore = curUnique[other];
+          if (curScore == null || curScore >= prevScore) {
+            q3NonDropPrev!.add(prevScore);
+          }
+        });
+        curUnique.forEach((other, curScore) {
+          final prevScore = _bPrevUnique[other];
+          if (prevScore == null || curScore >= prevScore) {
+            q3NonDropCur!.add(curScore);
+          }
+        });
+      }
       var tickHadQualifyingDrop = false;
       final droppedThisTick = <String>{};
       for (final k in comparable) {
@@ -424,6 +445,13 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
         final cur = curUnique[k]!;
         if (prev < 0 || prev > 20 || cur < 0 || cur > 20) continue;
         final diff = prev - cur;
+        if (q3NonDropPrev != null &&
+            diff > 0 &&
+            prev > 0 &&
+            q3NonDropPrev.contains(prev) &&
+            (cur == 0 || q3NonDropCur!.contains(cur))) {
+          continue;
+        }
         if (_isUnambiguousQ3Drop(prev, cur)) {
           (_bUnambigDrops[k] ??= <int>[]).add(nowMs);
           (_bStrongPosDrops[k] ??= <int>[]).add(nowMs);

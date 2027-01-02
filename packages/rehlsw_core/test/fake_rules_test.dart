@@ -1782,5 +1782,62 @@ void main() {
       final total = summaryLines.fold<int>(0, (acc, l) => acc + int.parse(l.split('  ').first));
       expect(total, 140);
     });
+
+    test('multi-version CoD2/Q3 host on 6+ ports preserves distinct protocols in cloneGroups', () {
+      final sharedRoster = <String>[
+        for (var i = 0; i < 6; i++) '${10 + i} ${40 + i} "Player$i"',
+      ];
+      final items = <FakeItem>[
+        // Three v1.0 (P115) clone ports: should collapse to lowest P115 port (20000).
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20000, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20001, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20002, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        // Single v1.2 (P117) and single v1.3 (P118) entrypoints on the same IP: MUST stay visible!
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20003, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 117, version: '1.2', players: sharedRoster)),
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20004, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 118, version: '1.3', players: sharedRoster)),
+        // Another distinct match on the same IP so ipCount >= 6 triggers cloneGroups.
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20005, name: 'CoD2 TDM', map: 'mp_toujane', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20006, name: 'CoD2 TDM', map: 'mp_toujane', max: 40, protocol: 117, version: '1.2', players: sharedRoster)),
+        fakeItemOf(_q3Status(host: '27.123.244.244', port: 20007, name: 'CoD2 TDM', map: 'mp_toujane', max: 40, protocol: 118, version: '1.3', players: sharedRoster)),
+      ];
+      final why = judgeFakes(items);
+      expect(why[0], isNull, reason: 'canonical P115 port kept');
+      expect(why[1], 'clone flood: 3 identical servers on one address');
+      expect(why[2], 'clone flood: 3 identical servers on one address');
+      expect(why[3], isNull, reason: 'distinct P117 entrypoint must not be swallowed by P115');
+      expect(why[4], isNull, reason: 'distinct P118 entrypoint must not be swallowed by P115');
+      expect(why[5], isNull);
+      expect(why[6], isNull);
+      expect(why[7], isNull);
+    });
+
+    test('secondary infoOnly cleanup and ephemeral byHost mirror guard never cross protocol boundaries regardless of row order', () {
+      final sharedRoster = <String>[
+        for (var i = 0; i < 6; i++) '${10 + i} ${40 + i} "Player$i"',
+      ];
+      // 3 P115 clones + 3 more P115 servers (6+ ports on IP) + 1 P118 infoOnly port on same map/max:
+      // P115 clone group must NOT swallow the distinct P118 infoOnly port.
+      final crossProto = <FakeItem>[
+        for (var p = 20000; p < 20003; p++)
+          fakeItemOf(_q3Status(host: '27.123.244.245', port: p, name: 'CoD2 CTF', map: 'mp_burgundy', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        for (var p = 20010; p < 20013; p++)
+          fakeItemOf(_q3Status(host: '27.123.244.245', port: p, name: 'CoD2 Other $p', map: 'mp_carentan$p', max: 40, protocol: 115, version: '1.0', players: sharedRoster)),
+        const FakeItem('27.123.244.245', 20020, 'CoD2 CTF', 10, 40, 0, false, false, answered: true, infoOnly: true, map: 'mp_burgundy', protocol: '118'),
+      ];
+      final crossWhy = judgeFakes(crossProto);
+      expect(crossWhy[0], isNull);
+      expect(crossWhy[1], 'clone flood: 3 identical servers on one address');
+      expect(crossWhy[2], 'clone flood: 3 identical servers on one address');
+      expect(crossWhy[6], isNull, reason: 'P118 infoOnly must not be removed by P115 clone group');
+
+      // Ephemeral byHost guard must preserve distinct truthful protocols even when row 0 is infoOnly.
+      final mixedOrder = <FakeItem>[
+        const FakeItem('198.51.100.199', 51000, 'CoD2 Match', 0, 32, 0, false, false, infoOnly: true, map: 'mp_toujane', protocol: '115'),
+        const FakeItem('198.51.100.199', 28960, 'CoD2 Match', 0, 32, 0, false, false, answered: true, map: 'mp_toujane', protocol: '117'),
+        const FakeItem('198.51.100.199', 28961, 'CoD2 Match', 0, 32, 0, false, false, answered: true, map: 'mp_toujane', protocol: '118'),
+      ];
+      expect(judgeFakes(mixedOrder), everyElement(isNull));
+      expect(judgeFakes(mixedOrder.reversed.toList()), everyElement(isNull));
+    });
   });
 }

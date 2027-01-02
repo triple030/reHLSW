@@ -985,8 +985,11 @@ List<String?> judgeFakes(
   if (farm && anyCloneCandidate) {
     final cloneGroups = <String, List<int>>{};
     final truthfulMapMax = <String>{};
+    final truthfulMapMaxAny = <String>{};
     final provenCloneMapMax = <String>{};
+    final provenCloneMapMaxAny = <String>{};
     final infoOnlyCandidates = <int>[];
+    String cloneMapKey(String h, String proto, String mp, int max) => '$h\u0000$proto\u0000$mp\u0000$max';
     for (var i = 0; i < nItems; i++) {
       if (res[i] != null) continue;
       final h = hosts[i];
@@ -995,14 +998,15 @@ List<String?> judgeFakes(
       final mp = _normMap(it.map);
       if (mp.isEmpty) continue;
       if (!it.infoOnly) {
-        truthfulMapMax.add('$h\u0000$mp\u0000${it.max}');
+        truthfulMapMax.add(cloneMapKey(h, it.protocol, mp, it.max));
+        truthfulMapMaxAny.add('$h\u0000$mp\u0000${it.max}');
       } else {
         infoOnlyCandidates.add(i);
       }
       if (it.players <= 0) continue;
       final nm = _normName(it.name);
       if (nm.isEmpty) continue;
-      (cloneGroups['$h\u0000$nm\u0000$mp\u0000${it.max}'] ??= <int>[]).add(i);
+      (cloneGroups['$h\u0000${it.protocol}\u0000$nm\u0000$mp\u0000${it.max}'] ??= <int>[]).add(i);
     }
     void applyCloneGroup(List<int> idxs) {
       if (idxs.length < fakeCloneGroupMin) return;
@@ -1016,13 +1020,19 @@ List<String?> judgeFakes(
           break;
         }
       }
-      if (allInfoOnly && (idxs.length >= fakeCloneFlood || truthfulMapMax.contains('$h\u0000$mp\u0000${first.max}'))) {
+      final hasTruthfulTwin = first.protocol.isNotEmpty
+          ? truthfulMapMax.contains(cloneMapKey(h, first.protocol, mp, first.max))
+          : truthfulMapMaxAny.contains('$h\u0000$mp\u0000${first.max}');
+      if (allInfoOnly && (idxs.length >= fakeCloneFlood || hasTruthfulTwin)) {
         final reason = 'clone flood: ${idxs.length} duplicate info-only ports on one address';
         for (final i in idxs) {
           res[i] = reason;
         }
       } else {
-        if (!allInfoOnly) provenCloneMapMax.add('$h\u0000$mp\u0000${first.max}');
+        if (!allInfoOnly) {
+          provenCloneMapMax.add(cloneMapKey(h, first.protocol, mp, first.max));
+          provenCloneMapMaxAny.add('$h\u0000$mp\u0000${first.max}');
+        }
         final keep = _pickCanonical(idxs, items);
         final reason = 'clone flood: ${idxs.length} identical servers on one address';
         for (final i in idxs) {
@@ -1075,7 +1085,10 @@ List<String?> judgeFakes(
         if (res[i] != null) continue;
         final it = items[i];
         final mp = _normMap(it.map);
-        if (provenCloneMapMax.contains('${hosts[i]}\u0000$mp\u0000${it.max}')) {
+        final match = it.protocol.isNotEmpty
+            ? provenCloneMapMax.contains(cloneMapKey(hosts[i], it.protocol, mp, it.max))
+            : provenCloneMapMaxAny.contains('${hosts[i]}\u0000$mp\u0000${it.max}');
+        if (match) {
           res[i] = 'clone flood: duplicate info-only port on one address';
         }
       }
@@ -1136,23 +1149,37 @@ List<String?> judgeFakes(
       final mp = _normMap(first.map);
       final mx = first.max;
       if (nm.isEmpty || mp.isEmpty || mx <= 0) continue;
-      final checkProto = ipCount[itemIp[idxs.first]] < fakeCloneFlood;
-      final proto = first.protocol;
+      FakeItem? truthfulRef;
+      for (final i in idxs) {
+        final it = items[i];
+        if (!it.infoOnly) {
+          truthfulRef = it;
+          break;
+        }
+      }
       var allSame = true;
       var hasEphemeral = first.port >= _ephemeralPortMin;
       var multiPort = false;
-      for (var k = 1; k < idxs.length; k++) {
+      for (var k = 0; k < idxs.length; k++) {
         final it = items[idxs[k]];
-        if (_normName(it.name) != nm || _normMap(it.map) != mp || it.max != mx || (checkProto && it.protocol != proto)) {
-          allSame = false;
-          break;
+        if (k > 0) {
+          if (_normName(it.name) != nm || _normMap(it.map) != mp || it.max != mx) {
+            allSame = false;
+            break;
+          }
+          if (it.port >= _ephemeralPortMin) hasEphemeral = true;
+          if (it.port != first.port) multiPort = true;
         }
-        if (first.answered && !first.infoOnly && it.answered && !it.infoOnly && !_sameLiveClone(first, it)) {
-          allSame = false;
-          break;
+        if (truthfulRef != null && !it.infoOnly && !identical(it, truthfulRef)) {
+          if (truthfulRef.protocol.isNotEmpty && it.protocol.isNotEmpty && it.protocol != truthfulRef.protocol) {
+            allSame = false;
+            break;
+          }
+          if (truthfulRef.answered && it.answered && !_sameLiveClone(truthfulRef, it)) {
+            allSame = false;
+            break;
+          }
         }
-        if (it.port >= _ephemeralPortMin) hasEphemeral = true;
-        if (it.port != first.port) multiPort = true;
       }
       if (!allSame || !hasEphemeral || !multiPort) continue;
       final keep = _pickCanonical(idxs, items);

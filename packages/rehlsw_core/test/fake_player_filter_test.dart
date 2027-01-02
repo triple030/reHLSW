@@ -3298,5 +3298,61 @@ void main() {
       expect(fQ3Reset.lastCommitHadBaselineReset, isTrue);
       expect(fQ3Reset.lastCommitBaselineResetReason, FakeFilterResetReason.mapChange);
     });
+
+    test('quake3 spectator follow-cam score switches never trigger false fake-player proof', () {
+      final f = FakePlayerFilter();
+      final ticks = <List<PlayerInfo>>[
+        // Three real players (Alice 18, Bob 12, Carol 4) and three spectators copying their scores.
+        const <PlayerInfo>[
+          PlayerInfo('Alice', 18, '35'),
+          PlayerInfo('Bob', 12, '42'),
+          PlayerInfo('Carol', 4, '50'),
+          PlayerInfo('Spec1', 18, '60'),
+          PlayerInfo('Spec2', 18, '55'),
+          PlayerInfo('Spec3', 12, '48'),
+        ],
+        // Spectators switch targets (18->12, 18->4, 12->0) while real players stay monotonic.
+        const <PlayerInfo>[
+          PlayerInfo('Alice', 18, '36'),
+          PlayerInfo('Bob', 12, '41'),
+          PlayerInfo('Carol', 4, '51'),
+          PlayerInfo('Spec1', 12, '60'),
+          PlayerInfo('Spec2', 4, '55'),
+          PlayerInfo('Spec3', 0, '48'),
+        ],
+        // Spectators switch back to higher-score players.
+        const <PlayerInfo>[
+          PlayerInfo('Alice', 19, '35'),
+          PlayerInfo('Bob', 13, '42'),
+          PlayerInfo('Carol', 5, '50'),
+          PlayerInfo('Spec1', 19, '61'),
+          PlayerInfo('Spec2', 13, '54'),
+          PlayerInfo('Spec3', 19, '49'),
+        ],
+        // Second round of follow-cam target switches downward.
+        const <PlayerInfo>[
+          PlayerInfo('Alice', 19, '35'),
+          PlayerInfo('Bob', 13, '42'),
+          PlayerInfo('Carol', 5, '50'),
+          PlayerInfo('Spec1', 5, '61'),
+          PlayerInfo('Spec2', 5, '54'),
+          PlayerInfo('Spec3', 0, '49'),
+        ],
+      ];
+      FilteredPlayers? last;
+      for (var i = 0; i < ticks.length; i++) {
+        last = f.apply(
+          _q3Tick(ticks[i], map: 'q3dm17'),
+          family: 'q3',
+          gameKey: 'quake3',
+          nowMs: 1000 + i * 3000,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(last!.filtering, isFalse);
+      expect(last.hidden, 0);
+      expect(last.visible.length, 6);
+    });
   });
 }

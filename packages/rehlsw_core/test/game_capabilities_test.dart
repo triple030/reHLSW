@@ -59,14 +59,42 @@ void main() {
       expect(cs2.tier, GameDetectionTier.source2Cs2);
       expect(cs2.allowClientA2s, isTrue);
 
-      // Q3 / CoD family: Q3 score/ping classification only, never A2S.
-      for (final key in const <String>['quake3', 'callofduty4', 'callofduty2', 'cod2', 'urbanterror']) {
+      // Validated Q3 / CoD family: Q3 score/ping classification only, never A2S.
+      for (final key in const <String>['quake3', 'callofduty4', 'callofduty2', 'cod2']) {
         final cap = gameCapabilityOf(key);
         expect(cap.tier, GameDetectionTier.q3Score, reason: key);
         expect(cap.allowClientQ3, isTrue, reason: key);
         expect(cap.allowClientA2s, isFalse, reason: key);
         expect(FakePlayerFilter.supportsQ3('q3', key), isTrue, reason: key);
         expect(FakePlayerFilter.supportsA2s('source', key), isFalse, reason: key);
+      }
+
+      // Unvalidated catalog Q3 / CoD / Plutonium / IW4x games stay strictly limitsOnly.
+      for (final key in const <String>[
+        'callofduty',
+        'callofduty_uo',
+        'callofduty_waw',
+        'callofduty_mw2',
+        'callofduty_mw3',
+        'callofduty_bo',
+        'callofduty_bo2',
+        'moh_allied',
+        'wolfenstein_et',
+        'rtcw',
+        'urbanterror',
+        'jediacademy',
+        'jediknight2',
+        'soldierfortune2',
+        'openarena',
+        'xonotic',
+        'warsow',
+        'warfork',
+      ]) {
+        final cap = gameCapabilityOf(key);
+        expect(cap.tier, GameDetectionTier.limitsOnly, reason: key);
+        expect(cap.allowClientQ3, isFalse, reason: key);
+        expect(cap.allowClientA2s, isFalse, reason: key);
+        expect(FakePlayerFilter.supportsQ3('q3', key), isFalse, reason: key);
       }
 
       // Quake Live: INFO-vs-PLAYER phantom cap only, never GoldSrc/Source clock subtraction.
