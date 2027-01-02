@@ -1833,6 +1833,20 @@ class _HoverTipState extends State<HoverTip> {
   }
 
   @override
+  void didUpdateWidget(HoverTip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_entry != null) {
+      final s = widget.message();
+      if (s == null || s.isEmpty) {
+        _hide();
+      } else if (s != _text) {
+        _text = s;
+        _entry?.markNeedsBuild();
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _hide();
     super.dispose();

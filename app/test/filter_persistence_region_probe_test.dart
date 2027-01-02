@@ -123,7 +123,7 @@ void main() {
       geoRegion: 'EU',
       latency: 100,
       notFull: true,
-      hasPlayers: true,
+      minPlayers: 1,
       noPassword: true,
       dead: true,
       fake: true,
@@ -135,7 +135,7 @@ void main() {
     expect(m.fGeoRegion, 'EU');
     expect(m.fLatency, 100);
     expect(m.fNotFull, isTrue);
-    expect(m.fHasPlayers, isTrue);
+    expect(m.fMinPlayers, 1);
     expect(m.fNoPassword, isTrue);
     expect(m.hideDead, isTrue);
     expect(m.hideFake, isTrue);
@@ -155,7 +155,7 @@ void main() {
     expect(m.fGeoRegion, 'EU');
     expect(m.fLatency, 100);
     expect(m.fNotFull, isTrue);
-    expect(m.fHasPlayers, isTrue);
+    expect(m.fMinPlayers, 1);
     expect(m.fNoPassword, isTrue);
     expect(m.hideDead, isTrue);
     expect(m.hideFake, isTrue);
@@ -173,7 +173,7 @@ void main() {
     expect(reloaded.fGeoRegion, 'EU');
     expect(reloaded.fLatency, 100);
     expect(reloaded.fNotFull, isTrue);
-    expect(reloaded.fHasPlayers, isTrue);
+    expect(reloaded.fMinPlayers, 1);
     expect(reloaded.fNoPassword, isTrue);
     expect(reloaded.hideDead, isTrue);
     expect(reloaded.hideFake, isTrue);
@@ -185,7 +185,7 @@ void main() {
     expect(reloaded.fGeoRegion, isEmpty);
     expect(reloaded.fLatency, 0);
     expect(reloaded.fNotFull, isFalse);
-    expect(reloaded.fHasPlayers, isFalse);
+    expect(reloaded.fMinPlayers, isNull);
     expect(reloaded.fNoPassword, isFalse);
     expect(reloaded.hideDead, isFalse);
     expect(reloaded.hideFake, isTrue);
@@ -217,7 +217,7 @@ void main() {
       geoRegion: 'EU',
       latency: 100,
       notFull: true,
-      hasPlayers: true,
+      minPlayers: 1,
       noPassword: true,
       noBots: true,
       dead: true,
@@ -229,7 +229,7 @@ void main() {
     expect(m.fGeoRegion, 'EU');
     expect(m.fLatency, 100);
     expect(m.fNotFull, isTrue);
-    expect(m.fHasPlayers, isTrue);
+    expect(m.fMinPlayers, 1);
     expect(m.fNoPassword, isTrue);
     expect(m.fNoBots, isTrue);
     expect(m.hideDead, isTrue);
@@ -263,7 +263,7 @@ void main() {
       geoCountry: 'Germany',
       latency: 150,
       notFull: true,
-      hasPlayers: true,
+      minPlayers: 1,
       noPassword: true,
       noBots: true,
       dead: true,
@@ -278,7 +278,7 @@ void main() {
     expect(reloaded.fGeoCountry, isEmpty);
     expect(reloaded.fLatency, 0);
     expect(reloaded.fNotFull, isFalse);
-    expect(reloaded.fHasPlayers, isFalse);
+    expect(reloaded.fMinPlayers, isNull);
     expect(reloaded.fNoPassword, isFalse);
     expect(reloaded.fNoBots, isFalse);
     expect(reloaded.hideDead, isFalse);
@@ -288,10 +288,10 @@ void main() {
     // On a non-Internet tab, switching games also clears scanInstalledOnly and leaves filtersAtReset true.
     reloaded.setTab(ServersTab.lan);
     reloaded.setScanInstalledOnly(true);
-    reloaded.setFilters(hasPlayers: true, latency: 50);
+    reloaded.setFilters(minPlayers: 1, latency: 50);
     reloaded.chooseGame(_q3);
     expect(reloaded.scanInstalledOnly, isFalse);
-    expect(reloaded.fHasPlayers, isFalse);
+    expect(reloaded.fMinPlayers, isNull);
     expect(reloaded.fLatency, 0);
     expect(reloaded.filtersAtReset, isTrue);
   });
@@ -345,7 +345,7 @@ void main() {
     expect(buttonLabel('Change filters (EU)'), findsOneWidget);
 
     // Add a second narrowing filter: shows (2) when collapsed and expanded.
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     await t.pump();
     expect(buttonLabel('Change filters (2)'), findsOneWidget);
     ui.setFilters(true);
@@ -354,7 +354,7 @@ void main() {
     expect(buttonLabel('Change filters (2)'), findsOneWidget);
 
     // Only North America active: compact (NA) label.
-    m.setFilters(hasPlayers: false, geoRegion: 'North America');
+    m.setFilters(clearMinPlayers: true, geoRegion: 'North America');
     await t.pump();
     expect(toggleLabel('Filters (NA)'), findsOneWidget);
     expect(buttonLabel('Change filters (NA)'), findsOneWidget);

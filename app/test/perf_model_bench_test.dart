@@ -162,10 +162,10 @@ void main() {
       m.view;
       m.counts;
     }
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     m.view;
     m.counts;
-    m.setFilters(hasPlayers: false);
+    m.setFilters(clearMinPlayers: true);
     m.view;
     m.counts;
     m.setFilters(map: 'q3dm1');

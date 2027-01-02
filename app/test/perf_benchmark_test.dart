@@ -116,9 +116,9 @@ void main() {
         expect(m.view.length, greaterThan(0));
 
         // Warm up JIT.
-        m.setFilters(name: 'EU', hasPlayers: true);
+        m.setFilters(name: 'EU', minPlayers: 1);
         expect(m.view.length, greaterThan(0));
-        m.setFilters(name: '', hasPlayers: false);
+        m.setFilters(name: '', clearMinPlayers: true);
         expect(m.view.length, greaterThan(0));
 
         final filterTimes = <double>[];
@@ -126,17 +126,17 @@ void main() {
 
         const queries = <String>['EU -Duel', 'DE -CTF', 'Pro -FFA', 'Arena -CA', 'Classic -TDM'];
         for (final q in queries) {
-          m.setFilters(name: '', map: '', hasPlayers: false, noPassword: false);
+          m.setFilters(name: '', map: '', clearMinPlayers: true, noPassword: false);
           m.view;
           final swF = Stopwatch()..start();
-          m.setFilters(name: q, map: 'dm', hasPlayers: true, noPassword: true);
+          m.setFilters(name: q, map: 'dm', minPlayers: 1, noPassword: true);
           final matched = m.view;
           swF.stop();
           expect(matched.length, greaterThan(0));
           filterTimes.add(swF.elapsedMicroseconds / 1000.0);
         }
 
-        m.setFilters(name: '', map: '', hasPlayers: false, noPassword: false);
+        m.setFilters(name: '', map: '', clearMinPlayers: true, noPassword: false);
         m.view;
         const cols = <String>['servers', 'players', 'latency', 'map', 'version'];
         for (final col in cols) {

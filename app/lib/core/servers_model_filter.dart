@@ -27,7 +27,6 @@ mixin _ServersModelFilter on _ServersModelBase {
       ..minPlayers = fMinPlayers
       ..maxPlayers = fMaxPlayers
       ..notFull = fNotFull
-      ..hasPlayers = fHasPlayers
       ..noPassword = fNoPassword
       ..noBots = !isWardogsGame && !l4d2OfficialFilterAvailable && fNoBots
       ..wdLimitedGear = isWardogsGame && fWdLimitedGear
@@ -897,7 +896,6 @@ mixin _ServersModelFilter on _ServersModelBase {
     bool clearMinPlayers = false,
     bool clearMaxPlayers = false,
     bool? notFull,
-    bool? hasPlayers,
     bool? noPassword,
     bool? noBots,
     bool? wdLimitedGear,
@@ -921,7 +919,6 @@ mixin _ServersModelFilter on _ServersModelBase {
         !clearMinPlayers &&
         !clearMaxPlayers &&
         notFull == null &&
-        hasPlayers == null &&
         noPassword == null &&
         noBots == null &&
         wdLimitedGear == null &&
@@ -941,7 +938,6 @@ mixin _ServersModelFilter on _ServersModelBase {
     final nextMinPlayers = clearMinPlayers ? null : (minPlayers != null ? minPlayers.clamp(0, 999) : fMinPlayers);
     final nextMaxPlayers = clearMaxPlayers ? null : (maxPlayers != null ? maxPlayers.clamp(0, 999) : fMaxPlayers);
     final nextNotFull = notFull ?? fNotFull;
-    final nextHasPlayers = hasPlayers ?? fHasPlayers;
     final nextNoPassword = noPassword ?? fNoPassword;
     final nextNoBots = noBots ?? fNoBots;
     final nextWdLimitedGear = wdLimitedGear ?? fWdLimitedGear;
@@ -960,7 +956,6 @@ mixin _ServersModelFilter on _ServersModelBase {
         nextMinPlayers != fMinPlayers ||
         nextMaxPlayers != fMaxPlayers ||
         nextNotFull != fNotFull ||
-        nextHasPlayers != fHasPlayers ||
         nextNoPassword != fNoPassword ||
         nextNoBots != fNoBots ||
         nextWdLimitedGear != fWdLimitedGear ||
@@ -979,7 +974,6 @@ mixin _ServersModelFilter on _ServersModelBase {
     fMinPlayers = nextMinPlayers;
     fMaxPlayers = nextMaxPlayers;
     fNotFull = nextNotFull;
-    fHasPlayers = nextHasPlayers;
     fNoPassword = nextNoPassword;
     fNoBots = nextNoBots;
     fWdLimitedGear = nextWdLimitedGear;
@@ -1025,7 +1019,6 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (fMinPlayers != null) 'minP=$fMinPlayers',
         if (fMaxPlayers != null) 'maxP=$fMaxPlayers',
         if (fNotFull) 'notFull=1',
-        if (fHasPlayers) 'hasPlayers=1',
         if (fNoPassword) 'noPass=1',
         if (fNoBots) 'noBots=1',
         if (fWdLimitedGear) 'wdLim=1',
@@ -1092,7 +1085,6 @@ mixin _ServersModelFilter on _ServersModelBase {
     if (!isWardogsGame && hostHasQueries && fLatency > 0) n++;
     if (fMinPlayers != null || fMaxPlayers != null) n++;
     if (fNotFull) n++;
-    if (fHasPlayers) n++;
     if (fNoPassword) n++;
     if (hideDead) n++;
     if (!isWardogsGame && !l4d2OfficialFilterAvailable && fNoBots) n++;
@@ -1138,7 +1130,6 @@ mixin _ServersModelFilter on _ServersModelBase {
       fMinPlayers == null &&
       fMaxPlayers == null &&
       !fNotFull &&
-      !fHasPlayers &&
       !fNoPassword &&
       ((isWardogsGame || l4d2OfficialFilterAvailable) || !fNoBots) &&
       (!isWardogsGame || (!fWdLimitedGear && !fWdInfantryOnly && !fWdHardcore)) &&
@@ -1164,7 +1155,6 @@ mixin _ServersModelFilter on _ServersModelBase {
       clearMinPlayers: true,
       clearMaxPlayers: true,
       notFull: false,
-      hasPlayers: false,
       noPassword: false,
       noBots: false,
       wdLimitedGear: false,

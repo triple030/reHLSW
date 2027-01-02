@@ -645,7 +645,7 @@ class _Tab2003EdgesPainter extends BoxPainter {
   }
 }
 
-/// Classic 2x3 filter bar + 2 columns of checkboxes (2003).
+/// Classic flat 2-row filter bar (52 px): 4x2 fields + 3x2 checkboxes and Reset (2003).
 class _ClassicFilterBar extends StatelessWidget {
   const _ClassicFilterBar({super.key, required this.model, required this.typing, required this.quick, this.nameFocus, required this.skin, this.onGameMenu});
 
@@ -668,6 +668,7 @@ class _ClassicFilterBar extends StatelessWidget {
       fontWeight: FontWeight.w400,
     );
     const fieldH = 22.0;
+    const rowGap = 6.0;
     final latency = latencyChoices.firstWhere((x) => x.$2 == model.fLatency, orElse: () => latencyChoices.first).$1;
     // 05 L14e: the old app's Game box starts with All games, which stands in it while no game is chosen
     final gameChoices = model.boxChoices;
@@ -677,11 +678,12 @@ class _ClassicFilterBar extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     double column(double min, List<String> labels) =>
         labels.fold(min, (w, s) => math.max(w, _textWidth(tr(s), labelStyle, textScaler: scaler).ceilToDouble() + 6));
+    final showGeo = model.geoRegionFilterAvailable;
     final byCountry = model.geoCountryFilterActive;
     final geoLabel = byCountry ? 'Country' : 'Region';
 
-    Widget rowItem(String lbl, double lblW, Widget ctrl) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: fieldH),
+    Widget rowItem(String lbl, double lblW, Widget ctrl) => SizedBox(
+      height: fieldH,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -695,71 +697,78 @@ class _ClassicFilterBar extends StatelessWidget {
       ),
     );
 
-    Widget check(String lbl, bool val, ValueChanged<bool> on, {bool raw = false}) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 20),
-      child: Interactive(
-        onTap: () => on(!val),
-        builder: (context, s) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // 2003: the box 1 px below the middle (old app)
-            Transform.translate(
-              offset: Offset(0, skin == '2003' ? 1 : 0),
-              child: CheckBox(key: ValueKey<String>('check:$lbl'), checked: val, onChanged: on, visualState: s),
-            ),
-            const SizedBox(width: 8),
-            Label(lbl, style: labelStyle, color: c.text, raw: raw),
-          ],
+    Widget check(String lbl, bool val, ValueChanged<bool> on, {bool raw = false}) => SizedBox(
+      height: fieldH,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Interactive(
+          onTap: () => on(!val),
+          builder: (context, s) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              // 2003: the box 1 px below the middle (old app)
+              Transform.translate(
+                offset: Offset(0, skin == '2003' ? 1 : 0),
+                child: CheckBox(key: ValueKey<String>('check:$lbl'), checked: val, onChanged: on, visualState: s),
+              ),
+              const SizedBox(width: 6),
+              Label(lbl, style: labelStyle, color: c.text, raw: raw),
+            ],
+          ),
         ),
       ),
     );
 
     final checkBoxW = c.kit?.sizeOf('Check')?.width ?? m.heightCheck;
     double checkW(String lbl, {bool raw = false}) =>
-        checkBoxW + 8.0 + _textWidth(raw ? lbl : tr(lbl), labelStyle, textScaler: scaler).ceilToDouble();
+        checkBoxW + 6.0 + _textWidth(raw ? lbl : tr(lbl), labelStyle, textScaler: scaler).ceilToDouble();
 
     return LayoutBuilder(
       builder: (context, box) {
         final maxW = box.maxWidth.isFinite ? box.maxWidth : 1200.0;
-        final tight = maxW < 1060;
-        final padL = tight ? 8.0 : 18.0;
+        final tight = maxW < 1140;
+        final padL = tight ? 6.0 : 12.0;
         final padR = tight ? 4.0 : 8.0;
         final avail = math.max(0.0, maxW - padL - padR);
 
-        final gameMin = tight ? (model.tab == ServersTab.lists ? 64.0 : 42.0) : 79.0;
-        final latMin = tight ? 44.0 : 53.0;
-        final verMin = tight ? 44.0 : 53.0;
+        final gameMin = tight ? (model.tab == ServersTab.lists ? 56.0 : 38.0) : 50.0;
+        final latMin = tight ? 42.0 : 50.0;
+        final verMin = tight ? 42.0 : 50.0;
+        final playersMin = tight ? 42.0 : 50.0;
         final gameW = column(gameMin, <String>['Game', if (model.tab != ServersTab.lists) 'Map']);
-        final latencyW = column(latMin, const <String>['Latency', 'Name', 'Players']);
-        final versionW = column(verMin, <String>['Version', 'Mode', if (model.geoRegionFilterAvailable) geoLabel]);
+        final latencyW = column(latMin, const <String>['Latency', 'Name']);
+        final versionW = column(verMin, const <String>['Version', 'Mode']);
+        final playersW = column(playersMin, <String>['Players', if (showGeo) geoLabel]);
 
-        final col1W = math.max(
-          checkW('Server not full'),
-          math.max(checkW('Has users playing'), checkW('Is not password protected')),
-        );
-        final col2Labels = model.isWardogsGame
-            ? const <(String, bool)>[('Limited Gear', true), ('Infantry Only', true), ('Hardcore', true)]
-            : <(String, bool)>[
-                if (hostHasGames && model.tab != ServersTab.internet) ('Scan only installed games', false),
-                ('Hide unresponsive', false),
-                if (model.tab == ServersTab.internet) ('Hide fake servers', false),
-                if (model.l4d2OfficialFilterAvailable) ('Official Valve servers', false) else ('No bots', false),
-              ];
-        var col2W = 0.0;
-        for (final (lbl, raw) in col2Labels) {
-          col2W = math.max(col2W, checkW(lbl, raw: raw));
+        final resetW = math.max(m.px(54.0), _textWidth(tr('Reset'), labelStyle, textScaler: scaler).ceilToDouble() + m.px(16.0));
+        final col1W = math.max(checkW('Server not full'), checkW('Is not password protected'));
+        final bool webNonInternet = !model.isWardogsGame && !hostHasGames && model.tab != ServersTab.internet;
+        final String thirdCheckLabel = model.l4d2OfficialFilterAvailable ? 'Official Valve servers' : 'No bots';
+        final double col2W;
+        final double col3W;
+        if (model.isWardogsGame) {
+          col2W = math.max(checkW('Limited Gear', raw: true), checkW('Infantry Only', raw: true));
+          col3W = math.max(checkW('Hardcore', raw: true), resetW);
+        } else if (webNonInternet) {
+          col2W = math.max(checkW('Hide unresponsive'), checkW(thirdCheckLabel));
+          col3W = resetW;
+        } else if (model.tab == ServersTab.internet) {
+          col2W = math.max(checkW('Hide fake servers'), checkW('Hide unresponsive'));
+          col3W = math.max(checkW(thirdCheckLabel), resetW);
+        } else {
+          col2W = math.max(checkW('Scan only installed games'), checkW('Hide unresponsive'));
+          col3W = math.max(checkW(thirdCheckLabel), resetW);
         }
-        final resetW = math.max(m.px(54.0), _textWidth(tr('Reset'), labelStyle, textScaler: scaler).ceilToDouble() + m.px(18.0));
 
-        final wider =
-            math.max(0.0, gameW - gameMin) + math.max(0.0, latencyW - latMin) + math.max(0.0, versionW - verMin);
-        var groupGap = tight ? 9.0 : math.max(9.0, 17.0 - (wider / 2).ceilToDouble());
-        var checkLeadGap = tight ? 8.0 : 10.0;
-        var checkMidGap = skin == '2003' ? 6.0 : 10.0;
-        var resetGap = 6.0;
+        var groupGap = tight ? 8.0 : 12.0;
+        var checkLeadGap = tight ? 8.0 : 12.0;
+        var checkMidGap = tight ? 6.0 : 8.0;
+        var checkEndGap = tight ? 6.0 : 8.0;
         var gameFieldW = 156.0;
         var latFieldW = 140.0;
         var verFieldW = 140.0;
+        var playersFieldW = 96.0;
+        final scale = m.layout > 0 ? m.layout : 1.0;
 
         double totalNeeded() =>
             gameW +
@@ -770,45 +779,46 @@ class _ClassicFilterBar extends StatelessWidget {
             groupGap +
             versionW +
             m.px(verFieldW) +
+            groupGap +
+            playersW +
+            m.px(playersFieldW) +
             checkLeadGap +
             col1W +
             checkMidGap +
             col2W +
-            resetGap +
-            resetW;
+            checkEndGap +
+            col3W;
 
         var excess = totalNeeded() - avail;
         if (excess > 0) {
-          final cutGap = math.min(excess, math.max(0.0, (groupGap - 6.0) * 2));
-          groupGap -= cutGap / 2;
+          final cutGap = math.min(excess, math.max(0.0, (groupGap - 5.0) * 3));
+          groupGap -= cutGap / 3;
           excess = totalNeeded() - avail;
         }
-        void shrinkFields(double minGame, double minLat, double minVer) {
+        void shrinkFields(double minGame, double minLat, double minVer, double minPlayers) {
           if (excess <= 0) return;
           final gSlack = math.max(0.0, m.px(gameFieldW) - m.px(minGame));
           final lSlack = math.max(0.0, m.px(latFieldW) - m.px(minLat));
           final vSlack = math.max(0.0, m.px(verFieldW) - m.px(minVer));
-          final slack = gSlack + lSlack + vSlack;
+          final pSlack = math.max(0.0, m.px(playersFieldW) - m.px(minPlayers));
+          final slack = gSlack + lSlack + vSlack + pSlack;
           if (slack <= 0) return;
-          final scale = m.layout > 0 ? m.layout : 1.0;
           final take = math.min(excess, slack);
           final gCut = ((take * (gSlack / slack)) / scale).ceilToDouble();
           final lCut = ((take * (lSlack / slack)) / scale).ceilToDouble();
-          final vCut = (math.max(0.0, take - gCut * scale - lCut * scale) / scale).ceilToDouble();
+          final vCut = ((take * (vSlack / slack)) / scale).ceilToDouble();
+          final pCut = (math.max(0.0, take - gCut * scale - lCut * scale - vCut * scale) / scale).ceilToDouble();
           gameFieldW = math.max(minGame, gameFieldW - gCut);
           latFieldW = math.max(minLat, latFieldW - lCut);
           verFieldW = math.max(minVer, verFieldW - vCut);
+          playersFieldW = math.max(minPlayers, playersFieldW - pCut);
           excess = totalNeeded() - avail;
         }
 
-        shrinkFields(96.0, 82.0, model.geoRegionFilterAvailable ? 96.0 : 82.0);
+        // Preserve comfortable Players [ Min | Max ] width (96 px) first, shrinking Game/Latency/Version first.
+        shrinkFields(96.0, 82.0, 82.0, 96.0);
         if (excess > 0) {
-          final cutG = math.min(excess, math.max(0.0, (groupGap - 4.0) * 2));
-          groupGap -= cutG / 2;
-          excess = totalNeeded() - avail;
-        }
-        if (excess > 0) {
-          final cutLead = math.min(excess, math.max(0.0, checkLeadGap - 4.0));
+          final cutLead = math.min(excess, math.max(0.0, checkLeadGap - 5.0));
           checkLeadGap -= cutLead;
           excess = totalNeeded() - avail;
         }
@@ -818,11 +828,148 @@ class _ClassicFilterBar extends StatelessWidget {
           excess = totalNeeded() - avail;
         }
         if (excess > 0) {
-          final cutReset = math.min(excess, math.max(0.0, resetGap - 4.0));
-          resetGap -= cutReset;
+          final cutEnd = math.min(excess, math.max(0.0, checkEndGap - 4.0));
+          checkEndGap -= cutEnd;
           excess = totalNeeded() - avail;
         }
-        shrinkFields(60.0, 52.0, 52.0);
+        shrinkFields(68.0, 56.0, 56.0, 76.0);
+        if (excess > 0) {
+          final cutGap2 = math.min(excess, math.max(0.0, (groupGap - 3.0) * 3));
+          groupGap -= cutGap2 / 3;
+          excess = totalNeeded() - avail;
+        }
+        shrinkFields(56.0, 48.0, 48.0, 72.0);
+
+        final verSpanW = showGeo
+            ? verFieldW
+            : (verFieldW + (groupGap + playersW) / scale + playersFieldW).floorToDouble();
+
+        final resetBtn = SkinButton(
+          key: const ValueKey<String>('filter:reset'),
+          label: 'Reset',
+          minWidth: 54,
+          heightPx: fieldH,
+          onTap: model.filtersAtReset ? null : model.resetFilters,
+        );
+
+        final Widget col2Checks;
+        final Widget col3Checks;
+        if (model.isWardogsGame) {
+          col2Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              check('Limited Gear', model.fWdLimitedGear, (v) => model.setFilters(wdLimitedGear: v), raw: true),
+              const SizedBox(height: rowGap),
+              check('Infantry Only', model.fWdInfantryOnly, (v) => model.setFilters(wdInfantryOnly: v), raw: true),
+            ],
+          );
+          col3Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              check('Hardcore', model.fWdHardcore, (v) => model.setFilters(wdHardcore: v), raw: true),
+              const SizedBox(height: rowGap),
+              resetBtn,
+            ],
+          );
+        } else if (webNonInternet) {
+          col2Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              check('Hide unresponsive', model.hideDead, (v) => model.setFilters(dead: v)),
+              const SizedBox(height: rowGap),
+              if (model.l4d2OfficialFilterAvailable)
+                check('Official Valve servers', model.fL4d2Official, (v) => model.setFilters(l4d2Official: v))
+              else
+                check('No bots', model.fNoBots, (v) => model.setFilters(noBots: v)),
+            ],
+          );
+          col3Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[resetBtn],
+          );
+        } else {
+          col2Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (model.tab == ServersTab.internet)
+                check('Hide fake servers', model.hideFake, (v) => model.setFilters(fake: v))
+              else
+                check('Scan only installed games', model.scanInstalledOnly, model.setScanInstalledOnly),
+              const SizedBox(height: rowGap),
+              check('Hide unresponsive', model.hideDead, (v) => model.setFilters(dead: v)),
+            ],
+          );
+          col3Checks = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (model.l4d2OfficialFilterAvailable)
+                check('Official Valve servers', model.fL4d2Official, (v) => model.setFilters(l4d2Official: v))
+              else
+                check('No bots', model.fNoBots, (v) => model.setFilters(noBots: v)),
+              const SizedBox(height: rowGap),
+              resetBtn,
+            ],
+          );
+        }
+
+        final gameRow1 = rowItem(
+          'Game',
+          gameW,
+          gameMenuOn(
+            onGameMenu,
+            ChoiceBox(
+              key: const ValueKey<String>('filter:game'),
+              value: curGame,
+              choices: gameChoices,
+              width: gameFieldW,
+              above: true,
+              gameIcon: model.game.isEmpty ? null : model.iconOf(curGame),
+              iconOf: model.boxIconOf,
+              labelOf: model.gameChoiceLabel,
+              shownOf: model.gameLabel,
+              // a mod stands 14 px in under its game
+              indentOf: (g) => g.contains(ServersModel.modSep) ? 14 : 0,
+              onChanged: model.chooseBoxGame,
+            ),
+          ),
+        );
+        final mapRow2 = model.tab == ServersTab.lists
+            ? SizedBox(
+                height: fieldH,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    SizedBox(
+                      width: gameW,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Transform.translate(
+                          offset: Offset(0, skin == '2003' ? -1 : 0),
+                          child: MapDropLabel(
+                            model: model,
+                            onSwitch: quick.clear,
+                            arrowDy: skin == '2003' ? 1 : 0,
+                            child: (text) => Label(text, style: labelStyle, color: c.text),
+                          ),
+                        ),
+                      ),
+                    ),
+                    quickAddField(model, quick, typing, gameFieldW),
+                  ],
+                ),
+              )
+            : rowItem(
+                'Map',
+                gameW,
+                SkinField(
+                  key: const ValueKey<String>('filter:map'),
+                  controller: typing.map,
+                  width: gameFieldW,
+                  maxLength: 100,
+                  onChanged: typing.typeMap,
+                  onSubmitted: typing.submitMap,
+                ),
+              );
 
         return Padding(
           padding: EdgeInsets.fromLTRB(padL, 2, padR, 0),
@@ -834,227 +981,125 @@ class _ClassicFilterBar extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    rowItem(
-                      'Game',
-                      gameW,
-                      gameMenuOn(
-                        onGameMenu,
-                        ChoiceBox(
-                          key: const ValueKey<String>('filter:game'),
-                          value: curGame,
-                          choices: gameChoices,
-                          width: gameFieldW,
-                          above: true,
-                          gameIcon: model.game.isEmpty ? null : model.iconOf(curGame),
-                          iconOf: model.boxIconOf,
-                          labelOf: model.gameChoiceLabel,
-                          shownOf: model.gameLabel,
-                          // a mod stands 14 px in under its game
-                          indentOf: (g) => g.contains(ServersModel.modSep) ? 14 : 0,
-                          onChanged: model.chooseBoxGame,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    // 05 L18a: on Lists the label is a menu, Map or Quick add (old app)
-                    if (model.tab == ServersTab.lists)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: fieldH),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            SizedBox(
-                              width: gameW,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Transform.translate(
-                                  offset: Offset(0, skin == '2003' ? -1 : 0),
-                                  child: MapDropLabel(
-                                    model: model,
-                                    onSwitch: quick.clear,
-                                    arrowDy: skin == '2003' ? 1 : 0,
-                                    child: (text) => Label(text, style: labelStyle, color: c.text),
-                                  ),
-                                ),
-                              ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        gameRow1,
+                        SizedBox(width: groupGap),
+                        rowItem(
+                          'Latency',
+                          latencyW,
+                          HoverTip(
+                            message: () => !hostHasQueries && !model.isWardogsGame ? livePingDesktopTip : null,
+                            child: ChoiceBox(
+                              key: const ValueKey<String>('filter:latency'),
+                              value: model.isWardogsGame || !hostHasQueries ? 'All' : latency,
+                              choices: <String>[for (final l in latencyChoices) l.$1],
+                              width: latFieldW,
+                              enabled: hostHasQueries && !model.isWardogsGame,
+                              above: true,
+                              onChanged: model.isWardogsGame
+                                  ? (_) {}
+                                  : (v) => model.setFilters(latency: latencyChoices.firstWhere((x) => x.$1 == v).$2),
                             ),
-                            quickAddField(model, quick, typing, gameFieldW),
-                          ],
+                          ),
                         ),
-                      )
-                    else
-                      rowItem(
-                        'Map',
-                        gameW,
-                        SkinField(
-                          key: const ValueKey<String>('filter:map'),
-                          controller: typing.map,
-                          width: gameFieldW,
-                          maxLength: 100,
-                          onChanged: typing.typeMap,
-                          onSubmitted: typing.submitMap,
+                        SizedBox(width: groupGap),
+                        rowItem(
+                          'Version',
+                          versionW,
+                          ChoiceBox(
+                            key: const ValueKey<String>('filter:version'),
+                            value: model.fVersion.isEmpty ? 'All' : model.fVersion,
+                            choices: model.versions,
+                            width: verSpanW,
+                            above: true,
+                            onChanged: (v) => model.setFilters(version: v == 'All' ? '' : v),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-                SizedBox(width: groupGap),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    rowItem(
-                      'Latency',
-                      latencyW,
-                      HoverTip(
-                        message: () => !hostHasQueries && !model.isWardogsGame ? livePingDesktopTip : null,
-                        child: ChoiceBox(
-                          key: const ValueKey<String>('filter:latency'),
-                          value: model.isWardogsGame || !hostHasQueries ? 'All' : latency,
-                          choices: <String>[for (final l in latencyChoices) l.$1],
-                          width: latFieldW,
-                          enabled: hostHasQueries && !model.isWardogsGame,
-                          above: true,
-                          onChanged: model.isWardogsGame
-                              ? (_) {}
-                              : (v) => model.setFilters(latency: latencyChoices.firstWhere((x) => x.$1 == v).$2),
+                        if (showGeo) ...<Widget>[
+                          SizedBox(width: groupGap),
+                          rowItem(
+                            geoLabel,
+                            playersW,
+                            ChoiceBox(
+                              key: const ValueKey<String>('filter:region'),
+                              value: byCountry ? model.selectedGeoCountry : model.selectedGeoRegion,
+                              choices: byCountry ? model.geoCountries : model.geoRegions,
+                              width: playersFieldW,
+                              maxMenuHeight: byCountry ? 320 : null,
+                              above: true,
+                              leadingOf: (c) => geoFilterLeading(c, byCountry: byCountry),
+                              rawOf: (model.isWardogsGame || byCountry) ? (c) => c != 'All' : null,
+                              onChanged: byCountry
+                                  ? (v) => model.setFilters(geoCountry: v == 'All' ? '' : v)
+                                  : (v) => model.setFilters(geoRegion: v == 'All' ? '' : v),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: rowGap),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        mapRow2,
+                        SizedBox(width: groupGap),
+                        rowItem(
+                          'Name',
+                          latencyW,
+                          SkinField(
+                            key: const ValueKey<String>('filter:name'),
+                            controller: typing.name,
+                            focusNode: nameFocus,
+                            width: latFieldW,
+                            maxLength: 100,
+                            onChanged: typing.typeName,
+                            onSubmitted: typing.submitName,
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    rowItem(
-                      'Name',
-                      latencyW,
-                      SkinField(
-                        key: const ValueKey<String>('filter:name'),
-                        controller: typing.name,
-                        focusNode: nameFocus,
-                        width: latFieldW,
-                        maxLength: 100,
-                        onChanged: typing.typeName,
-                        onSubmitted: typing.submitName,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    rowItem(
-                      'Players',
-                      latencyW,
-                      PlayersFilterBox(
-                        key: const ValueKey<String>('filter:players'),
-                        model: model,
-                        width: latFieldW,
-                        above: true,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(width: groupGap),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    rowItem(
-                      'Version',
-                      versionW,
-                      ChoiceBox(
-                        key: const ValueKey<String>('filter:version'),
-                        value: model.fVersion.isEmpty ? 'All' : model.fVersion,
-                        choices: model.versions,
-                        width: verFieldW,
-                        above: true,
-                        onChanged: (v) => model.setFilters(version: v == 'All' ? '' : v),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    rowItem(
-                      'Mode',
-                      versionW,
-                      ChoiceBox(
-                        key: const ValueKey<String>('filter:mode'),
-                        value: model.fMode.isEmpty ? 'All' : model.fMode,
-                        choices: model.modes,
-                        width: verFieldW,
-                        above: true,
-                        rawOf: model.isWardogsGame ? (c) => c != 'All' : null,
-                        onChanged: (v) => model.setFilters(mode: v == 'All' ? '' : v),
-                      ),
-                    ),
-                    if (model.geoRegionFilterAvailable) ...<Widget>[
-                      const SizedBox(height: 6),
-                      rowItem(
-                        geoLabel,
-                        versionW,
-                        ChoiceBox(
-                          key: const ValueKey<String>('filter:region'),
-                          value: byCountry ? model.selectedGeoCountry : model.selectedGeoRegion,
-                          choices: byCountry ? model.geoCountries : model.geoRegions,
-                          width: verFieldW,
-                          maxMenuHeight: byCountry ? 320 : null,
-                          above: true,
-                          leadingOf: (c) => geoFilterLeading(c, byCountry: byCountry),
-                          rawOf: (model.isWardogsGame || byCountry) ? (c) => c != 'All' : null,
-                          onChanged: byCountry
-                              ? (v) => model.setFilters(geoCountry: v == 'All' ? '' : v)
-                              : (v) => model.setFilters(geoRegion: v == 'All' ? '' : v),
+                        SizedBox(width: groupGap),
+                        rowItem(
+                          'Mode',
+                          versionW,
+                          ChoiceBox(
+                            key: const ValueKey<String>('filter:mode'),
+                            value: model.fMode.isEmpty ? 'All' : model.fMode,
+                            choices: model.modes,
+                            width: verFieldW,
+                            above: true,
+                            rawOf: model.isWardogsGame ? (c) => c != 'All' : null,
+                            onChanged: (v) => model.setFilters(mode: v == 'All' ? '' : v),
+                          ),
                         ),
-                      ),
-                    ],
+                        SizedBox(width: groupGap),
+                        rowItem(
+                          'Players',
+                          playersW,
+                          PlayersRangeField(
+                            key: const ValueKey<String>('filter:players'),
+                            range: typing.players,
+                            width: playersFieldW,
+                            heightPx: fieldH,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
                 SizedBox(width: checkLeadGap),
-                Transform.translate(
-                  offset: Offset(0, skin == '2003' ? -2 : 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      check('Server not full', model.fNotFull, (v) => model.setFilters(notFull: v)),
-                      const SizedBox(height: 2),
-                      check('Has users playing', model.fHasPlayers, (v) => model.setFilters(hasPlayers: v)),
-                      const SizedBox(height: 2),
-                      check('Is not password protected', model.fNoPassword, (v) => model.setFilters(noPassword: v)),
-                    ],
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    check('Server not full', model.fNotFull, (v) => model.setFilters(notFull: v)),
+                    const SizedBox(height: rowGap),
+                    check('Is not password protected', model.fNoPassword, (v) => model.setFilters(noPassword: v)),
+                  ],
                 ),
                 SizedBox(width: checkMidGap),
-                Transform.translate(
-                  offset: Offset(0, skin == '2003' ? -2 : 0),
-                  child: model.isWardogsGame
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            check('Limited Gear', model.fWdLimitedGear, (v) => model.setFilters(wdLimitedGear: v), raw: true),
-                            const SizedBox(height: 2),
-                            check('Infantry Only', model.fWdInfantryOnly, (v) => model.setFilters(wdInfantryOnly: v), raw: true),
-                            const SizedBox(height: 2),
-                            check('Hardcore', model.fWdHardcore, (v) => model.setFilters(wdHardcore: v), raw: true),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            // 05 L24 (old app): Lists, History, Lan: Scan only installed games above Hide unresponsive
-                            if (hostHasGames && model.tab != ServersTab.internet) ...<Widget>[
-                              check('Scan only installed games', model.scanInstalledOnly, model.setScanInstalledOnly),
-                              const SizedBox(height: 2),
-                            ],
-                            check('Hide unresponsive', model.hideDead, (v) => model.setFilters(dead: v)),
-                            const SizedBox(height: 2),
-                            if (model.tab == ServersTab.internet) ...<Widget>[
-                              check('Hide fake servers', model.hideFake, (v) => model.setFilters(fake: v)),
-                              const SizedBox(height: 2),
-                            ],
-                            if (model.l4d2OfficialFilterAvailable)
-                              check('Official Valve servers', model.fL4d2Official, (v) => model.setFilters(l4d2Official: v))
-                            else
-                              check('No bots', model.fNoBots, (v) => model.setFilters(noBots: v)),
-                          ],
-                        ),
-                ),
-                SizedBox(width: resetGap),
-                SkinButton(
-                  key: const ValueKey<String>('filter:reset'),
-                  label: 'Reset',
-                  minWidth: 54,
-                  heightPx: fieldH,
-                  onTap: model.filtersAtReset ? null : model.resetFilters,
-                ),
+                col2Checks,
+                SizedBox(width: checkEndGap),
+                col3Checks,
               ],
             ),
           ),

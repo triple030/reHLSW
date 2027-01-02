@@ -236,7 +236,6 @@ mixin _ServersModelCatalog on _ServersModelBase {
         fMinPlayers = null;
         fMaxPlayers = null;
         fNotFull = false;
-        fHasPlayers = false;
         fNoPassword = false;
         fNoBots = false;
         fWdLimitedGear = false;

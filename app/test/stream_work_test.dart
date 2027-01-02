@@ -76,7 +76,7 @@ void main() {
           m.sortBy(column);
           if (m.sortAsc != asc) m.sortBy(column);
         }
-        if (column == 'map') m.setFilters(hasPlayers: true);
+        if (column == 'map') m.setFilters(minPlayers: 1);
         if (column == 'mode') m.setFilters(name: 'a', latency: 200);
         m.chooseGame('Quake 3 Arena');
         await net.started.future;

@@ -146,8 +146,13 @@ mixin _ServersModelStorage on _ServersModelBase {
     fLatency = settings.getInt('srv.f.latency', 0).clamp(0, 250);
     fMinPlayers = _parsePlayerBound(settings.get('srv.f.minPlayers'));
     fMaxPlayers = _parsePlayerBound(settings.get('srv.f.maxPlayers'));
+    if (settings.getBool('srv.f.players', false)) {
+      fMinPlayers = fMinPlayers == null ? 1 : math.max(1, fMinPlayers!);
+      settings
+        ..set('srv.f.minPlayers', '$fMinPlayers')
+        ..set('srv.f.players', '0');
+    }
     fNotFull = settings.getBool('srv.f.notFull', false);
-    fHasPlayers = settings.getBool('srv.f.players', false);
     fNoPassword = settings.getBool('srv.f.noPass', false);
     fNoBots = settings.getBool('srv.f.noBots', false);
     fWdLimitedGear = settings.getBool('srv.f.wdLimitedGear', false);
@@ -229,7 +234,6 @@ mixin _ServersModelStorage on _ServersModelBase {
       'srv.f.minPlayers': fMinPlayers == null ? '' : '$fMinPlayers',
       'srv.f.maxPlayers': fMaxPlayers == null ? '' : '$fMaxPlayers',
       'srv.f.notFull': on(fNotFull),
-      'srv.f.players': on(fHasPlayers),
       'srv.f.noPass': on(fNoPassword),
       'srv.f.noBots': on(fNoBots),
       'srv.f.wdLimitedGear': on(fWdLimitedGear),

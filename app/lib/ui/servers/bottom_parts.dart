@@ -233,14 +233,14 @@ class FilterBand extends StatefulWidget {
   /// Compact web/tablet threshold so 780..820px tablet layouts stack cleanly without clipping.
   static const double compactStackBelow = 820;
 
-  /// Base height for 3-row field cards (Name/Map, Latency/Version/Players, Mode/Region) matching the design token.
-  static double baseHeight(RehlswMetrics m) => m.heightBandFilters;
+  /// Base height for 2-row 64 px field card + 3-row 64 px check card with header Reset (96 px at 1x).
+  static double baseHeight(RehlswMetrics m) => m.px(96);
 
   /// 13 S34, S53d: the band's height at [width]: the base height, or with a second row of cards where they do not
   /// fit side by side (narrow widths, large text steps). Never resized by the user.
   static double heightFor(RehlswMetrics m, double width, {bool compact = false}) {
     final base = baseHeight(m);
-    return width < m.px(compact ? compactStackBelow : stackBelow) ? base + m.px(72) : base;
+    return width < m.px(compact ? compactStackBelow : stackBelow) ? base + m.px(70) : base;
   }
 
   /// The header toggle: closes the band.
@@ -293,33 +293,36 @@ class _FilterBandState extends State<FilterBand> {
     final t = RehlswTheme.textOf(context);
     final md = widget.model;
     final card = BoxDecoration(color: c.sidebar, borderRadius: BorderRadius.circular(6));
-    Widget cardOf(EdgeInsets padding, Widget child) => Container(decoration: card, padding: padding, child: child);
-    Widget check(String label, bool v, ValueChanged<bool> on, {bool raw = false}) =>
-        CheckLabel(label, key: ValueKey<String>('check:$label'), checked: v, raw: raw, onChanged: on);
-    Widget labels(List<String> names, double minWidth) => ConstrainedBox(
-      // Label boxes of the design; longer text makes them wider.
-      constraints: BoxConstraints(minWidth: m.px(minWidth)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          for (var i = 0; i < names.length; i++) ...<Widget>[
-            if (i > 0) SizedBox(height: m.px(3)),
-            SizedBox(
-              height: m.heightField,
-              child: Center(
-                child: Label(names[i], style: t.body, color: c.textSecondary),
-              ),
-            ),
-          ],
-        ],
+    Widget cardOf(EdgeInsets padding, Widget child, {double? minHeight}) => Container(
+      constraints: minHeight == null ? null : BoxConstraints(minHeight: minHeight),
+      decoration: card,
+      padding: padding,
+      child: child,
+    );
+    Widget check(String label, bool v, ValueChanged<bool> on, {bool raw = false}) => SizedBox(
+      height: m.px(17),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1.0,
+        child: CheckLabel(label, key: ValueKey<String>('check:$label'), checked: v, raw: raw, onChanged: on),
       ),
     );
-    Widget fields(List<Widget> items) => Column(
-      children: <Widget>[
-        for (var i = 0; i < items.length; i++) ...<Widget>[if (i > 0) SizedBox(height: m.px(3)), items[i]],
-      ],
+    Widget labelCell(String text, double minWidth) => ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth),
+      child: SizedBox(
+        height: m.heightField,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Label(text, style: t.body, color: c.textSecondary),
+        ),
+      ),
     );
     final latency = latencyChoices.firstWhere((x) => x.$2 == md.fLatency, orElse: () => latencyChoices.first).$1;
+    final resetBtn = SmallButton(
+      'Reset',
+      key: const ValueKey<String>('filter:reset'),
+      onTap: md.filtersAtReset ? null : md.resetFilters,
+    );
     return Container(
       key: const ValueKey<String>('filter-band'),
       height: widget.height,
@@ -329,11 +332,19 @@ class _FilterBandState extends State<FilterBand> {
           Positioned(
             left: m.px(4),
             top: m.px(4),
-            child: BandToggle(
-              'Filters',
-              key: const ValueKey<String>('filters:toggle'),
-              suffix: md.activeFilterSuffix,
-              onTap: widget.onCollapse ?? () {},
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                BandToggle(
+                  'Filters',
+                  key: const ValueKey<String>('filters:toggle'),
+                  suffix: md.activeFilterSuffix,
+                  onTap: widget.onCollapse ?? () {},
+                ),
+                SizedBox(width: m.px(8)),
+                resetBtn,
+              ],
             ),
           ),
           Positioned(
@@ -341,7 +352,7 @@ class _FilterBandState extends State<FilterBand> {
             right: 0,
             top: m.px(28),
             bottom: 0,
-            // Cards keep their natural size side by side. Compact and tight widths keep 2 checkbox columns and Reset
+            // Cards keep their natural size side by side. Compact and tight widths keep 2 checkbox columns
             // unclipped down to stackBelow, and narrower widths stack cleanly (13 S34, S53d).
             child: LayoutBuilder(
               builder: (context, box) {
@@ -353,9 +364,9 @@ class _FilterBandState extends State<FilterBand> {
                 final byCountry = md.geoCountryFilterActive;
                 final geoLabel = byCountry ? 'Country' : 'Region';
                 const nameLabels = <String>['Name', 'Map'];
-                const latLabels = <String>['Latency', 'Version', 'Players'];
+                const latLabels = <String>['Latency', 'Version'];
                 final modeLabels = showGeoRegion ? <String>['Mode', geoLabel] : const <String>['Mode'];
-                const col1Labels = <String>['Server not full', 'Has users playing', 'Is not password protected'];
+                const col1CheckLabels = <String>['Server not full', 'Is not password protected'];
                 final col2Labels = md.isWardogsGame
                     ? const <(String, bool)>[('Limited Gear', true), ('Infantry Only', true), ('Hardcore', true)]
                     : <(String, bool)>[
@@ -365,8 +376,6 @@ class _FilterBandState extends State<FilterBand> {
                         if (md.l4d2OfficialFilterAvailable) ('Official Valve servers', false) else ('No bots', false),
                       ];
 
-                // Measure label widths when side by side so localized text, Official Valve servers, and
-                // Scan only installed games keep both checkbox columns and Reset on one row without wrapping.
                 double textW(String s, {bool raw = false}) => _measureText(context, raw ? s : tr(s), t.body);
                 double labelBoxW(List<String> items, double minDesignW) {
                   var w = m.px(minDesignW);
@@ -376,34 +385,37 @@ class _FilterBandState extends State<FilterBand> {
                   return w;
                 }
 
-                // Favorites, History and Lan hold Scan only installed games: compact fields come sooner there so both
-                // columns of boxes and Reset stay in sight (05 L2, L24f).
-                final compactBelow = (md.isWardogsGame || md.isL4d2Game)
-                    ? 1080.0
-                    : (md.tab != ServersTab.internet ? 980.0 : 900.0);
+                final nameLblW = labelBoxW(nameLabels, 31);
+                final latLblW = labelBoxW(latLabels, 41);
+                final modeLblW = labelBoxW(modeLabels, 36);
+                final playersLblW = textW('Players');
+                final checkPrefix = m.heightCheck + m.spaceCheckGap;
+                var col1ChecksNatural = 0.0;
+                for (final s in col1CheckLabels) {
+                  col1ChecksNatural = math.max(col1ChecksNatural, textW(s) + checkPrefix);
+                }
+                var col2Natural = 0.0;
+                for (final (s, raw) in col2Labels) {
+                  col2Natural = math.max(col2Natural, textW(s, raw: raw) + checkPrefix);
+                }
+
+                final scale = math.max(1.0, m.px(100) / 100.0);
                 var compact = false;
                 var tight = false;
                 var nameW = 150.0;
                 var latW = 90.0;
-                final fullModeW = showGeoRegion ? 114.0 : 92.0;
-                final fullGap1 = showGeoRegion ? 22.0 : 30.0;
-                var modeW = fullModeW;
+                var modeW = showGeoRegion ? 114.0 : 96.0;
+                var playersW = 96.0;
+                var bothColsFit = true;
 
                 if (!stacked) {
-                  final nameLblW = labelBoxW(nameLabels, 31);
-                  final latLblW = labelBoxW(latLabels, 41);
-                  final modeLblW = labelBoxW(modeLabels, 36);
-                  final checkPrefix = m.heightCheck + m.spaceCheckGap;
-                  var col1Natural = 0.0;
-                  for (final s in col1Labels) {
-                    col1Natural = math.max(col1Natural, textW(s) + checkPrefix);
-                  }
-                  var col2Natural = 0.0;
-                  for (final (s, raw) in col2Labels) {
-                    col2Natural = math.max(col2Natural, textW(s, raw: raw) + checkPrefix);
-                  }
-                  final resetNatural = textW('Reset') + 2 * m.spaceButtonPadSmall + 2;
+                  final col1Full = math.max(
+                    math.max(m.px(164), col1ChecksNatural),
+                    playersLblW + m.px(6) + m.px(96),
+                  );
+                  final fullGap1 = showGeoRegion ? 20.0 : 22.0;
                   final fullFieldW = m.px(18) +
+                      2.0 +
                       nameLblW +
                       m.px(7) +
                       m.px(150) +
@@ -411,21 +423,22 @@ class _FilterBandState extends State<FilterBand> {
                       latLblW +
                       m.px(7) +
                       m.px(90) +
-                      m.px(17) +
+                      m.px(16) +
                       modeLblW +
                       m.px(7) +
-                      m.px(fullModeW);
-                  final fullCheckW = m.px(18) + math.max(m.px(168), col1Natural) + m.px(12) + col2Natural + m.px(4) + resetNatural + 4;
-                  final fullFits = fullFieldW + m.px(8) + fullCheckW <= innerW;
-                  compact = !fullFits || innerW < m.px(compactBelow) - m.px(16);
+                      m.px(modeW);
+                  final fullCheckW = m.px(18) + 2.0 + col1Full + m.px(12) + col2Natural;
+                  compact = fullFieldW + m.px(8) + fullCheckW > innerW;
                   if (compact) {
-                    final compactNameW = showGeoRegion ? 92.0 : 95.0;
-                    final compactLatW = showGeoRegion ? 70.0 : 74.0;
-                    final compactModeW = showGeoRegion ? 92.0 : 74.0;
+                    const compactNameW = 118.0;
+                    const compactLatW = 78.0;
+                    final compactModeW = showGeoRegion ? 100.0 : 88.0;
                     nameW = compactNameW;
                     latW = compactLatW;
                     modeW = compactModeW;
+                    final col1Compact = math.max(col1ChecksNatural, playersLblW + m.px(6) + m.px(96));
                     final compactFieldW = m.px(14) +
+                        2.0 +
                         nameLblW +
                         m.px(5) +
                         m.px(compactNameW) +
@@ -437,171 +450,234 @@ class _FilterBandState extends State<FilterBand> {
                         modeLblW +
                         m.px(5) +
                         m.px(compactModeW);
-                    final compactCheckW = m.px(14) + col1Natural + m.px(8) + col2Natural + m.px(4) + resetNatural + 4;
+                    final compactCheckW = m.px(14) + 2.0 + col1Compact + m.px(8) + col2Natural;
                     if (compactFieldW + m.px(6) + compactCheckW > innerW) {
                       tight = true;
-                      final tightCheckW = m.px(12) + col1Natural + m.px(6) + col2Natural + m.px(4) + resetNatural + 4;
-                      final tightOverhead = m.px(12) + nameLblW + latLblW + modeLblW + 3 * m.px(4) + 2 * m.px(6);
-                      final availFields = innerW - m.px(5) - tightCheckW - tightOverhead;
+                      double tightCheckWFor(double pw) {
+                        final c1 = math.max(col1ChecksNatural, playersLblW + m.px(5) + m.px(pw));
+                        return m.px(12) + 2.0 + c1 + m.px(6) + col2Natural;
+                      }
+
+                      final tightOverhead = m.px(12) + 2.0 + nameLblW + latLblW + modeLblW + 3 * m.px(4) + 2 * m.px(6);
+                      var tightCheckW = tightCheckWFor(playersW);
+                      var availFields = innerW - m.px(5) - tightCheckW - tightOverhead;
                       final stdFields = m.px(compactNameW) + m.px(compactLatW) + m.px(compactModeW);
-                      final deficitPx = math.max(0.0, stdFields - availFields);
-                      final scale = math.max(1.0, m.px(100) / 100.0);
-                      final deficit = deficitPx / scale;
-                      final maxCutName = showGeoRegion ? 24.0 : 23.0;
-                      final maxCutLat = showGeoRegion ? 14.0 : 16.0;
-                      final maxCutMode = showGeoRegion ? 22.0 : 16.0;
+                      var deficitPx = math.max(0.0, stdFields - availFields);
+                      var deficit = deficitPx / scale;
+                      const maxCutName = 52.0;
+                      const maxCutLat = 24.0;
+                      final maxCutMode = showGeoRegion ? 34.0 : 28.0;
+                      final maxFieldCut = maxCutName + maxCutLat + maxCutMode;
+                      if (deficit > maxFieldCut && playersLblW + m.px(5) + m.px(96) > col1ChecksNatural) {
+                        playersW = 78.0;
+                        tightCheckW = tightCheckWFor(playersW);
+                        availFields = innerW - m.px(5) - tightCheckW - tightOverhead;
+                        deficitPx = math.max(0.0, stdFields - availFields);
+                        deficit = deficitPx / scale;
+                      }
                       final cutName0 = math.min(maxCutName, deficit * 0.45);
                       final rem = math.max(0.0, deficit - cutName0);
-                      final cutLat = math.min(maxCutLat, rem * 0.45);
+                      final cutLat = math.min(maxCutLat, rem * 0.42);
                       final cutMode = math.min(maxCutMode, math.max(0.0, rem - cutLat));
                       final rem2 = math.max(0.0, deficit - cutName0 - cutLat - cutMode);
                       final cutName = math.min(maxCutName, cutName0 + rem2);
                       nameW = (compactNameW - cutName).floorToDouble();
                       latW = (compactLatW - cutLat).floorToDouble();
                       modeW = (compactModeW - cutMode).floorToDouble();
+                      final finalFieldW = tightOverhead + m.px(nameW) + m.px(latW) + m.px(modeW);
+                      bothColsFit = finalFieldW + m.px(5) + tightCheckW <= innerW;
                     }
                   }
                 }
 
-                final wrapChecks = stacked && innerW < m.px(440);
+                final wrapChecks = stacked ? innerW < m.px(440) : !bothColsFit;
                 final lblGap = m.px(tight ? 4 : (compact ? 5 : 7));
-                final g1 = m.px(tight ? 6 : (compact ? 10 : fullGap1));
-                final g2 = m.px(tight ? 6 : (compact ? 10 : 17));
+                final g1 = m.px(tight ? 6 : (compact ? 10 : (showGeoRegion ? 20 : 22)));
+                final g2 = m.px(tight ? 6 : (compact ? 10 : 16));
                 final fieldPadL = m.px(tight ? 6 : (compact ? 8 : 10));
                 final fieldPadR = m.px(tight ? 6 : (compact ? 6 : 8));
                 final checkPadL = m.px(tight ? 6 : (compact ? 8 : 10));
                 final checkPadR = m.px(tight ? 6 : (compact ? 6 : 8));
                 final wrapGap = m.px(tight ? 6 : (compact ? 8 : 12));
                 final cardGap = m.px(tight ? 5 : (compact ? 6 : 8));
-                final groupName = Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    labels(nameLabels, 31),
-                    SizedBox(width: lblGap),
-                    fields(<Widget>[
-                      SkinField(
-                        key: const ValueKey<String>('filter:name'),
-                        controller: _typing.name,
-                        focusNode: widget.nameFocus,
-                        placeholder: 'any',
-                        width: nameW,
-                        maxLength: 100,
-                        onChanged: _typing.typeName,
-                        onSubmitted: _typing.submitName,
-                      ),
-                      SkinField(
-                        key: const ValueKey<String>('filter:map'),
-                        controller: _typing.map,
-                        placeholder: 'any',
-                        width: nameW,
-                        maxLength: 100,
-                        onChanged: _typing.typeMap,
-                        onSubmitted: _typing.submitMap,
-                      ),
-                    ]),
-                  ],
+                final cardH = stacked || wrapChecks ? null : m.px(64);
+                final rowGap = m.px(4);
+
+                final verSpanW = showGeoRegion
+                    ? latW
+                    : (latW + (g2 + modeLblW + lblGap) / scale + modeW).floorToDouble();
+
+                final nameField = SkinField(
+                  key: const ValueKey<String>('filter:name'),
+                  controller: _typing.name,
+                  focusNode: widget.nameFocus,
+                  placeholder: 'any',
+                  width: nameW,
+                  maxLength: 100,
+                  onChanged: _typing.typeName,
+                  onSubmitted: _typing.submitName,
                 );
-                final groupLat = Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    labels(latLabels, 41),
-                    SizedBox(width: lblGap),
-                    fields(<Widget>[
-                      HoverTip(
-                        message: () => !widget.queries && !md.isWardogsGame ? livePingDesktopTip : null,
-                        child: ChoiceBox(
-                          key: const ValueKey<String>('filter:latency'),
-                          value: md.isWardogsGame || !widget.queries ? 'All' : latency,
-                          choices: [for (final l in latencyChoices) l.$1],
-                          width: latW,
-                          enabled: widget.queries && !md.isWardogsGame,
-                          above: true,
-                          onChanged: md.isWardogsGame
-                              ? (_) {}
-                              : (v) => md.setFilters(latency: latencyChoices.firstWhere((x) => x.$1 == v).$2),
-                        ),
-                      ),
-                      ChoiceBox(
-                        key: const ValueKey<String>('filter:version'),
-                        value: md.fVersion.isEmpty ? 'All' : md.fVersion,
-                        choices: md.versions,
-                        width: latW,
-                        above: true,
-                        onChanged: (v) => md.setFilters(version: v == 'All' ? '' : v),
-                      ),
-                      PlayersFilterBox(
-                        key: const ValueKey<String>('filter:players'),
-                        model: md,
-                        width: latW,
-                        above: true,
-                      ),
-                    ]),
-                  ],
+                final mapField = SkinField(
+                  key: const ValueKey<String>('filter:map'),
+                  controller: _typing.map,
+                  placeholder: 'any',
+                  width: nameW,
+                  maxLength: 100,
+                  onChanged: _typing.typeMap,
+                  onSubmitted: _typing.submitMap,
                 );
-                final groupMode = Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    labels(modeLabels, 36),
-                    SizedBox(width: lblGap),
-                    fields(<Widget>[
-                      ChoiceBox(
-                        key: const ValueKey<String>('filter:mode'),
-                        value: md.fMode.isEmpty ? 'All' : md.fMode,
-                        choices: md.modes,
+                final latField = HoverTip(
+                  message: () => !widget.queries && !md.isWardogsGame ? livePingDesktopTip : null,
+                  child: ChoiceBox(
+                    key: const ValueKey<String>('filter:latency'),
+                    value: md.isWardogsGame || !widget.queries ? 'All' : latency,
+                    choices: [for (final l in latencyChoices) l.$1],
+                    width: latW,
+                    enabled: widget.queries && !md.isWardogsGame,
+                    above: true,
+                    onChanged: md.isWardogsGame
+                        ? (_) {}
+                        : (v) => md.setFilters(latency: latencyChoices.firstWhere((x) => x.$1 == v).$2),
+                  ),
+                );
+                final verField = ChoiceBox(
+                  key: const ValueKey<String>('filter:version'),
+                  value: md.fVersion.isEmpty ? 'All' : md.fVersion,
+                  choices: md.versions,
+                  width: stacked ? latW : verSpanW,
+                  above: true,
+                  onChanged: (v) => md.setFilters(version: v == 'All' ? '' : v),
+                );
+                final modeField = ChoiceBox(
+                  key: const ValueKey<String>('filter:mode'),
+                  value: md.fMode.isEmpty ? 'All' : md.fMode,
+                  choices: md.modes,
+                  width: modeW,
+                  above: true,
+                  rawOf: md.isWardogsGame ? (c) => c != 'All' : null,
+                  onChanged: (v) => md.setFilters(mode: v == 'All' ? '' : v),
+                );
+                final regionField = showGeoRegion
+                    ? ChoiceBox(
+                        key: const ValueKey<String>('filter:region'),
+                        value: byCountry ? md.selectedGeoCountry : md.selectedGeoRegion,
+                        choices: byCountry ? md.geoCountries : md.geoRegions,
                         width: modeW,
+                        maxMenuHeight: byCountry ? 320 : null,
                         above: true,
-                        rawOf: md.isWardogsGame ? (c) => c != 'All' : null,
-                        onChanged: (v) => md.setFilters(mode: v == 'All' ? '' : v),
-                      ),
-                      if (showGeoRegion)
-                        ChoiceBox(
-                          key: const ValueKey<String>('filter:region'),
-                          value: byCountry ? md.selectedGeoCountry : md.selectedGeoRegion,
-                          choices: byCountry ? md.geoCountries : md.geoRegions,
-                          width: modeW,
-                          maxMenuHeight: byCountry ? 320 : null,
-                          above: true,
-                          leadingOf: (c) => geoFilterLeading(c, byCountry: byCountry),
-                          rawOf: (md.isWardogsGame || byCountry) ? (c) => c != 'All' : null,
-                          onChanged: byCountry
-                              ? (v) => md.setFilters(geoCountry: v == 'All' ? '' : v)
-                              : (v) => md.setFilters(geoRegion: v == 'All' ? '' : v),
-                        ),
-                    ]),
-                  ],
-                );
+                        leadingOf: (c) => geoFilterLeading(c, byCountry: byCountry),
+                        rawOf: (md.isWardogsGame || byCountry) ? (c) => c != 'All' : null,
+                        onChanged: byCountry
+                            ? (v) => md.setFilters(geoCountry: v == 'All' ? '' : v)
+                            : (v) => md.setFilters(geoRegion: v == 'All' ? '' : v),
+                      )
+                    : null;
+
                 final Widget fieldCard = cardOf(
-                  EdgeInsets.fromLTRB(fieldPadL, m.px(4), fieldPadR, m.px(4)),
+                  EdgeInsets.fromLTRB(fieldPadL, stacked ? m.px(8) : m.px(10), fieldPadR, stacked ? m.px(8) : m.px(10)),
                   stacked
                       ? Wrap(
-                          spacing: m.px(16),
-                          runSpacing: m.px(8),
-                          children: <Widget>[groupName, groupLat, groupMode],
+                          spacing: m.px(14),
+                          runSpacing: m.px(6),
+                          children: <Widget>[
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell('Name', nameLblW), SizedBox(width: lblGap), nameField]),
+                                SizedBox(height: rowGap),
+                                Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell('Map', nameLblW), SizedBox(width: lblGap), mapField]),
+                              ],
+                            ),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell('Latency', latLblW), SizedBox(width: lblGap), latField]),
+                                SizedBox(height: rowGap),
+                                Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell('Version', latLblW), SizedBox(width: lblGap), verField]),
+                              ],
+                            ),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell('Mode', modeLblW), SizedBox(width: lblGap), modeField]),
+                                if (regionField != null) ...<Widget>[
+                                  SizedBox(height: rowGap),
+                                  Row(mainAxisSize: MainAxisSize.min, children: <Widget>[labelCell(geoLabel, modeLblW), SizedBox(width: lblGap), regionField]),
+                                ],
+                              ],
+                            ),
+                          ],
                         )
-                      : Row(
+                      : Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            groupName,
-                            SizedBox(width: g1),
-                            groupLat,
-                            SizedBox(width: g2),
-                            groupMode,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                labelCell('Name', nameLblW),
+                                SizedBox(width: lblGap),
+                                nameField,
+                                SizedBox(width: g1),
+                                labelCell('Latency', latLblW),
+                                SizedBox(width: lblGap),
+                                latField,
+                                SizedBox(width: g2),
+                                labelCell('Mode', modeLblW),
+                                SizedBox(width: lblGap),
+                                modeField,
+                              ],
+                            ),
+                            SizedBox(height: rowGap),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                labelCell('Map', nameLblW),
+                                SizedBox(width: lblGap),
+                                mapField,
+                                SizedBox(width: g1),
+                                labelCell('Version', latLblW),
+                                SizedBox(width: lblGap),
+                                verField,
+                                if (regionField != null) ...<Widget>[
+                                  SizedBox(width: g2),
+                                  labelCell(geoLabel, modeLblW),
+                                  SizedBox(width: lblGap),
+                                  regionField,
+                                ],
+                              ],
+                            ),
                           ],
                         ),
+                  minHeight: cardH,
+                );
+                final playersRow = SizedBox(
+                  height: m.heightField,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Label('Players', style: t.body, color: c.textSecondary),
+                      SizedBox(width: m.px(tight ? 5 : 6)),
+                      PlayersRangeField(
+                        key: const ValueKey<String>('filter:players'),
+                        range: _typing.players,
+                        width: playersW,
+                      ),
+                    ],
+                  ),
                 );
                 final col1 = ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: compact || wrapChecks ? 0 : m.px(168)),
+                  constraints: BoxConstraints(minWidth: compact || wrapChecks ? 0 : m.px(164)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       check('Server not full', md.fNotFull, (v) => md.setFilters(notFull: v)),
-                      check('Has users playing', md.fHasPlayers, (v) => md.setFilters(hasPlayers: v)),
+                      SizedBox(height: m.px(2)),
                       check('Is not password protected', md.fNoPassword, (v) => md.setFilters(noPassword: v)),
+                      SizedBox(height: m.px(2)),
+                      playersRow,
                     ],
                   ),
                 );
@@ -611,7 +687,9 @@ class _FilterBandState extends State<FilterBand> {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           check('Limited Gear', md.fWdLimitedGear, (v) => md.setFilters(wdLimitedGear: v), raw: true),
+                          SizedBox(height: m.px(2)),
                           check('Infantry Only', md.fWdInfantryOnly, (v) => md.setFilters(wdInfantryOnly: v), raw: true),
+                          SizedBox(height: m.px(2)),
                           check('Hardcore', md.fWdHardcore, (v) => md.setFilters(wdHardcore: v), raw: true),
                         ],
                       )
@@ -619,47 +697,31 @@ class _FilterBandState extends State<FilterBand> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          if (hostHasGames && md.tab != ServersTab.internet)
+                          if (hostHasGames && md.tab != ServersTab.internet) ...<Widget>[
                             check('Scan only installed games', md.scanInstalledOnly, md.setScanInstalledOnly),
+                            SizedBox(height: m.px(2)),
+                          ],
                           check('Hide unresponsive', md.hideDead, (v) => md.setFilters(dead: v)),
+                          SizedBox(height: m.px(2)),
                           // F11: the box is an Internet tab filter.
-                          if (md.tab == ServersTab.internet)
+                          if (md.tab == ServersTab.internet) ...<Widget>[
                             check('Hide fake servers', md.hideFake, (v) => md.setFilters(fake: v)),
+                            SizedBox(height: m.px(2)),
+                          ],
                           if (md.l4d2OfficialFilterAvailable)
                             check('Official Valve servers', md.fL4d2Official, (v) => md.setFilters(l4d2Official: v))
                           else
                             check('No bots', md.fNoBots, (v) => md.setFilters(noBots: v)),
                         ],
                       );
-                final resetBtn = Padding(
-                  padding: EdgeInsets.only(bottom: m.px(2)),
-                  // off while the filters stand as Reset leaves them (05 L2b): it has nothing to do
-                  child: SmallButton('Reset', key: const ValueKey<String>('filter:reset'), onTap: md.filtersAtReset ? null : md.resetFilters),
-                );
                 final Widget checkCard = cardOf(
-                  EdgeInsets.fromLTRB(checkPadL, m.px(7), checkPadR, m.px(6)),
-                  wrapChecks
-                      ? Wrap(
-                          spacing: m.px(12),
-                          runSpacing: m.px(6),
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          children: <Widget>[col1, col2, resetBtn],
-                        )
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: <Widget>[
-                            Expanded(
-                              // the second column goes under the first where both do not fit
-                              child: Wrap(
-                                spacing: wrapGap,
-                                runSpacing: m.px(2),
-                                children: <Widget>[col1, col2],
-                              ),
-                            ),
-                            SizedBox(width: m.px(4)),
-                            resetBtn,
-                          ],
-                        ),
+                  EdgeInsets.fromLTRB(checkPadL, m.px(3), checkPadR, m.px(3)),
+                  Wrap(
+                    spacing: wrapGap,
+                    runSpacing: m.px(2),
+                    children: <Widget>[col1, col2],
+                  ),
+                  minHeight: cardH,
                 );
                 // One group for Tab: a box scrolled out of sight under the band comes after its neighbours, never
                 // between the buttons below the band (13 S56a). Overlay mode prevents the scrollbar from narrowing
@@ -690,8 +752,8 @@ class _FilterBandState extends State<FilterBand> {
                     ),
                   );
                 }
-                final fieldCap = innerW * (compact ? 0.52 : 0.62);
-                final fieldFitsNatural = innerW >= m.px(compact ? 740 : 900);
+                final fieldCap = innerW * (compact ? 0.56 : 0.62);
+                final fieldFitsNatural = !tight || innerW >= m.px(740);
                 return scrolled(
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -707,7 +769,7 @@ class _FilterBandState extends State<FilterBand> {
                           ),
                         ),
                       SizedBox(width: cardGap),
-                      Expanded(child: checkCard),
+                      Flexible(fit: FlexFit.loose, child: checkCard),
                     ],
                   ),
                 );

@@ -69,14 +69,14 @@ void main() {
 
     // Reset button is disabled at defaults, activates when a filter changes, and resets cleanly.
     expect(t.widget<SkinButton>(reset).onTap, isNull);
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     await t.pump();
     expect(t.widget<SkinButton>(reset).onTap, isNotNull);
     final filtersBtn = t.widget<SkinButton>(_k('button:filters'));
     expect(filtersBtn.suffix, ' (1)');
     await t.tap(reset);
     await t.pump();
-    expect(m.fHasPlayers, isFalse);
+    expect(m.fMinPlayers, isNull);
     expect(t.widget<SkinButton>(_k('button:filters')).suffix, '');
 
     // Classic Game column expands past 95 px (capped <= 136 px) for Counter-Strike 1.6.
@@ -329,7 +329,7 @@ void main() {
     expect(t.widget<Label>(_k('mobile:filters-suffix')).text, '(EU)');
     expect(t.takeException(), isNull);
 
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     await t.pump();
     expect(t.widget<Label>(_k('mobile:filters-suffix')).text, '(2)');
     expect(t.takeException(), isNull);

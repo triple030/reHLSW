@@ -26,7 +26,7 @@ void main() {
       m
         ..sortBy('players')
         ..sortBy('players')
-        ..setFilters(name: 'Server', map: 'dm', latency: 100, notFull: true, hasPlayers: true, noPassword: true, dead: true, fake: true);
+        ..setFilters(name: 'Server', map: 'dm', latency: 100, notFull: true, minPlayers: 1, noPassword: true, dead: true, fake: true);
       ui
         ..setColumnShown('Mode', false)
         ..setColumnWidths(<String, double>{'Map': 150})
@@ -42,7 +42,7 @@ void main() {
       m2.setTab(ServersTab.internet);
       expect(m2.game, q3);
       expect((m2.sortColumn, m2.sortAsc), ('players', false));
-      expect((m2.fName, m2.fMap, m2.fLatency, m2.fNotFull, m2.fHasPlayers, m2.fNoPassword, m2.hideDead, m2.hideFake), ('Server', 'dm', 100, true, true, true, true, true));
+      expect((m2.fName, m2.fMap, m2.fLatency, m2.fNotFull, m2.fMinPlayers, m2.fNoPassword, m2.hideDead, m2.hideFake), ('Server', 'dm', 100, true, 1, true, true, true));
       expect(ui2.hiddenColumns, contains('Mode'));
       expect(ui2.columnWidths['Map'], 150);
       expect(ui2.columnOrder.take(3), <String>['Servers', 'Map', 'Game']);

@@ -332,9 +332,9 @@ class PerfProbe {
         _timed('name "$s"', () => model.setFilters(name: s));
         await _wait(200);
       }
-      _timed('has players on', () => model.setFilters(hasPlayers: true));
+      _timed('min players on', () => model.setFilters(minPlayers: 1));
       await _wait(300);
-      _timed('has players off', () => model.setFilters(hasPlayers: false));
+      _timed('min players off', () => model.setFilters(clearMinPlayers: true));
       await _wait(300);
       _timed('map q3dm1', () => model.setFilters(map: 'q3dm1'));
       await _wait(300);

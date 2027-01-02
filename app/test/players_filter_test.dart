@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/theme/theme.dart';
-import 'package:rehlsw/ui/classic/px2003_menu.dart' show Menu2003Box;
 import 'package:rehlsw/ui/servers/bottom_parts.dart' show FilterBand;
 import 'package:rehlsw/ui/servers/mobile_filter_sheet.dart';
 import 'package:rehlsw/ui/servers/players_filter_box.dart';
@@ -17,20 +16,7 @@ import 'support.dart';
 Finder _key(String k) => find.byKey(ValueKey<String>(k));
 
 void main() {
-  group('playersFilterSummary formatting', () {
-    test('formats unset, min-only, max-only, zero, exact, and range bounds', () {
-      expect(playersFilterSummary(null, null), (text: 'All', raw: false));
-      expect(playersFilterSummary(4, null), (text: '4+', raw: true));
-      expect(playersFilterSummary(0, null), (text: '0+', raw: true));
-      expect(playersFilterSummary(null, 16), (text: '<= 16', raw: true));
-      expect(playersFilterSummary(null, 0), (text: '0', raw: true));
-      expect(playersFilterSummary(10, 10), (text: '10', raw: true));
-      expect(playersFilterSummary(0, 0), (text: '0', raw: true));
-      expect(playersFilterSummary(4, 24), (text: '4-24', raw: true));
-    });
-  });
-
-  group('ServersModel min/max players filter state and persistence', () {
+  group('ServersModel min/max players filter state, legacy migration, and persistence', () {
     test('persists bounds including 0, rejects invalid stored text, and clamps oversized values to 999', () {
       final fs = plat.MemFs();
       final settings = plat.Settings();
@@ -84,6 +70,39 @@ void main() {
       expect(settings.get('srv.f.maxPlayers'), '');
       expect(m.filtersAtReset, isTrue);
       expect(m.activeFilterCount, 0);
+    });
+
+    test('migrates legacy srv.f.players=1 to minPlayers=1 once and does not resurrect after Reset + restart', () {
+      final fs = plat.MemFs();
+      final settings = plat.Settings()..setBool('srv.f.players', true);
+
+      final m = model(net: q3Net(), settings: settings, fs: fs);
+      expect(m.fMinPlayers, 1);
+      expect(settings.get('srv.f.minPlayers'), '1');
+      expect(settings.get('srv.f.players'), '0');
+      expect(m.activeFilterCount, 1);
+      expect(m.filtersAtReset, isFalse);
+
+      // Reset clears minPlayers and keeps legacy srv.f.players=0 so next launch stays cleared.
+      m.resetFilters();
+      expect(m.fMinPlayers, isNull);
+      expect(settings.get('srv.f.minPlayers'), '');
+      expect(settings.get('srv.f.players'), '0');
+      m.dispose();
+
+      final reloaded = model(net: q3Net(), settings: settings, fs: fs);
+      expect(reloaded.fMinPlayers, isNull);
+      expect(reloaded.filtersAtReset, isTrue);
+      reloaded.dispose();
+
+      // Existing higher minPlayers is preserved when migrating legacy srv.f.players=1.
+      final settingsHigh = plat.Settings()
+        ..set('srv.f.minPlayers', '6')
+        ..setBool('srv.f.players', true);
+      final mHigh = model(net: q3Net(), settings: settingsHigh, fs: fs);
+      expect(mHigh.fMinPlayers, 6);
+      expect(settingsHigh.get('srv.f.players'), '0');
+      mHigh.dispose();
     });
 
     test('chooseGame keeps bounds when resetFiltersOnGameSwitch is false and clears when true', () {
@@ -205,8 +224,8 @@ void main() {
     });
   });
 
-  group('PlayersFilterBox and MobileFilterSheet widget behavior', () {
-    testWidgets('Modern FilterBand popover: presets, digits-only Min/Max, Clear, Escape, and Enter', (t) async {
+  group('PlayersRangeField inline split control across Modern, Classic 2003, and Mobile', () {
+    testWidgets('Modern FilterBand: 96 px band, inline Min/Max split field, no Has users playing, inverted range debounces 150 ms without swap', (t) async {
       await faces(t);
       final q3 = catalog.byKey('quake3')!.name;
       final net = FakeNet(
@@ -226,7 +245,7 @@ void main() {
       await t.pumpWidget(
         RehlswHost(
           child: SizedBox(
-            width: 1000,
+            width: 1100,
             height: 600,
             child: Align(
               alignment: Alignment.bottomCenter,
@@ -240,75 +259,55 @@ void main() {
       );
       await t.pump();
 
+      expect(t.getSize(_key('filter-band')).height, 96);
       expect(_key('filter:players'), findsOneWidget);
-      expect(find.descendant(of: _key('filter:players'), matching: find.text('All')), findsOneWidget);
-
-      // Open popover and immediately press Escape without focusing any input -> closes cleanly.
-      await t.tap(_key('filter:players'));
-      await t.pump();
-      expect(_key('filter:players-popover'), findsOneWidget);
-      await t.sendKeyEvent(LogicalKeyboardKey.escape);
-      await t.pump();
+      expect(_key('players-min'), findsOneWidget);
+      expect(_key('players-max'), findsOneWidget);
+      expect(find.text('Has users playing'), findsNothing);
       expect(_key('filter:players-popover'), findsNothing);
 
-      // Open popover and click preset 4-16.
-      await t.tap(_key('filter:players'));
+      // Reset sits in the header row next to Filters toggle.
+      final toggle = t.getRect(_key('filters:toggle'));
+      final reset = t.getRect(_key('filter:reset'));
+      expect(reset.left, greaterThan(toggle.right));
+      expect((reset.center.dy - toggle.center.dy).abs(), lessThanOrEqualTo(4));
+
+      final minEdit = find.descendant(of: _key('players-min'), matching: find.byType(EditableText));
+      final maxEdit = find.descendant(of: _key('players-max'), matching: find.byType(EditableText));
+
+      // Enter Min=4, Max=16 directly inline (digitsOnly strips non-digits).
+      await t.enterText(minEdit, '4a');
       await t.pump();
-      expect(_key('filter:players-popover'), findsOneWidget);
-      await t.tap(_key('players-preset:4-16'));
-      await t.pump();
-      expect(_key('filter:players-popover'), findsNothing);
       expect(m.fMinPlayers, 4);
+      await t.enterText(maxEdit, '16');
+      await t.pump();
       expect(m.fMaxPlayers, 16);
       expect(m.view.map((r) => r.rec.name), unorderedEquals(<String>['Mid', 'Small']));
-      expect(find.descendant(of: _key('filter:players'), matching: find.text('4-16')), findsOneWidget);
 
-      // Open popover, type non-digits + digits into Min and Max (digitsOnly strips letters).
-      await t.tap(_key('filter:players'));
-      await t.pump();
-      final minEdit = find.descendant(of: _key('filter:players-min'), matching: find.byType(EditableText));
-      final maxEdit = find.descendant(of: _key('filter:players-max'), matching: find.byType(EditableText));
-      await t.enterText(minEdit, '1a0');
+      // Typing Min=10 then Max=5 (inverted) delays applying for 150 ms and never swaps Min/Max.
+      await t.enterText(minEdit, '10');
       await t.pump();
       expect(m.fMinPlayers, 10);
-
-      // Typing min > max (e.g. max=5 while min=10) does not fight typing and matches 0 rows.
       await t.enterText(maxEdit, '5');
       await t.pump();
+      // Not applied yet (within 150 ms debounce).
+      expect(m.fMaxPlayers, 16);
+      await t.pump(const Duration(milliseconds: 200));
       expect(m.fMinPlayers, 10);
       expect(m.fMaxPlayers, 5);
       expect(m.view, isEmpty);
 
-      // Escape dismisses popover.
-      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      // Reset button clears both bounds.
+      await t.tap(_key('filter:reset'));
       await t.pump();
-      expect(_key('filter:players-popover'), findsNothing);
-
-      // Open again and tap Clear -> resets bounds and closes.
-      await t.tap(_key('filter:players'));
-      await t.pump();
-      await t.tap(_key('filter:players-clear'));
-      await t.pump();
-      expect(_key('filter:players-popover'), findsNothing);
       expect(m.fMinPlayers, isNull);
       expect(m.fMaxPlayers, isNull);
       expect(m.view, hasLength(4));
 
-      // Open again, enter Min=8 and submit via Enter -> closes cleanly.
-      await t.tap(_key('filter:players'));
-      await t.pump();
-      await t.enterText(find.descendant(of: _key('filter:players-min'), matching: find.byType(EditableText)), '8');
-      await t.testTextInput.receiveAction(TextInputAction.done);
-      await t.pump();
-      expect(_key('filter:players-popover'), findsNothing);
-      expect(m.fMinPlayers, 8);
-      expect(m.fMaxPlayers, isNull);
-      expect(find.descendant(of: _key('filter:players'), matching: find.text('8+')), findsOneWidget);
-
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Classic 2003 filter bar renders PlayersFilterBox with Menu2003Box popover', (t) async {
+    testWidgets('Classic 2003 flat 2-row filter bar (52 px) renders inline PlayersRangeField without overflow at 1080 px', (t) async {
       await faces(t);
       final q3 = catalog.byKey('quake3')!.name;
       final net = FakeNet(
@@ -319,20 +318,22 @@ void main() {
           ],
         },
       );
-      final (m, ui, _) = await pumpSkin(t, '2003', size: const Size(1100, 744), net: net);
+      final (m, ui, _) = await pumpSkin(t, '2003', size: const Size(1080, 744), net: net);
       ui.setFilters(true);
       m.chooseGame(q3);
       await t.runAsync(() => Future<void>.delayed(Duration.zero));
       await t.pump();
       await t.pump();
 
+      final bar = t.getRect(_key('classic-filters'));
+      expect(bar.height, lessThanOrEqualTo(54));
       expect(_key('filter:players'), findsOneWidget);
-      await t.tap(_key('filter:players'));
-      await t.pump();
-      expect(find.byType(Menu2003Box), findsOneWidget);
-      expect(_key('players-preset:4+'), findsOneWidget);
+      expect(_key('players-min'), findsOneWidget);
+      expect(_key('players-max'), findsOneWidget);
+      expect(find.text('Has users playing'), findsNothing);
+      expect(t.getRect(_key('filter:reset')).right, lessThanOrEqualTo(bar.right + 0.5));
 
-      await t.tap(_key('players-preset:4+'));
+      await t.enterText(find.descendant(of: _key('players-min'), matching: find.byType(EditableText)), '4');
       await t.pump();
       expect(m.fMinPlayers, 4);
       expect(m.fMaxPlayers, isNull);
@@ -343,7 +344,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('MobileFilterSheet renders inline Players presets and digits-only Min/Max inputs', (t) async {
+    testWidgets('MobileFilterSheet renders 40 px inline PlayersRangeField without presets or Has users playing', (t) async {
       await faces(t);
       final q3 = catalog.byKey('quake3')!.name;
       final net = FakeNet(
@@ -370,28 +371,24 @@ void main() {
       );
       await t.pump();
 
-      // Presets render as compact inline buttons side-by-side rather than full-width stacked rows.
-      await t.ensureVisible(_key('mobile-filter:players-preset:1+'));
-      final r1 = t.getRect(_key('mobile-filter:players-preset:1+'));
-      final r4 = t.getRect(_key('mobile-filter:players-preset:4+'));
-      expect(r4.top, r1.top);
-      expect(r4.left, greaterThan(r1.right));
+      expect(find.text('Has users playing'), findsNothing);
+      expect(_key('mobile-filter:players'), findsOneWidget);
+      expect(t.getSize(_key('mobile-filter:players')).height, 40);
 
-      await t.ensureVisible(_key('mobile-filter:players-preset:8-24'));
-      await t.tap(_key('mobile-filter:players-preset:8-24'));
+      await t.ensureVisible(_key('mobile-filter:players-min'));
+      await t.enterText(
+        find.descendant(of: _key('mobile-filter:players-min'), matching: find.byType(EditableText)),
+        '8',
+      );
+      await t.pump();
+      await t.enterText(
+        find.descendant(of: _key('mobile-filter:players-max'), matching: find.byType(EditableText)),
+        '24',
+      );
       await t.pump();
       expect(m.fMinPlayers, 8);
       expect(m.fMaxPlayers, 24);
       expect(m.view.map((r) => r.rec.name).toList(), <String>['Mid']);
-
-      await t.ensureVisible(_key('mobile-filter:players-max'));
-      await t.enterText(
-        find.descendant(of: _key('mobile-filter:players-max'), matching: find.byType(EditableText)),
-        '9x',
-      );
-      await t.pump();
-      expect(m.fMaxPlayers, 9);
-      expect(m.view, isEmpty);
 
       await t.tap(_key('mobile-filter:reset'));
       await t.pump();
@@ -403,7 +400,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('pending debounced Min typing on a long list is cancelled by preset click and does not overwrite it', (t) async {
+    testWidgets('pending debounced Min typing on a long list is cancelled by Reset and does not overwrite it', (t) async {
       await faces(t);
       final q3 = catalog.byKey('quake3')!.name;
       final bigList = <ServerRecord>[
@@ -422,19 +419,7 @@ void main() {
       range.typeMin('12');
       expect(m.fMinPlayers, isNull);
 
-      // Clicking preset 4-16 cancels the pending timer and applies 4-16 cleanly.
-      range.applyPreset(4, 16);
-      expect(m.fMinPlayers, 4);
-      expect(m.fMaxPlayers, 16);
-
-      // Advancing past debounce delay keeps 4-16 (stale '12' never fires).
-      await t.pump(const Duration(milliseconds: 250));
-      expect(m.fMinPlayers, 4);
-      expect(m.fMaxPlayers, 16);
-
-      // Type '9' then Reset -> pending edit is cancelled and does not overwrite Reset.
-      range.min.text = '9';
-      range.typeMin('9');
+      // Reset cancels the pending timer so stale '12' never fires.
       m.resetFilters();
       await t.pump(const Duration(milliseconds: 250));
       expect(m.fMinPlayers, isNull);

@@ -34,9 +34,7 @@ void main() {
       await t.pump();
       final first = t.getRect(key('check:Server not full'));
       final reset = t.getRect(key('filter:reset'));
-      for (final name in const <String>['Hide unresponsive', 'Hide fake servers', 'No bots']) {
-        expect(t.getRect(key('check:$name')).right, lessThanOrEqualTo(reset.left), reason: '$name at $width');
-      }
+      expect(reset.bottom, lessThanOrEqualTo(first.top + 4), reason: 'Reset sits in the band header at $width');
       final second = t.getRect(key('check:Hide unresponsive'));
       expect(second.top, width < 700 ? greaterThan(first.top) : first.top, reason: '$width');
     }
@@ -64,7 +62,7 @@ void main() {
       for (final name in names) {
         final r = t.getRect(key('check:$name'));
         expect(r.left, greaterThan(first.left), reason: '$tab $name');
-        expect(r.right, lessThanOrEqualTo(reset.left), reason: '$tab $name');
+        expect(r.right, lessThanOrEqualTo(band.right), reason: '$tab $name');
         expect(r.bottom, lessThanOrEqualTo(band.bottom), reason: '$tab $name');
       }
       expect(reset.bottom, lessThanOrEqualTo(band.bottom), reason: '$tab: Reset lies under the band');
@@ -88,14 +86,14 @@ void main() {
     final below = FocusNode(debugLabel: 'below');
     addTearDown(name.dispose);
     addTearDown(below.dispose);
-    // 660 wide and 110 high: the second column stands under the first and the band scrolls
+    // 560 wide and 110 high: the second column stands under the first and the band scrolls
     await t.pumpWidget(
       RehlswHost(
         // the reading order of the program's window
         child: FocusTraversalGroup(
           policy: ReadingOrderTraversalPolicy(),
           child: SizedBox(
-            width: 660,
+            width: 560,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -143,7 +141,6 @@ void main() {
     expect(FocusManager.instance.primaryFocus, below, reason: 'Tab leaves the band: $walk');
     expect(walk, <String>[
       'check:Server not full',
-      'check:Has users playing',
       'check:Is not password protected',
       'check:Hide unresponsive',
       'check:Hide fake servers',
@@ -352,7 +349,7 @@ void main() {
           for (final c in col2Checks) {
             final r = t.getRect(key('check:$c'));
             expect(r.left, greaterThan(col1First.left), reason: '$tag $c not in column 2');
-            expect(r.right, lessThanOrEqualTo(reset.left), reason: '$tag $c overlaps Reset');
+            expect(r.right, lessThanOrEqualTo(band.right), reason: '$tag $c clipped horizontally');
             expect(r.bottom, lessThanOrEqualTo(band.bottom), reason: '$tag $c clipped below band');
           }
         }
@@ -393,7 +390,7 @@ void main() {
     final metrics = metricsFor(preset: plat.SizePreset.compact, textPx: 0);
     const narrowW = FilterBand.stackBelow - 10;
     final h = FilterBand.heightFor(metrics, narrowW);
-    expect(h, FilterBand.baseHeight(metrics) + metrics.px(72));
+    expect(h, FilterBand.baseHeight(metrics) + metrics.px(70));
     await t.pumpWidget(
       RehlswHost(
         child: SizedBox(

@@ -158,9 +158,9 @@ void main() {
     await pumpEventQueue();
     m.setFilters(name: 'server 1', latency: 100);
     expect(m.view.map((r) => r.rec.name), ['Server 1', 'Server 11', 'Server 10']);
-    m.setFilters(name: '', latency: 0, hasPlayers: true);
+    m.setFilters(name: '', latency: 0, minPlayers: 1);
     expect(m.view.every((r) => r.rec.players > 0), isTrue);
-    m.setFilters(map: 'x', mode: 'CTF', version: '1.32c', hasPlayers: false);
+    m.setFilters(map: 'x', mode: 'CTF', version: '1.32c', clearMinPlayers: true);
     m.chooseGame('Unreal Tournament');
     expect((m.fName, m.fMap, m.fMode, m.fVersion), ('', '', '', ''));
   });
@@ -659,7 +659,7 @@ void main() {
     m.chooseGame(q3);
     await pumpEventQueue();
     m.sortBy('servers');
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     expect(m.view.map((r) => r.rec.name).toList(), <String>['Busy']);
 
     // Server gains players without changing server name (active sort key).
@@ -826,7 +826,7 @@ void main() {
     addTearDown(m.dispose);
     m.chooseGame(q3);
     await Future<void>.delayed(Duration.zero);
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     expect(m.view.length, 3);
 
     // Anchor Server A when its occupancy drops to 0 during live Details tracking -> kept visible while focused.

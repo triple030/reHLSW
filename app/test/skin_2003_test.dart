@@ -48,10 +48,11 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 
-    // Collapsible classic filter bar is visible with all 5 checkboxes and toggles cleanly.
+    // Collapsible classic filter bar is visible with checkboxes and inline Players Min/Max and toggles cleanly.
     expect(find.byKey(const ValueKey<String>('classic-filters')), findsOneWidget);
     expect(find.text('Server not full'), findsOneWidget);
-    expect(find.text('Has users playing'), findsOneWidget);
+    expect(find.text('Has users playing'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('filter:players')), findsOneWidget);
     expect(find.text('Is not password protected'), findsOneWidget);
     expect(find.text('Hide unresponsive'), findsOneWidget);
     expect(find.text('Hide fake servers'), findsOneWidget);

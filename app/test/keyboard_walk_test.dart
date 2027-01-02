@@ -86,7 +86,15 @@ void main() {
           return true;
         });
         var mine = false;
-        e.visitChildElements((c) => mine = mine || c.widget is EditableText);
+        void findEditable(Element el) {
+          if (mine) return;
+          if (el.widget is EditableText) {
+            mine = true;
+            return;
+          }
+          el.visitChildElements(findEditable);
+        }
+        e.visitChildElements(findEditable);
         if (!inside && !mine) bare.add(_name(e));
       }
       // ignore: avoid_print

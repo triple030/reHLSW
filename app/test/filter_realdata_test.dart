@@ -95,7 +95,8 @@ void main() {
             mode: s['mode'] as String,
             latency: s['latency'] as int,
             notFull: s['notFull'] as bool,
-            hasPlayers: s['hasPlayers'] as bool,
+            minPlayers: s['hasPlayers'] == true ? 1 : null,
+            clearMinPlayers: s['hasPlayers'] != true,
             noPassword: s['noPassword'] as bool,
             dead: s['dead'] as bool);
         final want = {for (final f in recs) if (oracle(f, s)) '${f.host}:${f.port}'};
@@ -107,7 +108,7 @@ void main() {
       m.resetFilters();
       m.setFilters(dead: false, fake: false);
       // L29: the pill counts every row of the list, filters not applied
-      m.setFilters(hasPlayers: true);
+      m.setFilters(minPlayers: 1);
       expect(m.countOf(game), countPill(recs.length, 0));
     });
 

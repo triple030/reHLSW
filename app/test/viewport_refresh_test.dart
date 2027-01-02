@@ -254,7 +254,7 @@ void main() {
       await pumpEventQueue();
 
       // Apply multiple volatile filters so view has only 1 row.
-      m.setFilters(notFull: true, hasPlayers: true, latency: 50, noPassword: true, mode: 'FFA', map: 'q3dm6', dead: true);
+      m.setFilters(notFull: true, minPlayers: 1, latency: 50, noPassword: true, mode: 'FFA', map: 'q3dm6', dead: true);
       expect(m.view.length, 1);
 
       await m.quickRefresh();
@@ -280,9 +280,9 @@ void main() {
       m.chooseGame(q3);
       await pumpEventQueue();
 
-      // Static Name='EU' + volatile Not full + Has players: view shows only 1 row (EU #2),
+      // Static Name='EU' + volatile Not full + Min players: view shows only 1 row (EU #2),
       // yet Quick refresh must refresh ALL 3 EU rows (including full EU #1 and empty EU #3) while skipping NA rows!
-      m.setFilters(name: 'EU', notFull: true, hasPlayers: true);
+      m.setFilters(name: 'EU', notFull: true, minPlayers: 1);
       expect(m.view.map((r) => r.rec.name).toList(), <String>['EU Official #2']);
 
       await m.quickRefresh();

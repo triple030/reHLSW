@@ -40,7 +40,19 @@ class SkinField extends StatefulWidget {
     this.disabledOpacity,
     this.digitsOnly = false,
     this.keyboardType,
+    this.frameless = false,
+    this.textAlign = TextAlign.left,
+    this.padding,
   });
+
+  /// Omits outer frame, border, and fill so a parent control can draw a shared border (e.g. split range input).
+  final bool frameless;
+
+  /// Horizontal text and placeholder alignment inside the field.
+  final TextAlign textAlign;
+
+  /// Optional custom inner padding (overrides default skin field padding when non-null).
+  final EdgeInsetsGeometry? padding;
 
   /// Restricts typed and pasted input to ASCII decimal digits (`0-9`).
   final bool digitsOnly;
@@ -293,8 +305,13 @@ class _SkinFieldState extends State<SkinField> {
     final border = _focus.hasFocus ? focBorder : (hover ? hovBorder : restBorder);
     final fill = (_focus.hasFocus ? widget.focusFillColor : null) ?? widget.fillColor ?? c.input;
     // a kit skin: the Field part of the state (13 S87)
-    final kit = c.kit?.pick('Field', <String, String>{'State': !on ? 'Disabled' : (_focus.hasFocus ? 'Focus' : (hover ? 'Hover' : 'Rest'))});
-    final value = kit?.text(c, 'Value');
+    final kit = widget.frameless
+        ? null
+        : c.kit?.pick('Field', <String, String>{'State': !on ? 'Disabled' : (_focus.hasFocus ? 'Focus' : (hover ? 'Hover' : 'Rest'))});
+    final kitTextPick = widget.frameless
+        ? c.kit?.pick('Field', <String, String>{'State': !on ? 'Disabled' : 'Rest'})
+        : kit;
+    final value = kitTextPick?.text(c, 'Value');
     Widget wrap(Widget w) => kit == null ? w : KitBox(set: 'Field', pick: kit, skip: const <String>{'caret'}, child: w);
     // Original theme: the pixel face at its own size on whole pixels (13 S22); 2003: the old field, text 5 px in on
     // the baseline 16, a 1 px white caret (13 S97b)
@@ -309,8 +326,12 @@ class _SkinFieldState extends State<SkinField> {
     // off: the plain field faded as the kit's disabled field (opacity 0.5 unless overridden)
     Widget fade(Widget w) => on || kit != null || offOpacity >= 1.0 ? w : Opacity(opacity: offOpacity, child: w);
     final ink = !on ? c.textDisabled : (px2003 ? (c.role('text/white') ?? c.text) : c.text);
+    final centered = widget.textAlign == TextAlign.center;
+    final stackAlign = px2003
+        ? (centered ? Alignment.topCenter : Alignment.topLeft)
+        : (centered ? Alignment.center : Alignment.centerLeft);
     final fieldStack = Stack(
-      alignment: px2003 ? Alignment.topLeft : Alignment.centerLeft,
+      alignment: stackAlign,
       children: <Widget>[
         if (widget.controller.text.isEmpty)
           IgnorePointer(
@@ -330,6 +351,7 @@ class _SkinFieldState extends State<SkinField> {
               controller: widget.controller,
               focusNode: _focus,
               style: editStyle.copyWith(color: ink),
+              textAlign: widget.textAlign,
               readOnly: !on,
               cursorColor: px2003 ? (c.role('text/white') ?? c.text) : c.text,
               cursorWidth: px2003 ? 1 : 2,
@@ -361,8 +383,11 @@ class _SkinFieldState extends State<SkinField> {
         child: fade(wrap(Container(
           width: widget.width == null ? null : m.px(widget.width!),
           height: widget.heightPx ?? m.heightField,
-          padding: px2003 ? const EdgeInsets.fromLTRB(5, 4, 5, 0) : EdgeInsets.symmetric(horizontal: m.spaceFieldPad),
-          decoration: kit != null
+          padding: widget.padding ??
+              (px2003
+                  ? (widget.frameless ? const EdgeInsets.fromLTRB(2, 3, 2, 0) : const EdgeInsets.fromLTRB(5, 4, 5, 0))
+                  : (widget.frameless ? const EdgeInsets.symmetric(horizontal: 2) : EdgeInsets.symmetric(horizontal: m.spaceFieldPad))),
+          decoration: widget.frameless || kit != null
               ? null
               : (c.isBevel3d
                   ? BoxDecoration(
@@ -383,7 +408,7 @@ class _SkinFieldState extends State<SkinField> {
                           : (c.isWireframe1px ? (widget.borderColor ?? c.edge) : border),
                       raised: false,
                     )),
-          alignment: px2003 ? Alignment.topLeft : Alignment.centerLeft,
+          alignment: stackAlign,
           child: snap(
             widget.prefix == null
                 ? fieldStack

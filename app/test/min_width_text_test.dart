@@ -237,8 +237,8 @@ void main() {
       // the keys sit on the boxes: a label cut by the window's edge shows only here (the labels of the filter bar and
       // the tabs; a hint that wraps is no cut label)
       const labels = <String>[
-        'Server not full', 'Has users playing', 'Is not password protected', 'Scan only installed games', 'Hide unresponsive',
-        'Hide fake servers', 'Game', 'Map', 'Name', 'Latency', 'Version', 'Mode', 'Internet', 'Favorites', 'History', 'Lan',
+        'Server not full', 'Is not password protected', 'Scan only installed games', 'Hide unresponsive',
+        'Hide fake servers', 'Game', 'Map', 'Name', 'Latency', 'Version', 'Mode', 'Players', 'Internet', 'Favorites', 'History', 'Lan',
       ];
       expect(cutLabels(t).where((c) => labels.any((x) => c.startsWith('"${tr(x)}"'))), isEmpty);
       // 2003: a row wider than its box runs out of it and the page's edge covers the end of the label

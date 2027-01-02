@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/widgets.dart';
 
 import '../../core/servers_model.dart';
+import 'players_filter_box.dart' show PlayersRangeController;
 
 /// The Name and Map fields of a filter bar: their texts, and when a typed text reaches the model. On the web and with a
 /// long list the model filters once the typing rests for [rest], so a key press never waits for the list.
@@ -27,6 +28,9 @@ class FilterTyping {
   final ServersModel model;
   final TextEditingController name;
   final TextEditingController map;
+  PlayersRangeController? _players;
+
+  PlayersRangeController get players => _players ??= PlayersRangeController(model);
 
   Timer? _nameTimer;
   Timer? _mapTimer;
@@ -71,8 +75,9 @@ class FilterTyping {
     }
   }
 
-  /// Immediately commits any pending debounced Name or Map edits and cancels active timers.
+  /// Immediately commits any pending debounced Name, Map, or Players Min/Max edits and cancels active timers.
   void flush() {
+    _players?.flush();
     final pendingName = _nameTimer != null;
     final pendingMap = _mapTimer != null;
     _nameTimer?.cancel();
@@ -133,10 +138,13 @@ class FilterTyping {
   }
 
   void dispose() {
-    model.removeListener(_sync);
+    if (!model.isDisposed) {
+      model.removeListener(_sync);
+    }
     _nameTimer?.cancel();
     _mapTimer?.cancel();
     name.dispose();
     map.dispose();
+    _players?.dispose();
   }
 }

@@ -2270,7 +2270,7 @@ void main() {
     expect(find.descendant(of: band, matching: find.textContaining('Checking players')), findsNothing);
 
     // Filter Reset must NOT reset srv.hideFakePlayers.
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     m.resetFilters();
     expect(m.hideFakePlayers, isFalse);
 
@@ -2299,10 +2299,10 @@ void main() {
     await tester.pump();
     expect((row.humans, row.bots, row.row.players), (6, 0, '6 / 32'));
 
-    // Re-establish overlay, deselect under Has users playing filter, and verify 60s TTL expiry clears overlay & re-evaluates filter.
+    // Re-establish overlay, deselect under minPlayers filter, and verify 60s TTL expiry clears overlay & re-evaluates filter.
     row.setLiveHiddenFakes(6, mono: Duration(milliseconds: monoMs), map: 'mp_crash', maxSlots: 32);
     m.trackLiveOverlayRow(row);
-    m.setFilters(hasPlayers: true);
+    m.setFilters(minPlayers: 1);
     m.select(null);
     await tester.pump();
     expect(m.view, isEmpty);

@@ -10,7 +10,8 @@ void main() {
   test('fresh profile and missing settings: hideFake is on, other filter checkboxes are off, and filtersAtReset is true', () {
     final m = model(settings: plat.Settings());
     expect(m.fNotFull, isFalse);
-    expect(m.fHasPlayers, isFalse);
+    expect(m.fMinPlayers, isNull);
+    expect(m.fMaxPlayers, isNull);
     expect(m.fNoPassword, isFalse);
     expect(m.fNoBots, isFalse);
     expect(m.hideDead, isFalse);
@@ -40,12 +41,12 @@ void main() {
     m.dispose();
 
     final m2 = model(settings: plat.Settings());
-    m2.setFilters(dead: true, fake: false, notFull: true, hasPlayers: true, noPassword: true, noBots: true);
+    m2.setFilters(dead: true, fake: false, notFull: true, minPlayers: 1, noPassword: true, noBots: true);
     final again = model(settings: m2.settings);
     expect(again.hideDead, isTrue);
     expect(again.hideFake, isFalse);
     expect(again.fNotFull, isTrue);
-    expect(again.fHasPlayers, isTrue);
+    expect(again.fMinPlayers, 1);
     expect(again.fNoPassword, isTrue);
     expect(again.fNoBots, isTrue);
     m2.dispose();
@@ -77,7 +78,7 @@ void main() {
       geoRegion: 'Europe',
       latency: 100,
       notFull: true,
-      hasPlayers: true,
+      minPlayers: 1,
       noPassword: true,
       noBots: true,
       wdLimitedGear: true,
@@ -96,7 +97,8 @@ void main() {
     expect(m.fGeoRegion, isEmpty);
     expect(m.fLatency, 0);
     expect(m.fNotFull, isFalse);
-    expect(m.fHasPlayers, isFalse);
+    expect(m.fMinPlayers, isNull);
+    expect(m.fMaxPlayers, isNull);
     expect(m.fNoPassword, isFalse);
     expect(m.fNoBots, isFalse);
     expect(m.fWdLimitedGear, isFalse);

@@ -109,7 +109,6 @@ void main() {
         expect(m.fMap, 'dm6');
         final checks = <String, bool Function()>{
           'Server not full': () => m.fNotFull,
-          'Has users playing': () => m.fHasPlayers,
           'Is not password protected': () => m.fNoPassword,
           'Hide unresponsive': () => m.hideDead,
           'Hide fake servers': () => m.hideFake,

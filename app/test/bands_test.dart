@@ -380,7 +380,7 @@ void main() {
     final info = t.getRect(key('details-band')), rcon = t.getRect(key('rcon-band')), filters = t.getRect(key('filter-band'));
     expect(info.bottom, rcon.top);
     expect(rcon.bottom, filters.top);
-    expect([info.height, rcon.height, filters.height], [300, 211, 104]);
+    expect([info.height, rcon.height, filters.height], [300, 211, 96]);
     expect(key('info-tab'), findsNothing);
     final list = t.getSize(find.byType(ServerList)).height;
     await t.tap(key('rcon:toggle'));
@@ -516,24 +516,24 @@ void main() {
   testWidgets('Filters is never resized: no grip, no drag, its design height even when space is short (owner 2026-11-27)', (t) async {
     await open(t, info: true, rcon: true);
     final filters = key('filter-band');
-    expect(t.getSize(filters).height, 104);
+    expect(t.getSize(filters).height, 96);
     expect(find.descendant(of: filters, matching: find.byType(BandSplitter)), findsNothing);
     expect(find.descendant(of: filters, matching: find.byType(SplitHandle)), findsNothing);
     final top = t.getRect(filters).top;
     await t.dragFrom(Offset(t.getRect(filters).center.dx, top + 1), const Offset(0, -80));
     await t.pump();
-    expect(t.getSize(filters).height, 104);
+    expect(t.getSize(filters).height, 96);
     // the low window: Preview and Rcon gave way, Filters kept its height
     expect(t.getSize(key('details-band')).height, lessThan(300));
     // a drag on the Rcon splitter cannot take the filter height either
     final rcon = t.getRect(key('rcon-band'));
     await t.dragFrom(Offset(rcon.center.dx, rcon.top + 2), const Offset(0, -500));
     await t.pump();
-    expect(t.getSize(filters).height, 104);
-    // lower still: the other bands are at their least, the list gives way, Filters keeps 104
+    expect(t.getSize(filters).height, 96);
+    // lower still: the other bands are at their least, the list gives way, Filters keeps 96
     t.view.physicalSize = const Size(1200, 690);
     await t.pump();
-    expect(t.getSize(filters).height, 104);
+    expect(t.getSize(filters).height, 96);
   });
 
   testWidgets('band tables never stretch: with Cvars hidden on a wide band Score follows Name (06 S8)', (t) async {
