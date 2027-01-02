@@ -2,6 +2,8 @@
 /// title profiles, the library entry that joins, Choose a version, the launch command line.
 library;
 
+import 'dart:convert' show utf8;
+
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
 import '../common/ip.dart' show formatIPv6, parseIPv6;
@@ -49,14 +51,12 @@ List<String>? withPassword(GameDef? d, List<String>? args, String? pw, {String a
     if (!cmdSafePassword(pw)) return base;
     return [...base, '-password=$pw'];
   }
-  if (d?.key == 'projectzomboid' && pw.contains(';')) return base;
-  final cleanPw = pw.replaceAll(';', '');
-  if (cleanPw.isEmpty) return base;
+  if (pw.contains(';')) return base;
   if (mode == 'urlQuery' || mode == 'serverPassword') {
     final l = List.of(base);
     final i = l.indexWhere(_unrealAddr.hasMatch);
     if (i >= 0) {
-      final urlPw = cleanPw.replaceAll(_unrealUrlStrip, '');
+      final urlPw = pw.replaceAll(_unrealUrlStrip, '');
       if (urlPw.isEmpty || !cmdSafePassword(urlPw)) return base;
       final param = mode == 'serverPassword' ? 'ServerPassword' : 'password';
       l[i] += '?$param=$urlPw';
@@ -64,14 +64,14 @@ List<String>? withPassword(GameDef? d, List<String>? args, String? pw, {String a
     }
     if (d != null && d.passwordMode.isNotEmpty) return base;
   }
-  if (!cmdSafePassword(cleanPw)) return base;
+  if (!cmdSafePassword(pw)) return base;
   return switch (mode) {
-    'set' => ['+set', 'password', cleanPw, ...base],
-    'plusAfter' => [...base, '+password', cleanPw],
-    'dashAfter' => [...base, '-password', cleanPw],
-    'doubleDashAfter' => [...base, '--password', cleanPw],
-    'positional' => [...base, cleanPw],
-    _ => ['+password', cleanPw, ...base],
+    'set' => ['+set', 'password', pw, ...base],
+    'plusAfter' => [...base, '+password', pw],
+    'dashAfter' => [...base, '-password', pw],
+    'doubleDashAfter' => [...base, '--password', pw],
+    'positional' => [...base, pw],
+    _ => ['+password', pw, ...base],
   };
 }
 
@@ -109,7 +109,7 @@ List<String> gameJoinArgs(GameDef d, String host, int port, {String pw = '', int
   if (pw.isNotEmpty && plainPasswordRx.hasMatch(pw)) {
     if (d.passwordMode.isNotEmpty) return withPassword(d, a, pw) ?? a;
     if (d.family == 'goldsrc') a.insertAll(0, ['+password', pw]);
-    if (d.family == 'q3') a.addAll(['+set', 'password', pw]);
+    if (d.family == 'q3') a.insertAll(0, ['+set', 'password', pw]);
   }
   return a;
 }
@@ -119,23 +119,22 @@ List<String> gameJoinArgs(GameDef d, String host, int port, {String pw = '', int
 /// for the join and the example of the Options window ([joinExample]).
 List<String> joinArgsFor(JoinTemplates templates, GameDef d, String host, int port,
     {String password = '', String mod = '', String extra = '', String connectArgs = '', String armaMods = '', int proto = 0, int qport = 0, bool? xash3d, RehldsWonInfo? rehldsWon, String wonToken = ''}) {
-  final plain = password.replaceAll(';', '');
-  final ok = plain.isNotEmpty && plainPasswordRx.hasMatch(plain);
-  final tplSafe = plain.isNotEmpty && (ok || (!templates.isUrl(d) && cmdSafePassword(plain)));
+  final hasSemicolon = password.contains(';');
+  final ok = password.isNotEmpty && !hasSemicolon && plainPasswordRx.hasMatch(password);
+  final tplSafe = password.isNotEmpty && !hasSemicolon && (ok || (!templates.isUrl(d) && cmdSafePassword(password)));
   final at = host.contains(':') && !host.startsWith('[') ? '[$host]:$port' : '$host:$port';
   final own = connectArgs.isNotEmpty && safeJoinHost(host);
   final inTemplate = !own && tplSafe && templates.takesPassword(d);
-  final built = templates.build(d, host, port, mod: mod, extra: extra, password: inTemplate ? plain : '', qport: qport);
+  final built = templates.build(d, host, port, mod: mod, extra: extra, password: inTemplate ? password : '', qport: qport);
   var args = built ?? [...extraArgs(extra), ...gameJoinArgs(d, host, port, qport: qport)];
   if (own) {
     final ownTokens = splitOptions(connectArgs);
     final embeddedPw = ownTokens.any((t) => t.contains('<PASSWORD>') && t != '<PASSWORD>');
-    final pzBadSemi = d.key == 'projectzomboid' && password.contains(';');
-    final clientPw = pzBadSemi
+    final clientPw = hasSemicolon
         ? ''
         : (embeddedPw
-            ? (ok ? plain : '')
-            : (plain.isNotEmpty && !plain.contains(RegExp(r'\s')) && cmdSafePassword(plain) ? plain : ''));
+            ? (ok ? password : '')
+            : (password.isNotEmpty && !password.contains(RegExp(r'\s')) && cmdSafePassword(password) ? password : ''));
     final ownArgs = clientConnectArgs(connectArgs, at, clientPw);
     final ownSetsMod = ownTokens.any((t) {
       final low = t.toLowerCase();
@@ -148,7 +147,7 @@ List<String> joinArgsFor(JoinTemplates templates, GameDef d, String host, int po
   }
   // a URL template never gets a +password in front (it would be read as the address): the game asks itself
   final url = !own && built != null && templates.isUrl(d) && !d.key.startsWith('ut') && !d.name.toLowerCase().contains('unreal');
-  if (url && !inTemplate && args.isNotEmpty && ok) args = [args.first + '?password=$plain', ...args.skip(1)];
+  if (url && !inTemplate && args.isNotEmpty && ok) args = [args.first + '?password=$password', ...args.skip(1)];
   final isXash = xash3d ?? (d.key == 'halflife_xash3d');
   final isGzdJoin = !connectArgs.contains('<PASSWORD>') &&
       (d.key == 'doom' || d.key == 'doom2') &&
@@ -159,7 +158,8 @@ List<String> joinArgsFor(JoinTemplates templates, GameDef d, String host, int po
   }
   if (args.length == 1 && args.first.contains('://')) return args;
   // the family form takes only a password that cannot start a second command; else it is left out (the game asks)
-  final pwForMode = (_effectivePasswordMode(d) == 'dashEquals' || d.key == 'projectzomboid') ? password : plain;
+  final allowSemi = _effectivePasswordMode(d) == 'dashEquals';
+  final pwForMode = (!allowSemi && hasSemicolon) ? '' : password;
   final r = withPassword(d, args, cmdSafePassword(pwForMode) ? pwForMode : '', armaMods: armaMods)!;
   // a join that is only the address keeps it first: a form in front would be read as the address (J3a)
   final n = r.length - args.length;
@@ -303,7 +303,7 @@ final List<TitleProfile> titleProfiles = [
   TitleProfile('idtech3', const [
     'quake ii', 'quake 2', 'quake iii', 'quake 3', 'quake live', 'urban terror', 'openarena', 'return to castle wolfenstein', 'enemy territory',
     'call of duty', 'jedi knight', 'soldier of fortune'
-  ], (h, p, pw) => [..._connect(h, p), if (pw.isNotEmpty) ...['+set', 'password', pw]]),
+  ], (h, p, pw) => [if (pw.isNotEmpty) ...['+set', 'password', pw], ..._connect(h, p)]),
   TitleProfile('unreal', const ['unreal tournament', 'unreal'], (h, p, pw) => ['$h:$p${pw.isNotEmpty ? '?password=$pw' : ''}']),
 ];
 
@@ -588,16 +588,69 @@ String _stem(String path) {
   return i > 0 ? f.substring(0, i) : f;
 }
 
+bool _isSetAssign(String token) {
+  final low = token.toLowerCase();
+  return low == '+set' || low == '+seta' || low == '+setu' || low == '+sets';
+}
+
 String modOfLaunch(String opts) => modOfArgs(splitOptions(opts));
 
-/// Extracts the `-game <mod>` folder name from an argument list, or empty when absent.
+/// Extracts `-game <mod>` or `+set`/`+seta fs_game <mod>` from an argument list, or empty when absent.
 String modOfArgs(List<String> args) {
   for (var i = 0; i + 1 < args.length; i++) {
     if (args[i].toLowerCase() == '-game') {
       return args[i + 1];
     }
+    if (i + 2 < args.length && _isSetAssign(args[i]) && args[i + 1].toLowerCase() == 'fs_game') {
+      final v = args[i + 2];
+      if (!const <String>{'baseq3', 'baseq2', 'main', 'uo'}.contains(v.toLowerCase())) {
+        return v;
+      }
+    }
   }
   return '';
+}
+
+/// True when [args] contains a `+set`/`+seta fs_game` assignment.
+bool hasFsGameArg(List<String> args) {
+  for (var i = 0; i + 1 < args.length; i++) {
+    if (_isSetAssign(args[i]) && args[i + 1].toLowerCase() == 'fs_game') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Returns a copy of [args] with all `+set`/`+seta fs_game <mod>` triples (and any dangling `+set fs_game`) removed.
+List<String> withoutFsGameArg(List<String> args) {
+  final out = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    if (i + 1 < args.length && _isSetAssign(args[i]) && args[i + 1].toLowerCase() == 'fs_game') {
+      i += (i + 2 < args.length && !args[i + 2].startsWith('+')) ? 2 : 1;
+      continue;
+    }
+    out.add(args[i]);
+  }
+  return out;
+}
+
+/// Validates Call of Duty 4 final command-line limits (`Com_ParseCommandLine`: 31 `+`/`\n` commands;
+/// `WinMain`: 1,023 bytes on Stock 1.7 vs 4,096 bytes on CoD4X). Returns null when within budget.
+String? cod4CommandLineError(List<String> args, {bool isCod4x = false}) {
+  final cmdLine = quoteArgs(args);
+  var slots = 1;
+  for (final c in cmdLine.codeUnits) {
+    if (c == 0x2B || c == 0x0A) slots++;
+  }
+  if (slots > 32) {
+    return 'Too many launch commands for Call of Duty 4 (maximum 31). Remove some launch options.';
+  }
+  final maxBytes = isCod4x ? 4096 : 1023;
+  final byteLen = utf8.encode(cmdLine).length;
+  if (byteLen > maxBytes) {
+    return 'Launch options are too long for Call of Duty 4 (maximum $maxBytes bytes). Shorten launch options.';
+  }
+  return null;
 }
 
 /// Returns a copy of [args] with all `-game <mod>` pairs and any dangling trailing `-game` removed.
@@ -1034,6 +1087,7 @@ LaunchSpec launchSpec(
   required bool windows,
   String Function(String path)? folderOf,
   bool Function(String entryMod, String serverMod)? keepEntryMod,
+  bool stripFsGame = false,
 }) {
   var lo = splitOptions(e.launchOptions);
   var joinArgs = join;
@@ -1051,6 +1105,9 @@ LaunchSpec launchSpec(
   }
   if (joinArgs != null && joinArgs.any((a) => a.toLowerCase().startsWith('-mod='))) {
     lo.removeWhere((a) => a.toLowerCase().startsWith('-mod='));
+  }
+  if (joinArgs != null && (hasFsGameArg(joinArgs) || stripFsGame || e.gameKey.startsWith('callofduty'))) {
+    lo = withoutFsGameArg(lo);
   }
   final exe = e.exe.toLowerCase().endsWith('.exe');
   final args = [if (exe && !windows) e.exe, ...lo, ...?joinArgs];

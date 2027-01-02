@@ -54,15 +54,39 @@ class GameOptions {
 
   List<TemplateParam> params(JoinTemplates t) => paramsOf(t, preset, exePath: entry.exePath);
 
+  static const Set<String> _setAssignFlags = <String>{'+set', '+seta', '+setu', '+sets'};
+
+  static bool _isSetTriple(List<String> vals) =>
+      vals.length == 3 && _setAssignFlags.contains(vals[0].toLowerCase());
+
+  static bool _matchTokensAt(List<String> tokens, int i, List<String> vals) {
+    if (i + vals.length > tokens.length) return false;
+    if (_isSetTriple(vals)) {
+      return _setAssignFlags.contains(tokens[i].toLowerCase()) &&
+          tokens[i + 1].toLowerCase() == vals[1].toLowerCase() &&
+          tokens[i + 2].toLowerCase() == vals[2].toLowerCase();
+    }
+    for (var k = 0; k < vals.length; k++) {
+      if (tokens[i + k] != vals[k]) return false;
+    }
+    return true;
+  }
+
   /// A parameter is on when its values stand in the launch options in this order.
+  /// For 3-token `+set`/`+seta <dvar> <val>` parameters, the last assignment for `<dvar>` wins.
   static bool paramOn(TemplateParam p, String options) {
     final t = splitOptions(options);
-    for (var i = 0; i + p.values.length <= t.length; i++) {
-      var hit = true;
-      for (var k = 0; k < p.values.length && hit; k++) {
-        hit = t[i + k] == p.values[k];
+    if (_isSetTriple(p.values)) {
+      final dvarLow = p.values[1].toLowerCase();
+      for (var i = t.length - 3; i >= 0; i--) {
+        if (_setAssignFlags.contains(t[i].toLowerCase()) && t[i + 1].toLowerCase() == dvarLow) {
+          return t[i + 2].toLowerCase() == p.values[2].toLowerCase();
+        }
       }
-      if (hit) return true;
+      return false;
+    }
+    for (var i = 0; i + p.values.length <= t.length; i++) {
+      if (_matchTokensAt(t, i, p.values)) return true;
     }
     return false;
   }
@@ -74,11 +98,7 @@ class GameOptions {
     void strip(List<String> vals) {
       if (vals.isEmpty) return;
       for (var i = 0; i + vals.length <= t.length;) {
-        var hit = true;
-        for (var k = 0; k < vals.length && hit; k++) {
-          hit = t[i + k] == vals[k];
-        }
-        if (hit) {
+        if (_matchTokensAt(t, i, vals)) {
           t.removeRange(i, i + vals.length);
         } else {
           i++;
@@ -88,7 +108,18 @@ class GameOptions {
 
     strip(p.values);
     if (on) {
-      if (p.values.length == 2 && p.values[0].startsWith('+')) {
+      if (_isSetTriple(p.values)) {
+        final dvarLow = p.values[1].toLowerCase();
+        for (var i = 0; i + 2 < t.length;) {
+          if (_setAssignFlags.contains(t[i].toLowerCase()) &&
+              t[i + 1].toLowerCase() == dvarLow &&
+              !t[i + 2].startsWith('+')) {
+            t.removeRange(i, i + 3);
+          } else {
+            i++;
+          }
+        }
+      } else if (p.values.length == 2 && p.values[0].startsWith('+')) {
         final flagLow = p.values[0].toLowerCase();
         if (!const <String>{'+set', '+seta', '+setu', '+sets', '+exec', '+vstr'}.contains(flagLow)) {
           for (var i = 0; i + 1 < t.length;) {

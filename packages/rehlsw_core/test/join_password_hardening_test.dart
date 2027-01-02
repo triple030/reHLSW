@@ -89,10 +89,10 @@ void main() {
       ['-connect', '1.2.3.4:27015', '-password', 'race 42'],
     );
 
-    // Semicolons are stripped and unsafe command-breaking passwords are dropped.
+    // Semicolons and unsafe command-breaking passwords are rejected cleanly (never silently mutated).
     expect(
       withPassword(ams2, ['-connect', '1.2.3.4:27015'], 'ab;cd'),
-      ['-connect', '1.2.3.4:27015', '-password', 'abcd'],
+      ['-connect', '1.2.3.4:27015'],
     );
     expect(withPassword(ams2, ['-connect', '1.2.3.4:27015'], 'a+quit'), ['-connect', '1.2.3.4:27015']);
     expect(withPassword(ams2, ['-connect', '1.2.3.4:27015'], '-exec'), ['-connect', '1.2.3.4:27015']);

@@ -151,7 +151,7 @@ class JoinAdapter extends AreaAdapter {
         if (args[i] is List) args[i] = _goldPw((args[i] as List).cast<Object?>());
       }
       if (c.id == 'title-profiles') {
-        // Join fix: Source title profile puts +password before +connect.
+        // Join fix: Source and idtech3 title profiles put password before +connect.
         final fams = ((e as Map)['family'] as List).cast<String?>();
         for (var i = 0; i < fams.length && i < args.length; i++) {
           if (fams[i] == 'source' && args[i] is List) {
@@ -159,6 +159,12 @@ class JoinAdapter extends AreaAdapter {
             final pi = row.indexOf('+password');
             if (pi > 0 && pi + 1 < row.length) {
               args[i] = ['+password', row[pi + 1], ...row.sublist(0, pi), ...row.sublist(pi + 2)];
+            }
+          } else if (fams[i] == 'idtech3' && args[i] is List) {
+            final row = (args[i] as List).cast<Object?>();
+            final pi = row.indexOf('+set');
+            if (pi > 0 && pi + 2 < row.length && row[pi + 1] == 'password') {
+              args[i] = ['+set', 'password', row[pi + 2], ...row.sublist(0, pi), ...row.sublist(pi + 3)];
             }
           }
         }
@@ -172,12 +178,31 @@ class JoinAdapter extends AreaAdapter {
             final row = (args[i] as List).cast<Object?>();
             if (!row.contains('fs_game')) args[i] = ['+set', 'fs_game', mod, ...row];
           }
+          // CoD4 / CoD2 / CoDWW use +set password <PASSWORD> instead of bare +password.
+          if (b['template'] == 'CoD4' && args[i] is List) {
+            final row = (args[i] as List).cast<Object?>();
+            final pi = row.indexOf('+password');
+            if (pi >= 0 && pi + 1 < row.length) {
+              args[i] = [...row.sublist(0, pi), '+set', 'password', row[pi + 1], ...row.sublist(pi + 2)];
+            }
+          }
           // Non-URL templates now accept cmdSafePassword values (matching joinArgsFor).
           final pw = b['password'] as String? ?? '';
           if (b['template'] == 'Q3' && pw.isNotEmpty && !plainPasswordRx.hasMatch(pw) && cmdSafePassword(pw) && args[i] is List) {
             final row = (args[i] as List).cast<Object?>();
             if (!row.contains('password')) args[i] = ['+set', 'password', pw, ...row];
           }
+        }
+      }
+    }
+    if (c.id == 'password-args') {
+      // Security fix: reject semicolon-containing passwords cleanly instead of silently mutating them.
+      final joins = ((c.input as Map)['joins'] as List).cast<Map<String, Object?>>();
+      final args = (e! as Map)['args'] as List;
+      for (var i = 0; i < joins.length && i < args.length; i++) {
+        final pw = joins[i]['password'] as String?;
+        if (pw != null && pw.contains(';')) {
+          args[i] = List<Object?>.of((joins[i]['args'] as List).cast<Object?>());
         }
       }
     }

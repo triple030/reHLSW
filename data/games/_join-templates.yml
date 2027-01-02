@@ -266,27 +266,150 @@ join-templates:
     CoD:
       - name: Set Rcon password
         values: [+set, rconpassword, <RCONPASSWORD>]
+      - name: Enable console
+        values: [+set, monkeytoy, '0']
+        desc: Allows opening the in-game console
       - name: Show FPS
         values: [+set, cg_drawfps, '1']
         desc: Shows the frames per second counter
       - name: Show lagometer
         values: [+set, cg_lagometer, '1']
         desc: Shows the network lagometer graph
+      - name: Windowed mode
+        values: [+set, r_fullscreen, '0']
+        incompatible: Fullscreen mode
+        desc: Runs the game in a window
+      - name: Fullscreen mode
+        values: [+set, r_fullscreen, '1']
+        incompatible: Windowed mode
+        desc: Runs the game in fullscreen mode
+      - name: Disable V-Sync
+        values: [+set, r_swapInterval, '0']
+        desc: Disables vertical sync
+      - name: Disable server downloads
+        values: [+set, cl_allowDownload, '0']
+        desc: Blocks automatic file downloads from servers
+      - name: Run autoexec.cfg
+        values: [+exec, autoexec.cfg]
+        desc: Executes autoexec.cfg on startup
       - name: Enable PunkBuster
         values: [+set, cl_punkbuster, '1']
         desc: Enables PunkBuster anti-cheat
     CoD2:
       - name: Set rcon password
         values: [+rcon, login, <RCONPASSWORD>]
+      - name: Skip intro video
+        values: [+set, com_introPlayed, '1']
+        desc: Skips the startup intro videos
       - name: Run autoexec.cfg
         values: [+exec, autoexec.cfg]
         desc: Executes autoexec.cfg on startup
+      - name: Enable console
+        values: [+set, monkeytoy, '0']
+        desc: Allows opening the in-game console
       - name: Show FPS
         values: [+set, cg_drawfps, '1']
         desc: Shows the frames per second counter
       - name: Show lagometer
         values: [+set, cg_drawlagometer, '1']
         desc: Shows the network lagometer graph
+      - name: Enable PunkBuster
+        values: [+set, cl_punkbuster, '1']
+        desc: Enables PunkBuster anti-cheat
+    CoD4:
+      - name: Set rcon password
+        values: [+rcon, login, <RCONPASSWORD>]
+      - name: Skip intro video
+        values: [+set, com_introPlayed, '1']
+        desc: Skips the startup intro videos
+      - name: Skip splash screen (CoD4X)
+        values: [+nosplash]
+        desc: Skips the CoD4X startup splash image
+      - name: Enable console
+        values: [+set, monkeytoy, '0']
+        desc: Allows opening the in-game console
+      - name: Show FPS (Simple)
+        values: [+set, cg_drawFPS, '1']
+        incompatible: [Show FPS (Ranges), Show FPS (Verbose)]
+        desc: Shows a simple frames per second counter
+      - name: Show FPS (Ranges)
+        values: [+set, cg_drawFPS, '2']
+        incompatible: [Show FPS (Simple), Show FPS (Verbose)]
+        desc: Shows frames per second with min and max ranges
+      - name: Show FPS (Verbose)
+        values: [+set, cg_drawFPS, '3']
+        incompatible: [Show FPS (Simple), Show FPS (Ranges)]
+        desc: Shows detailed frame timing statistics
+      - name: Show lagometer
+        values: [+set, cg_drawLagometer, '1']
+        desc: Shows the network lagometer graph
+      - name: Windowed mode
+        values: [+set, r_fullscreen, '0']
+        incompatible: Fullscreen mode
+        desc: Runs in a window (borderless on CoD4X at native resolution)
+      - name: Fullscreen mode
+        values: [+set, r_fullscreen, '1']
+        incompatible: Windowed mode
+        desc: Runs the game in fullscreen mode
+      - name: Disable V-Sync
+        values: [+set, r_vsync, '0']
+        desc: Disables vertical sync
+      - name: Raw mouse input (CoD4X)
+        values: [+set, raw_input, '1']
+        desc: Uses Win32 raw mouse input in CoD4X
+      - name: Lower priority when minimized
+        values: [+set, r_autopriority, '1']
+        desc: Lowers process priority while the game is minimized
+      - name: External console (CoD4X)
+        values: [+sysconsole]
+        desc: Opens the external CoD4X console window
+      - name: Disable server downloads
+        values: [+set, cl_allowDownload, '0']
+        desc: Blocks automatic file downloads from servers
+      - name: Disable HTTP FastDL
+        values: [+set, cl_wwwDownload, '0']
+        desc: Blocks HTTP redirect downloads from servers
+      - name: Run autoexec.cfg
+        values: [+exec, autoexec.cfg]
+        desc: Executes autoexec.cfg on startup
+      - name: Enable PunkBuster
+        values: [+set, cl_punkbuster, '1']
+        desc: Enables PunkBuster anti-cheat (Stock 1.7)
+    CoDWW:
+      - name: Set rcon password
+        values: [+rcon, login, <RCONPASSWORD>]
+      - name: Skip intro video
+        values: [+set, com_introPlayed, '1']
+        desc: Skips the startup intro videos
+      - name: Enable console
+        values: [+set, monkeytoy, '0']
+        desc: Allows opening the in-game console
+      - name: Show FPS
+        values: [+set, cg_drawFPS, '1']
+        desc: Shows the frames per second counter
+      - name: Show lagometer
+        values: [+set, cg_drawLagometer, '1']
+        desc: Shows the network lagometer graph
+      - name: Windowed mode
+        values: [+set, r_fullscreen, '0']
+        incompatible: Fullscreen mode
+        desc: Runs the game in a window
+      - name: Fullscreen mode
+        values: [+set, r_fullscreen, '1']
+        incompatible: Windowed mode
+        desc: Runs the game in fullscreen mode
+      - name: Disable V-Sync
+        values: [+set, r_vsync, '0']
+        desc: Disables vertical sync
+      - name: Disable server downloads
+        values: [+set, cl_allowDownload, '0']
+        desc: Blocks automatic file downloads from servers
+      - name: Disable HTTP FastDL
+        values: [+set, cl_wwwDownload, '0']
+        desc: Blocks HTTP redirect downloads from servers
+      - name: Run autoexec.cfg
+        values: [+exec, autoexec.cfg]
+        desc: Executes autoexec.cfg on startup
       - name: Enable PunkBuster
         values: [+set, cl_punkbuster, '1']
         desc: Enables PunkBuster anti-cheat

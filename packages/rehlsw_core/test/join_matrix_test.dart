@@ -167,12 +167,13 @@ void main() {
     for (final d in c.games) {
       final x = startExample(t, d, JoinEntry(id: 'e', title: d.name, exe: 'C:/G/game.exe', gameKey: d.key, direct: true));
       final hasMod = x.contains('<MOD>');
+      final sampleMod = (d.key == 'callofduty4' || d.key == 'callofduty_waw') ? 'mods/QAmod7x' : 'QAmod7x';
       final e = JoinEntry(id: 'e', title: d.name, exe: 'C:/G/game.exe', gameKey: d.key);
-      final r = JoinRow(host: '192.168.1.10', port: 27015, game: d.name, locked: true, folder: hasMod ? 'QAmod7x' : '');
+      final r = JoinRow(host: '192.168.1.10', port: 27015, game: d.name, locked: true, folder: hasMod ? sampleMod : '');
       final run = _Run(c, [e]);
       await run.clock.run(() => run.flow.connect(r, password: 'QApw7x', force: true, asked: true));
       if (run.launcher.started.isEmpty) continue;
-      final joined = [for (final a in run.launcher.started.single.args) a.replaceAll('QApw7x', '<PASSWORD>').replaceAll('QAmod7x', '<MOD>')]
+      final joined = [for (final a in run.launcher.started.single.args) a.replaceAll('QApw7x', '<PASSWORD>').replaceAll(sampleMod, '<MOD>')]
           .map((a) => a.contains(' ') ? '"$a"' : a)
           .join(' ');
       if (joined != x) bad.add('${d.key}: example "$x" join "$joined"');

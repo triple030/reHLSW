@@ -167,8 +167,8 @@ void main() {
     expect(jt.defaultOptions(cat.byKey('quakeworld')), contains('+set cl_onload console'));
   });
 
-  test('every non-placeholder checkbox across all 19 lists has a non-empty plain-ASCII desc', () {
-    expect(jt.lists.length, 19);
+  test('every non-placeholder checkbox across all 21 lists has a non-empty plain-ASCII desc', () {
+    expect(jt.lists.length, 21);
     for (final list in jt.lists.keys) {
       for (final e in entries('$list')) {
         final name = '${e['name'] ?? ''}';

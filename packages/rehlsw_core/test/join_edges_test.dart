@@ -48,10 +48,14 @@ void main() {
     expect(withPassword(hl, ['+connect', '1.2.3.4:27015'], 'pw'), ['+password', 'pw', '+connect', '1.2.3.4:27015']);
   });
 
-  test('07 J3: a ; never makes a second console command, a password of only ; is none', () {
+  test('07 J3: a ; password is rejected cleanly instead of silently mutated or executing a second command', () {
     final d = _cat.byKey('quake3')!;
-    expect(withPassword(d, ['+connect', 'a:1'], 'p;quit'), ['+set', 'password', 'pquit', '+connect', 'a:1']);
+    expect(withPassword(d, ['+connect', 'a:1'], 'p;quit'), ['+connect', 'a:1']);
     expect(withPassword(d, ['+connect', 'a:1'], ';;'), ['+connect', 'a:1']);
+    final cod4 = _cat.byKey('callofduty4')!;
+    final t = JoinTemplates(_cat);
+    expect(joinArgsFor(t, cod4, '1.2.3.4', 28960, password: 'p;quit'), ['+connect', '1.2.3.4:28960']);
+    expect(joinArgsFor(t, cod4, '1.2.3.4', 28960, password: 'secret'), ['+set', 'password', 'secret', '+connect', '1.2.3.4:28960']);
   });
 
   test('07 J1: a password outside letters, digits, _ and - never reaches the game file arguments or a steam link', () {
@@ -218,6 +222,150 @@ void main() {
     expect(t.modNameFor(cod4, 'Mods/pakproness_v14'), 'pakproness_v14');
     expect(t.modNameFor(cod4, 'mods/xi_mw2_old'), 'xi_mw2_old');
     expect(t.modNameFor(codww, 'Mods/custom_zm'), 'custom_zm');
+
+    // Bare mod names without mods/ prefix must be rejected for CoD4 and CoDWW (crash FS_ValidateFsGame).
+    for (final bare in const ['promod', 'pam4', 'pml220', 'modwarfare']) {
+      expect(t.modArgs(cod4, bare), isEmpty, reason: 'cod4 must reject bare $bare');
+      expect(t.build(cod4, '198.51.100.10', 28960, mod: bare), ['+connect', '198.51.100.10:28960']);
+      expect(t.modArgs(codww, bare), isEmpty, reason: 'codww must reject bare $bare');
+    }
+    final cod4Entry = const JoinEntry(id: 'c4', title: 'Call of Duty 4', exe: r'C:\Games\CoD4\iw3mp.exe', gameKey: 'callofduty4', direct: true);
+    expect(startExample(t, cod4, cod4Entry), '+set fs_game <MOD> +set password <PASSWORD> +connect 192.168.1.10:27015');
+  });
+
+  test('CoD intro default uses +set com_introPlayed 1 and migrates untouched legacy entries only', () {
+    final t = JoinTemplates(_cat);
+    for (final key in const ['callofduty2', 'callofduty4', 'callofduty_waw']) {
+      expect(t.defaultOptions(_cat.byKey(key)), '+set com_introPlayed 1', reason: key);
+    }
+    final fs = MemLibFs();
+    final lib = Library(fs, '/lib');
+    final e1 = LibraryEntry(id: '11111111-1111-1111-1111-111111111111')
+      ..gameKey = 'callofduty4'
+      ..title = 'Call of Duty 4'
+      ..launchOptions = '+com_introPlayed 1';
+    final e2 = LibraryEntry(id: '22222222-2222-2222-2222-222222222222')
+      ..gameKey = 'callofduty4'
+      ..title = 'Call of Duty 4 Custom'
+      ..launchOptions = '+com_introPlayed 1 +set r_fullscreen 0';
+    lib.entries.addAll([e1, e2]);
+    lib.save();
+    final reloaded = Library(fs, '/lib')..load();
+    expect(reloaded.byId(e1.id)!.launchOptions, '+set com_introPlayed 1');
+    expect(reloaded.byId(e2.id)!.launchOptions, '+com_introPlayed 1 +set r_fullscreen 0');
+  });
+
+  test('reconciles persistent +set fs_game across launchSpec and Steam joins without lingering mods', () {
+    final t = JoinTemplates(_cat);
+    final cod4 = _cat.byKey('callofduty4')!;
+    const entryWithMod = JoinEntry(
+      id: 'c4m',
+      title: 'Call of Duty 4',
+      exe: r'C:\Games\CoD4\iw3mp.exe',
+      gameKey: 'callofduty4',
+      launchOptions: '+set com_introPlayed 1 +set fs_game mods/oldmod +set r_vsync 0',
+      steamAppId: 7940,
+      useSteam: true,
+    );
+    // Joining a vanilla server strips stale +set fs_game from launchOptions.
+    final vanillaArgs = joinArgsFor(t, cod4, '198.51.100.10', 28960);
+    final directVanilla = launchSpec(entryWithMod, vanillaArgs, windows: true);
+    expect(directVanilla.args, ['+set', 'com_introPlayed', '1', '+set', 'r_vsync', '0', '+connect', '198.51.100.10:28960']);
+    // Joining a modded server emits only the server's validated +set fs_game.
+    final modArgs = joinArgsFor(t, cod4, '198.51.100.10', 28960, mod: 'mods/pml220');
+    final directMod = launchSpec(entryWithMod, modArgs, windows: true);
+    expect(directMod.args, ['+set', 'com_introPlayed', '1', '+set', 'r_vsync', '0', '+set', 'fs_game', 'mods/pml220', '+connect', '198.51.100.10:28960']);
+    // Steam -applaunch join also strips stale +set fs_game.
+    final steamPlan = planStart(
+      entryWithMod,
+      def: cod4,
+      join: JoinTarget(modArgs, ipv4: '198.51.100.10', port: 28960, game: cod4.name),
+      windows: true,
+      steamClientExe: r'C:\Steam\steam.exe',
+    );
+    expect(steamPlan.canStart, isTrue);
+    expect(steamPlan.steamArgs.where((a) => a.toLowerCase() == 'fs_game').length, 1);
+    expect(steamPlan.steamArgs, contains('mods/pml220'));
+    expect(steamPlan.steamArgs, isNot(contains('mods/oldmod')));
+    // Plain launch (no server join) keeps user's +set fs_game intact.
+    final plainLaunch = launchSpec(entryWithMod, null, windows: true);
+    expect(plainLaunch.args, contains('mods/oldmod'));
+  });
+
+  test('enforces Stock CoD4 31-command and 1023-byte limits vs CoD4X 4096-byte budget', () {
+    final cod4 = _cat.byKey('callofduty4')!;
+    // 31 commands ok, 32 commands rejected.
+    final ok31 = <String>[for (var i = 0; i < 31; i++) '+cmd$i'];
+    expect(cod4CommandLineError(ok31), isNull);
+    final tooMany32 = <String>[for (var i = 0; i < 32; i++) '+cmd$i'];
+    expect(cod4CommandLineError(tooMany32), contains('31'));
+    // 1024 bytes fails Stock 1.7, passes CoD4X (<= 4096 bytes), 4097 bytes fails CoD4X.
+    final long1200 = <String>['+set', 'foo', 'a' * 1200, '+connect', '198.51.100.10:28960'];
+    expect(cod4CommandLineError(long1200, isCod4x: false), contains('1023'));
+    expect(cod4CommandLineError(long1200, isCod4x: true), isNull);
+    final long4200 = <String>['+set', 'foo', 'a' * 4200, '+connect', '198.51.100.10:28960'];
+    expect(cod4CommandLineError(long4200, isCod4x: true), contains('4096'));
+    // planStart rejects over-budget Stock CoD4 command line instead of silently truncating +connect.
+    final bloatedEntry = JoinEntry(
+      id: 'c4big',
+      title: 'Call of Duty 4',
+      exe: r'C:\Games\CoD4\iw3mp.exe',
+      gameKey: 'callofduty4',
+      launchOptions: '+set filler ${'x' * 1020}',
+      direct: true,
+    );
+    final plan = planStart(
+      bloatedEntry,
+      def: cod4,
+      join: JoinTarget(const ['+connect', '198.51.100.10:28960'], ipv4: '198.51.100.10', port: 28960, game: cod4.name),
+      windows: true,
+    );
+    expect(plan.canStart, isFalse);
+    expect(plan.reason, contains('1023'));
+  });
+
+  test('GameOptions.setParam deduplicates 3-token +set dvars case-insensitively and CoD4 options have zero C-traps', () {
+    final t = JoinTemplates(_cat);
+    final cod4 = _cat.byKey('callofduty4')!;
+    final params = GameOptions.paramsOf(t, cod4);
+    final names = [for (final p in params) p.name];
+    final joinedVals = [for (final p in params) p.values.join(' ').toLowerCase()].join('\n');
+    expect(names, containsAll(<String>[
+      'Skip intro video',
+      'Skip splash screen (CoD4X)',
+      'Enable console',
+      'Show FPS (Simple)',
+      'Show FPS (Ranges)',
+      'Show FPS (Verbose)',
+      'Show lagometer',
+      'Windowed mode',
+      'Fullscreen mode',
+      'Disable V-Sync',
+      'Raw mouse input (CoD4X)',
+      'Lower priority when minimized',
+      'External console (CoD4X)',
+      'Disable server downloads',
+      'Disable HTTP FastDL',
+      'Run autoexec.cfg',
+    ]));
+    for (final trap in const ['allowdupe', '+safe', 'r_noborder', 'm_rawinput', 'com_maxfps', 'developer']) {
+      expect(joinedVals, isNot(contains(trap)), reason: 'CoD4 options must never offer C-trap $trap');
+    }
+    final fps1 = params.firstWhere((p) => p.name == 'Show FPS (Simple)');
+    final fps3 = params.firstWhere((p) => p.name == 'Show FPS (Verbose)');
+    // Matches legacy lowercase +set cg_drawfps 1 and cleanly replaces it without duplicate +set pairs.
+    expect(GameOptions.paramOn(fps1, '+set cg_drawfps 1'), isTrue);
+    final switched = GameOptions.setParam(fps3, '+set cg_drawfps 1 +set r_vsync 0', true, all: params);
+    expect(switched, '+set r_vsync 0 +set cg_drawFPS 3');
+    expect(GameOptions.paramOn(fps1, switched), isFalse);
+    expect(GameOptions.paramOn(fps3, switched), isTrue);
+    final turnedOff = GameOptions.setParam(fps3, switched, false, all: params);
+    expect(turnedOff, '+set r_vsync 0');
+    // Manually entered conflicting dvars: last assignment wins in paramOn (matching engine behavior).
+    final win = params.firstWhere((p) => p.name == 'Windowed mode');
+    final full = params.firstWhere((p) => p.name == 'Fullscreen mode');
+    expect(GameOptions.paramOn(win, '+set r_fullscreen 0 +set r_fullscreen 1'), isFalse);
+    expect(GameOptions.paramOn(full, '+set r_fullscreen 0 +set r_fullscreen 1'), isTrue);
   });
 }
 

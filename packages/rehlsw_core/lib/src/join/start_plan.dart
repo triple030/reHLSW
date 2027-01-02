@@ -404,6 +404,7 @@ StartPlan planStart(
   required bool windows,
   String? steamClientExe,
   bool warmRunning = false,
+  bool isCod4x = false,
 }) {
   if (e.incomplete) return const StartPlan.none(incompleteText);
   if (def != null && def.key == 'vrising' && join != null) {
@@ -433,6 +434,8 @@ StartPlan planStart(
   final steam = join == null
       ? (!hasExe || e.startSteam || antiCheatSteam)
       : joinsBySteam(e, launcherDirect: launcherDirect, def: def);
+  final isCod4 = def?.key == 'callofduty4' || e.gameKey == 'callofduty4';
+  final stripCodFs = def?.key.startsWith('callofduty') == true || e.gameKey.startsWith('callofduty');
   if (steam) {
     final joinMod = join == null ? '' : modOfArgs(join.args);
     final folderHint = join == null
@@ -446,9 +449,14 @@ StartPlan planStart(
               e,
               join.args,
               windows: true,
+              stripFsGame: stripCodFs,
             ).args;
       if (join == null) {
         final opts = steamOptions(app, e.launchOptions);
+        if (isCod4) {
+          final err = cod4CommandLineError(opts, isCod4x: isCod4x);
+          if (err != null) return StartPlan.none(err);
+        }
         final steamBin = steamClientExe?.trim() ?? '';
         if (opts.isNotEmpty && steamBin.isNotEmpty) {
           return StartPlan.steam(
@@ -478,6 +486,11 @@ StartPlan planStart(
         steamClientExe: steamClientExe,
         warmRunning: warmRunning,
       );
+      if (isCod4) {
+        final effectiveArgs = res.steamArgs ?? steamArgs;
+        final err = cod4CommandLineError(effectiveArgs, isCod4x: isCod4x);
+        if (err != null) return StartPlan.none(err);
+      }
       if (res.spec != null || res.url != null) {
         return StartPlan.steam(
           res.url ?? '',
@@ -497,12 +510,19 @@ StartPlan planStart(
     if (antiCheatSteam) return const StartPlan.none(steamNotOpenText);
     if (!hasExe) return const StartPlan.none(noProgramText);
   }
+  final spec = launchSpec(
+    e,
+    join?.args,
+    windows: windows,
+    stripFsGame: stripCodFs,
+  );
+  if (isCod4) {
+    final gameArgs = (spec.file == 'wine' && spec.args.isNotEmpty) ? spec.args.sublist(1) : spec.args;
+    final err = cod4CommandLineError(gameArgs, isCod4x: isCod4x);
+    if (err != null) return StartPlan.none(err);
+  }
   return StartPlan.program(
-    launchSpec(
-      e,
-      join?.args,
-      windows: windows,
-    ),
+    spec,
     joinArgs: join?.args ?? const [],
   );
 }
@@ -545,6 +565,9 @@ StartPlan planStart(
     jArgs = stripOwnSteamGameArg(app, jArgs);
     if (jArgs.any((a) => a.toLowerCase().startsWith('-mod='))) {
       o.removeWhere((a) => a.toLowerCase().startsWith('-mod='));
+    }
+    if (hasFsGameArg(jArgs) || def?.key.startsWith('callofduty') == true || e.gameKey.startsWith('callofduty')) {
+      o = withoutFsGameArg(o);
     }
     final effectiveArgs = [...o, ...jArgs];
     final steamBin = steamClientExe?.trim() ?? '';
@@ -754,7 +777,8 @@ List<String> withRehldsWonArgs(
 /// The example of the Options window (J1h): the join part of the planned start of a join of [e] to the sample server,
 /// with `<PASSWORD>` and `<MOD>`; '' when the game has no join.
 String startExample(JoinTemplates templates, GameDef d, JoinEntry e, {bool launcherDirect = false, bool windows = true}) {
-  const pw = 'QApw7x', m = 'QAmod7x';
+  const pw = 'QApw7x';
+  final m = (d.key == 'callofduty4' || d.key == 'callofduty_waw') ? 'mods/QAmod7x' : 'QAmod7x';
   final hasMod = templates.build(d, exampleHost, examplePort, mod: m)?.any((a) => a.contains(m)) == true;
   final args = withGoldSrcMod(
     d,

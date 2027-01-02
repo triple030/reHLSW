@@ -389,6 +389,19 @@ class Library {
       }
     }
     _svenCoop();
+    _codIntroDefault();
+  }
+
+  /// Upgrades untouched legacy `+com_introPlayed 1` default on CoD2/CoD4/WaW entries to `+set com_introPlayed 1`
+  /// so `Com_StartupVariable` applies it before `Com_PlayIntroMovies`. Never touches customized launch options.
+  void _codIntroDefault() {
+    const codKeys = <String>{'callofduty2', 'callofduty4', 'callofduty_waw'};
+    for (final e in entries) {
+      if (!codKeys.contains(e.gameKey)) continue;
+      if (e.launchOptions.trim() == '+com_introPlayed 1') {
+        e.launchOptions = '+set com_introPlayed 1';
+      }
+    }
   }
 
   /// 08 G12: Sven Co-op (Steam app 225840) is its own game; an entry made as Half-Life with -game svencoop moves

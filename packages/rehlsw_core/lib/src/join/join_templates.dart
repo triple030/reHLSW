@@ -28,13 +28,14 @@ final RegExp templateModRx = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_\-]{0,39}$');
 final RegExp _codModsPathRx = RegExp(r'^[Mm][Oo][Dd][Ss]/[A-Za-z0-9_][A-Za-z0-9_\-.]{0,47}$');
 
 bool _isValidModArg(GameDef? d, String templateKey, String mod) {
-  if (templateModRx.hasMatch(mod)) return true;
   final isCodModGame =
       (d?.key == 'callofduty4' && templateKey == 'CoD4') ||
       (d?.key == 'callofduty_waw' && templateKey == 'CoDWW');
-  if (!isCodModGame) return false;
-  if (mod.contains('..') || mod.endsWith('.')) return false;
-  return _codModsPathRx.hasMatch(mod);
+  if (isCodModGame) {
+    if (mod.contains('..') || mod.endsWith('.')) return false;
+    return _codModsPathRx.hasMatch(mod);
+  }
+  return templateModRx.hasMatch(mod);
 }
 final RegExp plainPasswordRx = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_\-]{0,31}$');
 final RegExp templatePlayerRx = RegExp(r'^[\p{L}\p{N} _.\-\[\]()]{1,32}$', unicode: true);

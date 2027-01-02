@@ -176,9 +176,10 @@ class SecurityAdapter extends AreaAdapter {
     // address: host name or IP, port 1..65535, IPv6 in brackets
     _check(safeJoinAddress('2001:db8::1', 27015) && !safeJoinAddress('a b', 1) && !safeJoinAddress('h', 0) && !safeJoinAddress('x;y', 1), 'address');
     _check(gameJoinArgs(cat.byKey('quake3')!, '2001:db8::1', 27960).last == '[2001:db8::1]:27960', 'IPv6 [addr]:port');
-    // password: no quotes, no control characters, no ;
+    // password: no quotes, no control characters, and ; is rejected instead of silently stripped
     final pw = cleanTypedPassword('a"b\u0001;c');
-    _check(pw == 'ab;c' && withPassword(cat.byKey('quake3'), ['+connect', 'h:1'], pw)!.contains('abc'), 'password');
+    final q3Pw = withPassword(cat.byKey('quake3'), ['+connect', 'h:1'], pw)!;
+    _check(pw == 'ab;c' && q3Pw.length == 2 && q3Pw.first == '+connect', 'password');
     // mod: first character letter, digit or _
     _check(!(t.build(cat.byKey('callofduty'), '1.2.3.4', 1, mod: '-dev') ?? const []).contains('-dev') && t.build(cat.byKey('callofduty'), '1.2.3.4', 1, mod: '_x')!.contains('_x'), 'mod');
     // launcher URLs: by pattern only

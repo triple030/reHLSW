@@ -64,6 +64,7 @@ const String _paramLabels = 'Parameter checkbox labels unified to plain English 
 const String _paramNamesBuildAll = 'Oracle defaultParams uses legacy flag names that no longer match unified plain-English parameter labels';
 const String _joinArgFix = 'All-Games join audit: fixed broken CLI connect syntax and executable paths';
 const String _dayzLauncher = 'DayZ supports Direct vs official Launcher mode for modded servers';
+const String _codJoinFix = 'CoD join fix: +set password before connect, +set com_introPlayed 1, strict mods/ fs_game validation';
 
 const Map<String, Map<String, String>> _deliberate = {
   'ageofchivalry': {'steamUrl': _steamModUrl},
@@ -125,11 +126,11 @@ const Map<String, Map<String, String>> _deliberate = {
   'nightfire': {'joinArgs': _joinArgFix, 'joinArgsPw': _joinArgFix, 'withPassword': _joinArgFix, 'withPasswordSemicolon': _joinArgFix},
   'tribes': {'joinArgs': _joinArgFix, 'joinArgsPw': _joinArgFix, 'withPassword': _joinArgFix, 'withPasswordSemicolon': _joinArgFix},
   'callofduty': {'params': _paramLabels},
-  'callofduty2': {'defaultArgs': _g18, 'params': _paramLabels},
-  'callofduty4': {'defaultArgs': _g18, 'params': _paramLabels},
+  'callofduty2': {'defaultArgs': _g18, 'params': _paramLabels, 'buildAll': _codJoinFix, 'preview': _codJoinFix},
+  'callofduty4': {'defaultArgs': _g18, 'params': _paramLabels, 'buildAll': _codJoinFix, 'preview': _codJoinFix},
   'callofduty_uo': {'params': _paramLabels},
   'callofduty_mw3': {'isSteamDef': _b2NoSteam, 'steamRunUrl': _b2NoSteam, 'gameLink': _b2NoSteam},
-  'callofduty_waw': {'defaultArgs': _g18, 'params': _paramLabels, 'isSteamDef': _b2NoSteam, 'steamRunUrl': _b2NoSteam, 'gameLink': _b2NoSteam},
+  'callofduty_waw': {'defaultArgs': _g18, 'params': _paramLabels, 'buildAll': _codJoinFix, 'preview': _codJoinFix, 'isSteamDef': _b2NoSteam, 'steamRunUrl': _b2NoSteam, 'gameLink': _b2NoSteam},
   'crysis': {'isSteamDef': _b2NoSteam, 'steamRunUrl': _b2NoSteam, 'gameLink': _b2NoSteam},
   'devastation': {'template': 'data 60ed173: the DVS template the old game file named but never had', 'exe': 'data 60ed173: the DVS template the old game file named but never had', 'build': 'data 60ed173: the DVS template the old game file named but never had', 'buildAll': 'data 60ed173: the DVS template the old game file named but never had', 'buildBadName': 'data 60ed173: the DVS template the old game file named but never had', 'preview': 'data 60ed173: the DVS template the old game file named but never had'},
   'doom': {'family': _noFamily, 'joinArgsPw': _noFamily, 'steamRuns': _noFamily, 'withPassword': _noCliPw, 'withPasswordSemicolon': _noCliPw, 'isSteamDef': _b2NoSteam, 'gameLink': _reachableDl, 'params': _paramLabels},
@@ -259,6 +260,11 @@ void main() {
         if (pi > 0 && pi + 1 < wantArgs.length) {
           wantArgs = ['+password', wantArgs[pi + 1], ...wantArgs.sublist(0, pi), ...wantArgs.sublist(pi + 2)];
         }
+      } else if (fam == 'idtech3' && wantArgs is List) {
+        final pi = wantArgs.indexOf('+set');
+        if (pi > 0 && pi + 2 < wantArgs.length && wantArgs[pi + 1] == 'password') {
+          wantArgs = ['+set', 'password', wantArgs[pi + 2], ...wantArgs.sublist(0, pi), ...wantArgs.sublist(pi + 3)];
+        }
       }
       expect(titleArgs(title, _h, _p, pw: 'pw1'), wantArgs, reason: title);
       final wantSteam = const {'rust', 'ark: survival', 'arma 3'}.any((k) => title.toLowerCase().contains(k)) ? null : c['steam'];
@@ -299,10 +305,20 @@ void main() {
         same('preview', t.preview(d, player: 'Gamer'), g['preview']);
         final join = gameJoinArgs(d, _h, _p);
         same('joinArgs', join, g['joinArgs']);
-        same('joinArgsPw', gameJoinArgs(d, _h, _p, pw: 'pw1'), _goldsrcPw(g['joinArgsPw']));
+        var wantJoinArgsPw = _goldsrcPw(g['joinArgsPw']);
+        if (d.family == 'q3' && wantJoinArgsPw is List) {
+          final pi = wantJoinArgsPw.indexOf('+set');
+          if (pi > 0 && pi + 2 < wantJoinArgsPw.length && wantJoinArgsPw[pi + 1] == 'password') {
+            wantJoinArgsPw = ['+set', 'password', wantJoinArgsPw[pi + 2], ...wantJoinArgsPw.sublist(0, pi), ...wantJoinArgsPw.sublist(pi + 3)];
+          }
+        }
+        same('joinArgsPw', gameJoinArgs(d, _h, _p, pw: 'pw1'), wantJoinArgsPw);
         final wp = withPassword(d, join, 'pw1');
         same('withPassword', wp, g['withPassword']);
-        same('withPasswordSemicolon', withPassword(d, join, 'a;b'), g['withPasswordSemicolon']);
+        // Semicolon passwords are now rejected cleanly (instead of silently stripped) for all non-dashEquals modes.
+        final isDashEquals = d.passwordMode == 'dashEquals' || d.key == 'arma3';
+        final wantSemi = isDashEquals ? g['withPasswordSemicolon'] : join;
+        same('withPasswordSemicolon', withPassword(d, join, 'a;b'), ok.containsKey('withPasswordSemicolon') ? g['withPasswordSemicolon'] : wantSemi);
         same('isSteamDef', isSteamDef(d), g['isSteamDef']);
         same('steamRuns', steamRuns(d), g['steamRuns']);
         same('steamRunUrl', d.steamApp > 0 && steamRuns(d) ? steamRunUrl(d.steamApp, wp!) : null, g['steamRunUrl']);

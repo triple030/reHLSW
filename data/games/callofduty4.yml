@@ -54,11 +54,11 @@ join-templates:
       noMod: main
       file: iw3mp.exe
       game: [+set, fs_game, <GAMEDIR>]
-      password: [+password, <PASSWORD>]
+      password: [+set, password, <PASSWORD>]
       connect: [+connect, <CONNECTADDRPORT>]
       name_: [+name, <PLAYERNAME>]
-      default: +com_introPlayed 1
-      list: CoD2
+      default: +set com_introPlayed 1
+      list: CoD4
       player:
         file: mp\config_mp.cfg
         type: 3Param
