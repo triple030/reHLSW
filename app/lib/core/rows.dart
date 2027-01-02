@@ -13,6 +13,7 @@ class BackendVerdict {
     this.spoofFlags = 0,
     this.expiresAtSec,
     this.feedGen = 0,
+    this.seedMaxSlots = 0,
     this.legacyExtraBots = 0,
     this.legacyBaselinePlayers = 0,
     this.legacyBaselineBots = 0,
@@ -25,6 +26,7 @@ class BackendVerdict {
   final int spoofFlags;
   final int? expiresAtSec;
   final int feedGen;
+  final int seedMaxSlots;
   final int legacyExtraBots;
   final int legacyBaselinePlayers;
   final int legacyBaselineBots;
@@ -197,6 +199,33 @@ class ListRow {
     return soonest;
   }
 
+  /// Strictly future wall-clock (`vx > nowUnixSec`) and monotonic (`exp > nowMono`) verdict expiry deadlines.
+  ({int? wallSec, Duration? mono}) nextFutureVerdictExpiry(int nowUnixSec, Duration nowMono) {
+    int? wallSec;
+    final bv = _backendVerdict;
+    if (bv != null) {
+      final vx = bv.expiresAtSec;
+      if (vx != null && vx > nowUnixSec) {
+        wallSec = vx;
+      }
+    }
+    Duration? mono;
+    final sv = _sessionVerdict;
+    if (sv != null) {
+      final svExp = sv.observedMono + sv.ttl;
+      if (svExp > nowMono) {
+        mono = svExp;
+      }
+    }
+    if (bv != null && bv.legacyExtraBots > 0 && bv.legacyMono != null) {
+      final legExp = bv.legacyMono! + feedExtraBotsTtl;
+      if (legExp > nowMono && (mono == null || legExp < mono)) {
+        mono = legExp;
+      }
+    }
+    return (wallSec: wallSec, mono: mono);
+  }
+
   /// True when this row has any wall-clock `vx` or monotonic session/legacy expiry deadline to track.
   bool get hasTrackableVerdictExpiry =>
       (verdictExpiresAtSec != null && verdictExpiresAtSec! > 0) || monoVerdictExpiryMono != null;
@@ -217,9 +246,13 @@ class ListRow {
       _rejectedFeedGen != null &&
       bv.feedGen <= _rejectedFeedGen!;
 
+  bool _isBackendMaxSlotsCompatible(BackendVerdict bv) =>
+      bv.seedMaxSlots <= 0 || _rec.max <= 0 || bv.seedMaxSlots == _rec.max;
+
   bool _hasFreshBackendHumansAt(int nowSec) {
     final bv = _backendVerdict;
     if (bv == null || !bv.hasFreshHumansAt(nowSec)) return false;
+    if (!_isBackendMaxSlotsCompatible(bv)) return false;
     if (_backendMapInvalidated && !bv.isMapSpoofed) return false;
     if (_isBackendFeedRejected(bv)) return false;
     return true;
@@ -228,6 +261,7 @@ class ListRow {
   bool _hasFreshBackendMapAt(int nowSec) {
     final bv = _backendVerdict;
     if (bv == null || !bv.hasFreshMapAt(nowSec)) return false;
+    if (!_isBackendMaxSlotsCompatible(bv)) return false;
     if (_backendMapInvalidated && !bv.isMapSpoofed) return false;
     if (_isBackendFeedRejected(bv)) return false;
     return true;
@@ -261,6 +295,7 @@ class ListRow {
   /// True when this row currently displays a backend or session occupancy override (with hideFakePlayers ON).
   bool get hasBackendOrSessionOverride {
     if (!_hideFakePlayersGlobal) return false;
+    if (_backendVerdict == null && _sessionVerdict == null && _rec.extraBots <= 0) return false;
     final nowMono = _nowMono;
     final sv = _activeSessionVerdictAt(nowMono);
     if (!_clickGraceExpired && sv != null && sv.outcome == SessionVerdictOutcome.positive && sv.humans != null) {
@@ -281,6 +316,7 @@ class ListRow {
     if (bv != null) {
       if (_hasFreshBackendHumansAt(wallClockSec())) return 0;
       if (bv.legacyExtraBots <= 0) return 0;
+      if (!_isBackendMaxSlotsCompatible(bv)) return 0;
       if (_backendMapInvalidated) return 0;
       if (_isBackendFeedRejected(bv)) return 0;
       final at = bv.legacyMono;
@@ -414,9 +450,26 @@ class ListRow {
   bool isClickGraceActiveAt(Duration nowMono) =>
       _clickGraceUntilMono != null && nowMono < _clickGraceUntilMono!;
 
-  /// Invalidates backend `h`/`vm` and legacy `f` on a confirmed real map change (no-op when `sf & 2` is set).
+  /// Shifts the cached RAM session verdict monotonic timestamp forward by [delta] on pause resume
+  /// (matching [SessionVerdictCache.shiftMono]), without shifting entries recorded after pause started.
+  bool shiftSessionVerdictMono(Duration delta, {Duration? pauseStartedMono, Duration? nowMono}) {
+    if (delta <= Duration.zero) return false;
+    final sv = _sessionVerdict;
+    if (sv == null) return false;
+    if (pauseStartedMono != null && sv.observedMono > pauseStartedMono) {
+      return false;
+    }
+    final shift = (nowMono != null && sv.observedMono + delta > nowMono)
+        ? (nowMono > sv.observedMono ? nowMono - sv.observedMono : Duration.zero)
+        : delta;
+    if (shift <= Duration.zero) return false;
+    _sessionVerdict = sv.shifted(shift);
+    return true;
+  }
+
+  /// Invalidates backend `h`/`vm` and legacy `f` on a confirmed real map change (no-op when `sf & 2` is fresh).
   bool invalidateBackendMapChange() {
-    if (isBackendMapSpoofed) {
+    if (isBackendMapSpoofed && (_backendVerdict?.isFreshAt(wallClockSec()) ?? false)) {
       return false;
     }
     final before = _effectiveOccupancy();
@@ -439,6 +492,22 @@ class ListRow {
     final m = nowMono ?? _nowMono;
     if (_sessionVerdict != null && !_sessionVerdict!.isFreshAt(m)) {
       _sessionVerdict = null;
+    }
+    final bv = _backendVerdict;
+    if (bv != null && bv.legacyExtraBots > 0 && bv.legacyMono != null) {
+      final age = m - bv.legacyMono!;
+      if (age >= feedExtraBotsTtl) {
+        // Keep a stripped BackendVerdict instead of setting null so an unstamped record's raw _rec.extraBots
+        // never reactivates via the undated fallback after its dated 15-minute TTL expires.
+        _backendVerdict = BackendVerdict(
+          verifiedHumans: bv.verifiedHumans,
+          verifiedMap: bv.verifiedMap,
+          spoofFlags: bv.spoofFlags,
+          expiresAtSec: bv.expiresAtSec,
+          feedGen: bv.feedGen,
+          seedMaxSlots: bv.seedMaxSlots,
+        );
+      }
     }
     final curSig = _verdictStateSigAt(nowUnixSec, m);
     if (_rowVerdictSig == curSig && _row != null) {
@@ -732,6 +801,7 @@ class ListRow {
         spoofFlags: bv.spoofFlags,
         expiresAtSec: bv.expiresAtSec,
         feedGen: bv.feedGen,
+        seedMaxSlots: bv.seedMaxSlots,
       );
       _invalidateRow();
     } else if (bv != null) {
@@ -780,6 +850,7 @@ class ListRow {
       spoofFlags: sf,
       expiresAtSec: (h != null || vm.isNotEmpty) ? f.verdictExpiresAt : null,
       feedGen: nextFeedGen,
+      seedMaxSlots: f.max > 0 ? f.max : 0,
       legacyExtraBots: clampedExtra,
       legacyBaselinePlayers: clampedExtra > 0 ? occ.total : 0,
       legacyBaselineBots: clampedExtra > 0 ? f.bots.clamp(0, occ.total) : 0,
@@ -816,6 +887,7 @@ class ListRow {
     _backendVerdict = BackendVerdict(
       spoofFlags: f.spoofFlags,
       feedGen: nextFeedGen,
+      seedMaxSlots: f.max > 0 ? f.max : 0,
       legacyExtraBots: clampedExtra,
       legacyBaselinePlayers: occ.total,
       legacyBaselineBots: f.bots.clamp(0, occ.total),
@@ -1278,8 +1350,6 @@ class ListRow {
           if (f.players == 0 || mapChanged || declaredBots > bv.legacyBaselineBots || !ttlValid || occupancyCollapsed) {
             _clearFeedExtraBots();
           }
-        } else if (f.players == 0) {
-          _backendMapInvalidated = true;
         }
       }
     }

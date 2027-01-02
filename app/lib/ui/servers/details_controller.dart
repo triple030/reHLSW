@@ -198,6 +198,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           row?.startClickGrace(untilMono: _clickGraceUntilMono!);
         }
       }
+      final curRow = row;
+      if (curRow != null) {
+        model.syncSessionVerdictToRow(curRow);
+      }
     }
   }
 
@@ -400,9 +404,12 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   Duration? _clickGraceUntilMono;
   Duration? _clickGracePausedRemaining;
   int _clickGraceMaxSlots = 0;
-  String _clickGraceBaseMap = '';
-  int _clickGraceMapChangeTicks = 0;
   Timer? _clickGraceTimer;
+
+  // Dedicated 2-tick consecutive ordinary map-change tracker (decoupled from 8s click grace).
+  String _ordinaryMapBase = '';
+  String _ordinaryMapPending = '';
+  int _ordinaryMapPendingTicks = 0;
 
   bool _isClickGraceActive(Duration nowMono) {
     if (_clickGraceUntilMono == null || !model.hideFakePlayers || !queries) {
@@ -431,8 +438,6 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _clickGraceUntilMono = until;
     _clickGracePausedRemaining = null;
     _clickGraceMaxSlots = r.rec.max;
-    _clickGraceBaseMap = r.rec.map.trim().toLowerCase();
-    _clickGraceMapChangeTicks = 0;
     r.startClickGrace(untilMono: until);
     _clickGraceTimer?.cancel();
     if (!_wanted) {
@@ -450,10 +455,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final hadGrace = _clickGraceUntilMono != null;
     _clickGraceUntilMono = null;
     _clickGraceMaxSlots = 0;
-    _clickGraceBaseMap = '';
-    _clickGraceMapChangeTicks = 0;
     final r = targetRow ?? row;
-    if (r != null && (hadGrace || expired)) {
+    if (r != null && hadGrace) {
       return r.clearClickGrace(expired: expired);
     }
     return false;
@@ -794,7 +797,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _lastCalmMaxSlots = src.info?.max ?? r.rec.max;
           _lastCalmMap = (src.info?.map ?? r.rec.map).trim().toLowerCase();
         }
-        if (_publishLiveOverlay(r, src, acceptedFreshCommit: true)) {
+        if (_publishLiveOverlay(r, src, acceptedFreshCommit: true, trackMapChange: false)) {
           occChanged = true;
         }
       }
@@ -1264,58 +1267,90 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return false;
   }
 
+  ({bool confirmed, bool rowChanged}) _trackOrdinaryMapChange(ListRow r, ServerRecord? info) {
+    final infoMapNorm = (info?.map ?? r.rec.map).trim().toLowerCase();
+    if (infoMapNorm.isEmpty) {
+      _ordinaryMapPending = '';
+      _ordinaryMapPendingTicks = 0;
+      return (confirmed: false, rowChanged: false);
+    }
+    final mapSpoofProtected = (r.isBackendMapSpoofed && (r.hasFreshBackendHumans || r.hasFreshBackendMap)) ||
+        _fakeFilter.a2sMapSpoofingDetected ||
+        _fakeFilter.rapidMapMode;
+    if (mapSpoofProtected) {
+      _ordinaryMapPending = '';
+      _ordinaryMapPendingTicks = 0;
+      return (confirmed: false, rowChanged: false);
+    }
+    if (_ordinaryMapBase.isEmpty) {
+      _ordinaryMapBase = infoMapNorm;
+      _ordinaryMapPending = '';
+      _ordinaryMapPendingTicks = 0;
+      return (confirmed: false, rowChanged: false);
+    }
+    if (infoMapNorm == _ordinaryMapBase) {
+      _ordinaryMapPending = '';
+      _ordinaryMapPendingTicks = 0;
+      return (confirmed: false, rowChanged: false);
+    }
+    if (_ordinaryMapPending == infoMapNorm) {
+      _ordinaryMapPendingTicks++;
+    } else {
+      _ordinaryMapPending = infoMapNorm;
+      _ordinaryMapPendingTicks = 1;
+    }
+    if (_ordinaryMapPendingTicks >= 2) {
+      _ordinaryMapBase = infoMapNorm;
+      _ordinaryMapPending = '';
+      _ordinaryMapPendingTicks = 0;
+      final sKey = model.sessionVerdictKeyOf(r);
+      final invRow = r.invalidateBackendMapChange();
+      model.sessionVerdicts.invalidateMapChange(sKey, infoMapNorm);
+      return (confirmed: true, rowChanged: invRow);
+    }
+    return (confirmed: false, rowChanged: false);
+  }
+
   bool _checkClickGraceInvalidation(
     ListRow r,
     ServerRecord? info, {
     required Duration nowMono,
-    bool isEmptyRoster = false,
-    bool trackMapChange = true,
+    bool confirmedRealMapChange = false,
   }) {
     if (_clickGraceUntilMono == null) {
       return false;
     }
     final infoRec = info ?? r.rec;
     final infoMax = infoRec.max;
-    final infoMapNorm = infoRec.map.trim().toLowerCase();
     final sKey = model.sessionVerdictKeyOf(r);
     final expiredByClock = _clickGracePausedRemaining == null && nowMono >= _clickGraceUntilMono!;
     final maxChanged = infoMax > 0 && _clickGraceMaxSlots > 0 && infoMax != _clickGraceMaxSlots;
-    final emptyNow = isEmptyRoster || (info != null && info.players == 0);
     final svNow = model.sessionVerdicts.get(sKey, nowMono);
     final hasSessionPos = svNow != null && svNow.outcome == SessionVerdictOutcome.positive && svNow.humans != null;
     final vxExpired = !r.hasFreshBackendHumans && !hasSessionPos;
-    var confirmedRealMapChange = false;
-    if (trackMapChange &&
-        !r.isBackendMapSpoofed &&
-        !_fakeFilter.a2sMapSpoofingDetected &&
-        _clickGraceBaseMap.isNotEmpty &&
-        infoMapNorm.isNotEmpty &&
-        infoMapNorm != _clickGraceBaseMap) {
-      _clickGraceMapChangeTicks++;
-      if (_clickGraceMapChangeTicks >= 2) {
-        confirmedRealMapChange = true;
-        r.invalidateBackendMapChange();
-        model.sessionVerdicts.invalidateMapChange(sKey, infoMapNorm);
-      }
-    } else if (trackMapChange && infoMapNorm == _clickGraceBaseMap) {
-      _clickGraceMapChangeTicks = 0;
-    }
-    if (expiredByClock || maxChanged || emptyNow || vxExpired || confirmedRealMapChange) {
+    if (expiredByClock || maxChanged || vxExpired || confirmedRealMapChange) {
       return _clearClickGrace(expired: true, targetRow: r);
     }
     return false;
   }
 
-  bool _publishLiveOverlay(ListRow r, LiveResult res, {required bool acceptedFreshCommit}) {
+  bool _publishLiveOverlay(
+    ListRow r,
+    LiveResult res, {
+    required bool acceptedFreshCommit,
+    bool trackMapChange = true,
+  }) {
     final nowMono = model.mono();
     final infoRec = res.info ?? r.rec;
     final isEmptyNow = res.players.isEmpty && (res.info?.players ?? 0) == 0;
+    final mapChange = (acceptedFreshCommit && trackMapChange)
+        ? _trackOrdinaryMapChange(r, res.info)
+        : (confirmed: false, rowChanged: false);
     final graceChanged = _checkClickGraceInvalidation(
       r,
       res.info,
       nowMono: nowMono,
-      isEmptyRoster: isEmptyNow,
-      trackMapChange: acceptedFreshCommit,
+      confirmedRealMapChange: mapChange.confirmed,
     );
     if (!acceptedFreshCommit) {
       if (isEmptyNow) {
@@ -1329,9 +1364,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final infoMapNorm = infoRec.map.trim().toLowerCase();
     if (isEmptyNow) {
       _committedProjection = null;
-      final graceCleared = _clearClickGrace(expired: true, targetRow: r);
       final cleanCleared = r.setLiveClean(active: false, source: this);
-      final changed = r.clearLiveHiddenFakes() || graceCleared || graceChanged || cleanCleared;
+      final changed = r.clearLiveHiddenFakes() || graceChanged || cleanCleared || mapChange.rowChanged;
       model.trackLiveOverlayRow(r);
       return changed;
     }
@@ -1353,7 +1387,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
                   rawAtCommit: base.total,
                 )
               : r.clearLiveHiddenFakes(source: this, nowMono: nowMono)) ||
-          graceChanged;
+          graceChanged ||
+          mapChange.rowChanged;
       model.trackLiveOverlayRow(r);
       return changed;
     }
@@ -1386,13 +1421,13 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       final voteChanged = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
       model.trackVerdictExpiryRow(r);
       model.trackLiveOverlayRow(r);
-      return graceChanged || graceCleared || svChanged || cleanChanged || voteChanged;
+      return graceChanged || graceCleared || svChanged || cleanChanged || voteChanged || mapChange.rowChanged;
     }
     if (!_rawFiltered.filtering && _rawFiltered.hidden == 0) {
       _committedProjection = null;
       final cleanCleared = r.setLiveClean(active: false, source: this);
       // Drop any prior vote owned by this controller (e.g. after a detector reset) without wiping other active controllers.
-      final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged || cleanCleared;
+      final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged || cleanCleared || mapChange.rowChanged;
       model.trackLiveOverlayRow(r);
       return changed;
     }
@@ -1459,10 +1494,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         variableTail: variableTail,
       );
       model.trackLiveOverlayRow(r);
-      return changed || svChanged || graceChanged || graceCleared || cleanCleared;
+      return changed || svChanged || graceChanged || graceCleared || cleanCleared || mapChange.rowChanged;
     }
     _committedProjection = null;
-    final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged;
+    final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged || mapChange.rowChanged;
     model.trackLiveOverlayRow(r);
     return changed;
   }
@@ -1830,6 +1865,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       model.rowTouched(prevRow, occupancyChanged: true);
     }
     row = next;
+    _ordinaryMapBase = next?.rec.map.trim().toLowerCase() ?? '';
+    _ordinaryMapPending = '';
+    _ordinaryMapPendingTicks = 0;
     if (next != null) {
       model.syncSessionVerdictToRow(next);
       _startClickGrace(next, model.mono());
@@ -2430,8 +2468,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     answered = true;
     final occBefore = (r.humans, r.bots, r.total);
     final overlayBefore = r.liveHiddenFakes;
-    if (pPlayers == 0 || (pMax > 0 && _clickGraceMaxSlots > 0 && pMax != _clickGraceMaxSlots)) {
-      _checkClickGraceInvalidation(r, pInfo, nowMono: nowMono, isEmptyRoster: pPlayers == 0, trackMapChange: false);
+    if (pMax > 0 && _clickGraceMaxSlots > 0 && pMax != _clickGraceMaxSlots) {
+      _checkClickGraceInvalidation(r, pInfo, nowMono: nowMono);
     }
     if (pPlayers == 0 || (pMax > 0 && _bridgeMaxSlots > 0 && pMax != _bridgeMaxSlots)) {
       _committedProjection = null;

@@ -339,6 +339,13 @@ abstract class _ServersModelBase extends ChangeNotifier {
   Timer? _verdictExpiryTimer;
   int? _scheduledVerdictWallSec;
   Duration? _scheduledVerdictMono;
+  int? _scheduledVerdictDelayMs;
+
+  @visibleForTesting
+  bool get hasVerdictExpiryTimer => _verdictExpiryTimer != null;
+
+  @visibleForTesting
+  int? get scheduledVerdictDelayMs => _scheduledVerdictDelayMs;
 
   /// Canonical endpoint key in [sessionVerdicts] for [r].
   String sessionVerdictKeyOf(ListRow r) {
@@ -699,11 +706,14 @@ abstract class _ServersModelBase extends ChangeNotifier {
 
   int _bumpViewEpoch() => _viewEpoch = _nextViewEpoch++;
 
-  void _stampRowStats(ListRow r, int epoch) {
+  static int _visibleRowPlayers(ListRow r) =>
+      (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players;
+
+  void _stampRowStats(ListRow r, int epoch, {int? visiblePlayers}) {
     r
       ..statsEpoch = epoch
       ..countedLive = !r.pending
-      ..countedPlayers = (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players
+      ..countedPlayers = visiblePlayers ?? _visibleRowPlayers(r)
       ..countedQueued = r.rec.queue > 0;
   }
 
@@ -713,7 +723,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
       return;
     }
     final nextLive = !r.pending;
-    final nextPlayers = (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players;
+    final nextPlayers = _visibleRowPlayers(r);
     final nextQueued = r.rec.queue > 0;
     if (nextLive != r.countedLive) {
       _visibleLiveCount += nextLive ? 1 : -1;
@@ -737,9 +747,10 @@ abstract class _ServersModelBase extends ChangeNotifier {
     for (var i = 0; i < _view.length; i++) {
       final r = _view[i];
       if (!r.pending) live++;
-      players += (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players;
+      final p = _visibleRowPlayers(r);
+      players += p;
       if (r.rec.queue > 0) queued++;
-      _stampRowStats(r, epoch);
+      _stampRowStats(r, epoch, visiblePlayers: p);
     }
     _visibleLiveCount = live;
     _visiblePlayerCount = players;
@@ -869,6 +880,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
   void syncHideFakePlayers({bool persist = false});
   void syncGeoSettings({bool persist = true});
   void _scheduleLiveOverlayExpiry();
+  void _pauseVerdictExpiryTimer();
   void trackVerdictExpiryRow(ListRow r);
   void syncSessionVerdictToRow(ListRow r);
   int expireStaleVerdicts({int? nowUnixSec});
@@ -1227,6 +1239,9 @@ abstract class _ServersModelBase extends ChangeNotifier {
     _liveOverlayRows.clear();
     _verdictExpiryTimer?.cancel();
     _verdictExpiryTimer = null;
+    _scheduledVerdictWallSec = null;
+    _scheduledVerdictMono = null;
+    _scheduledVerdictDelayMs = null;
     _verdictExpiryRows.clear();
     sessionVerdicts.clear();
     trackingPolicyTick.dispose();

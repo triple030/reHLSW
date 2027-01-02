@@ -159,6 +159,8 @@ class FakePlayerFilter {
   LiveResult? _lastCommitted;
   int? _lastCommitMs;
   FakeFilterResetReason _lastCommitResetReason = FakeFilterResetReason.none;
+  bool _lastCommitHadBaselineReset = false;
+  FakeFilterResetReason _lastCommitBaselineResetReason = FakeFilterResetReason.none;
   bool _lastCommitAccepted = false;
   bool _lastCommitPacketValid = false;
   bool _lastCommitMapPending = false;
@@ -302,6 +304,13 @@ class FakePlayerFilter {
   /// Reason the most recent committed tick reset previously proven state, if any.
   FakeFilterResetReason get lastCommitResetReason => _lastCommitResetReason;
 
+  /// True when the most recent committed tick performed a baseline reset (real map change, play-time restart,
+  /// max-slot change, or 2nd consecutive empty tick), regardless of whether the server was already proven.
+  bool get lastCommitHadBaselineReset => _lastCommitHadBaselineReset;
+
+  /// Reason for the most recent committed baseline reset (`mapChange` or `playTimeRestart`), even when unproven.
+  FakeFilterResetReason get lastCommitBaselineResetReason => _lastCommitBaselineResetReason;
+
   /// Number of currently tracked A2S ghost names (bounded by [maxTrackedNames]).
   int get trackedGhostCount => _aGhosts.length;
 
@@ -329,6 +338,8 @@ class FakePlayerFilter {
     _lastCommitted = null;
     _lastCommitMs = null;
     _lastCommitResetReason = FakeFilterResetReason.none;
+    _lastCommitHadBaselineReset = false;
+    _lastCommitBaselineResetReason = FakeFilterResetReason.none;
     _lastCommitAccepted = false;
     _lastCommitPacketValid = false;
     _lastCommitMapPending = false;
@@ -441,6 +452,8 @@ class FakePlayerFilter {
       _lastCommitAccepted = false;
       _lastCommitPacketValid = false;
       _lastCommitMapPending = false;
+      _lastCommitHadBaselineReset = false;
+      _lastCommitBaselineResetReason = FakeFilterResetReason.none;
     }
     final gk = gameKey.trim().toLowerCase();
     if (supportsA2s(family, gk)) {

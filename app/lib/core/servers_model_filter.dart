@@ -268,9 +268,10 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (f.match(r.row, catalog, pending: r.pending)) {
           next.add(r);
           if (!r.pending) live++;
-          players += r.rec.players;
+          final p = _ServersModelBase._visibleRowPlayers(r);
+          players += p;
           if (r.rec.queue > 0) queued++;
-          _stampRowStats(r, epoch);
+          _stampRowStats(r, epoch, visiblePlayers: p);
         }
       }
       if (filterSw != null) {
@@ -370,9 +371,10 @@ mixin _ServersModelFilter on _ServersModelBase {
       if (f.match(r.row, catalog, pending: r.pending)) {
         rows.add(r);
         if (!r.pending) live++;
-        players += r.rec.players;
+        final p = _ServersModelBase._visibleRowPlayers(r);
+        players += p;
         if (r.rec.queue > 0) queued++;
-        _stampRowStats(r, epoch);
+        _stampRowStats(r, epoch, visiblePlayers: p);
       }
     }
     if (phaseSw != null) {
@@ -448,9 +450,10 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (!changed.contains(r)) {
           out[pos++] = r;
           if (!r.pending) live++;
-          players += r.rec.players;
+          final p = _ServersModelBase._visibleRowPlayers(r);
+          players += p;
           if (r.rec.queue > 0) queued++;
-          _stampRowStats(r, epoch);
+          _stampRowStats(r, epoch, visiblePlayers: p);
         }
       }
       _visibleLiveCount = live;
@@ -509,9 +512,10 @@ mixin _ServersModelFilter on _ServersModelBase {
       for (var i = 0; i < sorted.length; i++) {
         final r = sorted[i];
         if (!r.pending) live++;
-        players += r.rec.players;
+        final p = _ServersModelBase._visibleRowPlayers(r);
+        players += p;
         if (r.rec.queue > 0) queued++;
-        _stampRowStats(r, epoch);
+        _stampRowStats(r, epoch, visiblePlayers: p);
       }
       _visibleLiveCount = live;
       _visiblePlayerCount = players;
@@ -545,10 +549,11 @@ mixin _ServersModelFilter on _ServersModelBase {
         }
         out[outPos++] = r;
         if (!r.pending) addLive++;
-        addPlayers += r.rec.players;
+        final p = _ServersModelBase._visibleRowPlayers(r);
+        addPlayers += p;
         if (r.rec.queue > 0) addQueued++;
         if (!_visibleStatsDirty) {
-          _stampRowStats(r, curEpoch);
+          _stampRowStats(r, curEpoch, visiblePlayers: p);
         }
         from = lo;
       }
@@ -590,16 +595,18 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (!changed.contains(o)) {
           out[outPos++] = o;
           if (!o.pending) live++;
-          players += o.rec.players;
+          final p = _ServersModelBase._visibleRowPlayers(o);
+          players += p;
           if (o.rec.queue > 0) queued++;
-          _stampRowStats(o, epoch);
+          _stampRowStats(o, epoch, visiblePlayers: p);
         }
       }
       out[outPos++] = r;
       if (!r.pending) live++;
-      players += r.rec.players;
+      final rp = _ServersModelBase._visibleRowPlayers(r);
+      players += rp;
       if (r.rec.queue > 0) queued++;
-      _stampRowStats(r, epoch);
+      _stampRowStats(r, epoch, visiblePlayers: rp);
       from = lo;
     }
     for (var k = from; k < oldLen; k++) {
@@ -607,9 +614,10 @@ mixin _ServersModelFilter on _ServersModelBase {
       if (!changed.contains(o)) {
         out[outPos++] = o;
         if (!o.pending) live++;
-        players += o.rec.players;
+        final p = _ServersModelBase._visibleRowPlayers(o);
+        players += p;
         if (o.rec.queue > 0) queued++;
-        _stampRowStats(o, epoch);
+        _stampRowStats(o, epoch, visiblePlayers: p);
       }
     }
     _visibleLiveCount = live;

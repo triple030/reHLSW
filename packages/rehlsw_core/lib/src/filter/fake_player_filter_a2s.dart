@@ -589,6 +589,8 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       reset();
     }
     _lastCommitResetReason = FakeFilterResetReason.none;
+    _lastCommitHadBaselineReset = false;
+    _lastCommitBaselineResetReason = FakeFilterResetReason.none;
     if (!validPacket) {
       return FilteredPlayers(res.players);
     }
@@ -604,6 +606,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
 
     final rawDisplayMap = (res.info?.map ?? '').trim();
     final curMap = rawDisplayMap.toLowerCase();
+    final hadSlotReset = _initialized && maxSlots != _maxSlots && _gameKey == gameKey;
     if (_initialized && (maxSlots != _maxSlots || _gameKey != gameKey)) {
       reset();
     }
@@ -616,7 +619,9 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         _lastCommitAccepted = true;
         return _projectA2s(res.players, nowMs, claimed: claimed, listed: listed);
       }
+      final hadEmptyReset = _initialized || hadSlotReset;
       reset();
+      _lastCommitHadBaselineReset = hadEmptyReset;
       _lastCommitPacketValid = true;
       _lastCommitAccepted = true;
       return FilteredPlayers(res.players);
@@ -677,6 +682,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitHadBaselineReset = hadSlotReset;
       _lastCommitPacketValid = true;
       _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs, claimed: claimed, listed: listed);
@@ -685,6 +691,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     // Survivor deltas for bounce, identical-snapshot, and play-time restart checks.
     var surviving = 0;
     var restarted = 0;
+    var actualRestarted = 0;
     final regShifts = <double>[];
     final survCurDurs = <double>[];
     var allIdentical = curTimed.length == _aPrevTimed.length && curTimed.isNotEmpty;
@@ -707,6 +714,11 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       }
       if (curSec < 10.0 || curSec < prevSec - 5.0) {
         restarted++;
+      }
+      if ((curSec < 10.0 && prevSec >= 10.0) ||
+          curSec < prevSec - 5.0 ||
+          (curSec < 10.0 && curSec < prevSec - 1.0)) {
+        actualRestarted++;
       }
     }
 
@@ -863,7 +875,12 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (isPlayTimeRestart || mapChangeConfirmed) {
       final wasProven = _aServerProven && _aGhosts.isNotEmpty;
       final reason = isPlayTimeRestart ? FakeFilterResetReason.playTimeRestart : FakeFilterResetReason.mapChange;
+      final reportBaselineReset = mapChangeConfirmed || (actualRestarted * 4 >= surviving * 3);
       reset();
+      if (reportBaselineReset) {
+        _lastCommitHadBaselineReset = true;
+        _lastCommitBaselineResetReason = reason;
+      }
       if (wasProven) {
         _lastCommitResetReason = reason;
       }

@@ -348,40 +348,68 @@ mixin _ServersModelMeta on _ServersModelBase {
     }
   }
 
+  @override
+  void _pauseVerdictExpiryTimer() {
+    _verdictExpiryTimer?.cancel();
+    _verdictExpiryTimer = null;
+    _scheduledVerdictWallSec = null;
+    _scheduledVerdictMono = null;
+    _scheduledVerdictDelayMs = null;
+  }
+
   /// Registers [r] for hard Unix-second `vx` and monotonic session/legacy verdict expiry invalidation
-  /// in O(1) amortized time (only rescheduling the timer when [r] has an earlier deadline).
+  /// in O(1) amortized time (only rescheduling the timer when [r] has an earlier strictly-future deadline).
   @override
   void trackVerdictExpiryRow(ListRow r) {
     if (_disposed) {
       return;
     }
-    final vx = r.verdictExpiresAtSec;
-    final hasWall = vx != null && vx > 0;
-    final monoExp = r.monoVerdictExpiryMono;
-    if (!hasWall && monoExp == null) {
+    r.attachMonoClock(_mono);
+    if (playing.isNotEmpty || isTrafficPaused) {
+      if (r.hasTrackableVerdictExpiry) {
+        _verdictExpiryRows.add(r);
+      } else {
+        _verdictExpiryRows.remove(r);
+      }
+      return;
+    }
+    final nowSec = ListRow.wallClockSec();
+    final nowMono = _mono();
+    final next = r.nextFutureVerdictExpiry(nowSec, nowMono);
+    final vx = next.wallSec;
+    final monoExp = next.mono;
+    if (vx == null && monoExp == null) {
+      if (_verdictExpiryRows.contains(r) && r.hasTrackableVerdictExpiry) {
+        // Row was already tracked and its final deadline just elapsed before the callback ran:
+        // keep it queued for the pending sweep (or arm one immediate sweep) so listeners are notified.
+        if (_verdictExpiryTimer == null) {
+          _scheduledVerdictDelayMs = 50;
+          _verdictExpiryTimer = Timer(const Duration(milliseconds: 50), expireStaleVerdicts);
+        }
+        return;
+      }
       _verdictExpiryRows.remove(r);
       if (_verdictExpiryRows.isEmpty) {
-        _verdictExpiryTimer?.cancel();
-        _verdictExpiryTimer = null;
-        _scheduledVerdictWallSec = null;
-        _scheduledVerdictMono = null;
+        _pauseVerdictExpiryTimer();
       }
       return;
     }
     _verdictExpiryRows.add(r);
     final needsReschedule = _verdictExpiryTimer == null ||
-        (hasWall && (_scheduledVerdictWallSec == null || vx < _scheduledVerdictWallSec!)) ||
+        (vx != null && (_scheduledVerdictWallSec == null || vx < _scheduledVerdictWallSec!)) ||
         (monoExp != null && (_scheduledVerdictMono == null || monoExp < _scheduledVerdictMono!));
     if (needsReschedule) {
-      final nowSec = ListRow.wallClockSec();
-      final nowMono = _mono();
       var remMs = 30000;
-      if (hasWall) {
+      if (vx != null) {
         final wRem = (vx - nowSec) * 1000;
         if (wRem < remMs) remMs = wRem;
         if (_scheduledVerdictWallSec == null || vx < _scheduledVerdictWallSec!) {
           _scheduledVerdictWallSec = vx;
         }
+      }
+      if (_scheduledVerdictWallSec != null) {
+        final sRem = (_scheduledVerdictWallSec! - nowSec) * 1000;
+        if (sRem < remMs) remMs = sRem;
       }
       if (monoExp != null) {
         final mRem = (monoExp - nowMono).inMilliseconds;
@@ -390,9 +418,15 @@ mixin _ServersModelMeta on _ServersModelBase {
           _scheduledVerdictMono = monoExp;
         }
       }
+      if (_scheduledVerdictMono != null) {
+        final sRem = (_scheduledVerdictMono! - nowMono).inMilliseconds;
+        if (sRem < remMs) remMs = sRem;
+      }
       if (remMs < 0) remMs = 0;
+      final delayMs = remMs + 50;
       _verdictExpiryTimer?.cancel();
-      _verdictExpiryTimer = Timer(Duration(milliseconds: remMs + 50), expireStaleVerdicts);
+      _scheduledVerdictDelayMs = delayMs;
+      _verdictExpiryTimer = Timer(Duration(milliseconds: delayMs), expireStaleVerdicts);
     }
   }
 
@@ -408,6 +442,10 @@ mixin _ServersModelMeta on _ServersModelBase {
     final liveRows = Set<ListRow>.identity()..addAll(activeSource);
     for (final g in _internet.values) {
       liveRows.addAll(g.rows);
+    }
+    liveRows.addAll(lan.rows);
+    for (final entries in _entryRows.values) {
+      liveRows.addAll(entries.values);
     }
     for (final r in _verdictExpiryRows.toList()) {
       if (!liveRows.contains(r)) {
@@ -425,11 +463,8 @@ mixin _ServersModelMeta on _ServersModelBase {
       final monoDue = monoExp != null && nowMono >= monoExp;
       if (wallDue || monoDue) {
         final changed = r.checkVerdictExpiry(nowSec, nowMono: nowMono);
-        final nextWall = r.verdictExpiresAtSec;
-        final nextMono = r.monoVerdictExpiryMono;
-        final stillWall = nextWall != null && nextWall > nowSec;
-        final stillMono = nextMono != null && nextMono > nowMono;
-        if (!stillWall && !stillMono) {
+        final next = r.nextFutureVerdictExpiry(nowSec, nowMono);
+        if (next.wallSec == null && next.mono == null) {
           _verdictExpiryRows.remove(r);
         }
         if (changed && activeSource.contains(r)) {
@@ -446,11 +481,8 @@ mixin _ServersModelMeta on _ServersModelBase {
   }
 
   void _scheduleVerdictExpiry({int? nowUnixSec, Duration? nowMono}) {
-    _verdictExpiryTimer?.cancel();
-    _verdictExpiryTimer = null;
-    _scheduledVerdictWallSec = null;
-    _scheduledVerdictMono = null;
-    if (_disposed || _verdictExpiryRows.isEmpty) {
+    _pauseVerdictExpiryTimer();
+    if (_disposed || _verdictExpiryRows.isEmpty || playing.isNotEmpty || isTrafficPaused) {
       return;
     }
     final nowSec = nowUnixSec ?? ListRow.wallClockSec();
@@ -459,14 +491,14 @@ mixin _ServersModelMeta on _ServersModelBase {
     Duration? soonestMono;
     int? soonestRemMs;
     for (final r in _verdictExpiryRows.toList()) {
-      final vx = r.verdictExpiresAtSec;
-      final hasWall = vx != null && vx > 0;
-      final mExp = r.monoVerdictExpiryMono;
-      if (!hasWall && mExp == null) {
+      final next = r.nextFutureVerdictExpiry(nowSec, mNow);
+      final vx = next.wallSec;
+      final mExp = next.mono;
+      if (vx == null && mExp == null) {
         _verdictExpiryRows.remove(r);
         continue;
       }
-      if (hasWall) {
+      if (vx != null) {
         if (soonestWall == null || vx < soonestWall) soonestWall = vx;
         final remMs = (vx - nowSec) * 1000;
         if (soonestRemMs == null || remMs < soonestRemMs) soonestRemMs = remMs;
@@ -482,9 +514,10 @@ mixin _ServersModelMeta on _ServersModelBase {
     }
     _scheduledVerdictWallSec = soonestWall;
     _scheduledVerdictMono = soonestMono;
-    final delayMs = soonestRemMs < 0 ? 0 : (soonestRemMs > 30000 ? 30000 : soonestRemMs);
+    final delayMs = (soonestRemMs < 0 ? 0 : (soonestRemMs > 30000 ? 30000 : soonestRemMs)) + 50;
+    _scheduledVerdictDelayMs = delayMs;
     _verdictExpiryTimer = Timer(
-      Duration(milliseconds: delayMs + 50),
+      Duration(milliseconds: delayMs),
       expireStaleVerdicts,
     );
   }

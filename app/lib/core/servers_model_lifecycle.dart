@@ -60,6 +60,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       _overlayPauseStartedMono ??= _mono();
       _liveOverlayTimer?.cancel();
       _liveOverlayTimer = null;
+      _pauseVerdictExpiryTimer();
     } else if (!nowFrozen && wasFrozen) {
       _resumeLiveOverlayExpiryAfterPause();
     }
@@ -417,6 +418,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       _overlayPauseStartedMono ??= _mono();
       _liveOverlayTimer?.cancel();
       _liveOverlayTimer = null;
+      _pauseVerdictExpiryTimer();
       if (_auto != null) {
         _autoRefreshWanted = true;
         _auto?.cancel();
@@ -453,6 +455,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
   void _resumeLiveOverlayExpiryAfterPause() {
     final started = _overlayPauseStartedMono;
     _overlayPauseStartedMono = null;
+    var shiftedAnySession = false;
     if (started != null) {
       final now = _mono();
       final delta = now - started;
@@ -461,10 +464,21 @@ mixin _ServersModelLifecycle on _ServersModelBase {
           r.shiftLiveOverlayMono(delta, pauseStartedMono: started, nowMono: now);
         }
         sessionVerdicts.shiftMono(delta, pauseStartedMono: started, nowMono: now);
+        for (final r in _verdictExpiryRows) {
+          if (r.shiftSessionVerdictMono(delta, pauseStartedMono: started, nowMono: now)) {
+            shiftedAnySession = true;
+          }
+        }
       }
+    }
+    if (shiftedAnySession) {
+      _visibleStatsDirty = true;
     }
     if (_liveOverlayRows.isNotEmpty) {
       _scheduleLiveOverlayExpiry();
+    }
+    if (_verdictExpiryRows.isNotEmpty) {
+      expireStaleVerdicts();
     }
   }
 
@@ -480,6 +494,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       _overlayPauseStartedMono ??= _mono();
       _liveOverlayTimer?.cancel();
       _liveOverlayTimer = null;
+      _pauseVerdictExpiryTimer();
     } else if (!freezeOverlayNow && wasFrozen) {
       _resumeLiveOverlayExpiryAfterPause();
     }

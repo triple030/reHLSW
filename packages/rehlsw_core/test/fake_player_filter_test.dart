@@ -3137,5 +3137,166 @@ void main() {
       expect(lastQ3.filtering, isFalse);
       expect(lastQ3.hidden, 0);
     });
+
+    test('explicit lastCommitHadBaselineReset fires on clean real map change and stays false on normal ticks and spoofed map flickers', () {
+      PlayerInfo flt(String name, int score, double sec) =>
+          PlayerInfo(name, score, _fmtTime(sec.round()), durationSec: sec);
+
+      List<PlayerInfo> cleanRoster(double offsetSec, {int count = 6}) => <PlayerInfo>[
+            for (var i = 0; i < count; i++) flt('Clean_$i', 10 + i, 300.0 + i * 25.0 + offsetSec),
+          ];
+
+      // 1. Normal clean ticks: lastCommitHadBaselineReset stays false.
+      final fPlayReset = FakePlayerFilter();
+      fPlayReset.apply(_a2sTick(cleanRoster(0.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      expect(fPlayReset.lastCommitHadBaselineReset, isFalse);
+      expect(fPlayReset.lastCommitBaselineResetReason, FakeFilterResetReason.none);
+      expect(fPlayReset.lastCommitResetReason, FakeFilterResetReason.none);
+
+      fPlayReset.apply(_a2sTick(cleanRoster(1.65), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 2650, tv: false, commit: true);
+      expect(fPlayReset.lastCommitHadBaselineReset, isFalse);
+
+      // Clean HLDS changelevel resets durations to ~1s on new map -> fires playTimeRestart even when unproven!
+      final afterChangelevel = fPlayReset.apply(
+        _a2sTick(
+          <PlayerInfo>[for (var i = 0; i < 6; i++) flt('Clean_$i', 0, 1.2 + i * 0.1)],
+          map: 'de_inferno',
+        ),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 4300,
+        tv: false,
+        commit: true,
+      );
+      expect(fPlayReset.lastCommitHadBaselineReset, isTrue);
+      expect(fPlayReset.lastCommitBaselineResetReason, FakeFilterResetReason.playTimeRestart);
+      expect(fPlayReset.lastCommitResetReason, FakeFilterResetReason.none, reason: 'legacy lastCommitResetReason stays none when unproven');
+      expect(afterChangelevel.hidden, 0);
+      expect(afterChangelevel.detected, 0);
+
+      // Remaining young ticks right after changelevel (1.2s -> 2.85s -> 4.5s -> 6.15s -> 7.8s -> 9.45s -> 11.1s)
+      // advance monotonically -> MUST stay lastCommitHadBaselineReset == false with 0 positives!
+      for (var k = 1; k <= 6; k++) {
+        final durBase = 1.2 + k * 1.65;
+        final r = fPlayReset.apply(
+          _a2sTick(
+            <PlayerInfo>[for (var i = 0; i < 6; i++) flt('Clean_$i', i, durBase + i * 0.1)],
+            map: 'de_inferno',
+          ),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: 4300 + k * 1650,
+          tv: false,
+          commit: true,
+        );
+        expect(fPlayReset.lastCommitHadBaselineReset, isFalse, reason: 'young increasing durations must not re-fire playTimeRestart (k=$k)');
+        expect(fPlayReset.lastCommitBaselineResetReason, FakeFilterResetReason.none);
+        expect(r.hidden, 0);
+        expect(r.detected, 0);
+      }
+
+      // 2. Clean 2-tick map change (after 2 ticks on de_dust2) fires mapChange on tick 2 of de_nuke even when unproven!
+      final fMapChange = FakePlayerFilter();
+      fMapChange.apply(_a2sTick(cleanRoster(0.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fMapChange.apply(_a2sTick(cleanRoster(2.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      // Tick 1 of de_nuke: pending, not yet reset.
+      fMapChange.apply(_a2sTick(cleanRoster(4.0), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(fMapChange.lastCommitHadBaselineReset, isFalse);
+      expect(fMapChange.lastCommitMapPending, isTrue);
+      // Tick 2 of de_nuke: confirmed real map change -> fires baseline reset!
+      fMapChange.apply(_a2sTick(cleanRoster(6.0), map: 'de_nuke'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      expect(fMapChange.lastCommitHadBaselineReset, isTrue);
+      expect(fMapChange.lastCommitBaselineResetReason, FakeFilterResetReason.mapChange);
+      expect(fMapChange.lastCommitResetReason, FakeFilterResetReason.none);
+
+      // 3. 1-2 tick spoofed map flickers on continuous roster MUST keep lastCommitHadBaselineReset == false!
+      final fFlicker = FakePlayerFilter();
+      fFlicker.apply(_a2sTick(cleanRoster(0.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      fFlicker.apply(_a2sTick(cleanRoster(2.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      // Flicker A -> B -> A:
+      fFlicker.apply(_a2sTick(cleanRoster(4.0), map: 'de_inferno'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(fFlicker.lastCommitHadBaselineReset, isFalse);
+      fFlicker.apply(_a2sTick(cleanRoster(6.0), map: 'de_dust2'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      expect(fFlicker.lastCommitHadBaselineReset, isFalse);
+      // Rotating A -> B -> C -> D (different map each tick):
+      fFlicker.apply(_a2sTick(cleanRoster(8.0), map: 'de_train'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 9000, tv: false, commit: true);
+      expect(fFlicker.lastCommitHadBaselineReset, isFalse);
+      fFlicker.apply(_a2sTick(cleanRoster(10.0), map: 'de_mirage'), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 11000, tv: false, commit: true);
+      expect(fFlicker.lastCommitHadBaselineReset, isFalse);
+
+      // 4. Mid-session maxSlots change and 2nd consecutive empty tick set lastCommitHadBaselineReset == true.
+      final fMisc = FakePlayerFilter();
+      fMisc.apply(_a2sTick(cleanRoster(0.0), map: 'de_dust2', max: 32), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      expect(fMisc.lastCommitHadBaselineReset, isFalse);
+      fMisc.apply(_a2sTick(cleanRoster(2.0), map: 'de_dust2', max: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(fMisc.lastCommitHadBaselineReset, isTrue);
+      // 1st empty tick uses grace -> false; 2nd consecutive empty tick resets -> true.
+      fMisc.apply(_a2sTick(const <PlayerInfo>[], map: 'de_dust2', max: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 5000, tv: false, commit: true);
+      expect(fMisc.lastCommitHadBaselineReset, isFalse);
+      fMisc.apply(_a2sTick(const <PlayerInfo>[], map: 'de_dust2', max: 20), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 7000, tv: false, commit: true);
+      expect(fMisc.lastCommitHadBaselineReset, isTrue);
+
+      // 5. Q3 zero-score ticks (0 -> 0) stay false, positive -> 0 fires playTimeRestart once, and map change fires mapChange.
+      final fQ3Reset = FakePlayerFilter();
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 0, '30'), PlayerInfo('Z2', 0, '35'), PlayerInfo('Z3', 0, '40')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isFalse);
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 0, '30'), PlayerInfo('Z2', 0, '35'), PlayerInfo('Z3', 0, '40')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isFalse, reason: 'unchanged Q3 0->0 warmup ticks must not emit restart');
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 15, '30'), PlayerInfo('Z2', 12, '35'), PlayerInfo('Z3', 8, '40')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 7000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isFalse);
+      // Score collapse positive -> 0 fires playTimeRestart once:
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 0, '30'), PlayerInfo('Z2', 0, '35'), PlayerInfo('Z3', 0, '40')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 10000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isTrue);
+      expect(fQ3Reset.lastCommitBaselineResetReason, FakeFilterResetReason.playTimeRestart);
+      // Subsequent 0 -> 0 tick clears back to false:
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 0, '30'), PlayerInfo('Z2', 0, '35'), PlayerInfo('Z3', 0, '40')], map: 'mp_crash'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 13000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isFalse);
+      // Ordinary map change mp_crash -> mp_strike fires mapChange:
+      fQ3Reset.apply(
+        _q3Tick(const <PlayerInfo>[PlayerInfo('Z1', 0, '30'), PlayerInfo('Z2', 0, '35'), PlayerInfo('Z3', 0, '40')], map: 'mp_strike'),
+        family: 'q3',
+        gameKey: 'callofduty4',
+        nowMs: 16000,
+        tv: false,
+        commit: true,
+      );
+      expect(fQ3Reset.lastCommitHadBaselineReset, isTrue);
+      expect(fQ3Reset.lastCommitBaselineResetReason, FakeFilterResetReason.mapChange);
+    });
   });
 }

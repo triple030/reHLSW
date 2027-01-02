@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/core/band_data.dart';
 import 'package:rehlsw/core/rows.dart';
+import 'package:rehlsw/core/servers_model.dart';
 import 'package:rehlsw/core/session_verdicts.dart';
 import 'package:rehlsw/core/ui_settings.dart';
 import 'package:rehlsw/ui/servers/details_band.dart';
@@ -915,6 +916,629 @@ void main() {
         feedGen: 5,
       );
       expect(row.humans, 8);
+    });
+  });
+
+  group('Verdict expiry timer scheduling, pause/resume shift, maxSlots M8, map/empty M9, and visible players L4', () {
+    ServerRecord csInfo(String host, int players, {String map = 'de_dust2', int max = 32, int bots = 0}) => ServerRecord(
+      name: 'Loop5A Server',
+      game: 'Counter-Strike 1.6',
+      gameKey: 'counterstrike16',
+      players: players,
+      max: max,
+      bots: bots,
+      map: map,
+      pingMs: 22,
+      host: host,
+      port: 27015,
+      folder: 'cstrike',
+      appId: 10,
+      proto: 48,
+    );
+
+    List<PlayerInfo> steadyPlayers(int count, int tick) => <PlayerInfo>[
+      for (var i = 0; i < count; i++) PlayerInfo('Steady_$i', i, '', durationSec: 200.0 + i * 11 + tick * 2.0),
+    ];
+
+    test('H6: expired vx + fresh session verdict AND future vx + expired legacy f never schedule 50ms spin loop', () async {
+      var nowSec = 1766400000;
+      ListRow.wallClockSec = () => nowSec;
+      var mono = const Duration(minutes: 20);
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final net = FakeNet(
+        internet: <String, List<ServerRecord>>{
+          cs16.name: <ServerRecord>[
+            ServerRecord(
+              name: 'Expired Vx Fresh Session',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 28,
+              max: 32,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.81',
+              port: 27015,
+              verifiedHumans: 5,
+              spoofFlags: SpoofFlags.spoofer,
+              verdictExpiresAt: nowSec + 10,
+            ),
+            ServerRecord(
+              name: 'Future Vx Expired Legacy',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 24,
+              max: 32,
+              bots: 10,
+              extraBots: 10,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.82',
+              port: 27015,
+              verifiedHumans: 6,
+              spoofFlags: SpoofFlags.spoofer,
+              verdictExpiresAt: nowSec + 1200,
+            ),
+          ],
+        },
+        feedUsed: true,
+      );
+      final m = model(net: net, mono: () => mono);
+      addTearDown(m.dispose);
+      m.chooseGame(cs16.name);
+      await Future<void>.delayed(Duration.zero);
+
+      final row1 = m.view.firstWhere((r) => r.rec.host == '198.51.100.81');
+      final row2 = m.view.firstWhere((r) => r.rec.host == '198.51.100.82');
+
+      // Case 1: row1 has already-expired vx + fresh 8-minute RAM session verdict.
+      row1.setSessionVerdict(
+        SessionVerdict(
+          outcome: SessionVerdictOutcome.positive,
+          humans: 7,
+          map: 'de_dust2',
+          displayMap: 'de_dust2',
+          maxSlots: 32,
+          observedMono: mono,
+          ttl: SessionVerdictCache.positiveTtl,
+        ),
+      );
+      m.trackVerdictExpiryRow(row1);
+      nowSec += 20; // row1 vx is now expired, session verdict has ~8 min left; row2 vx still has 1180s left.
+      m.expireStaleVerdicts();
+      expect(m.hasVerdictExpiryTimer, isTrue);
+      expect(m.scheduledVerdictDelayMs, 30050, reason: 'expired vx + fresh session must schedule 30050ms cap, never 50ms');
+
+      // Re-tracking row1 directly must also ignore expired vx.
+      m.trackVerdictExpiryRow(row1);
+      expect(m.scheduledVerdictDelayMs, 30050);
+
+      // Case 2 (mirror): advance mono by 16 minutes so row2 legacy f (15m TTL) is expired while row2 vx is still future.
+      mono += const Duration(minutes: 16);
+      m.expireStaleVerdicts();
+      expect(m.hasVerdictExpiryTimer, isTrue);
+      expect(m.scheduledVerdictDelayMs, 30050, reason: 'future vx + expired legacy f must schedule 30050ms cap, never 50ms');
+      m.trackVerdictExpiryRow(row2);
+      expect(m.scheduledVerdictDelayMs, 30050);
+
+      // Case 3: Unstamped legacy-only row MUST NOT reactivate raw _rec.extraBots after its 15m TTL expires!
+      final unstampedLegacy = ListRow(
+        const ServerRecord(
+          name: 'Unstamped Legacy',
+          game: 'Counter-Strike 1.6',
+          gameKey: 'counterstrike16',
+          players: 20,
+          max: 32,
+          bots: 10,
+          extraBots: 10,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.89',
+          port: 27015,
+        ),
+        query: const Endpoint('198.51.100.89', 27015),
+        feedExtraBotsMono: mono,
+        monoClock: () => mono,
+      );
+      expect(unstampedLegacy.humans, 10);
+      mono += ListRow.feedExtraBotsTtl + const Duration(seconds: 5);
+      unstampedLegacy.checkVerdictExpiry(nowSec, nowMono: mono);
+      expect(unstampedLegacy.humans, 20, reason: 'expired dated legacy f must not fall back to undated _rec.extraBots');
+
+      // Case 4: Already-due scheduled deadline must NOT be postponed by 30s when another row registers a new mono deadline.
+      final mDue = model(net: FakeNet(feedUsed: true), mono: () => mono);
+      addTearDown(mDue.dispose);
+      final dueRow = ListRow(
+        ServerRecord(
+          name: 'Already Due',
+          game: cs16.name,
+          gameKey: cs16.key,
+          players: 22,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.92',
+          port: 27015,
+          verifiedHumans: 4,
+          spoofFlags: SpoofFlags.spoofer,
+          verdictExpiresAt: nowSec + 5,
+        ),
+        query: const Endpoint('198.51.100.92', 27015),
+        monoClock: () => mono,
+      );
+      mDue.trackVerdictExpiryRow(dueRow);
+      expect(mDue.scheduledVerdictDelayMs, 5050);
+      final freshMonoRow = ListRow(
+        csInfo('198.51.100.93', 22),
+        query: const Endpoint('198.51.100.93', 27015),
+        monoClock: () => mono,
+      );
+      freshMonoRow.setSessionVerdict(
+        SessionVerdict(
+          outcome: SessionVerdictOutcome.positive,
+          humans: 6,
+          map: 'de_dust2',
+          displayMap: 'de_dust2',
+          maxSlots: 32,
+          observedMono: mono,
+          ttl: SessionVerdictCache.positiveTtl,
+        ),
+      );
+      nowSec += 6; // dueRow is now already past its deadline before callback fires.
+      mDue.trackVerdictExpiryRow(freshMonoRow); // fresh mono deadline minutes away -> must NOT postpone dueRow to 30050ms!
+      expect(mDue.scheduledVerdictDelayMs, 50);
+    });
+
+    test('H6 & M7.2: verdict expiry timer pauses while minimized/playing, shifts ListRow session verdicts on resume, and keeps M7.1 LRU rows', () async {
+      var nowSec = 1766400000;
+      ListRow.wallClockSec = () => nowSec;
+      var mono = const Duration(seconds: 10);
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final net = FakeNet(
+        internet: <String, List<ServerRecord>>{
+          cs16.name: <ServerRecord>[
+            ServerRecord(
+              name: 'Session Pause Server',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 26,
+              max: 32,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.83',
+              port: 27015,
+            ),
+            ServerRecord(
+              name: 'Wall Vx Server',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 30,
+              max: 32,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.84',
+              port: 27015,
+              verifiedHumans: 4,
+              spoofFlags: SpoofFlags.spoofer,
+              verdictExpiresAt: nowSec + 300,
+            ),
+          ],
+        },
+        feedUsed: true,
+      );
+      final m = model(net: net, mono: () => mono);
+      addTearDown(m.dispose);
+      m.chooseGame(cs16.name);
+      await Future<void>.delayed(Duration.zero);
+
+      final sessRow = m.view.firstWhere((r) => r.rec.host == '198.51.100.83');
+      final vxRow = m.view.firstWhere((r) => r.rec.host == '198.51.100.84');
+      final skey = m.sessionVerdictKeyOf(sessRow);
+      final sv = SessionVerdict(
+        outcome: SessionVerdictOutcome.positive,
+        humans: 6,
+        map: 'de_dust2',
+        displayMap: 'de_dust2',
+        maxSlots: 32,
+        observedMono: mono,
+        ttl: SessionVerdictCache.positiveTtl,
+      );
+      m.sessionVerdicts.put(skey, sv);
+      sessRow.setSessionVerdict(sv);
+      m.trackVerdictExpiryRow(sessRow);
+      expect(m.hasVerdictExpiryTimer, isTrue);
+      expect(sessRow.humans, 6);
+      expect(vxRow.humans, 4);
+
+      // Enter playing state at t=60s -> verdict expiry timer must pause cleanly.
+      mono = const Duration(seconds: 60);
+      m.setPlaying('Counter-Strike 1.6');
+      expect(m.hasVerdictExpiryTimer, isFalse);
+
+      // Play for 20 minutes (> 8m session TTL and > 300s vx TTL).
+      mono += const Duration(minutes: 20);
+      nowSec += 1200;
+
+      // Resume -> session verdict monotonic timestamp shifted forward (+20m), wall-clock vx expired immediately, timer re-armed!
+      m.setPlaying('');
+      expect(m.hasVerdictExpiryTimer, isTrue);
+      expect(sessRow.humans, 6, reason: 'ListRow session verdict must be shifted forward by gameplay pause delta');
+      expect(sessRow.activeSessionVerdict?.observedMono, const Duration(minutes: 20, seconds: 10));
+      expect(vxRow.humans, 30, reason: 'wall-clock vx expired during pause must invalidate immediately on resume');
+
+      // Minimize (no traffic) also pauses and resumes verdict expiry timer cleanly.
+      m.setMinimizedNoTraffic(true);
+      expect(m.hasVerdictExpiryTimer, isFalse);
+      mono += const Duration(minutes: 5);
+      m.setMinimizedNoTraffic(false);
+      expect(m.hasVerdictExpiryTimer, isTrue);
+      expect(sessRow.humans, 6);
+      expect(sessRow.activeSessionVerdict?.observedMono, const Duration(minutes: 25, seconds: 10));
+
+      // M7.1 invariant preserved: LRU eviction from sessionVerdicts must NOT clear still-valid ListRow._sessionVerdict.
+      m.sessionVerdicts.remove(skey);
+      m.syncSessionVerdictToRow(sessRow);
+      expect(sessRow.humans, 6);
+
+      // M7.2 retained Lists row survives tab switch to Internet, expiry sweep, and gameplay pause/resume shift!
+      m.addToList('Favorites', <ListRow>[sessRow]);
+      m.setTab(ServersTab.lists);
+      final favRow = m.view.firstWhere((r) => r.rec.host == '198.51.100.83');
+      favRow.answer(csInfo('198.51.100.83', 26, map: 'de_dust2'), mono: mono, fromFeed: false);
+      final favKey = m.sessionVerdictKeyOf(favRow);
+      final favSv = SessionVerdict(
+        outcome: SessionVerdictOutcome.positive,
+        humans: 5,
+        map: 'de_dust2',
+        displayMap: 'de_dust2',
+        maxSlots: 32,
+        observedMono: mono,
+        ttl: SessionVerdictCache.positiveTtl,
+      );
+      m.sessionVerdicts.put(favKey, favSv);
+      m.syncSessionVerdictToRow(favRow);
+      expect(favRow.humans, 5);
+      // Switch to Internet tab and run expiry sweep -> favRow must stay tracked!
+      m.setTab(ServersTab.internet);
+      m.expireStaleVerdicts();
+      // Play 20 minutes and resume -> favRow session verdict shifts forward cleanly!
+      m.setPlaying('Counter-Strike 1.6');
+      mono += const Duration(minutes: 20);
+      m.setPlaying('');
+      m.setTab(ServersTab.lists);
+      final favRowAfter = m.view.firstWhere((r) => r.rec.host == '198.51.100.83');
+      expect(favRowAfter.humans, 5, reason: 'retained Favorites row must remain tracked across tab switch and shift on resume');
+    });
+
+    testWidgets('M8: sf & 4 non-A2S proof yields and breaks click grace when maxSlots changes', (tester) async {
+      const nowSec = 1766400000;
+      ListRow.wallClockSec = () => nowSec;
+      var mono = const Duration(seconds: 10);
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final net = _TrackedFakeNet();
+      final m = model(net: net, mono: () => mono);
+      addTearDown(m.dispose);
+
+      final p48Row = ListRow(
+        ServerRecord(
+          name: 'P48 Capacity Change',
+          game: cs16.name,
+          gameKey: cs16.key,
+          players: 28,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.85',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          verifiedHumans: 6,
+          verifiedMap: 'de_mirage',
+          spoofFlags: SpoofFlags.spoofer | SpoofFlags.mapSpoofed | SpoofFlags.nonA2sProof,
+          verdictExpiresAt: nowSec + 900,
+        ),
+        query: const Endpoint('198.51.100.85', 27015),
+        feedGen: 1,
+        monoClock: m.mono,
+      );
+      final ctrl = DetailsController(m, queries: true);
+      addTearDown(ctrl.dispose);
+
+      ctrl.pin(p48Row);
+      expect(p48Row.humans, 6);
+      expect(p48Row.displayMap, 'de_mirage');
+      expect(ctrl.isClickGraceActive, isTrue);
+
+      // Same maxSlots=32 keeps sf & 4 authoritative.
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.85', 28, map: 'de_dust2', max: 32)
+          ..players = steadyPlayers(28, 1)
+          ..playersReceived = true,
+        true,
+      );
+      expect(p48Row.humans, 6);
+      expect(p48Row.displayMap, 'de_mirage');
+
+      // Live answer changes maxSlots 32 -> 20: sf & 4 MUST yield h and vm and end click grace immediately!
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.85', 18, map: 'de_inferno', max: 20)
+          ..players = steadyPlayers(18, 2)
+          ..playersReceived = true,
+        true,
+      );
+      expect(ctrl.isClickGraceActive, isFalse);
+      expect(p48Row.humans, 18);
+      expect(p48Row.displayMap, 'de_inferno');
+
+      // Reversible seedMaxSlots check: returning to maxSlots=32 while vx is fresh restores sf & 4 authority.
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.85', 28, map: 'de_dust2', max: 32)
+          ..players = steadyPlayers(28, 3)
+          ..playersReceived = true,
+        true,
+      );
+      expect(p48Row.humans, 6);
+      expect(p48Row.displayMap, 'de_mirage');
+    });
+
+    testWidgets('M9: decoupled 2-tick consecutive same-new-map invalidation after click grace, and single empty poll does not permanently poison h or disable 8s grace', (tester) async {
+      const nowSec = 1766400000;
+      ListRow.wallClockSec = () => nowSec;
+      var mono = const Duration(seconds: 10);
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final net = _TrackedFakeNet();
+      final m = model(net: net, mono: () => mono);
+      addTearDown(m.dispose);
+
+      // 1. Transient empty poll (players == 0) via ListRow.answer does NOT permanently poison h.
+      final p48Row = ListRow(
+        ServerRecord(
+          name: 'Transient Empty P48',
+          game: cs16.name,
+          gameKey: cs16.key,
+          players: 20,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.86',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          verifiedHumans: 5,
+          spoofFlags: SpoofFlags.spoofer | SpoofFlags.nonA2sProof,
+          verdictExpiresAt: nowSec + 900,
+        ),
+        query: const Endpoint('198.51.100.86', 27015),
+        feedGen: 1,
+        monoClock: m.mono,
+      );
+      p48Row.answer(csInfo('198.51.100.86', 0, map: 'de_dust2'), mono: mono, fromFeed: false);
+      expect(p48Row.humans, 0);
+      p48Row.answer(csInfo('198.51.100.86', 20, map: 'de_dust2'), mono: mono + const Duration(seconds: 1), fromFeed: false);
+      expect(p48Row.humans, 5, reason: 'single transient players==0 must not permanently set _backendMapInvalidated');
+
+      // 2. Empty tick during 8s click grace shows 0 while empty, recovers h on next tick, AND STILL expires at 8s!
+      final ctrl = DetailsController(m, queries: true);
+      addTearDown(ctrl.dispose);
+      final graceRow = ListRow(
+        ServerRecord(
+          name: 'Transient Empty Grace',
+          game: cs16.name,
+          gameKey: cs16.key,
+          players: 20,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.87',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          verifiedHumans: 6,
+          spoofFlags: SpoofFlags.spoofer,
+          verdictExpiresAt: nowSec + 900,
+        ),
+        query: const Endpoint('198.51.100.87', 27015),
+        feedGen: 1,
+        monoClock: m.mono,
+      );
+      ctrl.pin(graceRow);
+      expect(ctrl.isClickGraceActive, isTrue);
+      // Empty tick at t=1s: displays 0 immediately while keeping original 8s grace deadline active!
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.87', 0, map: 'de_dust2')
+          ..players = const <PlayerInfo>[]
+          ..playersReceived = true,
+        true,
+      );
+      expect(graceRow.humans, 0);
+      expect(ctrl.isClickGraceActive, isTrue, reason: 'single empty tick must keep original 8s click-grace deadline running');
+      // Tick at t=2s: server recovers 20 players -> still holds h=6 during remaining grace window.
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.87', 20, map: 'de_dust2')
+          ..players = steadyPlayers(20, 1)
+          ..playersReceived = true,
+        true,
+      );
+      expect(graceRow.humans, 6);
+      // After 8s total without proof: grace MUST expire honestly to raw 20!
+      mono += const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 9));
+      expect(ctrl.isClickGraceActive, isFalse);
+      expect(graceRow.humans, 20, reason: '8s click grace must still expire after an earlier transient empty tick');
+
+      // 3. Empty tick with NO active click grace on an sf & 4 row must be a no-op for _clickGraceExpired.
+      ctrl.pin(p48Row);
+      mono += const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 9));
+      expect(ctrl.isClickGraceActive, isFalse);
+      expect(p48Row.humans, 5);
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.86', 0, map: 'de_dust2')
+          ..players = const <PlayerInfo>[]
+          ..playersReceived = true,
+        true,
+      );
+      expect(p48Row.humans, 0);
+      mono += const Duration(seconds: 1);
+      net.trackers.last.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.86', 20, map: 'de_dust2')
+          ..players = steadyPlayers(20, 2)
+          ..playersReceived = true,
+        true,
+      );
+      expect(p48Row.humans, 5);
+
+      // 4. Decoupled 2-tick consecutive same-new-map invalidation AFTER click grace has already ended:
+      // Row with sf & 4 (not map-spoofed, sf == 5) survives 8s click grace expiry, then rotates maps cleanly.
+      final mapRow = ListRow(
+        ServerRecord(
+          name: 'Ordinary Map Rotation',
+          game: cs16.name,
+          gameKey: cs16.key,
+          players: 20,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '198.51.100.88',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          verifiedHumans: 5,
+          spoofFlags: SpoofFlags.spoofer | SpoofFlags.nonA2sProof,
+          verdictExpiresAt: nowSec + 900,
+        ),
+        query: const Endpoint('198.51.100.88', 27015),
+        feedGen: 1,
+        monoClock: m.mono,
+      );
+      ctrl.pin(mapRow);
+      // Let 8s click grace expire completely (mapRow keeps h=5 because sf & 4).
+      mono += const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 9));
+      expect(ctrl.isClickGraceActive, isFalse);
+      expect(mapRow.humans, 5);
+
+      final tMap = net.trackers.last;
+      // Tick 1 on de_inferno: single tick must NOT invalidate yet.
+      mono += const Duration(seconds: 2);
+      tMap.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.88', 20, map: 'de_inferno')
+          ..players = steadyPlayers(20, 1)
+          ..playersReceived = true,
+        true,
+      );
+      expect(mapRow.humans, 5, reason: '1-tick map flicker must not invalidate');
+
+      // Empty map observation interrupts pending consecutive counter (de_inferno -> '' -> de_inferno must NOT invalidate).
+      mono += const Duration(seconds: 2);
+      tMap.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.88', 20, map: '')
+          ..players = steadyPlayers(20, 2)
+          ..playersReceived = true,
+        true,
+      );
+      expect(mapRow.humans, 5);
+      mono += const Duration(seconds: 2);
+      tMap.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.88', 20, map: 'de_inferno')
+          ..players = steadyPlayers(20, 3)
+          ..playersReceived = true,
+        true,
+      );
+      expect(mapRow.humans, 5, reason: 'intervening empty map must break consecutive map counter');
+
+      // Tick on a DIFFERENT new map de_nuke: must NOT invalidate because not the same new map twice consecutively!
+      mono += const Duration(seconds: 2);
+      tMap.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.88', 20, map: 'de_nuke')
+          ..players = steadyPlayers(20, 4)
+          ..playersReceived = true,
+        true,
+      );
+      expect(mapRow.humans, 5, reason: 'two differing maps must not invalidate ordinary map change');
+
+      // Next tick on de_nuke again (2nd consecutive tick of same new map): MUST invalidate backend h even after click grace ended!
+      mono += const Duration(seconds: 2);
+      tMap.emitAnswer(
+        LiveResult()
+          ..info = csInfo('198.51.100.88', 20, map: 'de_nuke')
+          ..players = steadyPlayers(20, 5)
+          ..playersReceived = true,
+        true,
+      );
+      expect(mapRow.humans, 20, reason: '2 consecutive ticks of same new map must invalidate backend h after click grace');
+    });
+
+    test('L4: ServersModel.visiblePlayerCount sums effective visible row totals consistently across view rebuilds and narrows', () async {
+      const nowSec = 1766400000;
+      ListRow.wallClockSec = () => nowSec;
+      final cs16 = catalog.byKey('counterstrike16')!;
+      final net = FakeNet(
+        internet: <String, List<ServerRecord>>{
+          cs16.name: <ServerRecord>[
+            ServerRecord(
+              name: 'Alpha Spoofer',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 31,
+              max: 32,
+              bots: 1,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.90',
+              port: 27015,
+              verifiedHumans: 7,
+              spoofFlags: SpoofFlags.spoofer,
+              verdictExpiresAt: nowSec + 600,
+            ),
+            ServerRecord(
+              name: 'Alpha Clean',
+              game: cs16.name,
+              gameKey: cs16.key,
+              players: 10,
+              max: 32,
+              map: 'de_dust2',
+              pingMs: 0,
+              host: '198.51.100.91',
+              port: 27015,
+            ),
+          ],
+        },
+        feedUsed: true,
+      );
+      final m = model(net: net);
+      addTearDown(m.dispose);
+      m.chooseGame(cs16.name);
+      await Future<void>.delayed(Duration.zero);
+
+      // Alpha Spoofer effective total = 7 humans + 1 bot = 8; Alpha Clean = 10 -> total = 18 (not 41!).
+      expect(m.visiblePlayerCount, 18);
+
+      // Narrowing filter by typing longer name triggers _narrowOnly path -> must still sum effective totals!
+      m.setFilters(name: 'Alpha');
+      expect(m.visiblePlayerCount, 18);
+      m.setFilters(name: 'Alpha Spoofer');
+      expect(m.visiblePlayerCount, 8);
+
+      // Turning hideFakePlayers OFF switches back to raw 31.
+      m.setHideFakePlayers(false);
+      expect(m.visiblePlayerCount, 31);
     });
   });
 }

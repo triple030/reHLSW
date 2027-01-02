@@ -175,6 +175,8 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
       reset();
     }
     _lastCommitResetReason = FakeFilterResetReason.none;
+    _lastCommitHadBaselineReset = false;
+    _lastCommitBaselineResetReason = FakeFilterResetReason.none;
     if (!validPacket) {
       return FilteredPlayers(res.players);
     }
@@ -246,6 +248,10 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
         if (nzSurv < 5 && !rapidContinuity) {
           final wasProven = _bServerProven || _bHiServerProven;
           reset();
+          _lastCommitHadBaselineReset = true;
+          if (validMapTransition && !slotsChanged) {
+            _lastCommitBaselineResetReason = FakeFilterResetReason.mapChange;
+          }
           if (wasProven && mapChanged && !slotsChanged) {
             _lastCommitResetReason = FakeFilterResetReason.mapChange;
           }
@@ -369,6 +375,10 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     if (isGlobalReset && !skipResetForRapid) {
       _resetOrdinaryQ3();
       _resetRapidQ3();
+      if (prevPos > 0) {
+        _lastCommitHadBaselineReset = true;
+        _lastCommitBaselineResetReason = FakeFilterResetReason.playTimeRestart;
+      }
       _bCleanStartMs = null;
       _bCleanTicks = 0;
       _commitQ3Baseline(res, curUnique, curAllNames, curDups, curScoreCounts, snapSig, nowMs);
