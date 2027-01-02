@@ -158,14 +158,6 @@ mixin _ServersModelStorage on _ServersModelBase {
     fMode = settings.get('srv.f.mode');
     fGeoRegion = settings.get('srv.f.geoRegion');
     fGeoCountry = settings.get('srv.f.geoCountry').trim();
-    if (migratedWdTier.isNotEmpty) {
-      if (fVersion.isEmpty) {
-        fVersion = migratedWdTier;
-      }
-      if (migratedWdRegion.isNotEmpty && fGeoRegion.isEmpty) {
-        fGeoRegion = migratedWdRegion;
-      }
-    }
     fLatency = settings.getInt('srv.f.latency', 0).clamp(0, 250);
     fMinPlayers = _parsePlayerBound(settings.get('srv.f.minPlayers'));
     fMaxPlayers = _parsePlayerBound(settings.get('srv.f.maxPlayers'));
@@ -183,6 +175,14 @@ mixin _ServersModelStorage on _ServersModelBase {
     fWdHardcore = settings.getBool('srv.f.wdHardcore', false);
     fL4d2Official = settings.getBool('srv.f.l4d2Official', false);
     _filtersKept = _filterValues();
+    if (migratedWdTier.isNotEmpty) {
+      if (fVersion.isEmpty) {
+        fVersion = migratedWdTier;
+      }
+      if (migratedWdRegion.isNotEmpty && fGeoRegion.isEmpty) {
+        fGeoRegion = migratedWdRegion;
+      }
+    }
     _sort = _ServersModelBase._sortOf(settings.get('srv.sort'), _sort);
     final (wc, wa) = _ServersModelBase._sortOf(settings.get('srv.sort.wardogs'), ('', true));
     if (wc.isNotEmpty) {

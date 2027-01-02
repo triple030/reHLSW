@@ -223,7 +223,10 @@ class Cod2xOverlay {
 
   bool _receiptMatchesGameDir(Cod2xReceipt receipt, String gameDir) {
     if (receipt.installId != installIdFor(gameDir)) return false;
-    if (pnorm(fs.realPath(receipt.gameDir)) != pnorm(fs.realPath(gameDir))) return false;
+    final canonGame = pnorm(fs.realPath(gameDir));
+    if (pnorm(fs.realPath(receipt.gameDir)) != canonGame) return false;
+    if (pnorm(fs.realPath(pdir(receipt.exePath))) != canonGame) return false;
+    if (receipt.origMilesSha256 != _expectedOrigMilesSha256) return false;
     return _validateRoots(receipt.exePath) == null;
   }
 
@@ -521,13 +524,14 @@ class Cod2xOverlay {
       }
     }
 
-    // 1. Restore stock mss32.dll first, never overwriting an unrecognized file.
-    final curMss = fs.read(mssPath, max: _maxManagedFileBytes);
+    // 1. Restore stock mss32.dll first, never overwriting an unrecognized or unreadable existing file.
+    final mssExists = fs.exists(mssPath);
+    final curMss = mssExists ? fs.read(mssPath, max: _maxManagedFileBytes) : null;
     final curMssSha = curMss == null ? '' : sha256Hex(curMss);
     final mssIsStock = curMss != null && curMssSha == receipt.origMilesSha256;
     if (!mssIsStock) {
       final safeToReplace =
-          curMss == null || curMssSha == receipt.shimSha256 || inspectCod2xProxyBytes(curMss).$1;
+          !mssExists || (curMss != null && (curMssSha == receipt.shimSha256 || inspectCod2xProxyBytes(curMss).$1));
       final source = stockMssBytes ?? fs.read(origPath, max: 2 * 1024 * 1024);
       if (safeToReplace && source != null && sha256Hex(source) == receipt.origMilesSha256) {
         try {

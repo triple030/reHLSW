@@ -784,6 +784,17 @@ void main() {
     expect(m.activeSidebarGame, offNaEast);
     expect(m.view.map((r) => r.rec.name).toList(), ['Official NA East #1']);
 
+    // Tab switch away to Lists and back preserves non-EU WARDOGS region specificity (NA East, not North America)
+    m.setTab(ServersTab.lists);
+    await tester.pump();
+    m.setTab(ServersTab.internet);
+    await tester.pump();
+    expect(m.game, 'WARDOGS');
+    expect(m.fVersion, 'Official');
+    expect(m.fGeoRegion, 'NA East');
+    expect(m.activeSidebarGame, offNaEast);
+    expect(m.view.map((r) => r.rec.name).toList(), ['Official NA East #1']);
+
     // Reset clears Tier/Region and returns activeSidebarGame to WARDOGS root
     m.resetFilters();
     await tester.pump();
@@ -898,11 +909,29 @@ void main() {
     await mSplit.refreshAll();
     expect(mSplit.game, 'WARDOGS');
     expect(settingsSplit.get('srv.game.0'), 'WARDOGS');
+    expect(settingsSplit.get('srv.f.version'), 'Community');
+    expect(settingsSplit.get('srv.f.geoRegion'), 'EU West');
     expect(mSplit.fVersion, 'Community');
     expect(mSplit.fGeoRegion, 'EU West');
     expect(mSplit.activeSidebarGame, 'WARDOGS${sep}community${sep}eu-west');
     expect(mSplit.view.map((r) => r.rec.name).toList(), ['Community EU West #1']);
     mSplit.dispose();
+
+    // Second restart loads persisted migrated filters directly from settings
+    final mSplit2 = ServersModel(
+      catalog: catalog,
+      net: FakeNet(internet: {wd.name: wdRows}),
+      settings: settingsSplit,
+      fs: plat.MemFs(),
+      userDir: '/user',
+    );
+    await mSplit2.refreshAll();
+    expect(mSplit2.game, 'WARDOGS');
+    expect(mSplit2.fVersion, 'Community');
+    expect(mSplit2.fGeoRegion, 'EU West');
+    expect(mSplit2.activeSidebarGame, 'WARDOGS${sep}community${sep}eu-west');
+    expect(mSplit2.view.map((r) => r.rec.name).toList(), ['Community EU West #1']);
+    mSplit2.dispose();
 
     // With splitEuRegions OFF, legacy eu-west migrates and collapses to EU
     final settingsCollapsed = plat.Settings()

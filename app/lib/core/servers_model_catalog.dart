@@ -27,6 +27,11 @@ mixin _ServersModelCatalog on _ServersModelBase {
     _viewportGen++;
     _scrollViewportTimer?.cancel();
     _scrollViewportTimer = null;
+    final prevTab = tab;
+    final leavingWardogsInternet = prevTab == ServersTab.internet && isWardogsGame;
+    if (leavingWardogsInternet) {
+      _savedWardogsGeoRegion = fGeoRegion;
+    }
     _multi.remove(tab);
     _anchor.remove(tab);
     tab = t;
@@ -40,6 +45,11 @@ mixin _ServersModelCatalog on _ServersModelBase {
       _loadDeferredGame(active);
       if (active.isNotEmpty) {
         _touchInternet(active);
+      }
+      if (isWardogsGame && _savedWardogsGeoRegion.isNotEmpty) {
+        fGeoRegion = _normalizeWardogsRegionLabel(_savedWardogsGeoRegion);
+        _savedWardogsGeoRegion = '';
+        _saveFilters();
       }
     } else {
       // Lists, History, and Lan open on All games: a game left chosen there would hide entries
@@ -214,6 +224,9 @@ mixin _ServersModelCatalog on _ServersModelBase {
       final prevReal = _ServersModelBase.realOf(game).$1;
       final nextReal = _ServersModelBase.realOf(real).$1;
       final switchedGame = nextReal != prevReal;
+      if (switchedGame) {
+        _savedWardogsGeoRegion = '';
+      }
       if (tab == ServersTab.internet && switchedGame) {
         final stopAt = now();
         final stopMono = _mono();

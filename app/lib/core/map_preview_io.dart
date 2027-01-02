@@ -53,11 +53,14 @@ final Map<String, ({bool exists, int sig, DateTime at})> _userMapshotsDirCache =
 final Map<String, ({bool exists, int sig, DateTime at})> _shippedMapshotsDirCache =
     <String, ({bool exists, int sig, DateTime at})>{};
 final Map<String, int> _lastMapshotsMtimeUs = <String, int>{};
+final Map<String, int> _gameCacheGen = <String, int>{};
 final Map<String, String> _gameRootOverrides = <String, String>{};
 final Set<String> _gamesWithAssets = <String>{};
 final Map<String, String> _lastCandidateSig = <String, String>{};
 int _cacheGen = 0;
 int _nextReqId = 1;
+
+bool _isJobFresh(_DecodeJob job) => job.gen == _cacheGen && job.gameGen == (_gameCacheGen[job.gameKey] ?? 0);
 
 final LinkedHashMap<String, ui.Image> _imageCache = LinkedHashMap<String, ui.Image>();
 final LinkedHashMap<String, String> _reqToResolved = LinkedHashMap<String, String>();
@@ -85,6 +88,7 @@ final class _DecodeJob {
     required this.userDataDir,
     required this.shippedDataDir,
     required this.gen,
+    required this.gameGen,
     required this.startMs,
     this.skipCandidates = const <String>[],
   });
@@ -99,6 +103,7 @@ final class _DecodeJob {
   final String userDataDir;
   final String shippedDataDir;
   final int gen;
+  final int gameGen;
   final int startMs;
   final List<String> skipCandidates;
 }
@@ -192,18 +197,18 @@ bool _isPathInside(String baseCanon, String targetCanon) {
               sig = stat.modified.microsecondsSinceEpoch;
               if (includeFiles) {
                 var sum = 0;
-                var xor = sig ^ 0x9E3779B9;
+                var xor = 0x9E3779B9;
                 var count = 0;
                 for (final ent in Directory(subCanon).listSync(followLinks: false)) {
                   if (ent is! File) continue;
-                  if (++count > 1024) break;
+                  if (++count > 4096) break;
                   final fStat = ent.statSync();
                   final fh = ((ent.path.hashCode * 31 + fStat.size) * 31 + fStat.modified.microsecondsSinceEpoch) &
                       0x3FFFFFFF;
                   sum = (sum + fh) & 0x3FFFFFFF;
                   xor ^= fh;
                 }
-                final combined = ((sig ^ xor) + sum * 31 + count) & 0x3FFFFFFF;
+                final combined = (((sig * 31 + sum) ^ xor) + count) & 0x3FFFFFFF;
                 sig = combined == 0 ? 1 : combined;
               }
             }
@@ -236,6 +241,7 @@ void _syncUserMapshotsDirMtime(String gameKey) {
   if (prev == sig) return;
   _lastMapshotsMtimeUs[gameKey] = sig;
   if (prev == null) return;
+  _gameCacheGen[gameKey] = (_gameCacheGen[gameKey] ?? 0) + 1;
   final gamePrefix = '$gameKey:';
   _missCache.removeWhere((k) => k.startsWith(gamePrefix));
   _reqToResolved.removeWhere((k, v) => k.startsWith(gamePrefix));
@@ -246,6 +252,11 @@ void _syncUserMapshotsDirMtime(String gameKey) {
   for (final k in evictKeys) {
     _imageCache.remove(k)?.dispose();
   }
+  _queue.removeWhere((job) {
+    if (job.gameKey != gameKey) return false;
+    _completeWaiters(job.reqKey, null);
+    return true;
+  });
 }
 
 bool supportsMapPreviewGame(String game) {
@@ -358,6 +369,7 @@ Future<ui.Image?> loadMapPreview(
     userDataDir: _userDataDir,
     shippedDataDir: _shippedDataDir,
     gen: _cacheGen,
+    gameGen: _gameCacheGen[gameKey] ?? 0,
     startMs: DateTime.now().millisecondsSinceEpoch,
   );
   while (_queue.length >= _maxQueuedJobs) {
@@ -466,7 +478,7 @@ Future<SendPort?> _spawnWorker() async {
 Future<void> _pumpWorker() async {
   if (_activeJob != null || _queue.isEmpty) return;
   final job = _queue.removeFirst();
-  if (job.gen != _cacheGen) {
+  if (!_isJobFresh(job)) {
     _completeWaiters(job.reqKey, null);
     if (_queue.isNotEmpty) unawaited(_pumpWorker());
     return;
@@ -476,7 +488,7 @@ Future<void> _pumpWorker() async {
   if (!identical(_activeJob, job)) {
     return;
   }
-  if (sendPort == null || job.gen != _cacheGen) {
+  if (sendPort == null || !_isJobFresh(job)) {
     _activeJob = null;
     _completeWaiters(job.reqKey, null);
     if (_queue.isNotEmpty) unawaited(_pumpWorker());
@@ -505,7 +517,7 @@ void _onWorkerReply(Object? msg) {
   }
   _activeJob = null;
 
-  if (job.gen != _cacheGen) {
+  if (!_isJobFresh(job)) {
     _completeWaiters(job.reqKey, null);
     if (_queue.isNotEmpty) unawaited(_pumpWorker());
     return;
@@ -599,7 +611,7 @@ Future<void> _finishImageDecode(
         'game=${job.gameKey} map=${job.map} dirs=[$dirStr] hit=false source=$sourceKind entry=$entryDesc reason=decode_err size=0x0 ms=$ms err=$errStr',
       );
     }
-    if (job.gen == _cacheGen && sourceKind == 'mapshots' && job.skipCandidates.length < 16) {
+    if (_isJobFresh(job) && sourceKind == 'mapshots' && job.skipCandidates.length < 16) {
       final mapshotPrefix = '${job.gameKey}:mapshots/';
       if (resolvedKey.startsWith(mapshotPrefix)) {
         final failedCandidate = resolvedKey.substring(mapshotPrefix.length);
@@ -615,6 +627,7 @@ Future<void> _finishImageDecode(
             userDataDir: job.userDataDir,
             shippedDataDir: job.shippedDataDir,
             gen: job.gen,
+            gameGen: job.gameGen,
             startMs: job.startMs,
             skipCandidates: List<String>.unmodifiable(<String>[...job.skipCandidates, failedCandidate]),
           );
@@ -624,12 +637,12 @@ Future<void> _finishImageDecode(
         }
       }
     }
-    if (job.gen == _cacheGen) {
+    if (_isJobFresh(job)) {
       _completeWaiters(job.reqKey, null);
     }
     return;
   }
-  if (job.gen != _cacheGen) {
+  if (!_isJobFresh(job)) {
     img.dispose();
     _completeWaiters(job.reqKey, null);
     return;
@@ -793,6 +806,7 @@ void clearMapPreviewCache() {
   _userMapshotsDirCache.clear();
   _shippedMapshotsDirCache.clear();
   _lastMapshotsMtimeUs.clear();
+  _gameCacheGen.clear();
   _disposeWorker();
 }
 

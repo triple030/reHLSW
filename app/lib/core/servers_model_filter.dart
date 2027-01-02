@@ -961,6 +961,9 @@ mixin _ServersModelFilter on _ServersModelBase {
     final nextHideDead = dead ?? hideDead;
     final nextHideFake = fake ?? hideFake;
     final geoChanged = nextGeoRegion != fGeoRegion || nextGeoCountry != fGeoCountry;
+    if (geoRegion != null || geoCountry != null) {
+      _savedWardogsGeoRegion = '';
+    }
     final anyChanged = nextName != fName ||
         nextMap != fMap ||
         nextVersion != fVersion ||

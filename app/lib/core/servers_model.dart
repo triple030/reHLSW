@@ -275,6 +275,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
 
   // Filters (L2 to L11) plus global offline GeoIP region/country filter and WARDOGS modifier filters.
   String fName = '', fMap = '', fVersion = '', fMode = '', fGeoRegion = '', fGeoCountry = '';
+  String _savedWardogsGeoRegion = '';
 
   /// Counts the times the filters were emptied (another game, Reset): a text still being typed goes with them.
   int filterClears = 0;

@@ -375,6 +375,42 @@ void main() {
       );
       fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(badReceipt.toJson())));
       expect(failOv.recoverPending(gameDir), isFalse);
+
+      // Mismatched exePath directory (even when gameDir matches) is refused.
+      final badExeDirReceipt = Cod2xReceipt(
+        installId: id,
+        state: 'pending',
+        gameDir: gameDir,
+        exePath: r'C:\Other\CoD2\CoD2MP_s.exe',
+        origMilesSha256: sha256Hex(stockMiles),
+        originalPreexisted: false,
+        shimSha256: sha256Hex(cod2xProxy),
+        installedVersion: cod2xPinnedVersion,
+      );
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(badExeDirReceipt.toJson())));
+      expect(failOv.recoverPending(gameDir), isFalse);
+
+      // Non-stock origMilesSha256 receipt is refused.
+      final nonStockReceipt = Cod2xReceipt(
+        installId: id,
+        state: 'pending',
+        gameDir: gameDir,
+        exePath: exe,
+        origMilesSha256: 'a' * 64,
+        originalPreexisted: false,
+        shimSha256: sha256Hex(cod2xProxy),
+        installedVersion: cod2xPinnedVersion,
+      );
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(nonStockReceipt.toJson())));
+      expect(failOv.recoverPending(gameDir), isFalse);
+
+      // Unrecognized/oversized existing mss32.dll is NOT overwritten by rollback.
+      final customDll = Uint8List.fromList(List<int>.filled(1024, 0xCC));
+      fs.writeAtomic(r'C:\Games\CoD2\mss32_original.dll', stockMiles);
+      fs.writeAtomic(r'C:\Games\CoD2\mss32.dll', customDll);
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(pending.toJson())));
+      expect(failOv.recoverPending(gameDir), isFalse);
+      expect(fs.read(r'C:\Games\CoD2\mss32.dll', max: 1024 * 1024), customDll);
     });
   });
 
