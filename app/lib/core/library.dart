@@ -142,6 +142,9 @@ class AppLibrary {
     if (exe.isEmpty || exe.startsWith(r'\\') || exe.startsWith('//')) {
       return '';
     }
+    if (e.gameKey == 'callofduty2') {
+      return detectCod2Install(fs, exe).displayVersion;
+    }
     if (e.gameKey == 'callofduty4') {
       return detectCod4Install(
         fs,
@@ -774,15 +777,16 @@ class AppLibrary {
           changed++;
         }
       }
+      final isCod2 = e.gameKey == 'callofduty2';
       final isCod4 = e.gameKey == 'callofduty4';
-      if (!isCod4) {
+      if (!isCod2 && !isCod4) {
         if (!force && e.buildVersion != null && e.buildVersion!.isNotEmpty) {
           continue;
         }
         if (!force && e.buildVersion != null && !GameVersions.has(e.gameKey)) {
           continue;
         }
-      } else {
+      } else if (isCod4) {
         cod4AppData ??= inspectCod4AppData(fs, _localAppData);
       }
       final prev = e.buildVersion;

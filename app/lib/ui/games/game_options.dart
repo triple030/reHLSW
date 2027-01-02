@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import '../../core/cod2x_installer.dart';
 import '../../core/cod4x_installer.dart';
 import '../../core/desktop.dart';
 import '../../core/game_icon_import.dart';
@@ -25,6 +26,7 @@ import '../window/dialog_window.dart';
 import '../window/native_window.dart';
 import '../window/window_frame.dart';
 import '../window/window_timing.dart';
+import 'cod2x_dialogs.dart' show runCod2xInstallUi, runCod2xUninstallUi;
 import 'cod4x_dialogs.dart' show runCod4xInstallUi, runCod4xUninstallUi;
 
 /// Check runs: the window drawn into its own picture (with the shadow margins of a window, 40 28 40 56).
@@ -160,6 +162,9 @@ class _OptionsWindowSizeState extends State<_OptionsWindowSize> {
 const double _modernLaunchFieldHeight = 56.0;
 const double _oldLaunchFieldHeight = 52.0;
 
+bool _showCod2xOptionsRow(String gameKey, String exePath) =>
+    Platform.isWindows && gameKey == 'callofduty2' && exePath.trim().isNotEmpty;
+
 bool _showCod4xOptionsRow(String gameKey, String exePath) =>
     Platform.isWindows && gameKey == 'callofduty4' && exePath.trim().isNotEmpty;
 
@@ -169,6 +174,7 @@ Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
+  final cod2x = _showCod2xOptionsRow(o.preset?.key ?? '', d.exe);
   final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', d.exe);
   final params = o.params(JoinTemplates(lib.catalog));
   var h = 646.0;
@@ -180,7 +186,7 @@ Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   if (gold) {
     h += 32.0;
   }
-  if (cod4x) {
+  if (cod2x || cod4x) {
     h += 36.0;
   }
   if (isLauncherGame(o.preset) && !isLauncherOnlyGame(o.preset)) {
@@ -305,18 +311,74 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   late final TextEditingController _version = TextEditingController(text: _d.customVersion);
   late final JoinTemplates _templates = JoinTemplates(widget.lib.catalog);
   TemplateParam? _hoverParam;
+  bool _cod2xBusy = false;
+  String? _cod2xCacheKey;
+  Cod2xReceipt? _cod2xReceipt;
+  Cod2xTargetCheck? _cod2xCheck;
   bool _cod4xBusy = false;
   String? _cod4xCacheKey;
   Cod4xReceipt? _cod4xReceipt;
   Cod4xTargetCheck? _cod4xCheck;
 
-  LibraryEntry _cod4xTargetEntry() {
+  LibraryEntry _codOverlayTargetEntry() {
     final exe = _d.exe.trim();
     return LibraryEntry(id: widget.entry.id)
       ..gameKey = _d.preset?.key ?? widget.entry.gameKey
       ..exePath = exe
       ..path = pdir(exe)
       ..launchOptions = _options.text;
+  }
+
+  void _syncCod2xCache({bool force = false}) {
+    final presetKey = _d.preset?.key ?? '';
+    final exe = _d.exe.trim();
+    final show = _showCod2xOptionsRow(presetKey, exe);
+    final key = show ? '$presetKey|$exe' : '';
+    if (!force && key == _cod2xCacheKey) return;
+    _cod2xCacheKey = key;
+    if (!show) {
+      _cod2xReceipt = null;
+      _cod2xCheck = null;
+      return;
+    }
+    final target = _codOverlayTargetEntry();
+    final inst = Cod2xInstaller(library: widget.lib);
+    inst.recoverIfNeeded(target);
+    final receipt = inst.receiptFor(target);
+    _cod2xReceipt = receipt != null && receipt.isInstalled ? receipt : null;
+    _cod2xCheck = _cod2xReceipt == null ? inst.inspectEntry(target) : null;
+  }
+
+  Future<void> _runCod2xInstall() async {
+    if (_cod2xBusy) return;
+    final target = _codOverlayTargetEntry();
+    setState(() => _cod2xBusy = true);
+    try {
+      await runCod2xInstallUi(context, widget.lib, target);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cod2xBusy = false;
+          _syncCod2xCache(force: true);
+        });
+      }
+    }
+  }
+
+  Future<void> _runCod2xUninstall() async {
+    if (_cod2xBusy) return;
+    final target = _codOverlayTargetEntry();
+    setState(() => _cod2xBusy = true);
+    try {
+      await runCod2xUninstallUi(context, widget.lib, target);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cod2xBusy = false;
+          _syncCod2xCache(force: true);
+        });
+      }
+    }
   }
 
   void _syncCod4xCache({bool force = false}) {
@@ -331,7 +393,7 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
       _cod4xCheck = null;
       return;
     }
-    final target = _cod4xTargetEntry();
+    final target = _codOverlayTargetEntry();
     final inst = Cod4xInstaller(library: widget.lib);
     inst.recoverIfNeeded(target);
     final receipt = inst.receiptFor(target);
@@ -341,7 +403,7 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
 
   Future<void> _runCod4xInstall() async {
     if (_cod4xBusy) return;
-    final target = _cod4xTargetEntry();
+    final target = _codOverlayTargetEntry();
     setState(() => _cod4xBusy = true);
     try {
       await runCod4xInstallUi(context, widget.lib, target);
@@ -357,7 +419,7 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
 
   Future<void> _runCod4xUninstall() async {
     if (_cod4xBusy) return;
-    final target = _cod4xTargetEntry();
+    final target = _codOverlayTargetEntry();
     setState(() => _cod4xBusy = true);
     try {
       await runCod4xUninstallUi(context, widget.lib, target);
@@ -375,6 +437,7 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   void initState() {
     super.initState();
     widget.lib.changed.addListener(_libraryChanged);
+    _syncCod2xCache(force: true);
     _syncCod4xCache(force: true);
   }
 
@@ -608,6 +671,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final e = widget.entry;
     // the Half-Life engine only: every A2S game has the family goldsrc (Arma 3 would show a Half-Life version)
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
+    _syncCod2xCache();
+    final showCod2x = _showCod2xOptionsRow(_d.preset?.key ?? '', _d.exe);
+    final cod2xReceipt = _cod2xReceipt;
+    final cod2xCheck = _cod2xCheck;
     _syncCod4xCache();
     final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', _d.exe);
     final cod4xReceipt = _cod4xReceipt;
@@ -820,6 +887,32 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
                                 onTap: GameOptionsBody.openUserGames,
                               ),
                       ),
+                    if (showCod2x)
+                      labelled(
+                        'CoD2x client:',
+                        cod2xReceipt != null
+                            ? SkinButton(
+                                key: const ValueKey<String>('options:cod2x-remove'),
+                                label: 'Remove CoD2x...',
+                                onTap: _cod2xBusy ? null : () => unawaited(_runCod2xUninstall()),
+                              )
+                            : (cod2xCheck != null && cod2xCheck.canInstall
+                                ? SkinButton(
+                                    key: const ValueKey<String>('options:cod2x-install'),
+                                    label: 'Install CoD2x...',
+                                    onTap: _cod2xBusy ? null : () => unawaited(_runCod2xInstall()),
+                                  )
+                                : Label(
+                                    cod2xCheck?.status == Cod2xTargetStatus.alreadyInstalled
+                                        ? 'Installed'
+                                        : (cod2xCheck?.exeKind == Cod2ExeKind.legacy
+                                            ? 'Requires Patch 1.3'
+                                            : 'Manual setup (GitHub)'),
+                                    key: const ValueKey<String>('options:cod2x-status'),
+                                    style: t.secondary,
+                                    color: c.textMuted,
+                                  )),
+                      ),
                     if (showCod4x)
                       labelled(
                         'CoD4X client:',
@@ -943,6 +1036,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final k = OldInk.of(context, look);
     final e = widget.entry;
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
+    _syncCod2xCache();
+    final showCod2x = _showCod2xOptionsRow(_d.preset?.key ?? '', _d.exe);
+    final cod2xReceipt = _cod2xReceipt;
+    final cod2xCheck = _cod2xCheck;
     _syncCod4xCache();
     final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', _d.exe);
     final cod4xReceipt = _cod4xReceipt;
@@ -1169,6 +1266,47 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
                   : OldButton('Add a version...', key: const ValueKey<String>('options:add-version'), look: look, onTap: GameOptionsBody.openUserGames),
             ),
           ],
+          if (showCod2x) ...<Widget>[
+            gap(8),
+            row(
+              'CoD2x client:',
+              cod2xReceipt != null
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: OldButton(
+                        'Remove CoD2x...',
+                        key: const ValueKey<String>('options:cod2x-remove'),
+                        look: look,
+                        onTap: _cod2xBusy ? null : () => unawaited(_runCod2xUninstall()),
+                      ),
+                    )
+                  : (cod2xCheck != null && cod2xCheck.canInstall
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: OldButton(
+                            'Install CoD2x...',
+                            key: const ValueKey<String>('options:cod2x-install'),
+                            look: look,
+                            onTap: _cod2xBusy ? null : () => unawaited(_runCod2xInstall()),
+                          ),
+                        )
+                      : Align(
+                          alignment: Alignment.centerLeft,
+                          child: OldText(
+                            cod2xCheck?.status == Cod2xTargetStatus.alreadyInstalled
+                                ? 'Installed'
+                                : (cod2xCheck?.exeKind == Cod2ExeKind.legacy
+                                    ? 'Requires Patch 1.3'
+                                    : 'Manual setup (GitHub)'),
+                            key: const ValueKey<String>('options:cod2x-status'),
+                            look: look,
+                            color: k.dim,
+                            size: 11,
+                          ),
+                        )),
+              24,
+            ),
+          ],
           if (showCod4x) ...<Widget>[
             gap(8),
             row(
@@ -1366,6 +1504,7 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
+  final cod2x = _showCod2xOptionsRow(o.preset?.key ?? '', d.exe);
   final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', d.exe);
   final params = o.params(JoinTemplates(lib.catalog));
   final pad = oldOptionsPad(look);
@@ -1383,7 +1522,7 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
   if (gold) {
     h += 8 + 24;
   }
-  if (cod4x) {
+  if (cod2x || cod4x) {
     h += 8 + 24;
   }
   if (params.isNotEmpty) {

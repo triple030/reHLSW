@@ -4,6 +4,7 @@ library;
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
+import '../library/cod2_detection.dart';
 import '../library/cod4_detection.dart';
 import '../library/library_fs.dart' show inSteamApps, pdir;
 import '../query/arma3.dart' show Arma3JoinAction, Arma3JoinDecision;
@@ -151,13 +152,14 @@ class JoinRow {
       this.joinCode = '',
       this.folder = '',
       this.proto = 0,
+      this.cod2Proto = 0,
       this.cod4Proto = 0,
       this.version = '',
       this.entryId = '',
       this.rehldsWon,
       this.punkBuster});
   final String host, game, title, invite, joinCode, folder, version;
-  final int port, qport, players, max, proto, cod4Proto, bots;
+  final int port, qport, players, max, proto, cod2Proto, cod4Proto, bots;
   final int? humans;
   final bool online, locked, botsByServer;
 
@@ -192,6 +194,7 @@ class JoinRow {
     bool botsByServer = false,
     bool? punkBuster,
     String? version,
+    int? cod2Proto,
     int? cod4Proto,
   }) =>
       JoinRow(
@@ -211,12 +214,23 @@ class JoinRow {
         joinCode: joinCode,
         folder: folder,
         proto: proto,
+        cod2Proto: (cod2Proto != null && cod2Proto > 0) ? cod2Proto : this.cod2Proto,
         cod4Proto: (cod4Proto != null && cod4Proto > 0) ? cod4Proto : this.cod4Proto,
         version: (version != null && version.isNotEmpty) ? version : this.version,
         entryId: entryId,
         rehldsWon: rehldsWon,
         punkBuster: punkBuster ?? this.punkBuster,
       );
+}
+
+/// Dedicated CoD2-only protocol helper (never populates `ServerRecord.proto`).
+int cod2ProtocolOf(JoinRow r, {Map<String, String>? raw}) {
+  if (raw != null) {
+    final fromRaw = cod2ProtocolFromVersion('', raw: raw);
+    if (fromRaw > 0) return fromRaw;
+  }
+  if (r.cod2Proto > 0) return r.cod2Proto;
+  return cod2ProtocolFromVersion(r.version);
 }
 
 /// Dedicated CoD4-only protocol helper (never populates `ServerRecord.proto`).
@@ -240,6 +254,7 @@ class QuickAnswer {
     this.botsByServer = false,
     this.punkBuster,
     this.version,
+    this.cod2Proto = 0,
     this.cod4Proto = 0,
   });
   final int players, max;
@@ -249,6 +264,7 @@ class QuickAnswer {
   final bool botsByServer;
   final bool? punkBuster;
   final String? version;
+  final int cod2Proto;
   final int cod4Proto;
 }
 
@@ -330,6 +346,8 @@ class JoinFlow {
     this.isSteamAppRunning,
     this.vrisingPersistenceVersion,
     this.dirExists,
+    this.inspectCod2,
+    this.installCod2x,
     this.inspectCod4,
     this.installCod4x,
     this.windows = true,
@@ -378,6 +396,13 @@ class JoinFlow {
   final int Function(String? entryDir)? vrisingPersistenceVersion;
 
   final bool Function(String dirPath)? dirExists;
+
+  /// Live local CoD2 binary and CoD2x proxy detector (null on Web Lite).
+  final Cod2InstallInfo? Function(JoinEntry e)? inspectCod2;
+
+  /// Optional Windows 1-click CoD2x overlay installer hook invoked from the CoD2x pre-launch prompt.
+  /// Returns true when CoD2x was installed and the join should proceed after re-detection.
+  Future<bool> Function(JoinEntry e, Cod2InstallInfo info)? installCod2x;
 
   /// Live local CoD4 binary, CoD4X shim, and PunkBuster detector (null on Web Lite).
   final Cod4InstallInfo? Function(JoinEntry e)? inspectCod4;
@@ -482,6 +507,7 @@ class JoinFlow {
           botsByServer: a.botsByServer,
           punkBuster: a.punkBuster,
           version: a.version,
+          cod2Proto: a.cod2Proto,
           cod4Proto: a.cod4Proto,
         );
       }
@@ -871,6 +897,71 @@ class JoinFlow {
       }
       var isCod4x = false;
       var autoCod4Pb = false;
+      if (d.key == 'callofduty2' && inspectCod2 != null) {
+        var info = inspectCod2!(resolved);
+        if (info != null) {
+          final cod2Proto = cod2ProtocolOf(r);
+          if (cod2Proto == 120 && !info.cod2xActive) {
+            if (info.exeKind == Cod2ExeKind.legacy) {
+              final remKey = 'join.cod2.legacy.120.${resolved.id}';
+              if (settings[remKey] != '1') {
+                final msg =
+                    'This server requires CoD2x (Protocol 120). Your Call of Duty 2 installation is version ${info.exeVersion}. Install Activision Patch 1.3 and CoD2x to join this server.';
+                final (b, rem) = await ui.askRemember(
+                  'Call of Duty 2 update required',
+                  msg,
+                  const ['Open CoD2x GitHub', startAnyway, 'Cancel'],
+                );
+                if (stale()) return const JoinOutcome('cancel');
+                if (b == 'Open CoD2x GitHub') {
+                  final err = await launcher.open(cod2xReleasePageUrl);
+                  log.log('Join (CoD2x download): $cod2xReleasePageUrl -> ${err ?? 'opened'}');
+                  return err == null ? const JoinOutcome('url', cod2xReleasePageUrl) : JoinOutcome('failed', err);
+                }
+                if (b != startAnyway) return const JoinOutcome('cancel');
+                if (rem) settings[remKey] = '1';
+              }
+            } else if (info.exeKind == Cod2ExeKind.stock13) {
+              final remKey = 'join.cod2.cod2x.120.${resolved.id}';
+              if (settings[remKey] != '1') {
+                final canOneClick = windows && installCod2x != null && info.isCod2xInstallEligible;
+                final buttons = <String>[
+                  if (canOneClick) 'Install CoD2x',
+                  'Open CoD2x GitHub',
+                  startAnyway,
+                  'Cancel',
+                ];
+                const msg =
+                    'This server requires CoD2x (Protocol 120). Your selected Call of Duty 2 installation is Stock 1.3 (Protocol 118).';
+                final (b, rem) = await ui.askRemember('CoD2x required', msg, buttons);
+                if (stale()) return const JoinOutcome('cancel');
+                if (b == 'Install CoD2x' && canOneClick) {
+                  bool ok;
+                  try {
+                    ok = await installCod2x!(resolved, info);
+                  } on Object {
+                    return const JoinOutcome('failed', 'CoD2x installation could not be verified.');
+                  }
+                  if (stale() || !ok) return const JoinOutcome('cancel');
+                  final refreshed = inspectCod2!(resolved);
+                  if (refreshed == null || !refreshed.cod2xActive) {
+                    return const JoinOutcome('failed', 'CoD2x installation could not be verified.');
+                  }
+                  info = refreshed;
+                } else if (b == 'Open CoD2x GitHub') {
+                  final err = await launcher.open(cod2xReleasePageUrl);
+                  log.log('Join (CoD2x download): $cod2xReleasePageUrl -> ${err ?? 'opened'}');
+                  return err == null ? const JoinOutcome('url', cod2xReleasePageUrl) : JoinOutcome('failed', err);
+                } else if (b == startAnyway) {
+                  if (rem) settings[remKey] = '1';
+                } else {
+                  return const JoinOutcome('cancel');
+                }
+              }
+            }
+          }
+        }
+      }
       if (d.key == 'callofduty4' && inspectCod4 != null) {
         var info = inspectCod4!(resolved);
         if (info != null) {
@@ -1117,6 +1208,16 @@ class JoinFlow {
         return b == chooseExecutable ? _pickExe(r, pw) : const JoinOutcome('cancel');
       }
       cands = fit;
+    }
+    if (d.key == 'callofduty2' && cands.length > 1 && inspectCod2 != null) {
+      final cod2Proto = cod2ProtocolOf(r);
+      if (cod2Proto == 120) {
+        final activeCod2x = <JoinEntry>[
+          for (final e in cands)
+            if (inspectCod2!(e)?.cod2xActive == true) e,
+        ];
+        if (activeCod2x.isNotEmpty) cands = activeCod2x;
+      }
     }
     if (d.key == 'callofduty4' && cands.length > 1 && inspectCod4 != null) {
       final cod4Proto = cod4ProtocolOf(r);

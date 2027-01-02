@@ -48,6 +48,9 @@ Taken from each game's own files, using the 16x16 frame where available or scali
 - DeFRaG (optional mod of Quake 3): `defrag_1.91.31.zip` from https://q3defrag.org/files/defrag/ (also linked from https://defrag.racing/downloads), pinned by SHA-256 (size 4029595). Downloaded at install time.
 - oDFe (optional client of Quake 3, `quake3.yml`): manual-only link (`manual: yes`) to https://github.com/Defrag-racing/oDFe/releases (GPL v2, DeFRaG engine on Quake3e). Rolling builds are not pinned or downloaded automatically.
 - ioquakezero (client of Quake Live, `quakelive.yml`): manual-only link (`manual: yes`) to https://github.com/foressssst/quakezero/releases (GPL v2, open-source Quake Live engine on ioquake3). Releases ship setup programs rather than portable zips, so reHLSW links to GitHub releases for manual download. Quake Live data (`pak00.pk3`) stays the user's own Steam copy.
+- CoD2x 1.4.6.8 Windows opt-in overlay (`packages/rehlsw_core/lib/src/library/cod2x_assets.dart`, downloaded directly from official GitHub Releases only after explicit user consent, never bundled or mirrored):
+  - `CoD2x_1.4.6.8_windows.zip` from https://github.com/callofduty2x/CoD2x/releases/tag/v1.4.6.8 (2577745 bytes, SHA-256 `c33f52037e67eaa948746a93967d27d8c70ab58623abab48d07803600a6a8555`).
+  - Only the proxy `mss32.dll` is extracted and installed (6206990 bytes, SHA-256 `b994ae0ee542490bb16f28a217c4914da7fdea413232d4e43d1e28ff46917cac`). The user's own verified Stock 1.3 Miles `mss32.dll` (370688 bytes, SHA-256 `7855b8fbae917cb8449f2d4361ab61b5ecec4df0a11130d797cb0aa99b4260ea`) is backed up to `mss32_original.dll` for reversible removal. CoD2x's built-in updater (`master.cod2x.me/api/updater/check`) may update `mss32.dll` in place on launch outside reHLSW download verification (disclosed before installation).
 - CoD4X 21.8 Windows opt-in overlay (`packages/rehlsw_core/lib/src/library/cod4x_assets.dart`, downloaded directly from official GitHub Releases only after explicit user consent, never bundled or mirrored):
   - `mss32.dll` from https://github.com/callofduty4x/CoD4x-mss (tag `1.0.2`, MIT, 87040 bytes, SHA-256 `58c1fd0ccfd27b88675375232d3ae3a45a55f3d18b2c210d0d3c20f7854c08c5`)
   - `launcher.dll` from https://github.com/callofduty4x/CoD4x-launcher (tag `1.1.3`, MIT, 2165248 bytes, SHA-256 `61b43581397d7be1b6002cc37fae5d4ed12e88e037550c7053db312a5a342c08`)
@@ -101,6 +104,7 @@ Probe results, dates, and source pointers collected while maintaining `data/game
 - `games/callofduty.yml`, `- gamename: main`: 1.1 to 1.5 CoDExtended servers (probed 2026-12-02: 22 of 123).
 - `games/callofduty2.yml`, `- cod2master.activision.com:20710/120`: probed 2026-12-01 (131 servers).
 - `games/callofduty2.yml`, `- master.cod.pm:20710/118`: probed 2026-12-02 (11 servers absent from Activision master).
+- `games/callofduty2.yml`, `- master.cod2x.me:20710/120`: CoD2x community master server (protocols 115, 117, 118, 119, 120).
 - `games/callofduty4.yml`, `- cod4master.activision.com:20810/1`: probed 2026-12-01.
 - `games/callofduty4.yml`, `- master.cod.pm:20810/6`: probed 2026-12-02 (19 servers absent from Activision master).
 - `games/callofduty4.yml`, `- ki: .*`: `getinfo` answers of CoD4 X servers that ignore `getstatus` (probed 2026-12-02).

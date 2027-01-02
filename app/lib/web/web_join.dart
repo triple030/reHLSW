@@ -40,6 +40,7 @@ class JoinController {
   final WebJoinFlow flow = WebJoinFlow();
 
   Future<void> Function(GameDef game, {String client})? installClient;
+  Future<bool> Function(JoinEntry entry, Cod2InstallInfo info)? installCod2x;
   Future<bool> Function(JoinEntry entry, Cod4InstallInfo info)? installCod4x;
   String Function(String host, int port)? carrierOf;
   void Function(ListRow row, LiveResult live)? onRetryDetail;

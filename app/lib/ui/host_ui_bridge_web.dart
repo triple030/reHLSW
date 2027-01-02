@@ -84,6 +84,8 @@ void openGameOptions(
 }) => _none();
 Future<(String, bool)?> showLauncherChoice(BuildContext context, String game) => _none();
 Future<(String, bool)> showVersionQuestion(BuildContext context, String title, String text, List<String> buttons) => _none();
+bool get isWindowsCod2xHost => false;
+Future<bool> runCod2xInstallUi(BuildContext context, AppLibrary library, LibraryEntry entry) async => false;
 bool get isWindowsCod4xHost => false;
 Future<bool> runCod4xInstallUi(BuildContext context, AppLibrary library, LibraryEntry entry) async => false;
 

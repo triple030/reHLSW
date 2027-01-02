@@ -532,6 +532,10 @@ class JoinController {
   /// Opens the install window of the free client of a game and ends when it closes (J13a); null: there is none.
   Future<void> Function(GameDef game, {String client})? installClient;
 
+  /// Optional Windows 1-click CoD2x installer callback wired to [JoinFlow.installCod2x].
+  Future<bool> Function(JoinEntry entry, Cod2InstallInfo info)? get installCod2x => flow.installCod2x;
+  set installCod2x(Future<bool> Function(JoinEntry entry, Cod2InstallInfo info)? value) => flow.installCod2x = value;
+
   /// Optional Windows Stage 5 1-click CoD4X installer callback wired to [JoinFlow.installCod4x].
   Future<bool> Function(JoinEntry entry, Cod4InstallInfo info)? get installCod4x => flow.installCod4x;
   set installCod4x(Future<bool> Function(JoinEntry entry, Cod4InstallInfo info)? value) => flow.installCod4x = value;
@@ -678,6 +682,7 @@ class JoinController {
         (library == null
             ? null
             : (unwrapLibFs(library!.fs) is IoLibFs ? (String p) => Directory(p).existsSync() : library!.fs.dirExists)),
+    inspectCod2: library == null ? null : (e) => detectCod2Install(library!.fs, e.exe),
     inspectCod4: library == null
         ? null
         : (e) {
@@ -706,6 +711,7 @@ class JoinController {
           botsByServer: botsCertain(fresh.rec) || fresh.rec.bots > fresh.rec.players,
           punkBuster: fresh.rec.punkBuster,
           version: fresh.rec.version,
+          cod2Proto: cod2ProtocolFromVersion(fresh.rec.version, raw: fresh.rec.raw),
           cod4Proto: cod4ProtocolFromVersion(fresh.rec.version, raw: fresh.rec.raw),
         );
       }
@@ -721,6 +727,7 @@ class JoinController {
         botsByServer: botsCertain(f) || f.bots > f.players,
         punkBuster: f.punkBuster,
         version: f.version,
+        cod2Proto: cod2ProtocolFromVersion(f.version, raw: f.raw),
         cod4Proto: cod4ProtocolFromVersion(f.version, raw: f.raw),
       );
     },
@@ -978,6 +985,7 @@ class JoinController {
       joinCode: r.rec.joinCode,
       folder: r.rec.folder,
       proto: r.rec.proto,
+      cod2Proto: cod2ProtocolFromVersion(r.rec.version, raw: r.rec.raw),
       cod4Proto: cod4ProtocolFromVersion(r.rec.version, raw: r.rec.raw),
       version: r.rec.version,
       rehldsWon: r.rec.rehldsWon,
@@ -1155,7 +1163,7 @@ class JoinController {
       _watch(r, chosenEntry: chosenEntry);
     }
     // 07 J16c: Steam store/install pages and external download links are not game starts
-    final isExternalDownload = out.kind == 'url' && out.detail == cod4xDownloadUrl;
+    final isExternalDownload = out.kind == 'url' && (out.detail == cod4xDownloadUrl || out.detail == cod2xReleasePageUrl);
     final handedOver = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out) && !isExternalDownload;
     int? launchId;
     if (handedOver) {
@@ -1923,7 +1931,9 @@ class JoinController {
         ? 'Opened in Steam.'
         : (o.detail == cod4xDownloadUrl
             ? 'Opened $cod4xDownloadUrl'
-            : 'Opened ${o.detail == 'store' || o.detail.startsWith('steam://store') ? 'the Steam store' : (r.rec.game.isEmpty ? 'the game' : r.rec.game)} for ${r.address}'),
+            : (o.detail == cod2xReleasePageUrl
+                ? 'Opened $cod2xReleasePageUrl'
+                : 'Opened ${o.detail == 'store' || o.detail.startsWith('steam://store') ? 'the Steam store' : (r.rec.game.isEmpty ? 'the game' : r.rec.game)} for ${r.address}')),
     'launcher' => 'Launcher opened, ${r.address} is in the clipboard',
     'autoRetry' => 'Server is full - joining when a slot is free',
     'missing' => '${r.rec.game.isEmpty ? 'This game' : r.rec.game} is not in your games yet.',

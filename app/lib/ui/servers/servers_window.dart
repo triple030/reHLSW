@@ -179,6 +179,18 @@ class _ServersWindowState extends State<ServersWindow> with WidgetsBindingObserv
     library: widget.library,
   )
     ..carrierOf = ((h, p) => widget.model.net.carrierOf(h, p))
+    ..installCod2x = (widget.library == null || !isWindowsCod2xHost)
+        ? null
+        : (entry, info) async {
+            if (!mounted) {
+              return false;
+            }
+            final libEntry = widget.library!.lib.byId(entry.id);
+            if (libEntry == null || libEntry.gameKey != 'callofduty2') {
+              return false;
+            }
+            return runCod2xInstallUi(context, widget.library!, libEntry);
+          }
     ..installCod4x = (widget.library == null || !isWindowsCod4xHost)
         ? null
         : (entry, info) async {

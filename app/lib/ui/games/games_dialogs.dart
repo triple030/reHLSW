@@ -85,7 +85,14 @@ Future<(String, bool)?> showLauncherChoice(BuildContext context, String game) {
 }
 
 int _versionQuestionPrimaryIndex(List<String> buttons) {
-  for (final preferred in const <String>['Choose other version', 'Install CoD4X', 'Open cod4x.ovh', 'Start anyway']) {
+  for (final preferred in const <String>[
+    'Choose other version',
+    'Install CoD2x',
+    'Open CoD2x GitHub',
+    'Install CoD4X',
+    'Open cod4x.ovh',
+    'Start anyway',
+  ]) {
     final idx = buttons.indexOf(preferred);
     if (idx >= 0) return idx;
   }
