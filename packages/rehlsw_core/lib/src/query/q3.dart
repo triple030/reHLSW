@@ -171,6 +171,15 @@ bool _locked(Map<String, String> kv) =>
     iOf(kv, 'isPrivate') == 1 ||
     sOf(kv, 'isPrivate').trim().toLowerCase() == 'true';
 
+/// Parses nullable Q3/CoD `sv_punkbuster` state (`true`/`false`/`null` when omitted or unknown).
+bool? _q3PunkBuster(Map<String, String> kv) {
+  final v = sOf(kv, 'sv_punkbuster').trim().toLowerCase();
+  if (v.isEmpty) return null;
+  if (v == '1' || v == 'true' || v == 'yes' || v == 'on') return true;
+  if (v == '0' || v == 'false' || v == 'no' || v == 'off') return false;
+  return null;
+}
+
 bool _hasQ3Header(String t, String kind) {
   final nl = t.indexOf('\n');
   var head = nl < 0 ? t : t.substring(0, nl);
@@ -444,6 +453,7 @@ ServerRecord _buildQ3StatusRecord(
         ? (sOf(kv, 'gamename').isNotEmpty ? sOf(kv, 'gamename') : sOf(kv, 'version'))
         : '',
     rosterHash: q3RosterHash([for (final p in parsed.players) (p.score, p.name)]),
+    punkBuster: _q3PunkBuster(kv),
   );
 }
 
@@ -510,6 +520,7 @@ class Quake3Family extends QueryFamily {
       raw: kv,
       desc: sOf(kv, 'gamename'),
       infoOnly: !hasVer,
+      punkBuster: _q3PunkBuster(kv),
     );
   }
 

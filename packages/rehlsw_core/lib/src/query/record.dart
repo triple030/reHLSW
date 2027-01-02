@@ -63,6 +63,7 @@ class ServerRecord {
     this.verifiedMap = '',
     this.spoofFlags = 0,
     this.verdictExpiresAt,
+    this.punkBuster,
   });
 
   final String name, game;
@@ -114,6 +115,9 @@ class ServerRecord {
   /// Hard Unix-second expiry timestamp (`vx` in static feed v1) for [verifiedHumans] and [verifiedMap].
   final int? verdictExpiresAt;
 
+  /// Explicit PunkBuster state reported by Q3/CoD `sv_punkbuster` (`true` = enabled, `false` = disabled, `null` = unknown).
+  final bool? punkBuster;
+
   ServerRecord copyWith({
     String? name,
     String? game,
@@ -151,6 +155,7 @@ class ServerRecord {
     String? verifiedMap,
     int? spoofFlags,
     Object? verdictExpiresAt = _unset,
+    Object? punkBuster = _unset,
   }) =>
       ServerRecord(
         name: name ?? this.name,
@@ -189,6 +194,7 @@ class ServerRecord {
         verifiedMap: verifiedMap ?? this.verifiedMap,
         spoofFlags: spoofFlags ?? this.spoofFlags,
         verdictExpiresAt: identical(verdictExpiresAt, _unset) ? this.verdictExpiresAt : verdictExpiresAt as int?,
+        punkBuster: identical(punkBuster, _unset) ? this.punkBuster : punkBuster as bool?,
       );
 
   /// Every text cleaned and cut to its field (02-queries rule 84).
@@ -303,6 +309,7 @@ class ServerRecord {
       if (verifiedMap.isNotEmpty) 'verifiedMap': verifiedMap,
       if (spoofFlags > 0) 'spoofFlags': spoofFlags,
       if (verdictExpiresAt != null && verdictExpiresAt! > 0) 'verdictExpiresAt': verdictExpiresAt,
+      if (punkBuster != null) 'punkBuster': punkBuster,
     };
   }
 }

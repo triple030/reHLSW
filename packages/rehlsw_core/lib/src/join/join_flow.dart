@@ -4,6 +4,7 @@ library;
 
 import '../catalog/catalog.dart';
 import '../catalog/game_def.dart';
+import '../library/cod4_detection.dart';
 import '../library/library_fs.dart' show inSteamApps, pdir;
 import '../query/arma3.dart' show Arma3JoinAction, Arma3JoinDecision;
 import '../query/rehldswon.dart';
@@ -150,11 +151,13 @@ class JoinRow {
       this.joinCode = '',
       this.folder = '',
       this.proto = 0,
+      this.cod4Proto = 0,
       this.version = '',
       this.entryId = '',
-      this.rehldsWon});
+      this.rehldsWon,
+      this.punkBuster});
   final String host, game, title, invite, joinCode, folder, version;
-  final int port, qport, players, max, proto, bots;
+  final int port, qport, players, max, proto, cod4Proto, bots;
   final int? humans;
   final bool online, locked, botsByServer;
 
@@ -163,6 +166,9 @@ class JoinRow {
 
   /// reHLDSWON accepted protocols and clients from `A2S_RULES` / legacy `rules`.
   final RehldsWonInfo? rehldsWon;
+
+  /// Explicit PunkBuster state (`true` = enabled, `false` = disabled, `null` = unknown).
+  final bool? punkBuster;
 
   int get effectiveHumans => humans ?? players;
 
@@ -177,36 +183,73 @@ class JoinRow {
   String get playersText => '$players / $max';
   String get at => '$host:$port';
 
-  JoinRow withLive(int players, int max, bool locked, {int? humans, int bots = 0, bool botsByServer = false}) => JoinRow(
-      host: host,
-      port: port,
-      qport: qport,
-      game: game,
-      title: title,
-      online: online,
-      locked: locked,
-      players: players,
-      max: max,
-      humans: humans,
-      bots: bots,
-      botsByServer: botsByServer,
-      invite: invite,
-      joinCode: joinCode,
-      folder: folder,
-      proto: proto,
-      version: version,
-      entryId: entryId,
-      rehldsWon: rehldsWon);
+  JoinRow withLive(
+    int players,
+    int max,
+    bool locked, {
+    int? humans,
+    int bots = 0,
+    bool botsByServer = false,
+    bool? punkBuster,
+    String? version,
+    int? cod4Proto,
+  }) =>
+      JoinRow(
+        host: host,
+        port: port,
+        qport: qport,
+        game: game,
+        title: title,
+        online: online,
+        locked: locked,
+        players: players,
+        max: max,
+        humans: humans,
+        bots: bots,
+        botsByServer: botsByServer,
+        invite: invite,
+        joinCode: joinCode,
+        folder: folder,
+        proto: proto,
+        cod4Proto: (cod4Proto != null && cod4Proto > 0) ? cod4Proto : this.cod4Proto,
+        version: (version != null && version.isNotEmpty) ? version : this.version,
+        entryId: entryId,
+        rehldsWon: rehldsWon,
+        punkBuster: punkBuster ?? this.punkBuster,
+      );
+}
+
+/// Dedicated CoD4-only protocol helper (never populates `ServerRecord.proto`).
+int cod4ProtocolOf(JoinRow r, {Map<String, String>? raw}) {
+  if (raw != null) {
+    final fromRaw = cod4ProtocolFromVersion('', raw: raw);
+    if (fromRaw > 0) return fromRaw;
+  }
+  if (r.cod4Proto > 0) return r.cod4Proto;
+  return cod4ProtocolFromVersion(r.version);
 }
 
 /// What the quick query before a join found (1.5 s); null = no answer.
 class QuickAnswer {
-  const QuickAnswer(this.players, this.max, this.password, {this.humans, this.bots = 0, this.botsByServer = false});
+  const QuickAnswer(
+    this.players,
+    this.max,
+    this.password, {
+    this.humans,
+    this.bots = 0,
+    this.botsByServer = false,
+    this.punkBuster,
+    this.version,
+    this.cod4Proto = 0,
+  });
   final int players, max;
   final bool password;
   final int? humans;
   final int bots;
   final bool botsByServer;
+  final bool? punkBuster;
+  final String? version;
+  final int cod4Proto;
 }
 
 class PasswordReply {
@@ -287,6 +330,8 @@ class JoinFlow {
     this.isSteamAppRunning,
     this.vrisingPersistenceVersion,
     this.dirExists,
+    this.inspectCod4,
+    this.installCod4x,
     this.windows = true,
   }) : templates = JoinTemplates(catalog);
 
@@ -333,6 +378,14 @@ class JoinFlow {
   final int Function(String? entryDir)? vrisingPersistenceVersion;
 
   final bool Function(String dirPath)? dirExists;
+
+  /// Live local CoD4 binary, CoD4X shim, and PunkBuster detector (null on Web Lite).
+  final Cod4InstallInfo? Function(JoinEntry e)? inspectCod4;
+
+  /// Optional Stage 5 1-click CoD4X overlay installer hook invoked from the CoD4X pre-launch prompt.
+  /// Returns true when CoD4X was installed and the join should proceed after re-detection.
+  final Future<bool> Function(JoinEntry e, Cod4InstallInfo info)? installCod4x;
+
   final bool windows;
 
   int _vrisingPersistenceVersion([JoinEntry? entry]) {
@@ -420,7 +473,19 @@ class JoinFlow {
         _asking.remove(r.at);
       }
       if (stale()) return const JoinOutcome('cancel');
-      if (a != null) r = r.withLive(a.players, a.max, a.password, humans: a.humans, bots: a.bots, botsByServer: a.botsByServer);
+      if (a != null) {
+        r = r.withLive(
+          a.players,
+          a.max,
+          a.password,
+          humans: a.humans,
+          bots: a.bots,
+          botsByServer: a.botsByServer,
+          punkBuster: a.punkBuster,
+          version: a.version,
+          cod4Proto: a.cod4Proto,
+        );
+      }
       log.log('Join: asked ${r.at} first -> ${a == null ? 'no answer, list values kept' : r.playersText + (r.locked ? ', password' : '')}');
       return connect(r, asked: true, pick: pick, chosen: chosen, isStale: isStale);
     }
@@ -506,7 +571,8 @@ class JoinFlow {
     password = resolvedPw;
     // J16: History and Recent hold the servers a start was made for, never a join that ended at a question
     final out = await _start(r, password, armaArg, pick, chosen, launcherDirect: launcherDirect, isStale: isStale);
-    final started = const {'started', 'url', 'launcher'}.contains(out.kind) ||
+    final started = const {'started', 'launcher'}.contains(out.kind) ||
+        (out.kind == 'url' && out.detail != cod4xDownloadUrl) ||
         (out.kind == 'steam' &&
             out.detail != 'store' &&
             out.detail != 'steam_store' &&
@@ -804,10 +870,112 @@ class JoinFlow {
       if (forceLocalExe && resolved.exe.trim().isNotEmpty) {
         resolved = resolved.copyWith(useSteam: false, direct: true);
       }
+      var isCod4x = false;
+      var autoCod4Pb = false;
+      if (d.key == 'callofduty4' && inspectCod4 != null) {
+        var info = inspectCod4!(resolved);
+        if (info != null) {
+          isCod4x = info.cod4xActive;
+          final cod4Proto = cod4ProtocolOf(r);
+          if (picked == null) {
+            if (info.exeKind == Cod4ExeKind.legacy && !info.hasCod4xShim && (cod4Proto == 0 || cod4Proto >= 6)) {
+              final remKey = 'join.cod4.legacy.${resolved.id}';
+              if (settings[remKey] != '1') {
+                final msg = info.exeVersion == '1.6'
+                    ? 'Your Call of Duty 4 installation is version 1.6. Install Activision Patch 1.7 to join this server.'
+                    : 'Your Call of Duty 4 installation is version ${info.exeVersion}. Install Activision Patch 1.6 and then Patch 1.7 to join this server.';
+                final (b, rem) = await ui.askRemember('Call of Duty 4 update required', msg, const [startAnyway, 'Cancel']);
+                if (stale() || b != startAnyway) return const JoinOutcome('cancel');
+                if (rem) settings[remKey] = '1';
+              }
+            } else if (cod4Proto >= 16 &&
+                !info.cod4xActive &&
+                (info.exeKind == Cod4ExeKind.retail17 || info.exeKind == Cod4ExeKind.steam18)) {
+              final remKey = 'join.cod4.cod4x.$cod4Proto';
+              if (settings[remKey] != resolved.id) {
+                final canOneClick = windows && installCod4x != null && info.isCod4xInstallEligible;
+                final buttons = <String>[
+                  if (canOneClick) 'Install CoD4X',
+                  'Open cod4x.ovh',
+                  startAnyway,
+                  'Cancel',
+                ];
+                final verLabel = info.exeKind == Cod4ExeKind.steam18 ? 'Steam 1.8' : 'Stock 1.7';
+                final msg =
+                    'This server requires CoD4X (Protocol $cod4Proto). Your selected Call of Duty 4 installation is $verLabel (Protocol 6).';
+                final (b, rem) = await ui.askRemember('CoD4X required', msg, buttons);
+                if (stale()) return const JoinOutcome('cancel');
+                if (b == 'Install CoD4X' && canOneClick) {
+                  bool ok;
+                  try {
+                    ok = await installCod4x!(resolved, info);
+                  } on Object {
+                    return const JoinOutcome('failed', 'CoD4X installation could not be verified.');
+                  }
+                  if (stale() || !ok) return const JoinOutcome('cancel');
+                  final refreshed = inspectCod4!(resolved);
+                  if (refreshed == null || !refreshed.cod4xActive) {
+                    return const JoinOutcome('failed', 'CoD4X installation could not be verified.');
+                  }
+                  info = refreshed;
+                } else if (b == 'Open cod4x.ovh') {
+                  final err = await launcher.open(cod4xDownloadUrl);
+                  log.log('Join (CoD4X download): $cod4xDownloadUrl -> ${err ?? 'opened'}');
+                  return err == null ? const JoinOutcome('url', cod4xDownloadUrl) : JoinOutcome('failed', err);
+                } else if (b == startAnyway) {
+                  if (rem) settings[remKey] = resolved.id;
+                } else {
+                  return const JoinOutcome('cancel');
+                }
+              }
+            } else if (cod4Proto == 6 &&
+                r.punkBuster == true &&
+                (info.cod4xActive || info.exeKind != Cod4ExeKind.unknown)) {
+              final userSetPb = hasCod4DvarOption(resolved.launchOptions, 'cl_punkbuster') ||
+                  hasCod4DvarOption(resolved.joinExtra, 'cl_punkbuster') ||
+                  hasCod4DvarOption(resolved.connectArgs, 'cl_punkbuster');
+              if (info.cod4xActive) {
+                final remKey = 'join.cod4.pb.cod4x.${resolved.id}';
+                if (settings[remKey] != '1') {
+                  const msg =
+                      'This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks.';
+                  final (b, rem) = await ui.askRemember('PunkBuster required', msg, const [startAnyway, 'Cancel']);
+                  if (stale() || b != startAnyway) return const JoinOutcome('cancel');
+                  if (rem) settings[remKey] = '1';
+                }
+              } else if (info.hasPbConflict) {
+                final remKey = 'join.cod4.pb.outdated.${resolved.id}';
+                if (settings[remKey] != '1') {
+                  const msg =
+                      'This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\\PunkBuster\\COD4\\pb overrides your game PunkBuster files, so the server may kick you.';
+                  final (b, rem) = await ui.askRemember('PunkBuster outdated', msg, const [startAnyway, 'Cancel']);
+                  if (stale() || b != startAnyway) return const JoinOutcome('cancel');
+                  if (rem) settings[remKey] = '1';
+                }
+              } else if (info.pbMissingOrOutdated) {
+                final remKey = 'join.cod4.pb.missing.${resolved.id}';
+                if (settings[remKey] != '1') {
+                  const msg =
+                      'This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you.';
+                  final (b, rem) = await ui.askRemember('PunkBuster required', msg, const [startAnyway, 'Cancel']);
+                  if (stale() || b != startAnyway) return const JoinOutcome('cancel');
+                  if (rem) settings[remKey] = '1';
+                }
+              } else if (info.exeKind == Cod4ExeKind.retail17 &&
+                  (!info.hasCod4xShim || info.legacyModeSet) &&
+                  info.hasModernPb &&
+                  !userSetPb) {
+                autoCod4Pb = true;
+              }
+            }
+          }
+          isCod4x = info.cod4xActive;
+        }
+      }
       final mod = r.folder.isNotEmpty ? r.folder : templates.defaultMod(d);
       final xash = isXash3dEntry(resolved);
       final joinHost = (resolvedIp != null && (d.steamRun || steamRuns(d) || steamNoConnect.contains(d.key))) ? resolvedIp : r.host;
-      final args = withRehldsWonArgs(
+      var args = withRehldsWonArgs(
         d,
         resolved,
         withGoldSrcMod(
@@ -836,12 +1004,27 @@ class JoinFlow {
         rehldsWon: r.rehldsWon,
         dirExists: dirExists,
       );
+      if (autoCod4Pb && args.isNotEmpty) {
+        final ci = args.indexWhere((a) => a.toLowerCase() == '+connect');
+        final at = ci >= 0 ? ci : args.length;
+        args = <String>[...args.take(at), '+set', 'cl_punkbuster', '1', ...args.skip(at)];
+      }
       if (args.isEmpty && d.key != 'vrising') {
         // no join known for this game: the address to type in, then the game starts (J9)
         await ui.note('Connect', noJoinKnown(d.name, r.host, r.port));
         if (stale()) return const JoinOutcome('cancel');
       }
-      return _go(resolved, args, pw, r, def: d, launcherDirect: launcherDirect, resolvedIp: resolvedIp, isStale: isStale);
+      return _go(
+        resolved,
+        args,
+        pw,
+        r,
+        def: d,
+        launcherDirect: launcherDirect,
+        resolvedIp: resolvedIp,
+        isCod4x: isCod4x,
+        isStale: isStale,
+      );
     }
 
     var cands = entriesFor(d);
@@ -936,6 +1119,26 @@ class JoinFlow {
       }
       cands = fit;
     }
+    if (d.key == 'callofduty4' && cands.length > 1 && inspectCod4 != null) {
+      final cod4Proto = cod4ProtocolOf(r);
+      if (cod4Proto >= 16) {
+        final activeCod4x = <JoinEntry>[
+          for (final e in cands)
+            if (inspectCod4!(e)?.cod4xActive == true) e,
+        ];
+        if (activeCod4x.isNotEmpty) cands = activeCod4x;
+      } else if (cod4Proto == 6 && r.punkBuster == true) {
+        final stockEntries = <JoinEntry>[
+          for (final e in cands)
+            if (() {
+              final info = inspectCod4!(e);
+              return info != null && info.exeKind == Cod4ExeKind.retail17 && !info.cod4xActive;
+            }())
+              e,
+        ];
+        if (stockEntries.isNotEmpty) cands = stockEntries;
+      }
+    }
     if (cands.length == 1) return go(cands[0]);
     final remembered = settings['join.pick.$game'];
     final rem = cands.where((e) => e.id == remembered).firstOrNull;
@@ -962,6 +1165,7 @@ class JoinFlow {
   /// Validates that a remembered `join.pick.<game>` entry is compatible with the server's mod [folder],
   /// so remembering a mod-specific entry (e.g. `-game svencoop40b`) cannot hijack a different mod or base server.
   bool _rememberedFitsFolder(JoinEntry e, String folder) {
+    if (e.gameKey.startsWith('callofduty')) return true;
     final sf = folder.trim().toLowerCase();
     if (sf.isEmpty) return true;
     final em = modOfLaunch(e.launchOptions).trim().toLowerCase();
@@ -1108,7 +1312,7 @@ class JoinFlow {
   void Function(String text)? notice;
 
   Future<JoinOutcome> _go(JoinEntry e, List<String> args, String pw, JoinRow r,
-      {GameDef? def, bool launcherDirect = false, String? resolvedIp, bool Function()? isStale}) async {
+      {GameDef? def, bool launcherDirect = false, String? resolvedIp, bool isCod4x = false, bool Function()? isStale}) async {
     bool stale() => isStale?.call() == true;
     if (stale()) return const JoinOutcome('cancel');
     // 08 G13c: Join servers with Steam (or never set on a Steam copy) opens the Steam link; Game executable starts the program
@@ -1232,6 +1436,7 @@ class JoinFlow {
       windows: windows,
       steamClientExe: findSteamExe?.call(),
       warmRunning: warmRunning,
+      isCod4x: isCod4x,
     );
     if (!plan.canStart) {
       // No executable and no Steam launch URL: let the caller show the picker / Game required dialog.

@@ -1755,6 +1755,7 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
     verdictExpiresAt: j['verdictExpiresAt'] is int && (j['verdictExpiresAt'] as int) > 0
         ? j['verdictExpiresAt'] as int
         : null,
+    punkBuster: j['punkBuster'] is bool ? j['punkBuster'] as bool : null,
   ).cleaned();
 }
 

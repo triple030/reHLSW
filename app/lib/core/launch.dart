@@ -11,12 +11,29 @@ import 'servers_model.dart';
 void Function(LibraryEntry e, StartPlan plan)? onGameStarted;
 
 /// The planned start of a library entry without a server (07 J10b): the program, the Steam link, or the reason.
-StartPlan launchPlanOf(AppLibrary lib, LibraryEntry e, {bool? windows, String? steamClientExe}) => planStart(
-  joinEntryOf(e, clients: lib.clients),
-  def: lib.catalog.byKey(e.gameKey),
-  windows: windows ?? Platform.isWindows,
-  steamClientExe: steamClientExe,
-);
+StartPlan launchPlanOf(
+  AppLibrary lib,
+  LibraryEntry e, {
+  bool? windows,
+  String? steamClientExe,
+  String? localAppData,
+}) {
+  final win = windows ?? Platform.isWindows;
+  final isCod4x = e.gameKey == 'callofduty4' &&
+      detectCod4Install(
+        lib.fs,
+        e.exePath,
+        localAppData: localAppData ?? (win ? (Platform.environment['LOCALAPPDATA'] ?? '') : ''),
+        launchOptions: '${e.launchOptions} ${e.joinExtra}',
+      ).cod4xActive;
+  return planStart(
+    joinEntryOf(e, clients: lib.clients),
+    def: lib.catalog.byKey(e.gameKey),
+    windows: win,
+    steamClientExe: steamClientExe,
+    isCod4x: isCod4x,
+  );
+}
 
 /// Launch: the one way a game starts without a server, from every menu and window. null = started, else the reason.
 Future<String?> launchEntry(AppLibrary lib, ProcessLauncher launcher, LibraryEntry e, {bool? windows}) async {

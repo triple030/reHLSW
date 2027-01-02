@@ -502,6 +502,7 @@ class JoinController {
     Clock? clock,
     this.entries = const [],
     this.dirExists,
+    this.localAppDataPath,
     this.retryEvery = const Duration(seconds: detailsTickSeconds),
     this.windows,
   }) : passwords = SavedPasswords(store),
@@ -575,6 +576,10 @@ class JoinController {
   final SavedPasswords passwords;
   final Clock clock;
   final bool Function(String dirPath)? dirExists;
+
+  /// Optional override for Windows `%LOCALAPPDATA%` path used by local CoD4X/PunkBuster detection (tests).
+  final String? Function()? localAppDataPath;
+
   final Duration retryEvery;
   final bool? windows;
 
@@ -669,6 +674,18 @@ class JoinController {
         (library == null
             ? null
             : (unwrapLibFs(library!.fs) is IoLibFs ? (String p) => Directory(p).existsSync() : library!.fs.dirExists)),
+    inspectCod4: library == null
+        ? null
+        : (e) {
+            final isWin = windows ?? Platform.isWindows;
+            final localAppData = localAppDataPath?.call() ?? (isWin ? (Platform.environment['LOCALAPPDATA'] ?? '') : '');
+            return detectCod4Install(
+              library!.fs,
+              e.exe,
+              localAppData: localAppData,
+              launchOptions: '${e.launchOptions} ${e.joinExtra}',
+            );
+          },
     quick: (r) async {
       // 02 rule 81: an answer of the last 3 s is this moment's; else one probe (joined with a running one, gated)
       // in running time (05 L32a): after a clock set back an old answer must not count as fresh
@@ -683,6 +700,9 @@ class JoinController {
           humans: occ.humans,
           bots: occ.bots,
           botsByServer: botsCertain(fresh.rec) || fresh.rec.bots > fresh.rec.players,
+          punkBuster: fresh.rec.punkBuster,
+          version: fresh.rec.version,
+          cod4Proto: cod4ProtocolFromVersion(fresh.rec.version, raw: fresh.rec.raw),
         );
       }
       final f = await model.net.probe(model.catalog.byName(r.game), r.host, r.port, r.qport);
@@ -695,6 +715,9 @@ class JoinController {
         humans: occ.humans,
         bots: occ.bots,
         botsByServer: botsCertain(f) || f.bots > f.players,
+        punkBuster: f.punkBuster,
+        version: f.version,
+        cod4Proto: cod4ProtocolFromVersion(f.version, raw: f.raw),
       );
     },
     resolve: (h, ms) async => model.queryResolve?.call(h, ms),
@@ -951,8 +974,10 @@ class JoinController {
       joinCode: r.rec.joinCode,
       folder: r.rec.folder,
       proto: r.rec.proto,
+      cod4Proto: cod4ProtocolFromVersion(r.rec.version, raw: r.rec.raw),
       version: r.rec.version,
       rehldsWon: r.rec.rehldsWon,
+      punkBuster: r.rec.punkBuster,
     );
   }
 
@@ -1125,8 +1150,9 @@ class JoinController {
       autoRetry = true;
       _watch(r, chosenEntry: chosenEntry);
     }
-    // 07 J16c: Steam store and install pages are not game starts
-    final handedOver = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out);
+    // 07 J16c: Steam store/install pages and external download links are not game starts
+    final isExternalDownload = out.kind == 'url' && out.detail == cod4xDownloadUrl;
+    final handedOver = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out) && !isExternalDownload;
     int? launchId;
     if (handedOver) {
       launchId = ++_launchSeq;
@@ -1884,7 +1910,9 @@ class JoinController {
     'started' => 'Started ${o.detail} on ${r.address}',
     'steam' || 'url' => (o.detail == 'install' || o.detail == 'steam_store' || o.detail.startsWith('steam://install'))
         ? 'Opened in Steam.'
-        : 'Opened ${o.detail == 'store' || o.detail.startsWith('steam://store') ? 'the Steam store' : (r.rec.game.isEmpty ? 'the game' : r.rec.game)} for ${r.address}',
+        : (o.detail == cod4xDownloadUrl
+            ? 'Opened $cod4xDownloadUrl'
+            : 'Opened ${o.detail == 'store' || o.detail.startsWith('steam://store') ? 'the Steam store' : (r.rec.game.isEmpty ? 'the game' : r.rec.game)} for ${r.address}'),
     'launcher' => 'Launcher opened, ${r.address} is in the clipboard',
     'autoRetry' => 'Server is full - joining when a slot is free',
     'missing' => '${r.rec.game.isEmpty ? 'This game' : r.rec.game} is not in your games yet.',
