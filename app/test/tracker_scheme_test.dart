@@ -198,11 +198,39 @@ void main() {
       expect(ColourModel.contrast(modern.textSecondary, modern.content), greaterThanOrEqualTo(4.5));
       expect(ColourModel.contrast(modern.link, modern.list), greaterThanOrEqualTo(4.5));
       expect(ColourModel.contrast(modern.onAccent, modern.accent), greaterThanOrEqualTo(4.5));
+      expect(ColourModel.contrast(modern.selection, modern.list), greaterThanOrEqualTo(1.5));
+      expect(ColourModel.contrast(modern.onSelection, modern.selection), greaterThanOrEqualTo(4.5));
 
       final classic = bad.compileToClassic2003(template: classic2003Original, composited: false);
       expect(ColourModel.contrast(classic.text, classic.list), greaterThanOrEqualTo(4.5));
       expect(ColourModel.contrast(classic.role('text/white')!, classic.content), greaterThanOrEqualTo(4.5));
       expect(ColourModel.contrast(classic.role('accent/gold')!, classic.content), greaterThanOrEqualTo(4.5));
+      expect(ColourModel.contrast(classic.selection, classic.list), greaterThanOrEqualTo(1.5));
+      expect(ColourModel.contrast(classic.onSelection, classic.selection), greaterThanOrEqualTo(4.5));
+
+      // Custom olive scheme where ListBG (#3E3F44) collides with SelectionBG (#404249): rescued with distinct highlight.
+      const customOlive = TrackerScheme(
+        name: 'Custom Olive',
+        isDark: true,
+        borderStyle: TrackerBorderStyle.subtle,
+        colors: <String, Color>{
+          'WindowBG': Color(0xFF485140),
+          'ControlBG': Color(0xFF485140),
+          'ControlDarkBG': Color(0xFF232428),
+          'SidebarBG': Color(0xFF485140),
+          'ContentBG': Color(0xFF485140),
+          'ListBG': Color(0xFF3E3F44),
+          'SelectionBG': Color(0xFF404249),
+          'SelectedText': Color(0xFFFFFFFF),
+          'BaseText': Color(0xFFEBEEF3),
+        },
+      );
+      final oliveModern = customOlive.compileToRehlswColors(isRetro: false, composited: false);
+      expect(ColourModel.contrast(oliveModern.selection, oliveModern.list), greaterThanOrEqualTo(1.5));
+      expect(ColourModel.contrast(oliveModern.onSelection, oliveModern.selection), greaterThanOrEqualTo(4.5));
+      final oliveClassic = customOlive.compileToClassic2003(template: classic2003Original, composited: false);
+      expect(ColourModel.contrast(oliveClassic.selection, oliveClassic.list), greaterThanOrEqualTo(1.5));
+      expect(ColourModel.contrast(oliveClassic.onSelection, oliveClassic.selection), greaterThanOrEqualTo(4.5));
     });
 
     test('rejects invalid non-scheme content with FormatException', () {
@@ -406,6 +434,7 @@ void main() {
             expect(ColourModel.contrast(c.text, contentBg), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited text/content');
             expect(ColourModel.contrast(c.text, sideBg), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited text/sidebar');
             expect(ColourModel.contrast(c.text, frameBg), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited text/frame');
+            expect(ColourModel.contrast(c.selection, listBg), greaterThanOrEqualTo(1.24), reason: '${scheme.name} $skin comp=$composited selection/list');
             expect(ColourModel.contrast(c.onSelection, c.selection), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited onSelection/selection');
             expect(ColourModel.contrast(c.textSecondary, listBg), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited sec/list');
             expect(ColourModel.contrast(c.textSecondary, contentBg), greaterThanOrEqualTo(4.5), reason: '${scheme.name} $skin comp=$composited sec/content');

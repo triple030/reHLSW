@@ -275,7 +275,7 @@ const List<TrackerScheme> _builtInTrackerSchemes = <TrackerScheme>[
       'DisabledText1': Color(0xFF6C7668),
       'DisabledText2': Color(0xFF181C16),
       'BrightControlText': Color(0xFF4EA0FF),
-      'SelectionBG': Color(0xFF040301),
+      'SelectionBG': Color(0xFF19365E),
       'SelectedText': Color(0xFFFFFFFF),
       'ButtonArmedBgColor': Color(0xFF005CE0),
       'AccentColor': Color(0xFF0062E8),

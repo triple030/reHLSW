@@ -951,7 +951,7 @@ class _GamesWindowState extends State<GamesWindow> {
                             final owned = !r.available && !incomplete && !r.incompatible;
                             if (sel) {
                               final row = Rect.fromLTWH(3, t - 2, pw - 6, 20);
-                              Px.fill(canvas, s.window, row.left, row.top, row.width, row.height);
+                              Px.fill(canvas, s.selection, row.left, row.top, row.width, row.height);
                               Px.bevel(canvas, row, s, raised: false);
                             }
                             // Classic skin truncation (13 S98n): a name that does not fit ends with "...", the dim note after it
@@ -960,12 +960,12 @@ class _GamesWindowState extends State<GamesWindow> {
                             final end = pw - 6 - (hasUpdate ? updateW + updateGap : 0);
                             final cut = Px.measure(r.title) > end - 27;
                             final name = Px.fit(r.title, math.max(0.0, end - 27));
-                            Px.draw(canvas, name, sel || owned ? s.white : s.dimList, 27, t + 13, raw: true);
+                            Px.draw(canvas, name, sel ? s.onSelection : (owned ? s.white : s.dimList), 27, t + 13, raw: true);
                             final nx = 27 + Px.measure(name, raw: true) + 5;
                             if (!cut && r.version.isNotEmpty && end - nx >= 24) {
                               final note = Px.fit(r.version, end - nx, size: 11);
                               if (Px.measure(note, size: 11, raw: true) <= end - nx) {
-                                Px.draw(canvas, note, sel || owned ? s.dim : S3.darker(s.dimList, 0.25), nx, t + 13, size: 11, raw: true);
+                                Px.draw(canvas, note, sel ? s.onSelection : (owned ? s.dim : S3.darker(s.dimList, 0.25)), nx, t + 13, size: 11, raw: true);
                               }
                             }
                           }
@@ -1015,8 +1015,9 @@ class _GamesWindowState extends State<GamesWindow> {
                                         _install(r, existing: r.entry);
                                       },
                                 builder: (_, st) {
+                                  final sel = _chosen(r);
                                   final hot = r.entry != null && st != Pointer.rest;
-                                  final col = r.entry != null ? c.link : s.dim;
+                                  final col = sel ? s.onSelection : (r.entry != null ? c.link : s.dim);
                                   return PText(
                                     'Update',
                                     style: TextStyle(

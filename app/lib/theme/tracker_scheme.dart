@@ -279,13 +279,13 @@ class TrackerScheme {
     final textMuted = _ensureContrastAll(dimListSeed, allBg, dark: isDark);
 
     // Selection fill: preserve authentic VGUI2 SelectionBG (blend over refList only if translucent),
-    // and pick high-contrast SelectedText / dark-or-light ink automatically (>= 4.5:1).
+    // guarantee clear separation from refList, and pick high-contrast SelectedText / dark-or-light ink (>= 4.5:1).
     final selRaw = resolveFirst(
       const <String>['SelectionBG', 'ListPanel.SelectedBgColor', 'TextEntry.SelectedBgColor', 'ButtonArmedBgColor'],
       fallback: base.selection,
     );
     final selSeed = selRaw.a < 1.0 ? Color.alphaBlend(selRaw, refList) : _opaque(selRaw);
-    final selection = _ensureAccentReadable(selSeed);
+    final selection = _ensureDistinctSelection(_ensureAccentReadable(selSeed), refList, isDark: isDark);
     final selTextSeed = _opaque(
       resolveFirst(
         const <String>['SelectedText', 'ListPanel.SelectedTextColor', 'TextEntry.SelectedTextColor'],
@@ -524,13 +524,13 @@ class TrackerScheme {
     final onGold = _bestOn(gold);
 
     // Selection fill: preserve authentic VGUI2 SelectionBG (blend over refList only if translucent),
-    // with high-contrast SelectedText / dark-or-light onSel guaranteed >= 4.5:1.
+    // guarantee clear separation from refList, with high-contrast SelectedText / dark-or-light onSel (>= 4.5:1).
     final selRaw = resolveFirst(
       const <String>['SelectionBG', 'ListPanel.SelectedBgColor', 'ButtonArmedBgColor'],
       fallback: template.selection,
     );
     final selSeed = selRaw.a < 1.0 ? Color.alphaBlend(selRaw, refList) : _opaque(selRaw);
-    final sel = _ensureAccentReadable(selSeed);
+    final sel = _ensureDistinctSelection(_ensureAccentReadable(selSeed), refList, isDark: isDark);
     final selTextSeed = _opaque(
       resolveFirst(
         const <String>['SelectedText', 'ListPanel.SelectedTextColor', 'TextEntry.SelectedTextColor'],
@@ -987,6 +987,56 @@ Color _ensureAccentReadable(Color acc) {
     }
   }
   return cur;
+}
+
+double _oklabDistance(Color a, Color b) {
+  final la = ColourModel.oklch(a);
+  final lb = ColourModel.oklch(b);
+  final radA = la.h * math.pi / 180.0;
+  final radB = lb.h * math.pi / 180.0;
+  final dl = la.l - lb.l;
+  final da = la.c * math.cos(radA) - lb.c * math.cos(radB);
+  final db = la.c * math.sin(radA) - lb.c * math.sin(radB);
+  return math.sqrt(dl * dl + da * da + db * db);
+}
+
+/// Ensures [sel] stands out visibly from [refList] while keeping readable text (`>= 4.55:1`).
+/// Healthy themes (`dE >= 0.080` and `contrast >= 1.24`) pass through untouched.
+Color _ensureDistinctSelection(Color sel, Color refList, {required bool isDark}) {
+  if (_oklabDistance(sel, refList) >= 0.080 && ColourModel.contrast(sel, refList) >= 1.24) {
+    return sel;
+  }
+  final selLch = ColourModel.oklch(sel);
+  final listL = ColourModel.oklch(refList).l;
+  bool good(Color probe) =>
+      _oklabDistance(probe, refList) >= 0.115 &&
+      ColourModel.contrast(probe, refList) >= 1.55 &&
+      ColourModel.contrast(_bestOn(probe), probe) >= 4.55;
+
+  Color? search(double step) {
+    for (var i = 1; i <= 40; i++) {
+      final nextL = selLch.l + step * i;
+      if (nextL < 0.06 || nextL > 0.94) {
+        break;
+      }
+      final probe = ColourModel.fromLch(nextL, selLch.c, selLch.h);
+      if (good(probe)) {
+        return probe;
+      }
+    }
+    return null;
+  }
+
+  final preferLighter = isDark ? listL < 0.55 : listL < 0.35;
+  final first = search(preferLighter ? 0.02 : -0.02);
+  if (first != null) {
+    return first;
+  }
+  final second = search(preferLighter ? -0.02 : 0.02);
+  if (second != null) {
+    return second;
+  }
+  return listL < 0.5 ? const Color(0xFF4A6FA5) : const Color(0xFF2B4C7E);
 }
 
 Color _shiftL(Color col, double dl) {

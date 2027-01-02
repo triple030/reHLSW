@@ -144,6 +144,7 @@ const List<String> _masterBrightKeys = <String>[
   'SidebarBG',
   'ContentBG',
   'ListBG',
+  'SelectionBG',
   'BorderBright',
   'BorderDark',
 ];
