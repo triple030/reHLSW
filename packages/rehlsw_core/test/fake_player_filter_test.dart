@@ -2780,5 +2780,281 @@ void main() {
         }
       }
     });
+
+    test('RC1/RC3/RC5: early two-clock suspicion, slow-drip candidate witness bootstrap, delayed strong split proof, and stable zero-hidden ticks', () {
+      PlayerInfo flt(String name, int score, double sec) =>
+          PlayerInfo(name, score, _fmtTime(sec.floor()), durationSec: sec);
+
+      // 1. RC1: Clean float32 two-clock separation triggers checking & suspicion immediately,
+      //    NEVER hides on its own (0% FP on clean servers).
+      final fSusp = FakePlayerFilter();
+      final p0 = <PlayerInfo>[
+        flt('RealA', 12, 300.0),
+        flt('RealB', 10, 420.0),
+        flt('GhostA', 8, 900.0),
+        flt('GhostB', 7, 1100.0),
+      ];
+      final p1 = <PlayerInfo>[
+        flt('RealA', 12, 302.0),
+        flt('RealB', 10, 422.0),
+        flt('GhostA', 8, 900.0),
+        flt('GhostB', 7, 1100.0),
+      ];
+      fSusp.apply(_a2sTick(p0), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 1000, tv: false, commit: true);
+      final suspView = fSusp.apply(_a2sTick(p1), family: 'goldsrc', gameKey: 'counterstrike16', nowMs: 3000, tv: false, commit: true);
+      expect(fSusp.a2sTwoClockSuspected, isTrue);
+      expect(fSusp.hasStrongPreProofEvidence, isTrue);
+      expect(fSusp.hasPreProofChurnEvidence, isTrue);
+      expect(suspView.checking, isTrue);
+      expect(suspView.filtering, isFalse);
+      expect(suspView.hidden, 0, reason: 'two-clock suspicion alone must never hide players');
+
+      // 2. RC1: Slow-drip singleton impossible arrivals (1 per tick across 2 independent ticks within 15s)
+      //    exclusively in the ghost clock class bootstrap proof on split corroboration.
+      final fSlow = FakePlayerFilter();
+      // Tick 1 (t=1000): 2 reals + 2 ghosts
+      fSlow.apply(
+        _a2sTick([flt('R1', 10, 200.0), flt('R2', 9, 300.0), flt('G1', 5, 800.0), flt('G2', 4, 900.0)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      // Tick 2 (t=2000): 1 isolated impossible long arrival W1 (dur=1200 >= dt+60) -> candidate witness #1 (tick 2000)
+      final s2 = fSlow.apply(
+        _a2sTick([
+          flt('R1', 10, 201.0),
+          flt('R2', 9, 301.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('W1', 3, 1200.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 2000,
+        tv: false,
+        commit: true,
+      );
+      expect(s2.filtering, isFalse);
+      // Tick 3 (t=3000): 1 isolated impossible long arrival W2 (dur=1350 >= dt+60) -> candidate witness #2 (tick 3000)
+      final s3 = fSlow.apply(
+        _a2sTick([
+          flt('R1', 10, 202.0),
+          flt('R2', 9, 302.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('W1', 3, 1200.0),
+          flt('W2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      expect(s3.filtering, isFalse);
+      // Tick 4 (t=5000, 2.0s after anchor t=3000): both W1 and W2 sit exclusively in frozen ghost clock class -> LOCKS!
+      final s4 = fSlow.apply(
+        _a2sTick([
+          flt('R1', 10, 204.0),
+          flt('R2', 9, 304.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('W1', 3, 1200.0),
+          flt('W2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(s4.filtering, isTrue, reason: 'slow-drip candidate witnesses across 2 ticks must bootstrap split-clock proof');
+      expect(s4.hidden, 4);
+      expect(s4.visible.map((p) => p.name).toList(), <String>['R1', 'R2']);
+
+      // Same-tick pair (2 candidates on 1 tick only) must NOT bootstrap proof without a second independent tick.
+      final fSameTick = FakePlayerFilter();
+      fSameTick.apply(
+        _a2sTick([flt('R1', 10, 200.0), flt('R2', 9, 300.0), flt('G1', 5, 800.0), flt('G2', 4, 900.0)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fSameTick.apply(
+        _a2sTick([
+          flt('R1', 10, 201.0),
+          flt('R2', 9, 301.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('Same1', 3, 1200.0),
+          flt('Same2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 2000,
+        tv: false,
+        commit: true,
+      );
+      final sameTickAfter = fSameTick.apply(
+        _a2sTick([
+          flt('R1', 10, 203.0),
+          flt('R2', 9, 303.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('Same1', 3, 1200.0),
+          flt('Same2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      expect(sameTickAfter.filtering, isFalse);
+      expect(sameTickAfter.hidden, 0);
+
+      // Fresh <15s reconnect clears stale candidate witness (cannot poison real class later).
+      final fReconn = FakePlayerFilter();
+      fReconn.apply(
+        _a2sTick([flt('R1', 10, 200.0), flt('R2', 9, 300.0), flt('G1', 5, 800.0), flt('G2', 4, 900.0)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      fReconn.apply(
+        _a2sTick([
+          flt('R1', 10, 201.0),
+          flt('R2', 9, 301.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('ReconnW', 3, 1200.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 2000,
+        tv: false,
+        commit: true,
+      );
+      // ReconnW reconnects fresh (<15s) while W2 arrives on another tick -> only 1 valid witness remains -> no proof!
+      fReconn.apply(
+        _a2sTick([
+          flt('R1', 10, 202.0),
+          flt('R2', 9, 302.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('ReconnW', 0, 5.0),
+          flt('W2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      final reconnAfter = fReconn.apply(
+        _a2sTick([
+          flt('R1', 10, 204.0),
+          flt('R2', 9, 304.0),
+          flt('G1', 5, 800.0),
+          flt('G2', 4, 900.0),
+          flt('ReconnW', 0, 5.0),
+          flt('W2', 2, 1350.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 5000,
+        tv: false,
+        commit: true,
+      );
+      expect(reconnAfter.filtering, isFalse);
+
+      // 3. RC3: Delayed strong split-clock proof outside `if (isGhostEvent)` locks on tick 4 (~3.7s)
+      //    when backed by tick 2's >=3 direct long arrivals and 0 opposite-class evidence.
+      final fRc3 = FakePlayerFilter();
+      fRc3.apply(
+        _a2sTick([flt('R1', 15, 200.0), flt('R2', 12, 350.0), flt('OldG1', 5, 800.0)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 1000,
+        tv: false,
+        commit: true,
+      );
+      // Tick 2 (t=2000): 4 direct long arrivals (isAsyncImp == true, _aEventTimes = [2000], no anchor yet for them).
+      final r2 = fRc3.apply(
+        _a2sTick([
+          flt('R1', 15, 201.0),
+          flt('R2', 12, 351.0),
+          flt('OldG1', 5, 800.0),
+          flt('D1', 4, 900.0),
+          flt('D2', 3, 1020.0),
+          flt('D3', 2, 1140.0),
+          flt('D4', 1, 1260.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 2000,
+        tv: false,
+        commit: true,
+      );
+      expect(r2.filtering, isFalse);
+      // Tick 3 (t=3000): anchor t=2000 is only 1000ms old (<1700ms) -> still checking.
+      fRc3.apply(
+        _a2sTick([
+          flt('R1', 15, 202.0),
+          flt('R2', 12, 352.0),
+          flt('OldG1', 5, 800.0),
+          flt('D1', 4, 900.0),
+          flt('D2', 3, 1020.0),
+          flt('D3', 2, 1140.0),
+          flt('D4', 1, 1260.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 3000,
+        tv: false,
+        commit: true,
+      );
+      // Tick 4 (t=4000, 2.0s after tick 2, isGhostEvent == false!): delayed strong split proof locks immediately!
+      final r4 = fRc3.apply(
+        _a2sTick([
+          flt('R1', 15, 203.0),
+          flt('R2', 12, 353.0),
+          flt('OldG1', 5, 800.0),
+          flt('D1', 4, 900.0),
+          flt('D2', 3, 1020.0),
+          flt('D3', 2, 1140.0),
+          flt('D4', 1, 1260.0),
+        ]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 4000,
+        tv: false,
+        commit: true,
+      );
+      expect(r4.filtering, isTrue, reason: 'RC3 must lock on first corroborated float32 split after qualifying >=3 direct event');
+      expect(r4.hidden, 5);
+      expect(r4.visible.map((p) => p.name).toList(), <String>['R1', 'R2']);
+
+      // 4. RC5: Proven A2S session stays stable (checking == false, phase == stable) across temporary
+      //    zero-hidden variable-tail ticks while numerical deduction stays 0.
+      final zeroHidden = fRc3.apply(
+        _a2sTick([flt('R1', 15, 205.0), flt('R2', 12, 355.0)]),
+        family: 'goldsrc',
+        gameKey: 'counterstrike16',
+        nowMs: 6000,
+        tv: false,
+        commit: true,
+      );
+      expect(zeroHidden.filtering, isTrue);
+      expect(zeroHidden.hidden, 0);
+      expect(zeroHidden.checking, isFalse, reason: 'RC5 must not flicker Checking players spinner on zero-hidden tick');
+      expect(zeroHidden.phase, VerificationPhase.stable);
+    });
   });
 }

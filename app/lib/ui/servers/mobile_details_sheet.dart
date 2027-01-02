@@ -195,7 +195,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final isLists = model.tab == ServersTab.lists;
     final isHistory = model.tab == ServersTab.history;
 
-    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final rawPlayers = sameRow ? ctl.filteredRawPlayers : const <PlayerInfo>[];
     final hideFakes = model.hideFakePlayers;
     final filtered = sameRow ? ctl.filteredPlayers : const FilteredPlayers(<PlayerInfo>[]);
     final players = filtered.visible;
@@ -232,7 +232,9 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? ctl.knownGhostNames : const <String>{},
-      allowNeutralExits: animateFade && filtered.hidden > 0,
+      allowNeutralExits: filtered.hidden > 0 || filtered.filtering,
+      provenFiltering: filtered.filtering,
+      neutralReleaseGen: sameRow ? ctl.preProofNeutralReleaseGen : 0,
       preserveExiting: canFade && filtered.bridging,
     );
     final listedHumans = cells.where((p) => p.kind == PlayerKind.human).length;

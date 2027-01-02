@@ -91,6 +91,19 @@ class _VanishedEntry {
   final bool omittedGap;
 }
 
+class _A2sDirectEvent {
+  const _A2sDirectEvent({
+    required this.timestampMs,
+    required this.directCount,
+    required this.kind,
+    required this.directNames,
+  });
+  final int timestampMs;
+  final int directCount;
+  final String kind;
+  final Set<String> directNames;
+}
+
 /// Stateful per-server live fake-player filter for the Preview band, Info window, and Mobile details.
 ///
 /// Supports two independent algorithms:
@@ -107,6 +120,8 @@ class FakePlayerFilter {
   static const int _aMapWindowMs = 20000;
   static const int _aMapMaxSamples = 12;
   static const int _aMapSpoofExpireMs = 60000;
+  static const int _aCandidateWitnessWindowMs = 15000;
+  static const int _aTwoClockSuspicionWindowMs = 15000;
 
   static const int _bMaxDtMs = 10000;
   static const int _bProofWindowMs = 45000;
@@ -174,6 +189,10 @@ class FakePlayerFilter {
   final Map<String, _VanishedEntry> _aRecentVanished = <String, _VanishedEntry>{};
   final List<int> _aSwapTimes = <int>[];
   final List<int> _aEventTimes = <int>[];
+  final List<_A2sDirectEvent> _aDirectEvents = <_A2sDirectEvent>[];
+  final Map<String, int> _aCandidateWitnesses = <String, int>{};
+  int _aTwoClockSuspicionHits = 0;
+  int? _aLastTwoClockSuspicionMs;
   final Map<String, _GhostEntry> _aGhosts = <String, _GhostEntry>{};
   final Map<String, int> _aNewcomerHoldTicks = <String, int>{};
   final Map<String, int> _aRealStableStreak = <String, int>{};
@@ -246,9 +265,21 @@ class FakePlayerFilter {
   /// True when continuous-roster A2S map spoofing (>= 3 distinct maps in 7 continuous ticks) was detected.
   bool get a2sMapSpoofingDetected => _family == 'a2s' && _aMapSpoofing;
 
-  /// True when unproven A2S startup commits have churn or ghost-event evidence warranting a calm pre-proof hold.
+  /// True when clean native-float32 two-clock separation was observed recently on an unproven A2S server.
+  bool get a2sTwoClockSuspected =>
+      _family == 'a2s' && !_aServerProven && _aTwoClockSuspicionHits > 0 && _aLastTwoClockSuspicionMs != null;
+
+  /// True when active A2S ghost events, pending split confirmation, or sustained two-clock suspicion is present.
+  bool get hasStrongPreProofEvidence =>
+      _family == 'a2s' &&
+      !_aServerProven &&
+      (_aEventTimes.isNotEmpty || _aSplitConfirmCount > 0 || a2sTwoClockSuspected);
+
+  /// True when unproven A2S startup commits have churn, ghost-event, or two-clock evidence warranting a calm pre-proof hold.
   bool get hasPreProofChurnEvidence =>
-      _family == 'a2s' && !_aServerProven && (_aCheckingStartupLatch || _aEventTimes.isNotEmpty);
+      _family == 'a2s' &&
+      !_aServerProven &&
+      (_aCheckingStartupLatch || _aEventTimes.isNotEmpty || _aSplitConfirmCount > 0 || a2sTwoClockSuspected);
 
   /// Read-only snapshot of proven A2S ghost names (used to fade ghosts that vanish off a variable tail).
   Set<String> get knownGhostNames =>
@@ -322,6 +353,10 @@ class FakePlayerFilter {
     _aRecentVanished.clear();
     _aSwapTimes.clear();
     _aEventTimes.clear();
+    _aDirectEvents.clear();
+    _aCandidateWitnesses.clear();
+    _aTwoClockSuspicionHits = 0;
+    _aLastTwoClockSuspicionMs = null;
     _aGhosts.clear();
     _aNewcomerHoldTicks.clear();
     _aRealStableStreak.clear();

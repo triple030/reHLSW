@@ -3981,13 +3981,16 @@ void main() {
     expect(ctl.isPreProofHolding, isTrue);
     expect(find.descendant(of: band, matching: find.text('InitA_18')), findsOneWidget);
 
-    // Past 3.0s monotonic deadline (t=5100): hold releases cleanly and does NOT re-acquire in the same checking episode!
+    // Past 3.0s monotonic deadline (t=5100): hold releases cleanly via neutral-only exit
+    // (without claiming "Fake players detected, filtering...") and does NOT re-acquire in the same episode!
     monoMs += 1600;
     await tester.pump(const Duration(milliseconds: 3100));
     expect(ctl.isPreProofHolding, isFalse);
+    expect(find.descendant(of: band, matching: find.textContaining('Fake players detected')), findsNothing);
     tracker.emitAnswer(churnTick(19, 13, 'ChurnD', 59), true);
     await tester.pump();
     expect(ctl.isPreProofHolding, isFalse, reason: 'hold must not re-acquire in same checking episode after 3.0s expiry');
+    await tester.pump(FakePlayerFadeTracker.totalDuration + const Duration(milliseconds: 100));
     expect(find.descendant(of: band, matching: find.text('ChurnD_11')), findsOneWidget);
 
     // Switching server and Hide OFF / empty / pause release cleanly.
@@ -4006,6 +4009,101 @@ void main() {
     tInc.emitAnswer(churnTick(20, 20, 'FullB', 52), true);
     await tester.pump();
     expect(ctl.filteredPlayers.visible.length, 20, reason: 'incomplete 12-row list must never be frozen under a 20-player full reply');
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('RC2 & RC6: evidence-aware 6.0s bounded hold, INFO-only partial guard during hold/checking, and filteredRawPlayers alignment', (tester) async {
+    final cs = catalog.byKey('counterstrike16')!.name;
+    final srv = ServerRecord(
+      name: 'Loki Split Hold Test',
+      game: cs,
+      players: 7,
+      max: 32,
+      map: 'de_dust2',
+      pingMs: 25,
+      host: '198.51.100.250',
+      port: 27017,
+      proto: 48,
+      appId: 10,
+    );
+    var monoMs = 1000;
+    final net = _TrackedFakeNet(internet: <String, List<ServerRecord>>{cs: <ServerRecord>[srv]});
+    final m = model(net: net, mono: () => Duration(milliseconds: monoMs));
+    addTearDown(m.dispose);
+    m.chooseGame(cs);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    final row = m.internetList!.rows.single;
+    m.select(row);
+
+    final ui = UiSettings(m.settings)..setInfo(true);
+    await pumpApp(tester, m, ui: ui);
+    await tester.pump();
+    final tracker = net.trackers.last;
+    final band = find.byType(DetailsBand);
+    final ctl = tester.widget<DetailsBand>(band).controller;
+
+    PlayerInfo flt(String name, int score, double sec) =>
+        PlayerInfo(name, score, '${sec.floor() ~/ 60}:${'${sec.floor() % 60}'.padLeft(2, '0')}', durationSec: sec);
+
+    LiveResult fullTick(List<PlayerInfo> players, {String map = 'de_dust2'}) => LiveResult()
+      ..info = srv.copyWith(players: players.length, map: map)
+      ..protocol = 48
+      ..playersReceived = true
+      ..players = players;
+
+    // Tick 1 (t=1000): 2 reals + 2 ghosts
+    tracker.emitAnswer(
+      fullTick([flt('RealA', 20, 300.0), flt('RealB', 18, 420.0), flt('Ghost1', 10, 900.0), flt('Ghost2', 9, 1000.0)]),
+      true,
+    );
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isFalse);
+
+    // Tick 2 (t=3000): clean float32 two-clock split -> strong pre-proof evidence -> 6.0s bounded hold starts!
+    monoMs += 2000;
+    tracker.emitAnswer(
+      fullTick([flt('RealA', 20, 302.0), flt('RealB', 18, 422.0), flt('Ghost1', 10, 900.0), flt('Ghost2', 9, 1000.0)]),
+      true,
+    );
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isTrue);
+    expect(ctl.filteredRawPlayers.length, 4);
+
+    // RC6: INFO-only partial with spoofed different map and EMPTY players MUST NOT break hold or wipe fade baseline!
+    tracker.emitPartial(
+      LiveResult()
+        ..info = srv.copyWith(players: 18, map: 'fy_snow')
+        ..protocol = 48
+        ..playersReceived = false
+        ..players = const <PlayerInfo>[],
+    );
+    await tester.pump();
+    expect(ctl.isPreProofHolding, isTrue, reason: 'INFO-only partial must not break active pre-proof hold');
+    expect(ctl.filteredPlayers.visible.length, 4);
+    expect(ctl.filteredRawPlayers.length, 4);
+    expect(find.descendant(of: band, matching: find.text('RealA')), findsOneWidget);
+
+    // Past 3.5s (t=6500): STILL holding because strong two-clock evidence extended the bounded hold to 6.0s!
+    monoMs += 3500;
+    await tester.pump(const Duration(milliseconds: 3500));
+    expect(ctl.isPreProofHolding, isTrue, reason: 'strong pre-proof evidence must extend bounded hold up to 6.0s');
+
+    // Fresh tick at t=7500 (4.5s from hold start) must NOT extend deadline beyond 6.0s from original start (t=9000)!
+    monoMs += 1000;
+    tracker.emitAnswer(
+      fullTick([flt('RealA', 20, 306.5), flt('RealB', 18, 426.5), flt('Ghost1', 10, 900.0), flt('Ghost2', 9, 1000.0)]),
+      true,
+    );
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(ctl.isPreProofHolding, isTrue);
+
+    // Past 6.0s from original hold start (t=9100): expires cleanly via neutral release (no fake claim!).
+    monoMs += 1600;
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(ctl.isPreProofHolding, isFalse, reason: '6.0s extended hold must expire without infinite renewal');
+    expect(ctl.preProofNeutralReleaseGen, greaterThanOrEqualTo(1));
+    expect(find.descendant(of: band, matching: find.textContaining('Fake players detected')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });

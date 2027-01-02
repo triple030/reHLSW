@@ -67,6 +67,13 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     _aGhosts.removeWhere((_, g) => nowMs - g.lastSeenMs > FakePlayerFilter._aWindowMs);
     _aSwapTimes.removeWhere((ts) => nowMs - ts > FakePlayerFilter._aWindowMs);
     _aEventTimes.removeWhere((ts) => nowMs - ts > FakePlayerFilter._aWindowMs);
+    _aDirectEvents.removeWhere((e) => nowMs - e.timestampMs > FakePlayerFilter._aWindowMs);
+    _aCandidateWitnesses.removeWhere((_, ts) => nowMs - ts > FakePlayerFilter._aCandidateWitnessWindowMs);
+    if (_aLastTwoClockSuspicionMs != null &&
+        nowMs - _aLastTwoClockSuspicionMs! > FakePlayerFilter._aTwoClockSuspicionWindowMs) {
+      _aTwoClockSuspicionHits = 0;
+      _aLastTwoClockSuspicionMs = null;
+    }
     _aAnchors.removeWhere((a) => nowMs - a.$1 > FakePlayerFilter._aAnchorPruneMs);
     _aMapSamples.removeWhere((s) => nowMs - s.$1 > FakePlayerFilter._aMapWindowMs);
     _aMapBounceTimes.removeWhere((ts) => nowMs - ts > FakePlayerFilter._aMapSpoofExpireMs);
@@ -74,6 +81,10 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       _aServerProven = false;
       _aMapSpoofSessionPinned = false;
       _aGhosts.clear();
+      _aDirectEvents.clear();
+      _aCandidateWitnesses.clear();
+      _aTwoClockSuspicionHits = 0;
+      _aLastTwoClockSuspicionMs = null;
       _aNewcomerHoldTicks.clear();
       _aRealStableStreak.clear();
       _aLastVisibleReal.clear();
@@ -124,9 +135,12 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       final absentFreshReturn =
           prev == null && !_aPrevInvalidNames.contains(entry.key) && entry.value.$1 < 15.0;
       final inTickReconnect = prev != null && prev.$1 >= 30.0 && entry.value.$1 < 15.0;
-      if ((absentFreshReturn || inTickReconnect) && _aGhosts.containsKey(entry.key)) {
-        _aGhosts.remove(entry.key);
-        _aNewcomerHoldTicks.remove(entry.key);
+      if (absentFreshReturn || inTickReconnect) {
+        _aCandidateWitnesses.remove(entry.key);
+        if (_aGhosts.containsKey(entry.key)) {
+          _aGhosts.remove(entry.key);
+          _aNewcomerHoldTicks.remove(entry.key);
+        }
       }
     }
   }
@@ -134,8 +148,10 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
   void _applySplitClockPropagation(
     Set<String> ghostClass,
     Map<String, (double, bool)> curTimed,
-    int nowMs,
-  ) {
+    int nowMs, {
+    bool allFloat = false,
+    int directCount = 0,
+  }) {
     _aSplitConfirmCount++;
     _aLastStrongSplitMs = nowMs;
     for (final nm in _aGhosts.keys.toList()) {
@@ -161,9 +177,31 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         _GhostEntry(0, nowMs, prevEntry?.directEvidenceMs, freshSplitHits: nextFreshHits),
       );
     }
-    if (_aEventTimes.isNotEmpty && (_aSplitConfirmCount >= 2 || _aEventTimes.length >= 2)) {
+    final hasQualifyingDirectEvent = _aEventTimes.isNotEmpty &&
+        _aDirectEvents.any((e) {
+          if (nowMs - e.timestampMs > FakePlayerFilter._aWindowMs || e.directCount < 3) {
+            return false;
+          }
+          var matchedInClass = 0;
+          for (final nm in e.directNames) {
+            if (ghostClass.contains(nm)) {
+              matchedInClass++;
+            }
+          }
+          return matchedInClass >= 3;
+        });
+    final delayedStrongSplitProof = allFloat && directCount >= 3 && hasQualifyingDirectEvent;
+    if (_aEventTimes.isNotEmpty &&
+        (_aSplitConfirmCount >= 2 || _aEventTimes.length >= 2 || delayedStrongSplitProof)) {
       _aServerProven = true;
       _aLastCorrobMs = nowMs;
+      if (!_aMapSpoofing && _aMapBounceTimes.isNotEmpty) {
+        _aMapSpoofing = true;
+        _aLastMapSpoofMs = _aMapBounceTimes.last;
+        if (_aMapBounceTimes.length >= 2) {
+          _aRotatingMaps = true;
+        }
+      }
       if (_isA2sMapSpoofActive(nowMs)) {
         _aMapSpoofSessionPinned = true;
       }
@@ -297,7 +335,14 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     _aDepartureGrace.removeWhere((k, _) => !_aRealStableStreak.containsKey(k));
   }
 
-  ({Set<String> names, int directCount, bool allFloat})? _findCorroboratedSplitGhostClass(
+  ({
+    bool hasCleanFloatTwoClock,
+    Set<String>? names,
+    int directCount,
+    bool allFloat,
+    bool fromCandidates,
+    Map<String, int> promotedWitnesses,
+  }) _analyzeSplitClock(
     Map<String, (double, bool)> curTimed,
     int nowMs,
     int dtMs,
@@ -312,9 +357,25 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (candidates.isEmpty && dtMs >= FakePlayerFilter._aAnchorMinAgeMs && _lastCommitMs != null) {
       candidates.add((_lastCommitMs!, _aPrevTimed));
     }
-    if (candidates.isEmpty) return null;
+    if (candidates.isEmpty) {
+      return (
+        hasCleanFloatTwoClock: false,
+        names: null,
+        directCount: 0,
+        allFloat: false,
+        fromCandidates: false,
+        promotedWitnesses: const <String, int>{},
+      );
+    }
 
-    ({Set<String> names, int directCount, bool allFloat})? bestResult;
+    var sawCleanFloatTwoClock = false;
+    ({
+      Set<String> names,
+      int directCount,
+      bool allFloat,
+      bool fromCandidates,
+      Map<String, int> promotedWitnesses,
+    })? bestResult;
     var bestOverallGap = -1.0;
 
     for (final (_, ancTimed) in candidates) {
@@ -354,45 +415,139 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       final rightSpread = surv.last.$2 - surv[bestIdx + 1].$2;
       if (leftSpread > maxSpread || rightSpread > maxSpread) continue;
 
+      if (allFloat) {
+        sawCleanFloatTwoClock = true;
+      }
+
       var directL = 0;
       var anyL = 0;
+      final candL = <String, int>{};
+      final witnessTicksL = <int>{};
       for (var i = 0; i <= bestIdx; i++) {
-        final g = _aGhosts[surv[i].$1];
+        final nm = surv[i].$1;
+        final g = _aGhosts[nm];
         if (g != null) {
           anyL++;
           if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= FakePlayerFilter._aWindowMs) {
             directL++;
+            if (nowMs - g.directEvidenceMs! <= FakePlayerFilter._aCandidateWitnessWindowMs) {
+              witnessTicksL.add(g.directEvidenceMs!);
+            }
+          }
+        } else {
+          final candTs = _aCandidateWitnesses[nm];
+          if (candTs != null && nowMs - candTs <= FakePlayerFilter._aCandidateWitnessWindowMs) {
+            candL[nm] = candTs;
+            witnessTicksL.add(candTs);
           }
         }
       }
+
       var directR = 0;
       var anyR = 0;
+      final candR = <String, int>{};
+      final witnessTicksR = <int>{};
       for (var i = bestIdx + 1; i < surv.length; i++) {
-        final g = _aGhosts[surv[i].$1];
+        final nm = surv[i].$1;
+        final g = _aGhosts[nm];
         if (g != null) {
           anyR++;
           if (g.directEvidenceMs != null && nowMs - g.directEvidenceMs! <= FakePlayerFilter._aWindowMs) {
             directR++;
+            if (nowMs - g.directEvidenceMs! <= FakePlayerFilter._aCandidateWitnessWindowMs) {
+              witnessTicksR.add(g.directEvidenceMs!);
+            }
+          }
+        } else {
+          final candTs = _aCandidateWitnesses[nm];
+          if (candTs != null && nowMs - candTs <= FakePlayerFilter._aCandidateWitnessWindowMs) {
+            candR[nm] = candTs;
+            witnessTicksR.add(candTs);
           }
         }
       }
 
       Set<String>? picked;
       var pickedDirect = 0;
-      if (directL >= 2 && anyR == 0) {
+      var fromCandidates = false;
+      var promoted = const <String, int>{};
+
+      if (directL >= 2 && anyR == 0 && candR.isEmpty) {
         picked = <String>{for (var i = 0; i <= bestIdx; i++) surv[i].$1};
         pickedDirect = directL;
-      } else if (directR >= 2 && anyL == 0) {
+      } else if (directR >= 2 && anyL == 0 && candL.isEmpty) {
         picked = <String>{for (var i = bestIdx + 1; i < surv.length; i++) surv[i].$1};
         pickedDirect = directR;
+      } else if (allFloat) {
+        final totalWitnessL = directL + candL.length;
+        final totalWitnessR = directR + candR.length;
+        if (totalWitnessL >= 2 && witnessTicksL.length >= 2 && anyR == 0 && candR.isEmpty) {
+          picked = <String>{for (var i = 0; i <= bestIdx; i++) surv[i].$1};
+          pickedDirect = totalWitnessL;
+          fromCandidates = true;
+          promoted = candL;
+        } else if (totalWitnessR >= 2 && witnessTicksR.length >= 2 && anyL == 0 && candL.isEmpty) {
+          picked = <String>{for (var i = bestIdx + 1; i < surv.length; i++) surv[i].$1};
+          pickedDirect = totalWitnessR;
+          fromCandidates = true;
+          promoted = candR;
+        }
       }
-      if (picked != null && bestGap > bestOverallGap) {
-        bestOverallGap = bestGap;
-        bestResult = (names: picked, directCount: pickedDirect, allFloat: allFloat);
+
+      if (picked != null) {
+        final betterTier = bestResult == null || (bestResult.fromCandidates && !fromCandidates);
+        final sameTier = bestResult != null && bestResult.fromCandidates == fromCandidates;
+        if (betterTier || (sameTier && bestGap > bestOverallGap)) {
+          bestOverallGap = bestGap;
+          bestResult = (
+            names: picked,
+            directCount: pickedDirect,
+            allFloat: allFloat,
+            fromCandidates: fromCandidates,
+            promotedWitnesses: promoted,
+          );
+        }
       }
     }
 
-    return bestResult;
+    return (
+      hasCleanFloatTwoClock: sawCleanFloatTwoClock,
+      names: bestResult?.names,
+      directCount: bestResult?.directCount ?? 0,
+      allFloat: bestResult?.allFloat ?? false,
+      fromCandidates: bestResult?.fromCandidates ?? false,
+      promotedWitnesses: bestResult?.promotedWitnesses ?? const <String, int>{},
+    );
+  }
+
+  void _promoteCandidateWitnesses(Map<String, int> promoted, int nowMs, int directCount) {
+    if (promoted.isEmpty) return;
+    var latestTs = 0;
+    for (final entry in promoted.entries) {
+      final nm = entry.key;
+      final ts = entry.value;
+      FakePlayerFilter._putCapped(_aGhosts, nm, _GhostEntry(0, nowMs, ts));
+      _aCandidateWitnesses.remove(nm);
+      if (!_aEventTimes.contains(ts)) {
+        _aEventTimes.add(ts);
+      }
+      if (ts > latestTs) {
+        latestTs = ts;
+      }
+    }
+    if (latestTs > 0) {
+      if (_aLastEventMs == null || latestTs > _aLastEventMs!) {
+        _aLastEventMs = latestTs;
+      }
+      _aDirectEvents.add(
+        _A2sDirectEvent(
+          timestampMs: latestTs,
+          directCount: directCount,
+          kind: 'candBootstrap',
+          directNames: Set<String>.unmodifiable(promoted.keys),
+        ),
+      );
+    }
   }
 
   FilteredPlayers _applyA2s(
@@ -746,9 +901,22 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         _cleanupReconnectGhosts(curTimed);
         final wasProvenBefore = _isA2sProvenActive(nowMs);
         if (rosterContinuous) {
-          final ghostSplit = _findCorroboratedSplitGhostClass(curTimed, nowMs, dtMsRaw);
-          if (ghostSplit != null) {
-            _applySplitClockPropagation(ghostSplit.names, curTimed, nowMs);
+          final splitInfo = _analyzeSplitClock(curTimed, nowMs, dtMsRaw);
+          if (splitInfo.hasCleanFloatTwoClock) {
+            _aTwoClockSuspicionHits++;
+            _aLastTwoClockSuspicionMs = nowMs;
+          }
+          if (splitInfo.names != null) {
+            if (splitInfo.fromCandidates) {
+              _promoteCandidateWitnesses(splitInfo.promotedWitnesses, nowMs, splitInfo.directCount);
+            }
+            _applySplitClockPropagation(
+              splitInfo.names!,
+              curTimed,
+              nowMs,
+              allFloat: splitInfo.allFloat,
+              directCount: splitInfo.directCount,
+            );
           }
           _updateNewcomerHoldTicks(curTimed, wasProvenBeforeTick: wasProvenBefore);
           _updateRealDepartureGrace(res.players, nowMs, allowGrace: wasProvenBefore);
@@ -1059,7 +1227,8 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     final isRetGhosts = !shortListRecovery && returningImp.length >= 2;
     final isGhostEvent = isSwap || isAsyncImp || isRetGhosts;
 
-    // Label newly arrived ghosts on ghost events before multi-anchor corroboration.
+    // Label newly arrived ghosts on ghost events before multi-anchor corroboration,
+    // or retain isolated unmatched long float arrivals as bounded candidate direct witnesses (RC1).
     final newlyLabeled = <String>{};
     if (isSwap) {
       for (final a in arriving) {
@@ -1067,6 +1236,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
           final isDirect = curTimed[a]!.$1 >= dtSec + 60.0;
           final prevDirect = _aGhosts[a]?.directEvidenceMs;
           FakePlayerFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, isDirect ? nowMs : prevDirect));
+          _aCandidateWitnesses.remove(a);
           newlyLabeled.add(a);
         }
       }
@@ -1074,14 +1244,26 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       for (final a in arriving) {
         if (!matchedA.contains(a) && !omittedReturns.contains(a) && curTimed[a]!.$1 >= dtSec + 60.0) {
           FakePlayerFilter._putCapped(_aGhosts, a, _GhostEntry(0, nowMs, nowMs));
+          _aCandidateWitnesses.remove(a);
           newlyLabeled.add(a);
+        }
+      }
+    } else if (!shortListRecovery && impossible.isNotEmpty) {
+      for (final a in impossible) {
+        final dur = curTimed[a];
+        if (dur != null && dur.$2 && !_aGhosts.containsKey(a)) {
+          FakePlayerFilter._putCapped(_aCandidateWitnesses, a, nowMs);
         }
       }
     }
 
-    // Multi-anchor inverted split-clock corroboration (zero guessing: requires direct ghosts exclusively in one class).
-    final ghostSplit = _findCorroboratedSplitGhostClass(curTimed, nowMs, dtMs);
-    final ghostClass = ghostSplit?.names;
+    // Multi-anchor inverted split-clock analysis (read-only across anchors before any witness promotion).
+    final splitInfo = _analyzeSplitClock(curTimed, nowMs, dtMs);
+    if (splitInfo.hasCleanFloatTwoClock) {
+      _aTwoClockSuspicionHits++;
+      _aLastTwoClockSuspicionMs = nowMs;
+    }
+    final ghostClass = splitInfo.names;
 
     // Rehabilitation on ghost events (excluding active corroborated ghostClass and newly labeled names).
     if (isGhostEvent) {
@@ -1139,13 +1321,32 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
 
     // Apply corroborated split-clock propagation without self-renewing directEvidenceMs.
     if (ghostClass != null) {
-      _applySplitClockPropagation(ghostClass, curTimed, nowMs);
+      if (splitInfo.fromCandidates) {
+        _promoteCandidateWitnesses(splitInfo.promotedWitnesses, nowMs, splitInfo.directCount);
+      }
+      _applySplitClockPropagation(
+        ghostClass,
+        curTimed,
+        nowMs,
+        allFloat: splitInfo.allFloat,
+        directCount: splitInfo.directCount,
+      );
     }
 
     // Update server proof state.
     if (isGhostEvent) {
-      _aEventTimes.add(nowMs);
+      if (!_aEventTimes.contains(nowMs)) {
+        _aEventTimes.add(nowMs);
+      }
       _aLastEventMs = nowMs;
+      _aDirectEvents.add(
+        _A2sDirectEvent(
+          timestampMs: nowMs,
+          directCount: impossible.length,
+          kind: isSwap ? 'swap' : (isAsyncImp ? 'asyncImp' : 'retGhosts'),
+          directNames: Set<String>.unmodifiable(impossible),
+        ),
+      );
       if (isSwap) {
         _aSwapTimes.add(nowMs);
       }
@@ -1157,9 +1358,9 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
           discontinuousRet++;
         }
       }
-      final strongSingleTickSplit = ghostSplit != null &&
-          ghostSplit.allFloat &&
-          ghostSplit.directCount >= 3 &&
+      final strongSingleTickSplit = ghostClass != null &&
+          splitInfo.allFloat &&
+          splitInfo.directCount >= 3 &&
           (returningImp.length >= 3 || (isSwap && impossible.length >= 6));
       if (_aSwapTimes.length >= 3 ||
           (_aSwapTimes.length >= 2 && returningAll >= 4) ||
@@ -1317,14 +1518,22 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
           : 0;
       final hasRawChurn = math.max(claimedSpread, listedSpread) >= 5 && _aCommittedTicks <= 8;
       final startupLatched = _aCheckingStartupLatch && _aCommittedTicks <= 8;
-      final suspicious =
-          !active && (_aEventTimes.isNotEmpty || (mapSpoof && _aCommittedTicks <= 6) || hasRawChurn || startupLatched);
+      final hasTwoClockSuspicion = !active &&
+          _aTwoClockSuspicionHits > 0 &&
+          _aLastTwoClockSuspicionMs != null &&
+          nowMs - _aLastTwoClockSuspicionMs! <= FakePlayerFilter._aTwoClockSuspicionWindowMs;
+      final suspicious = !active &&
+          (_aEventTimes.isNotEmpty ||
+              hasTwoClockSuspicion ||
+              (mapSpoof && _aCommittedTicks <= 6) ||
+              hasRawChurn ||
+              startupLatched);
       return FilteredPlayers(
         players,
         filtering: active,
         checking: suspicious,
         phase: active
-            ? VerificationPhase.checking
+            ? VerificationPhase.stable
             : (suspicious ? VerificationPhase.checking : VerificationPhase.idle),
         mapSpoofing: mapSpoof,
         rotatingMaps: rotating,
@@ -1375,7 +1584,8 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       return FilteredPlayers(
         players,
         filtering: true,
-        phase: VerificationPhase.checking,
+        checking: false,
+        phase: VerificationPhase.stable,
         mapSpoofing: mapSpoof,
         rotatingMaps: rotating,
       );

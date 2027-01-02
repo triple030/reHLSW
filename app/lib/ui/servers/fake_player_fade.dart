@@ -37,6 +37,7 @@ class FakePlayerFadeTracker {
   Map<String, PlayerCells> _prevVisibleCells = const <String, PlayerCells>{};
   Map<String, int> _lastRenderedOrder = const <String, int>{};
   bool _prevAllowedNeutral = false;
+  int _seenNeutralReleaseGen = 0;
   final Map<String, ({PlayerCells cell, Duration start, bool proofExit})> _exiting =
       <String, ({PlayerCells cell, Duration start, bool proofExit})>{};
 
@@ -121,6 +122,7 @@ class FakePlayerFadeTracker {
     _prevVisibleCells = const <String, PlayerCells>{};
     _lastRenderedOrder = const <String, int>{};
     _prevAllowedNeutral = false;
+    _seenNeutralReleaseGen = 0;
     _serverKey = '';
   }
 
@@ -161,6 +163,8 @@ class FakePlayerFadeTracker {
     required List<PlayerCells> hiddenCells,
     Set<String> knownGhostNames = const <String>{},
     bool allowNeutralExits = false,
+    bool provenFiltering = false,
+    int neutralReleaseGen = 0,
     bool preserveExiting = false,
   }) {
     final visibleByKey = <String, PlayerCells>{for (final c in visibleCells) c.stableKey: c};
@@ -169,7 +173,8 @@ class FakePlayerFadeTracker {
       clear();
       _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
-      _prevAllowedNeutral = animate && allowNeutralExits;
+      _prevAllowedNeutral = animate && (allowNeutralExits || provenFiltering);
+      _seenNeutralReleaseGen = neutralReleaseGen;
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
@@ -178,7 +183,8 @@ class FakePlayerFadeTracker {
       clear();
       _prevVisibleCells = visibleByKey;
       _lastRenderedOrder = _orderOf(visibleCells);
-      _prevAllowedNeutral = false;
+      _prevAllowedNeutral = allowNeutralExits || provenFiltering;
+      _seenNeutralReleaseGen = neutralReleaseGen;
       return <FakeFadeRow>[
         for (final c in visibleCells) (cell: c, opacity: 1.0, heightFactor: 1.0, exiting: false),
       ];
@@ -187,11 +193,13 @@ class FakePlayerFadeTracker {
     final visibleKeys = visibleByKey.keys.toSet();
     _exiting.removeWhere((k, e) => visibleKeys.contains(k) || (_elapsed - e.start >= totalDuration));
 
+    var addedFakeExits = 0;
+    var addedNeutralExits = 0;
+    final proofEpisodeActive = allowNeutralExits || provenFiltering;
     if (animate && _prevVisibleCells.isNotEmpty) {
       // Skip fading ambiguous duplicate names when one copy stays visible while another is hidden.
       final visibleNames = <String>{for (final c in visibleCells) c.name};
       final startAt = (_ticker != null && _ticker!.isActive) ? _elapsed : Duration.zero;
-      var addedFakeExits = 0;
       for (final hc in hiddenCells) {
         final key = hc.stableKey;
         if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
@@ -223,8 +231,11 @@ class FakePlayerFadeTracker {
           }
         }
       }
-      final proofTransition = allowNeutralExits && (!_prevAllowedNeutral || addedFakeExits > 0);
-      if (proofTransition) {
+      final holdReleased = neutralReleaseGen != _seenNeutralReleaseGen;
+      final initialProofNeutral = proofEpisodeActive && (!_prevAllowedNeutral || addedFakeExits > 0);
+      final provenContractionNeutral = provenFiltering && hiddenCells.isEmpty;
+      if (initialProofNeutral || provenContractionNeutral || holdReleased) {
+        final isProofExit = initialProofNeutral;
         for (final entry in _prevVisibleCells.entries) {
           final key = entry.key;
           if (key.isEmpty || visibleKeys.contains(key) || _exiting.containsKey(key)) {
@@ -234,14 +245,21 @@ class FakePlayerFadeTracker {
           if (visibleNames.contains(prevCell.name)) {
             continue;
           }
-          _exiting[key] = (cell: prevCell, start: startAt, proofExit: true);
+          _exiting[key] = (cell: prevCell, start: startAt, proofExit: isProofExit);
+          addedNeutralExits++;
         }
       }
     }
 
     if (animate) {
+      final hadPrevVisible = _prevVisibleCells.isNotEmpty;
       _prevVisibleCells = visibleByKey;
-      _prevAllowedNeutral = allowNeutralExits;
+      _seenNeutralReleaseGen = neutralReleaseGen;
+      if (!proofEpisodeActive) {
+        _prevAllowedNeutral = false;
+      } else if (!hadPrevVisible || addedFakeExits > 0 || addedNeutralExits > 0) {
+        _prevAllowedNeutral = true;
+      }
     }
 
     if (_exiting.isNotEmpty) {

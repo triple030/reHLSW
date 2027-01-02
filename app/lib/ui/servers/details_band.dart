@@ -811,12 +811,12 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       }
     }
     final keyW = _keyWidth(t.list).clamp(lx(72), lx(112));
-    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final rawPlayers = controller.filteredRawPlayers;
     final hideFakes = controller.model.hideFakePlayers;
     final filtered = controller.filteredPlayers;
     final players = filtered.visible;
     final activeRcon = _activeRconFor(r);
-    final useRconPlayers = rawPlayers.isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
+    final useRconPlayers = (live?.players ?? const <PlayerInfo>[]).isEmpty && activeRcon != null && activeRcon.players.isNotEmpty;
     final gameKeyId = d?.key ?? f.gameKey;
     final rawCells = playerCells(
       family,
@@ -855,7 +855,9 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? controller.knownGhostNames : const <String>{},
-      allowNeutralExits: animateFade && filtered.hidden > 0,
+      allowNeutralExits: animateFade && (filtered.hidden > 0 || filtered.filtering),
+      provenFiltering: animateFade && filtered.filtering,
+      neutralReleaseGen: controller.preProofNeutralReleaseGen,
       preserveExiting: canFade && filtered.bridging,
     );
     final renderedCells = <PlayerCells>[for (final rp in renderedPlayers) rp.cell];

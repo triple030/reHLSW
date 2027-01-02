@@ -353,7 +353,7 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
     final hideFakes = widget.model.hideFakePlayers;
     final filtered = _details.filteredPlayers;
     final players = filtered.visible;
-    final rawPlayers = live?.players ?? const <PlayerInfo>[];
+    final rawPlayers = _details.filteredRawPlayers;
     final gameKeyId = d?.key ?? f.gameKey;
     final rawCells = playerCells(
       family,
@@ -382,7 +382,9 @@ class _ServerInfoWindowState extends State<ServerInfoWindow> with SingleTickerPr
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? _details.knownGhostNames : const <String>{},
-      allowNeutralExits: animateFade && filtered.hidden > 0,
+      allowNeutralExits: animateFade && (filtered.hidden > 0 || filtered.filtering),
+      provenFiltering: animateFade && filtered.filtering,
+      neutralReleaseGen: _details.preProofNeutralReleaseGen,
       preserveExiting: canFade && filtered.bridging,
     );
     final fakeStatus = serverOffline

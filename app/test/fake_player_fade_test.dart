@@ -286,6 +286,99 @@ void main() {
       expect(duringBridge.where((r) => r.exiting).map((r) => r.cell.name).toList(), <String>['TailGhost']);
       tracker.clear();
     });
+
+    testWidgets('RC4: unconsumed neutral exit on 0-exit proof tick, neutral-only hold release without fake claim, and proven hidden==0 contraction', (tester) async {
+      final tracker = FakePlayerFadeTracker(vsync: tester, onTick: () {});
+      addTearDown(tracker.dispose);
+
+      final r1 = _cell('RealA', 20);
+      final gOld = _cell('OldVisibleGhost', 15);
+      final gNew = _cell('BrandNewArrivalGhost', 12);
+
+      // Initial visible rows before proof: [RealA, OldVisibleGhost].
+      tracker.sync(
+        serverKey: 'srv-rc4',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, gOld],
+        hiddenCells: const <PlayerCells>[],
+      );
+
+      // Proof tick 1: hidden > 0, but ONLY brand-new never-visible arrival is hidden -> 0 exits!
+      // _prevAllowedNeutral MUST NOT be consumed on this 0-exit tick.
+      final tick1 = tracker.sync(
+        serverKey: 'srv-rc4',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, gOld],
+        hiddenCells: <PlayerCells>[gNew],
+        allowNeutralExits: true,
+        provenFiltering: true,
+      );
+      expect(tracker.isAnimating, isFalse);
+      expect(tick1.where((r) => r.exiting), isEmpty);
+
+      // Proof tick 2: OldVisibleGhost vanishes on a temporary hidden==0 variable-tail contraction!
+      // Because tick 1 did not consume neutral eligibility, OldVisibleGhost fades cleanly.
+      final tick2 = tracker.sync(
+        serverKey: 'srv-rc4',
+        animate: true,
+        visibleCells: <PlayerCells>[r1],
+        hiddenCells: const <PlayerCells>[],
+        allowNeutralExits: true,
+        provenFiltering: true,
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(tracker.isFiltering, isTrue);
+      expect(tick2.where((r) => r.exiting).map((r) => r.cell.name).toList(), <String>['OldVisibleGhost']);
+      tracker.clear();
+
+      // Subsequent proven hidden==0 variable-tail contraction fades neutrally WITHOUT re-showing filtering banner.
+      final r2 = _cell('TailDrop', 10);
+      tracker.sync(
+        serverKey: 'srv-rc4-c',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, r2],
+        hiddenCells: const <PlayerCells>[],
+        allowNeutralExits: true,
+        provenFiltering: true,
+      );
+      final contracted = tracker.sync(
+        serverKey: 'srv-rc4-c',
+        animate: true,
+        visibleCells: <PlayerCells>[r1],
+        hiddenCells: const <PlayerCells>[],
+        allowNeutralExits: true,
+        provenFiltering: true,
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(tracker.isFiltering, isFalse, reason: 'post-proof hidden==0 contraction must not claim filtering');
+      expect(contracted.where((r) => r.exiting).map((r) => (r.cell.name, r.cell.isFake)).toList(), <(String, bool)>[
+        ('TailDrop', false),
+      ]);
+      tracker.clear();
+
+      // Pre-proof hold expiry without proof (neutralReleaseGen bumped, allowNeutralExits == false):
+      // collapses smoothly with proofExit == false (isAnimating == true, isFiltering == false, no "(fake)").
+      tracker.sync(
+        serverKey: 'srv-rc4-hold',
+        animate: true,
+        visibleCells: <PlayerCells>[r1, r2],
+        hiddenCells: const <PlayerCells>[],
+        neutralReleaseGen: 0,
+      );
+      final released = tracker.sync(
+        serverKey: 'srv-rc4-hold',
+        animate: true,
+        visibleCells: <PlayerCells>[r1],
+        hiddenCells: const <PlayerCells>[],
+        neutralReleaseGen: 1,
+      );
+      expect(tracker.isAnimating, isTrue);
+      expect(tracker.isFiltering, isFalse, reason: 'neutral hold-expiry release must never show Fake players detected, filtering...');
+      expect(released.where((r) => r.exiting).map((r) => (r.cell.name, r.cell.isFake)).toList(), <(String, bool)>[
+        ('TailDrop', false),
+      ]);
+      tracker.clear();
+    });
   });
 
   group('BandTable smooth row collapse and interaction guards', () {

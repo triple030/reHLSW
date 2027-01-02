@@ -360,19 +360,27 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _bridgeTimer;
 
   // Bounded presentational pre-proof hold: holds the initial player list calmly for at most 3.0s
-  // while A2S pre-proof churn converges, without ever writing unproven counts to ListRow occupancy.
-  static const Duration _preProofHoldMaxDuration = Duration(seconds: 3);
+  // on ordinary uncorroborated churn, or up to 6.0s from original hold start when strong A2S
+  // pre-proof evidence (ghost events, pending split confirmation, or two-clock suspicion) is present.
+  static const Duration _preProofHoldBaseDuration = Duration(seconds: 3);
+  static const Duration _preProofHoldExtendedDuration = Duration(seconds: 6);
   List<PlayerInfo>? _preProofHoldPlayers;
   int? _preProofHoldCount;
+  Duration? _preProofHoldStartedMono;
   Duration? _preProofHoldUntilMono;
   bool _preProofHoldUsedInEpisode = false;
+  int _preProofNeutralReleaseGen = 0;
   Timer? _preProofHoldTimer;
   List<PlayerInfo> _lastShownPreProofPlayers = const <PlayerInfo>[];
   int _lastShownPreProofCount = 0;
 
   static const Duration _checkingFreshTtl = Duration(seconds: 12);
 
-  /// True while a strictly presentational <= 3.0s pre-proof churn hold snapshot is active.
+  /// Monotonic counter incremented when a pre-proof hold expires without proof so UI fades
+  /// missing held rows neutrally without claiming fake players.
+  int get preProofNeutralReleaseGen => _preProofNeutralReleaseGen;
+
+  /// True while a strictly presentational bounded pre-proof churn hold snapshot is active.
   bool get isPreProofHolding {
     final until = _preProofHoldUntilMono;
     if (_preProofHoldPlayers == null ||
@@ -397,6 +405,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     _preProofHoldTimer = null;
     _preProofHoldPlayers = null;
     _preProofHoldCount = null;
+    _preProofHoldStartedMono = null;
     _preProofHoldUntilMono = null;
     if (resetEpisode) {
       _preProofHoldUsedInEpisode = false;
@@ -405,12 +414,20 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  void _expirePreProofHold() {
+    if (_preProofHoldPlayers == null) {
+      return;
+    }
+    _preProofNeutralReleaseGen++;
+    _clearPreProofHold(resetEpisode: false);
+  }
+
   void _onPreProofHoldExpired() {
     _preProofHoldTimer = null;
     if (_disposed || _preProofHoldPlayers == null) {
       return;
     }
-    _clearPreProofHold(resetEpisode: false);
+    _expirePreProofHold();
     _notify();
   }
 
@@ -474,8 +491,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     if (!acceptedFresh) {
-      if (_preProofHoldUntilMono != null && model.mono() >= _preProofHoldUntilMono!) {
-        _clearPreProofHold(resetEpisode: false);
+      if (_preProofHoldPlayers != null &&
+          _preProofHoldUntilMono != null &&
+          model.mono() >= _preProofHoldUntilMono!) {
+        _expirePreProofHold();
       }
       return;
     }
@@ -483,6 +502,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final nowMono = model.mono();
     final hasChurn = _fakeFilter.hasPreProofChurnEvidence;
     if (!_filtered.checking || !hasChurn) {
+      if (_preProofHoldPlayers != null) {
+        _expirePreProofHold();
+      }
       _clearPreProofHold(resetEpisode: true);
       if (res.players.length >= infoPlayers) {
         _lastShownPreProofPlayers = List<PlayerInfo>.unmodifiable(res.players);
@@ -491,9 +513,23 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
+    final targetDuration = _fakeFilter.hasStrongPreProofEvidence
+        ? _preProofHoldExtendedDuration
+        : _preProofHoldBaseDuration;
+
     if (_preProofHoldPlayers != null) {
+      final started = _preProofHoldStartedMono;
+      if (started != null) {
+        final extendedUntil = started + targetDuration;
+        if (_preProofHoldUntilMono == null || extendedUntil > _preProofHoldUntilMono!) {
+          _preProofHoldUntilMono = extendedUntil;
+          final rem = extendedUntil - nowMono;
+          _preProofHoldTimer?.cancel();
+          _preProofHoldTimer = rem > Duration.zero ? Timer(rem, _onPreProofHoldExpired) : null;
+        }
+      }
       if (_preProofHoldUntilMono == null || nowMono >= _preProofHoldUntilMono!) {
-        _clearPreProofHold(resetEpisode: false);
+        _expirePreProofHold();
         return;
       }
       _updateHeldRowsInPlace(res.players);
@@ -508,10 +544,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final seedCount = _lastShownPreProofPlayers.isNotEmpty ? _lastShownPreProofCount : infoPlayers;
     _preProofHoldPlayers = List<PlayerInfo>.of(seedPlayers);
     _preProofHoldCount = seedCount;
-    _preProofHoldUntilMono = nowMono + _preProofHoldMaxDuration;
+    _preProofHoldStartedMono = nowMono;
+    _preProofHoldUntilMono = nowMono + targetDuration;
     _preProofHoldUsedInEpisode = true;
     _preProofHoldTimer?.cancel();
-    _preProofHoldTimer = Timer(_preProofHoldMaxDuration, _onPreProofHoldExpired);
+    _preProofHoldTimer = Timer(targetDuration, _onPreProofHoldExpired);
     if (_lastShownPreProofPlayers.isNotEmpty) {
       _updateHeldRowsInPlace(res.players);
     }
@@ -712,6 +749,45 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Read-only snapshot of known A2S ghost names on the currently tracked server (for variable-tail fade-out).
   Set<String> get knownGhostNames => _fakeFilter.knownGhostNames;
+
+  /// Raw player list that matches [filteredPlayers.hiddenIndices] 1:1.
+  List<PlayerInfo> get filteredRawPlayers {
+    final curLive = live;
+    if (curLive == null) {
+      return const <PlayerInfo>[];
+    }
+    if (!identical(curLive, _filteredLive)) {
+      return curLive.players;
+    }
+    if (_filtered.bridging && _isBridgeActive(model.mono())) {
+      return _bridgeVisible;
+    }
+    if (model.hideFakePlayers && isPreProofHolding) {
+      return List<PlayerInfo>.unmodifiable(_preProofHoldPlayers!);
+    }
+    return (_filteredEffectiveSource ?? curLive).players;
+  }
+
+  /// True when an INFO-only observation without a matching carried player list must not overwrite
+  /// the active displayed player list or fade baseline during verification, hold, or proven filtering.
+  bool _shouldGuardInfoOnlySource(LiveResult incoming) {
+    if (incoming.playersReceived) return false;
+    final src = _lastValidFilterSource;
+    if (src == null || src.players.isEmpty) return false;
+    final pPlayers = incoming.info?.players ?? 0;
+    if (pPlayers <= 0) return false;
+    final srcMax = src.info?.max ?? 0;
+    final pMax = incoming.info?.max ?? 0;
+    if (pMax > 0 && srcMax > 0 && pMax != srcMax) return false;
+    final activeVerify = isPreProofHolding ||
+        _filtered.checking ||
+        _rawFiltered.filtering ||
+        _preProofHoldPlayers != null;
+    if (!activeVerify) return false;
+    return incoming.players.isEmpty ||
+        !_sameFilterScope(src, incoming) ||
+        !_samePlayerList(src.players, incoming.players);
+  }
 
   /// Filtered player list for the currently selected server.
   FilteredPlayers get filteredPlayers {
@@ -1046,11 +1122,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     }
     final src = _lastValidFilterSource;
     if (src != null &&
-        res.players.isNotEmpty &&
-        _sameFilterScope(src, res) &&
-        _samePlayerList(src.players, res.players)) {
-      // Reused raw players (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply):
-      // re-project read-only against the last valid source without committing fallback evidence.
+        ((res.players.isNotEmpty && _sameFilterScope(src, res) && _samePlayerList(src.players, res.players)) ||
+            _shouldGuardInfoOnlySource(res))) {
+      // Reused raw players (consecutive info-only partials, Q3 infoOnlyFallback, or missing player reply),
+      // or INFO-only packet during active verification/hold/filtering: keep last valid source intact.
       final rawView = _filterPlayersOf(r, d, src, commit: false);
       _rawFiltered = rawView;
       _filteredEffectiveSource = src;
@@ -1869,6 +1944,35 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     required bool alreadySampled,
     required bool fromPartial,
   }) {
+    if (_shouldGuardInfoOnlySource(res)) {
+      _trackerSilentInRow = 0;
+      _reused = false;
+      misses = 0;
+      tried = true;
+      _clearSlowTimer();
+      answered = true;
+      if (!alreadySampled && res.info!.pingMs > 0) {
+        _recordLivePing(res.info!.pingMs);
+      }
+      final existing = live;
+      if (existing != null && res.rules.isNotEmpty) {
+        existing.rules = res.rules;
+      }
+      final preserveMap = _fakeFilter.a2sMapSpoofingDetected ||
+          _fakeFilter.lastCommitMapPending ||
+          isPreProofHolding ||
+          _fakeFilter.hasStrongPreProofEvidence;
+      r.answerLiveMetadata(
+        res.info!,
+        at: model.now(),
+        mono: model.mono(),
+        recordPing: !alreadySampled,
+        preserveMap: preserveMap,
+      );
+      model.rowTouched(r);
+      _notify();
+      return;
+    }
     _trackerSilentInRow = 0;
     _reused = false;
     misses = 0;
@@ -2019,6 +2123,33 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         mono: nowMono,
         recordPing: recordPing,
         preserveMap: true,
+      );
+      model.rowTouched(r);
+      _notify();
+      return;
+    }
+
+    if (_shouldGuardInfoOnlySource(partial)) {
+      _clearSlowTimer();
+      _trackerSilentInRow = 0;
+      _reused = false;
+      misses = 0;
+      answered = true;
+      final recordPing = !_tickSampled;
+      _tickSampled = true;
+      if (recordPing && pInfo.pingMs > 0) {
+        _recordLivePing(pInfo.pingMs);
+      }
+      final preserveMap = _fakeFilter.a2sMapSpoofingDetected ||
+          _fakeFilter.lastCommitMapPending ||
+          isPreProofHolding ||
+          _fakeFilter.hasStrongPreProofEvidence;
+      r.answerLiveMetadata(
+        pInfo,
+        at: model.now(),
+        mono: nowMono,
+        recordPing: recordPing,
+        preserveMap: preserveMap,
       );
       model.rowTouched(r);
       _notify();
@@ -2304,6 +2435,32 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       }
       tried = true;
       _clearSlowTimer();
+      if (info != null && _shouldGuardInfoOnlySource(res)) {
+        _trackerSilentInRow = 0;
+        _reused = false;
+        misses = 0;
+        answered = true;
+        if (info.pingMs > 0) {
+          _recordLivePing(info.pingMs);
+        }
+        final existing = live;
+        if (existing != null && res.rules.isNotEmpty) {
+          existing.rules = res.rules;
+        }
+        final preserveMap = _fakeFilter.a2sMapSpoofingDetected ||
+            _fakeFilter.lastCommitMapPending ||
+            isPreProofHolding ||
+            _fakeFilter.hasStrongPreProofEvidence;
+        cur.answerLiveMetadata(
+          info,
+          at: model.now(),
+          mono: model.mono(),
+          recordPing: true,
+          preserveMap: preserveMap,
+        );
+        model.rowTouched(cur);
+        return;
+      }
       live = res;
       answered = info != null;
       var fakeChanged = false;
