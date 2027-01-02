@@ -1,5 +1,6 @@
 export '../core/join.dart' show JoinController;
 export 'games/add_game_window.dart' show addGameFlowOf, showAddGameWindow;
+export 'games/cod4x_dialogs.dart' show isWindowsCod4xHost, runCod4xInstallUi;
 export 'games/dialog_shots.dart' show showDialogShot;
 export 'games/game_options.dart' show GameOptionsBody, openGameOptions, showGameOptions;
 export 'games/games_dialogs.dart' show showLauncherChoice, showVersionQuestion;

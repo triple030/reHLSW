@@ -1306,3 +1306,17 @@ This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkB
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Denne serveren krever PunkBuster. En utdatert 2007 pbcl.dll i LocalAppData\PunkBuster\COD4\pb overstyrer spillets PunkBuster-filer, så serveren kan kaste deg ut.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Denne serveren krever PunkBuster. PunkBuster-klientfilene dine mangler eller er utdaterte (2007), så serveren kan kaste deg ut.
 CoD4X installation could not be verified. => CoD4X-installasjonen kunne ikke bekreftes.
+CoD4X is a third-party client modification downloaded from official callofduty4x GitHub Releases (7 SHA-256 verified files, 6.7 MB): => CoD4X er en tredjeparts klientmodifikasjon lastet ned fra offisielle callofduty4x GitHub Releases (7 SHA-256-verifiserte filer, 6.7 MB):
+On launch, CoD4X launcher.dll may check for updates, replace iw3mp.exe with an LAA-patched build, and ask for administrator rights. Those later changes happen outside reHLSW download verification. => Ved oppstart kan CoD4X launcher.dll se etter oppdateringer, erstatte iw3mp.exe med en LAA-oppdatert versjon og be om administratorrettigheter. Disse senere endringene skjer utenfor reHLSW sin nedlastingskontroll.
+Your stock mss32.dll is copied to miles32.dll, iw3mp.exe is backed up in reHLSW data, and you can remove CoD4X later in Game Options. => Din originale mss32.dll kopieres til miles32.dll, iw3mp.exe sikkerhetskopieres i reHLSW-data, og du kan fjerne CoD4X senere i Spillalternativer.
+Remove CoD4X => Fjern CoD4X
+Remove CoD4X from this Call of Duty 4 installation and restore your stock mss32.dll? => Fjerne CoD4X fra denne Call of Duty 4-installasjonen og gjenopprette original mss32.dll?
+Restore iw3mp.exe? => Gjenopprette iw3mp.exe?
+iw3mp.exe was modified after CoD4X was installed (likely by CoD4X launcher.dll). Restore your backed-up original iw3mp.exe? => iw3mp.exe ble endret etter at CoD4X ble installert (sannsynligvis av CoD4X launcher.dll). Gjenopprette din sikkerhetskopierte originale iw3mp.exe?
+Restore iw3mp.exe => Gjenopprett iw3mp.exe
+Keep current => Behold gjeldende
+CoD4X was removed and stock mss32.dll was restored. => CoD4X ble fjernet og original mss32.dll ble gjenopprettet.
+CoD4X client: => CoD4X-klient:
+Install CoD4X... => Installer CoD4X...
+Remove CoD4X... => Fjern CoD4X...
+Manual setup (cod4x.ovh) => Manuelt oppsett (cod4x.ovh)

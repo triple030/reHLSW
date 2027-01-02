@@ -179,6 +179,18 @@ class _ServersWindowState extends State<ServersWindow> with WidgetsBindingObserv
     library: widget.library,
   )
     ..carrierOf = ((h, p) => widget.model.net.carrierOf(h, p))
+    ..installCod4x = (widget.library == null || !isWindowsCod4xHost)
+        ? null
+        : (entry, info) async {
+            if (!mounted) {
+              return false;
+            }
+            final libEntry = widget.library!.lib.byId(entry.id);
+            if (libEntry == null || libEntry.gameKey != 'callofduty4') {
+              return false;
+            }
+            return runCod4xInstallUi(context, widget.library!, libEntry);
+          }
     ..armaModDialog = (row, plan, {required nonStandardQport, required windows}) {
       if (!mounted) {
         return Future<Arma3JoinDecision>.value(const Arma3JoinDecision.cancel());

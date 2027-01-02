@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import '../../core/cod4x_installer.dart';
 import '../../core/desktop.dart';
 import '../../core/game_icon_import.dart';
 import '../../core/games.dart';
@@ -24,6 +25,7 @@ import '../window/dialog_window.dart';
 import '../window/native_window.dart';
 import '../window/window_frame.dart';
 import '../window/window_timing.dart';
+import 'cod4x_dialogs.dart' show runCod4xInstallUi, runCod4xUninstallUi;
 
 /// Check runs: the window drawn into its own picture (with the shadow margins of a window, 40 28 40 56).
 final GlobalKey optionsShotKey = GlobalKey();
@@ -158,12 +160,16 @@ class _OptionsWindowSizeState extends State<_OptionsWindowSize> {
 const double _modernLaunchFieldHeight = 56.0;
 const double _oldLaunchFieldHeight = 52.0;
 
+bool _showCod4xOptionsRow(String gameKey, LibraryEntry entry) =>
+    Platform.isWindows && gameKey == 'callofduty4' && entry.exePath.trim().isNotEmpty;
+
 /// Design size of the Game Options window for [entry]: fits all active sections without scrolling on desktop monitors
 /// (the native window clamps to the monitor work area if a screen is shorter).
 Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
+  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', entry);
   final params = o.params(JoinTemplates(lib.catalog));
   var h = 646.0;
   if (d.hasMods) {
@@ -173,6 +179,9 @@ Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   }
   if (gold) {
     h += 32.0;
+  }
+  if (cod4x) {
+    h += 36.0;
   }
   if (isLauncherGame(o.preset) && !isLauncherOnlyGame(o.preset)) {
     h += 32.0;
@@ -296,6 +305,31 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   late final TextEditingController _version = TextEditingController(text: _d.customVersion);
   late final JoinTemplates _templates = JoinTemplates(widget.lib.catalog);
   TemplateParam? _hoverParam;
+  bool _cod4xBusy = false;
+
+  Future<void> _runCod4xInstall() async {
+    if (_cod4xBusy) return;
+    setState(() => _cod4xBusy = true);
+    try {
+      await runCod4xInstallUi(context, widget.lib, widget.entry);
+    } finally {
+      if (mounted) {
+        setState(() => _cod4xBusy = false);
+      }
+    }
+  }
+
+  Future<void> _runCod4xUninstall() async {
+    if (_cod4xBusy) return;
+    setState(() => _cod4xBusy = true);
+    try {
+      await runCod4xUninstallUi(context, widget.lib, widget.entry);
+    } finally {
+      if (mounted) {
+        setState(() => _cod4xBusy = false);
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -533,6 +567,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final e = widget.entry;
     // the Half-Life engine only: every A2S game has the family goldsrc (Arma 3 would show a Half-Life version)
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
+    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', e);
+    final cod4xInst = showCod4x ? Cod4xInstaller(library: widget.lib) : null;
+    final cod4xReceipt = cod4xInst?.receiptFor(e);
+    final cod4xCheck = showCod4x && cod4xReceipt == null ? cod4xInst!.inspectEntry(e) : null;
     final params = _d.params(_templates);
     final mods = _d.hasMods ? _d.mods : const <LibraryEntry>[];
     Widget heading(String s) => Padding(
@@ -741,6 +779,30 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
                                 onTap: GameOptionsBody.openUserGames,
                               ),
                       ),
+                    if (showCod4x)
+                      labelled(
+                        'CoD4X client:',
+                        cod4xReceipt != null
+                            ? SkinButton(
+                                key: const ValueKey<String>('options:cod4x-remove'),
+                                label: 'Remove CoD4X...',
+                                onTap: _cod4xBusy ? null : () => unawaited(_runCod4xUninstall()),
+                              )
+                            : (cod4xCheck != null && cod4xCheck.canInstall
+                                ? SkinButton(
+                                    key: const ValueKey<String>('options:cod4x-install'),
+                                    label: 'Install CoD4X...',
+                                    onTap: _cod4xBusy ? null : () => unawaited(_runCod4xInstall()),
+                                  )
+                                : Label(
+                                    cod4xCheck?.status == Cod4xTargetStatus.alreadyInstalled
+                                        ? 'Installed'
+                                        : 'Manual setup (cod4x.ovh)',
+                                    key: const ValueKey<String>('options:cod4x-status'),
+                                    style: t.secondary,
+                                    color: c.textMuted,
+                                  )),
+                      ),
                     if (params.isNotEmpty) ...<Widget>[
                       heading('GAME CONFIG (JOINING SERVERS)'),
                       Label('Parameters:', style: t.secondary, color: c.textMuted),
@@ -840,6 +902,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
     final k = OldInk.of(context, look);
     final e = widget.entry;
     final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(_d.preset?.key);
+    final showCod4x = _showCod4xOptionsRow(_d.preset?.key ?? '', e);
+    final cod4xInst = showCod4x ? Cod4xInstaller(library: widget.lib) : null;
+    final cod4xReceipt = cod4xInst?.receiptFor(e);
+    final cod4xCheck = showCod4x && cod4xReceipt == null ? cod4xInst!.inspectEntry(e) : null;
     final params = _d.params(_templates);
     final mods = _d.hasMods ? _d.mods : const <LibraryEntry>[];
     final pad = oldOptionsPad(look);
@@ -1062,6 +1128,45 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
                   : OldButton('Add a version...', key: const ValueKey<String>('options:add-version'), look: look, onTap: GameOptionsBody.openUserGames),
             ),
           ],
+          if (showCod4x) ...<Widget>[
+            gap(8),
+            row(
+              'CoD4X client:',
+              cod4xReceipt != null
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: OldButton(
+                        'Remove CoD4X...',
+                        key: const ValueKey<String>('options:cod4x-remove'),
+                        look: look,
+                        onTap: _cod4xBusy ? null : () => unawaited(_runCod4xUninstall()),
+                      ),
+                    )
+                  : (cod4xCheck != null && cod4xCheck.canInstall
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: OldButton(
+                            'Install CoD4X...',
+                            key: const ValueKey<String>('options:cod4x-install'),
+                            look: look,
+                            onTap: _cod4xBusy ? null : () => unawaited(_runCod4xInstall()),
+                          ),
+                        )
+                      : Align(
+                          alignment: Alignment.centerLeft,
+                          child: OldText(
+                            cod4xCheck?.status == Cod4xTargetStatus.alreadyInstalled
+                                ? 'Installed'
+                                : 'Manual setup (cod4x.ovh)',
+                            key: const ValueKey<String>('options:cod4x-status'),
+                            look: look,
+                            color: k.dim,
+                            size: 11,
+                          ),
+                        )),
+              24,
+            ),
+          ],
           if (params.isNotEmpty) ...<Widget>[
             gap(16),
             heading('GAME CONFIG (JOINING SERVERS)'),
@@ -1220,6 +1325,7 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
   final o = GameOptions(lib.catalog, lib.fs, entry, versions: lib.versions);
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
+  final cod4x = _showCod4xOptionsRow(o.preset?.key ?? '', entry);
   final params = o.params(JoinTemplates(lib.catalog));
   final pad = oldOptionsPad(look);
   var h = pad.top + 22 + (4 + 14) + (16 + 14) + (4 + 24) + (4 + 14) + (8 + 24) + (4 + 14);
@@ -1234,6 +1340,9 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
     h += 8 + 22;
   }
   if (gold) {
+    h += 8 + 24;
+  }
+  if (cod4x) {
     h += 8 + 24;
   }
   if (params.isNotEmpty) {

@@ -1306,3 +1306,17 @@ This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkB
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Ez a szerver PunkBustert igényel. Egy elavult, 2007-es pbcl.dll a LocalAppData\PunkBuster\COD4\pb mappában felülírja a játék PunkBuster fájljait, ezért a szerver kirúghatja.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Ez a szerver PunkBustert igényel. A PunkBuster kliensfájljai hiányoznak vagy elavultak (2007), ezért a szerver kirúghatja.
 CoD4X installation could not be verified. => A CoD4X telepítése nem volt ellenőrizhető.
+CoD4X is a third-party client modification downloaded from official callofduty4x GitHub Releases (7 SHA-256 verified files, 6.7 MB): => A CoD4X egy harmadik féltől származó kliensmódosítás a hivatalos callofduty4x GitHub Releases oldalról (7 SHA-256 ellenőrzött fájl, 6.7 MB):
+On launch, CoD4X launcher.dll may check for updates, replace iw3mp.exe with an LAA-patched build, and ask for administrator rights. Those later changes happen outside reHLSW download verification. => Indításkor a CoD4X launcher.dll frissítéseket kereshet, lecserélheti az iw3mp.exe fájlt egy LAA-módosított verzióra, és rendszergazdai jogokat kérhet. Ezek a későbbi módosítások a reHLSW letöltés-ellenőrzésén kívül történnek.
+Your stock mss32.dll is copied to miles32.dll, iw3mp.exe is backed up in reHLSW data, and you can remove CoD4X later in Game Options. => Az eredeti mss32.dll átmásolódik miles32.dll néven, az iw3mp.exe biztonsági mentése a reHLSW adataiba kerül, és a CoD4X később eltávolítható a Játék beállításainál.
+Remove CoD4X => CoD4X eltávolítása
+Remove CoD4X from this Call of Duty 4 installation and restore your stock mss32.dll? => Eltávolítod a CoD4X-et ebből a Call of Duty 4 telepítésből, és visszaállítod az eredeti mss32.dll fájlt?
+Restore iw3mp.exe? => Visszaállítod az iw3mp.exe fájlt?
+iw3mp.exe was modified after CoD4X was installed (likely by CoD4X launcher.dll). Restore your backed-up original iw3mp.exe? => Az iw3mp.exe megváltozott a CoD4X telepítése után (valószínűleg a CoD4X launcher.dll módosította). Visszaállítod az eredeti mentett iw3mp.exe fájlt?
+Restore iw3mp.exe => iw3mp.exe visszaállítása
+Keep current => Jelenlegi megtartása
+CoD4X was removed and stock mss32.dll was restored. => A CoD4X eltávolítva, az eredeti mss32.dll visszaállítva.
+CoD4X client: => CoD4X kliens:
+Install CoD4X... => CoD4X telepítése...
+Remove CoD4X... => CoD4X eltávolítása...
+Manual setup (cod4x.ovh) => Kézi beállítás (cod4x.ovh)

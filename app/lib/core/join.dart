@@ -532,6 +532,10 @@ class JoinController {
   /// Opens the install window of the free client of a game and ends when it closes (J13a); null: there is none.
   Future<void> Function(GameDef game, {String client})? installClient;
 
+  /// Optional Windows Stage 5 1-click CoD4X installer callback wired to [JoinFlow.installCod4x].
+  Future<bool> Function(JoinEntry entry, Cod4InstallInfo info)? get installCod4x => flow.installCod4x;
+  set installCod4x(Future<bool> Function(JoinEntry entry, Cod4InstallInfo info)? value) => flow.installCod4x = value;
+
   /// Pre-Join Mod Dialog callback for Arma 3 and DayZ when mods/CDLCs have issues; null falls back to [ui.ask].
   Future<Arma3JoinDecision> Function(
     JoinRow row,

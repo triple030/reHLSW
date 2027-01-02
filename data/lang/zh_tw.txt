@@ -1306,3 +1306,17 @@ This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkB
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => 此伺服器需要 PunkBuster。LocalAppData\PunkBuster\COD4\pb 中過時的 2007 年 pbcl.dll 覆蓋了遊戲的 PunkBuster 檔案，伺服器可能會將您踢出。
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => 此伺服器需要 PunkBuster。您的 PunkBuster 用戶端檔案遺失或已過時（2007），伺服器可能會將您踢出。
 CoD4X installation could not be verified. => 無法驗證 CoD4X 安裝。
+CoD4X is a third-party client modification downloaded from official callofduty4x GitHub Releases (7 SHA-256 verified files, 6.7 MB): => CoD4X 是從官方 callofduty4x GitHub Releases 下載的第三方用戶端修改（7 個經 SHA-256 驗證的檔案，共 6.7 MB）：
+On launch, CoD4X launcher.dll may check for updates, replace iw3mp.exe with an LAA-patched build, and ask for administrator rights. Those later changes happen outside reHLSW download verification. => 啟動時，CoD4X launcher.dll 可能會檢查更新、將 iw3mp.exe 替換為 LAA 修補版本並要求系統管理員權限。這些後續變更發生在 reHLSW 下載驗證之外。
+Your stock mss32.dll is copied to miles32.dll, iw3mp.exe is backed up in reHLSW data, and you can remove CoD4X later in Game Options. => 原版 mss32.dll 會複製到 miles32.dll，iw3mp.exe 會備份至 reHLSW 資料目錄中，您之後可在遊戲選項中移除 CoD4X。
+Remove CoD4X => 移除 CoD4X
+Remove CoD4X from this Call of Duty 4 installation and restore your stock mss32.dll? => 要從此 Call of Duty 4 安裝中移除 CoD4X 並還原原版 mss32.dll 嗎？
+Restore iw3mp.exe? => 還原 iw3mp.exe？
+iw3mp.exe was modified after CoD4X was installed (likely by CoD4X launcher.dll). Restore your backed-up original iw3mp.exe? => iw3mp.exe 在安裝 CoD4X 後已被修改（可能由 CoD4X launcher.dll 修改）。是否還原備份的原版 iw3mp.exe？
+Restore iw3mp.exe => 還原 iw3mp.exe
+Keep current => 保留目前檔案
+CoD4X was removed and stock mss32.dll was restored. => 已移除 CoD4X 並還原原版 mss32.dll。
+CoD4X client: => CoD4X 用戶端：
+Install CoD4X... => 安裝 CoD4X...
+Remove CoD4X... => 移除 CoD4X...
+Manual setup (cod4x.ovh) => 手動安裝 (cod4x.ovh)

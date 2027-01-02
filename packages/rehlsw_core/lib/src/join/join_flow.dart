@@ -384,7 +384,7 @@ class JoinFlow {
 
   /// Optional Stage 5 1-click CoD4X overlay installer hook invoked from the CoD4X pre-launch prompt.
   /// Returns true when CoD4X was installed and the join should proceed after re-detection.
-  final Future<bool> Function(JoinEntry e, Cod4InstallInfo info)? installCod4x;
+  Future<bool> Function(JoinEntry e, Cod4InstallInfo info)? installCod4x;
 
   final bool windows;
 
@@ -913,7 +913,12 @@ class JoinFlow {
                   }
                   if (stale() || !ok) return const JoinOutcome('cancel');
                   final refreshed = inspectCod4!(resolved);
-                  if (refreshed == null || !refreshed.cod4xActive) {
+                  final verified = refreshed != null &&
+                      (refreshed.cod4xActive ||
+                          (refreshed.legacyModeSet &&
+                              refreshed.hasCod4xShim &&
+                              (!refreshed.appDataKnown || refreshed.hasCod4xLauncher)));
+                  if (!verified) {
                     return const JoinOutcome('failed', 'CoD4X installation could not be verified.');
                   }
                   info = refreshed;

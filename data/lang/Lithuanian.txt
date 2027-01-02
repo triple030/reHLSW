@@ -1306,3 +1306,17 @@ This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkB
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Šiam serveriui reikalingas PunkBuster. Pasenęs 2007 m. pbcl.dll aplanke LocalAppData\PunkBuster\COD4\pb perrašo žaidimo PunkBuster failus, todėl serveris gali jus išmesti.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Šiam serveriui reikalingas PunkBuster. PunkBuster kliento failų trūksta arba jie pasenę (2007), todėl serveris gali jus išmesti.
 CoD4X installation could not be verified. => Nepavyko patikrinti CoD4X diegimo.
+CoD4X is a third-party client modification downloaded from official callofduty4x GitHub Releases (7 SHA-256 verified files, 6.7 MB): => CoD4X yra trečiosios šalies kliento modifikacija, atsiųsta iš oficialių callofduty4x GitHub Releases (7 SHA-256 patikrinti failai, 6.7 MB):
+On launch, CoD4X launcher.dll may check for updates, replace iw3mp.exe with an LAA-patched build, and ask for administrator rights. Those later changes happen outside reHLSW download verification. => Paleidimo metu CoD4X launcher.dll gali tikrinti atnaujinimus, pakeisti iw3mp.exe LAA pataisyta versija ir prašyti administratoriaus teisių. Šie vėlesni pakeitimai vyksta už reHLSW atsisiuntimų tikrinimo ribų.
+Your stock mss32.dll is copied to miles32.dll, iw3mp.exe is backed up in reHLSW data, and you can remove CoD4X later in Game Options. => Originalus mss32.dll nukopijuojamas į miles32.dll, iw3mp.exe atsarginė kopija išsaugoma reHLSW duomenyse, o CoD4X vėliau galite pašalinti skiltyje Žaidimo parinktys.
+Remove CoD4X => Pašalinti CoD4X
+Remove CoD4X from this Call of Duty 4 installation and restore your stock mss32.dll? => Pašalinti CoD4X iš šios Call of Duty 4 instaliacijos ir atkurti originalų mss32.dll?
+Restore iw3mp.exe? => Atkurti iw3mp.exe?
+iw3mp.exe was modified after CoD4X was installed (likely by CoD4X launcher.dll). Restore your backed-up original iw3mp.exe? => iw3mp.exe buvo pakeistas įdiegus CoD4X (tikėtina, kad tai padarė CoD4X launcher.dll). Atkurti atsarginę originalaus iw3mp.exe kopiją?
+Restore iw3mp.exe => Atkurti iw3mp.exe
+Keep current => Palikti esamą
+CoD4X was removed and stock mss32.dll was restored. => CoD4X pašalintas, o originalus mss32.dll atkurtas.
+CoD4X client: => CoD4X klientas:
+Install CoD4X... => Įdiegti CoD4X...
+Remove CoD4X... => Pašalinti CoD4X...
+Manual setup (cod4x.ovh) => Rankinis diegimas (cod4x.ovh)

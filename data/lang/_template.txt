@@ -1307,3 +1307,17 @@ This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkB
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => 
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => 
 CoD4X installation could not be verified. => 
+CoD4X is a third-party client modification downloaded from official callofduty4x GitHub Releases (7 SHA-256 verified files, 6.7 MB): => 
+On launch, CoD4X launcher.dll may check for updates, replace iw3mp.exe with an LAA-patched build, and ask for administrator rights. Those later changes happen outside reHLSW download verification. => 
+Your stock mss32.dll is copied to miles32.dll, iw3mp.exe is backed up in reHLSW data, and you can remove CoD4X later in Game Options. => 
+Remove CoD4X => 
+Remove CoD4X from this Call of Duty 4 installation and restore your stock mss32.dll? => 
+Restore iw3mp.exe? => 
+iw3mp.exe was modified after CoD4X was installed (likely by CoD4X launcher.dll). Restore your backed-up original iw3mp.exe? => 
+Restore iw3mp.exe => 
+Keep current => 
+CoD4X was removed and stock mss32.dll was restored. => 
+CoD4X client: => 
+Install CoD4X... => 
+Remove CoD4X... => 
+Manual setup (cod4x.ovh) => 
