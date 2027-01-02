@@ -32,7 +32,13 @@ RCON across 14 engines (GoldSrc, Source, Quake 3, QuakeWorld, id Tech 4, Battlef
 
 ## Download
 
-Get reHLSW for Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9NDG222CBSH6), or download Windows (installer and portable zip) and Linux (.deb, .rpm, and portable .tar.gz for x64 and arm64) packages on [GitHub Releases](https://github.com/triple030/reHLSW/releases/latest).
+Get reHLSW for Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9NDG222CBSH6), via winget, or download Windows (installer and portable zip) and Linux (.deb, .rpm, and portable .tar.gz for x64 and arm64) packages on [GitHub Releases](https://github.com/triple030/reHLSW/releases/latest).
+
+Windows (winget):
+
+```powershell
+winget install triple030.reHLSW
+```
 
 Debian and Ubuntu (APT):
 
