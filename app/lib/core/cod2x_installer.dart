@@ -49,6 +49,7 @@ class Cod2xInstaller {
     ReleaseAsset? releaseAsset,
     int? expectedMssSize,
     String? expectedMssSha256,
+    String? expectedOrigMilesSha256,
     BoundedInflate? inflate,
     Cod2xAtomicWrite? writeFile,
     Future<bool> Function(String path, String sha256, int size, Future<void> cancel)? verifyFile,
@@ -59,6 +60,7 @@ class Cod2xInstaller {
         _releaseAsset = releaseAsset ?? cod2xReleaseAsset(),
         _expectedMssSize = expectedMssSize ?? cod2xPinnedMssSize,
         _expectedMssSha256 = expectedMssSha256 ?? cod2xPinnedMssSha256,
+        _expectedOrigMilesSha256 = expectedOrigMilesSha256 ?? cod2StockMilesSha256,
         _inflate = inflate ?? lanInflate,
         _writeFile = writeFile,
         _verifyFile = verifyFile;
@@ -71,6 +73,7 @@ class Cod2xInstaller {
   final ReleaseAsset _releaseAsset;
   final int _expectedMssSize;
   final String _expectedMssSha256;
+  final String _expectedOrigMilesSha256;
   final BoundedInflate _inflate;
   final Cod2xAtomicWrite? _writeFile;
   final Future<bool> Function(String path, String sha256, int size, Future<void> cancel)? _verifyFile;
@@ -81,6 +84,7 @@ class Cod2xInstaller {
         writeFile: _writeFile,
         expectedMssSize: _expectedMssSize,
         expectedMssSha256: _expectedMssSha256,
+        expectedOrigMilesSha256: _expectedOrigMilesSha256,
         sourceUrl: _releaseAsset.url,
       );
 
@@ -107,28 +111,32 @@ class Cod2xInstaller {
   /// Recovers any pending transaction for [entry] under locks when Call of Duty 2 is confirmed not running.
   bool recoverIfNeeded(LibraryEntry entry) {
     if (!isWindows) return false;
-    final exe = entry.exePath.trim();
-    final gameDir = pdir(exe);
-    if (exe.isEmpty || gameDir.isEmpty) return false;
-    final existing = overlay.readReceipt(gameDir);
-    if (existing == null || !existing.isPending) return false;
-    final locks = <String>[
-      RunningJobs.game('callofduty2'),
-      RunningJobs.folder(library.fs.realPath(gameDir)),
-    ];
-    if (!RunningJobs.take(library.lib, locks)) return false;
     try {
-      if (checkProcessState() != Cod2ProcessCheck.notRunning) return false;
-      final recovered = overlay.recoverPending(
-        gameDir,
-        isGameRunning: () => checkProcessState() != Cod2ProcessCheck.notRunning,
-      );
-      if (recovered) {
-        library.detectVersions(force: true);
+      final exe = entry.exePath.trim();
+      final gameDir = pdir(exe);
+      if (exe.isEmpty || gameDir.isEmpty) return false;
+      final existing = overlay.readReceipt(gameDir);
+      if (existing == null || !existing.isPending) return false;
+      final locks = <String>[
+        RunningJobs.game('callofduty2'),
+        RunningJobs.folder(library.fs.realPath(gameDir)),
+      ];
+      if (!RunningJobs.take(library.lib, locks)) return false;
+      try {
+        if (checkProcessState() != Cod2ProcessCheck.notRunning) return false;
+        final recovered = overlay.recoverPending(
+          gameDir,
+          isGameRunning: () => checkProcessState() != Cod2ProcessCheck.notRunning,
+        );
+        if (recovered) {
+          library.detectVersions(force: true);
+        }
+        return recovered;
+      } finally {
+        RunningJobs.release(library.lib, locks);
       }
-      return recovered;
-    } finally {
-      RunningJobs.release(library.lib, locks);
+    } on Object {
+      return false;
     }
   }
 

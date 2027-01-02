@@ -191,17 +191,20 @@ bool _isPathInside(String baseCanon, String targetCanon) {
               final stat = Directory(subCanon).statSync();
               sig = stat.modified.microsecondsSinceEpoch;
               if (includeFiles) {
-                var h = sig ^ 0x9E3779B9;
+                var sum = 0;
+                var xor = sig ^ 0x9E3779B9;
                 var count = 0;
                 for (final ent in Directory(subCanon).listSync(followLinks: false)) {
                   if (ent is! File) continue;
-                  if (++count > 256) break;
+                  if (++count > 1024) break;
                   final fStat = ent.statSync();
-                  h = (h * 31 + ent.path.hashCode) & 0x3FFFFFFF;
-                  h = (h * 31 + fStat.size) & 0x3FFFFFFF;
-                  h = (h * 31 + fStat.modified.microsecondsSinceEpoch) & 0x3FFFFFFF;
+                  final fh = ((ent.path.hashCode * 31 + fStat.size) * 31 + fStat.modified.microsecondsSinceEpoch) &
+                      0x3FFFFFFF;
+                  sum = (sum + fh) & 0x3FFFFFFF;
+                  xor ^= fh;
                 }
-                sig = h == 0 ? 1 : h;
+                final combined = ((sig ^ xor) + sum * 31 + count) & 0x3FFFFFFF;
+                sig = combined == 0 ? 1 : combined;
               }
             }
           }
@@ -234,12 +237,11 @@ void _syncUserMapshotsDirMtime(String gameKey) {
   _lastMapshotsMtimeUs[gameKey] = sig;
   if (prev == null) return;
   final gamePrefix = '$gameKey:';
-  final mapshotPrefix = '$gameKey:mapshots/';
   _missCache.removeWhere((k) => k.startsWith(gamePrefix));
-  _reqToResolved.removeWhere((k, v) => k.startsWith(gamePrefix) && v.startsWith(mapshotPrefix));
+  _reqToResolved.removeWhere((k, v) => k.startsWith(gamePrefix));
   final evictKeys = <String>[
     for (final k in _imageCache.keys)
-      if (k.startsWith(mapshotPrefix)) k,
+      if (k.startsWith(gamePrefix)) k,
   ];
   for (final k in evictKeys) {
     _imageCache.remove(k)?.dispose();
@@ -597,7 +599,7 @@ Future<void> _finishImageDecode(
         'game=${job.gameKey} map=${job.map} dirs=[$dirStr] hit=false source=$sourceKind entry=$entryDesc reason=decode_err size=0x0 ms=$ms err=$errStr',
       );
     }
-    if (job.gen == _cacheGen && sourceKind == 'mapshots' && job.skipCandidates.length < 8) {
+    if (job.gen == _cacheGen && sourceKind == 'mapshots' && job.skipCandidates.length < 16) {
       final mapshotPrefix = '${job.gameKey}:mapshots/';
       if (resolvedKey.startsWith(mapshotPrefix)) {
         final failedCandidate = resolvedKey.substring(mapshotPrefix.length);

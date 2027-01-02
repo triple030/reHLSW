@@ -597,7 +597,7 @@ class JoinFlow {
     // J16: History and Recent hold the servers a start was made for, never a join that ended at a question
     final out = await _start(r, password, armaArg, pick, chosen, launcherDirect: launcherDirect, isStale: isStale);
     final started = const {'started', 'launcher'}.contains(out.kind) ||
-        (out.kind == 'url' && out.detail != cod4xDownloadUrl) ||
+        (out.kind == 'url' && out.detail != cod4xDownloadUrl && out.detail != cod2xReleasePageUrl) ||
         (out.kind == 'steam' &&
             out.detail != 'store' &&
             out.detail != 'steam_store' &&

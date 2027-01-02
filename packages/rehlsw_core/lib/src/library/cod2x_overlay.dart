@@ -197,12 +197,14 @@ class Cod2xOverlay {
     Cod2xAtomicWrite? writeFile,
     int? expectedMssSize,
     String? expectedMssSha256,
+    String? expectedOrigMilesSha256,
     String? installedVersion,
     String? sourceUrl,
   })  : _metaFs = unwrapLibFs(fs),
         _writeFile = writeFile ?? ((path, bytes) => fs.writeAtomic(path, bytes)),
         _expectedMssSize = expectedMssSize ?? cod2xPinnedMssSize,
         _expectedMssSha256 = expectedMssSha256 ?? cod2xPinnedMssSha256,
+        _expectedOrigMilesSha256 = expectedOrigMilesSha256 ?? cod2StockMilesSha256,
         _installedVersion = installedVersion ?? cod2xPinnedVersion,
         _sourceUrl = sourceUrl ?? cod2xZipUrl;
 
@@ -212,8 +214,18 @@ class Cod2xOverlay {
   final Cod2xAtomicWrite _writeFile;
   final int _expectedMssSize;
   final String _expectedMssSha256;
+  final String _expectedOrigMilesSha256;
   final String _installedVersion;
   final String _sourceUrl;
+
+  bool _isVerifiedStockMilesBytes(Uint8List bytes, String sha) =>
+      sha == _expectedOrigMilesSha256 && isStockCod2MilesBytes(bytes);
+
+  bool _receiptMatchesGameDir(Cod2xReceipt receipt, String gameDir) {
+    if (receipt.installId != installIdFor(gameDir)) return false;
+    if (pnorm(fs.realPath(receipt.gameDir)) != pnorm(fs.realPath(gameDir))) return false;
+    return _validateRoots(receipt.exePath) == null;
+  }
 
   static const int _maxManagedFileBytes = 16 * 1024 * 1024;
   static const int _maxReceiptBytes = 64 * 1024;
@@ -327,14 +339,14 @@ class Cod2xOverlay {
     }
 
     final mssSha = sha256Hex(mssBytes);
-    final mssIsStock = isStockCod2MilesBytes(mssBytes);
+    final mssIsStock = _isVerifiedStockMilesBytes(mssBytes, mssSha);
     final mssIsPinnedShim = mssBytes.length == _expectedMssSize && mssSha == _expectedMssSha256;
     final mssHasShimMarkers = !mssIsStock && inspectCod2xProxyBytes(mssBytes).$1;
 
     final origExists = fs.exists(origPath);
     final origBytes = origExists ? fs.read(origPath, max: 2 * 1024 * 1024) : null;
     final origSha = origBytes == null ? '' : sha256Hex(origBytes);
-    final origIsStock = origBytes != null && isStockCod2MilesBytes(origBytes);
+    final origIsStock = origBytes != null && _isVerifiedStockMilesBytes(origBytes, origSha);
 
     if (mssIsStock && !origExists) {
       return Cod2xTargetCheck(
@@ -509,12 +521,15 @@ class Cod2xOverlay {
       }
     }
 
-    // 1. Restore stock mss32.dll first.
+    // 1. Restore stock mss32.dll first, never overwriting an unrecognized file.
     final curMss = fs.read(mssPath, max: _maxManagedFileBytes);
-    final mssIsStock = curMss != null && sha256Hex(curMss) == receipt.origMilesSha256;
+    final curMssSha = curMss == null ? '' : sha256Hex(curMss);
+    final mssIsStock = curMss != null && curMssSha == receipt.origMilesSha256;
     if (!mssIsStock) {
+      final safeToReplace =
+          curMss == null || curMssSha == receipt.shimSha256 || inspectCod2xProxyBytes(curMss).$1;
       final source = stockMssBytes ?? fs.read(origPath, max: 2 * 1024 * 1024);
-      if (source != null && sha256Hex(source) == receipt.origMilesSha256) {
+      if (safeToReplace && source != null && sha256Hex(source) == receipt.origMilesSha256) {
         try {
           fs.writeAtomic(mssPath, source);
         } on Object {
@@ -525,11 +540,13 @@ class Cod2xOverlay {
       }
     }
 
-    // 2. Remove mss32_original.dll ONLY if we created it AND stock mss32.dll is confirmed restored.
+    // 2. Remove mss32_original.dll ONLY if we created it, it still matches our backup hash, AND stock mss32.dll is confirmed restored.
     final afterMss = fs.read(mssPath, max: 2 * 1024 * 1024);
     final mssConfirmedStock = afterMss != null && sha256Hex(afterMss) == receipt.origMilesSha256;
     if (!receipt.originalPreexisted && fs.exists(origPath)) {
-      if (mssConfirmedStock) {
+      final origNow = fs.read(origPath, max: 2 * 1024 * 1024);
+      final origMatchesBackup = origNow != null && sha256Hex(origNow) == receipt.origMilesSha256;
+      if (mssConfirmedStock && origMatchesBackup) {
         try {
           fs.delete(origPath);
         } on Object {
@@ -556,22 +573,27 @@ class Cod2xOverlay {
 
   /// Recovers any `pending` receipt for [gameDir]: promotes to `installed` if intact, otherwise rolls back cleanly.
   bool recoverPending(String gameDir, {bool Function()? isGameRunning}) {
-    final receipt = readReceipt(gameDir);
-    if (receipt == null || !receipt.isPending) return false;
-    if (isGameRunning?.call() == true) return false;
+    try {
+      final receipt = readReceipt(gameDir);
+      if (receipt == null || !receipt.isPending) return false;
+      if (!_receiptMatchesGameDir(receipt, gameDir)) return false;
+      if (isGameRunning?.call() == true) return false;
 
-    final mssPath = pjoin(receipt.gameDir, 'mss32.dll');
-    final origPath = pjoin(receipt.gameDir, 'mss32_original.dll');
-    final mssBytes = fs.read(mssPath, max: _maxManagedFileBytes);
-    final origBytes = fs.read(origPath, max: 2 * 1024 * 1024);
-    final shimIntact = mssBytes != null &&
-        (sha256Hex(mssBytes) == receipt.shimSha256 || inspectCod2xProxyBytes(mssBytes).$1);
-    final origIntact = origBytes != null && sha256Hex(origBytes) == receipt.origMilesSha256;
-    if (shimIntact && origIntact) {
-      _writeReceipt(receipt.copyWith(state: 'installed'));
-      return true;
+      final mssPath = pjoin(receipt.gameDir, 'mss32.dll');
+      final origPath = pjoin(receipt.gameDir, 'mss32_original.dll');
+      final mssBytes = fs.read(mssPath, max: _maxManagedFileBytes);
+      final origBytes = fs.read(origPath, max: 2 * 1024 * 1024);
+      final shimIntact = mssBytes != null &&
+          (sha256Hex(mssBytes) == receipt.shimSha256 || inspectCod2xProxyBytes(mssBytes).$1);
+      final origIntact = origBytes != null && sha256Hex(origBytes) == receipt.origMilesSha256;
+      if (shimIntact && origIntact) {
+        _writeReceipt(receipt.copyWith(state: 'installed'));
+        return true;
+      }
+      return _rollbackPending(receipt);
+    } on Object {
+      return false;
     }
-    return _rollbackPending(receipt);
   }
 
   /// Reversibly removes CoD2x from [gameDir], restoring stock `mss32_original.dll` -> `mss32.dll` and cleaning
@@ -612,6 +634,12 @@ class Cod2xOverlay {
     final pathErr = _validateRoots(receipt.exePath);
     if (pathErr != null) {
       return Cod2xUninstallResult(ok: false, error: pathErr);
+    }
+    if (!_receiptMatchesGameDir(receipt, gameDir)) {
+      return const Cod2xUninstallResult(
+        ok: false,
+        error: 'CoD2x installation receipt does not match this Call of Duty 2 folder.',
+      );
     }
 
     try {

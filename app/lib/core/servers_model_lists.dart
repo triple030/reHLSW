@@ -433,7 +433,7 @@ mixin _ServersModelLists on _ServersModelBase {
     }
     for (final p in noPortCandidates) {
       if (_disposed) {
-        return null;
+        return isIpv4Address(host) ? 27015 : null;
       }
       each?.call();
       try {
@@ -445,7 +445,7 @@ mixin _ServersModelLists on _ServersModelBase {
       }
     }
     if (_disposed) {
-      return null;
+      return isIpv4Address(host) ? 27015 : null;
     }
     if (isIpv4Address(host) || host.toLowerCase() == 'localhost') {
       return 27015;

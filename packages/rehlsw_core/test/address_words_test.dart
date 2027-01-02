@@ -86,20 +86,21 @@ void main() {
           <String, Object?>{'Key': '', 'Game': '', 'Host': 'asdf', 'Port': 27015, 'QPort': 0, 'Title': ''},
           <String, Object?>{'Key': '', 'Game': '', 'Host': 'a..b.org', 'Port': 27015, 'QPort': 0, 'Title': ''},
           <String, Object?>{'Key': '', 'Game': '', 'Host': 'localhost', 'Port': 27015, 'QPort': 0, 'Title': ''},
-          <String, Object?>{'Key': '', 'Game': 'Quake 3 Arena', 'Host': 'lanbox', 'Port': 27960, 'QPort': 0, 'Title': 'LAN'},
+          <String, Object?>{'Key': '', 'Game': '', 'Host': 'lanbox', 'Port': 27960, 'QPort': 0, 'Title': ''},
+          <String, Object?>{'Key': '', 'Game': 'Quake 3 Arena', 'Host': 'lanbox2', 'Port': 27960, 'QPort': 0, 'Title': 'LAN'},
           <String, Object?>{'Key': '', 'Game': '', 'Host': '198.51.100.7', 'Port': 27015, 'QPort': 0, 'Title': ''},
         ],
       },
     });
     final desktop = NamedLists.fromTextChecked(json, pruneBareHosts: false);
     expect(desktop.pruned, 1);
-    expect(desktop.lists.entries('Favorites').length, 4);
+    expect(desktop.lists.entries('Favorites').length, 5);
 
     final web = NamedLists.fromTextChecked(json, pruneBareHosts: true);
     expect(web.pruned, 2);
     expect(
       web.lists.entries('Favorites').map((e) => '${e.host}:${e.port}').toList(),
-      <String>['localhost:27015', 'lanbox:27960', '198.51.100.7:27015'],
+      <String>['localhost:27015', 'lanbox:27960', 'lanbox2:27960', '198.51.100.7:27015'],
     );
   });
 }

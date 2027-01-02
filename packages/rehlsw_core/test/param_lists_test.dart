@@ -66,8 +66,18 @@ void main() {
         expect('${e['name'] ?? ''}', isNotEmpty, reason: '$list');
         final v = e['values'];
         expect(v is List && v.isNotEmpty, isTrue, reason: '$list: ${e['name']}');
-        for (final x in v as List) {
-          expect('$x'.contains(' ') || '$x'.isEmpty, isFalse, reason: '$list: ${e['name']} holds "$x"');
+        final vals = [for (final x in v as List) '$x'];
+        for (var i = 0; i < vals.length; i++) {
+          final x = vals[i];
+          expect(x.isEmpty || x.trim() != x, isFalse, reason: '$list: ${e['name']} holds "$x"');
+          final isQuotedSetValue = vals.length == 3 &&
+              const {'+set', '+seta', '+setu', '+sets'}.contains(vals[0].toLowerCase()) &&
+              i == 2 &&
+              !x.startsWith('+') &&
+              !x.startsWith('-');
+          if (!isQuotedSetValue) {
+            expect(x.contains(' '), isFalse, reason: '$list: ${e['name']} holds "$x"');
+          }
         }
       }
     }

@@ -5,7 +5,7 @@ library;
 import 'dart:typed_data';
 
 import '../common/sha256.dart';
-import 'library_download.dart' show BoundedInflate, ReleaseAsset, zipDirectory, zipRead;
+import 'library_download.dart' show BoundedInflate, ReleaseAsset, ZipEntry, zipDirectory, zipRead;
 
 /// Pinned CoD2x release tag and version string.
 const String cod2xPinnedTag = 'v1.4.6.8';
@@ -60,7 +60,7 @@ ReleaseAsset cod2xReleaseAsset({
   if (dir == null || dir.isEmpty) {
     return (null, 'CoD2x archive is damaged.');
   }
-  final matches = <dynamic>[];
+  final matches = <ZipEntry>[];
   for (final entry in dir) {
     final norm = entry.name.replaceAll(r'\', '/').trim();
     if (norm.endsWith('/')) continue;

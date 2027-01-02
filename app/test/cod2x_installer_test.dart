@@ -157,6 +157,7 @@ void main() {
       releaseAsset: release,
       expectedMssSize: proxyDll.length,
       expectedMssSha256: sha256Hex(proxyDll),
+      expectedOrigMilesSha256: sha256Hex(stockMiles),
       inflate: lanInflate,
     );
     final busyOutcome = await busyInst.install(entry, JobState());
@@ -171,6 +172,7 @@ void main() {
       releaseAsset: release,
       expectedMssSize: proxyDll.length,
       expectedMssSha256: sha256Hex(proxyDll),
+      expectedOrigMilesSha256: sha256Hex(stockMiles),
       inflate: lanInflate,
     );
     final outcome = await inst.install(entry, JobState());

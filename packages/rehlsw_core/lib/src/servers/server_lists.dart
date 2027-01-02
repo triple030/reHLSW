@@ -13,6 +13,7 @@ import 'old_lists.dart';
 
 // Address input (L16 to L18).
 
+final RegExp _singleLabelRx = RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9\-]{0,98}[A-Za-z0-9])?$');
 final RegExp _labelRx = RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?$');
 final RegExp _tldAlphaRx = RegExp(r'^[A-Za-z]{2,63}$');
 final RegExp _tldPunyRx = RegExp(r'^xn--[A-Za-z0-9](?:[A-Za-z0-9\-]{0,57}[A-Za-z0-9])?$', caseSensitive: false);
@@ -22,20 +23,21 @@ final RegExp _v4 = RegExp(r'^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\
 /// True when [host] is a canonical dotted-quad IPv4 literal.
 bool isIpv4Address(String host) => _v4.hasMatch(host.trim());
 
-/// Strict RFC-1123 host validation: IPv4 literal, valid single-label host, or dotted domain with alphabetic / `xn--` TLD.
+/// Strict host validation: IPv4 literal, single-label host (1..100 chars, no edge hyphens),
+/// or RFC-1123 dotted domain (1..63 chars per label, alphabetic or `xn--` TLD).
 bool isValidServerHost(String host) {
   if (host.isEmpty || host.length > 100) return false;
   if (_digitsDots.hasMatch(host)) return _v4.hasMatch(host);
   if (host.startsWith('.') || host.endsWith('.') || host.contains('..')) return false;
   final labels = host.split('.');
+  if (labels.length == 1) {
+    return _singleLabelRx.hasMatch(labels.single);
+  }
   for (final label in labels) {
     if (!_labelRx.hasMatch(label)) return false;
   }
-  if (labels.length > 1) {
-    final tld = labels.last;
-    if (!_tldAlphaRx.hasMatch(tld) && !_tldPunyRx.hasMatch(tld)) return false;
-  }
-  return true;
+  final tld = labels.last;
+  return _tldAlphaRx.hasMatch(tld) || _tldPunyRx.hasMatch(tld);
 }
 
 /// True when [host] is a syntactically valid single-label hostname other than `localhost` (e.g. LAN machine `gamebox`).
@@ -549,7 +551,7 @@ ListEntry? _entryOf(Object? e, {bool stored = false, bool pruneBareHosts = false
     if (parseAddress('$host:$port') == null) return null;
     inviteOnly = false;
   }
-  if (pruneBareHosts && !inviteOnly && isBareHostname(host) && game.trim().isEmpty && title.trim().isEmpty) {
+  if (pruneBareHosts && !inviteOnly && isBareHostname(host) && port == 27015 && game.trim().isEmpty && title.trim().isEmpty) {
     return null;
   }
   // an import leaves an entry with an over long text out (L20); the user's own favorites.json keeps it, cleaned and cut as an

@@ -269,6 +269,7 @@ void main() {
         dataDir: dataDir,
         expectedMssSize: cod2xProxy.length,
         expectedMssSha256: sha256Hex(cod2xProxy),
+        expectedOrigMilesSha256: sha256Hex(stockMiles),
       );
 
       final check = ov.inspectTarget(exe);
@@ -318,6 +319,7 @@ void main() {
         dataDir: dataDir,
         expectedMssSize: cod2xProxy.length,
         expectedMssSha256: sha256Hex(cod2xProxy),
+        expectedOrigMilesSha256: sha256Hex(stockMiles),
         writeFile: (dest, bytes) {
           if (dest.toLowerCase().endsWith(r'\mss32.dll')) {
             throw StateError('Simulated disk write failure');
@@ -332,6 +334,47 @@ void main() {
       expect(fs.read(r'C:\Games\CoD2\mss32.dll', max: 1024 * 1024), stockMiles);
       expect(fs.exists(r'C:\Games\CoD2\mss32_original.dll'), isFalse);
       expect(failOv.readReceipt(gameDir), isNull);
+
+      // Explicit crash recovery: pending receipt with intact proxy + backup promotes to installed.
+      final id = failOv.installIdFor(gameDir);
+      final receiptPath = failOv.receiptPathFor(id);
+      fs.writeAtomic(r'C:\Games\CoD2\mss32_original.dll', stockMiles);
+      fs.writeAtomic(r'C:\Games\CoD2\mss32.dll', cod2xProxy);
+      final pending = Cod2xReceipt(
+        installId: id,
+        state: 'pending',
+        gameDir: gameDir,
+        exePath: exe,
+        origMilesSha256: sha256Hex(stockMiles),
+        originalPreexisted: false,
+        shimSha256: sha256Hex(cod2xProxy),
+        installedVersion: cod2xPinnedVersion,
+      );
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(pending.toJson())));
+      expect(failOv.recoverPending(gameDir), isTrue);
+      expect(failOv.readReceipt(gameDir)?.isInstalled, isTrue);
+
+      // Explicit crash recovery: pending receipt with missing mss32.dll rolls back cleanly to stock.
+      fs.delete(r'C:\Games\CoD2\mss32.dll');
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(pending.toJson())));
+      expect(failOv.recoverPending(gameDir), isTrue);
+      expect(fs.read(r'C:\Games\CoD2\mss32.dll', max: 1024 * 1024), stockMiles);
+      expect(fs.exists(r'C:\Games\CoD2\mss32_original.dll'), isFalse);
+      expect(failOv.readReceipt(gameDir), isNull);
+
+      // Mismatched receipt gameDir is refused by recoverPending and uninstall.
+      final badReceipt = Cod2xReceipt(
+        installId: id,
+        state: 'pending',
+        gameDir: r'C:\Other\CoD2',
+        exePath: r'C:\Other\CoD2\CoD2MP_s.exe',
+        origMilesSha256: sha256Hex(stockMiles),
+        originalPreexisted: false,
+        shimSha256: sha256Hex(cod2xProxy),
+        installedVersion: cod2xPinnedVersion,
+      );
+      fs.writeAtomic(receiptPath, utf8.encode(jsonEncode(badReceipt.toJson())));
+      expect(failOv.recoverPending(gameDir), isFalse);
     });
   });
 
@@ -413,6 +456,40 @@ void main() {
       expect(ui.asked.single.$1, 'Call of Duty 2 update required');
       expect(ui.asked.single.$2, contains('Patch 1.3'));
       expect(ui.asked.single.$3, isNot(contains('Install CoD2x')));
+    });
+
+    test('opening CoD2x GitHub page does not record a join in History', () async {
+      final hist = History();
+      final ui = _FakeJoinUi(<(String, bool)>[('Open CoD2x GitHub', false)]);
+      final launcher = _FakeLauncher();
+      final flow = JoinFlow(
+        catalog: cat,
+        clock: _FakeClock(),
+        ui: ui,
+        launcher: launcher,
+        passwords: SavedPasswords(_MemStore()),
+        settings: <String, String>{},
+        history: hist,
+        log: JoinLog(),
+        windows: true,
+        entries: <JoinEntry>[
+          const JoinEntry(id: 'c2', title: 'Call of Duty 2', gameKey: 'callofduty2', exe: r'C:\CoD2\CoD2MP_s.exe'),
+        ],
+        inspectCod2: (_) => const Cod2InstallInfo(exeKind: Cod2ExeKind.legacy, exeVersion: '1.2'),
+      );
+
+      final out = await flow.connect(const JoinRow(
+        host: '198.51.100.10',
+        port: 28960,
+        game: 'Call of Duty 2',
+        title: 'CoD2x Server',
+        online: true,
+        cod2Proto: 120,
+      ));
+      expect(out.kind, 'url');
+      expect(out.detail, cod2xReleasePageUrl);
+      expect(launcher.opened, <String>[cod2xReleasePageUrl]);
+      expect(hist.all, isEmpty);
     });
   });
 }

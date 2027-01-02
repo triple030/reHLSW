@@ -192,7 +192,7 @@ mixin _ServersModelStorage on _ServersModelBase {
       ..changed = _invalidateListKeys
       ..refused = () => warn(_ServersModelBase.listsFull);
     _invalidateListKeys();
-    if (loadedLists.pruned > 0 && rawLists != null && rawLists.trim().isNotEmpty) {
+    if (loadedLists.pruned > 0 && rawLists.trim().isNotEmpty) {
       saveLists();
     }
     ignored = IgnoredServers.fromText(_read('ignored.txt', IgnoredServers.maxFile));

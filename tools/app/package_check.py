@@ -19,8 +19,18 @@ SYSTEM = {
 }
 NEEDED = ['rehlsw.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat', 'data/flutter_assets/AssetManifest.bin',
           'data/flutter_assets/NOTICES.Z', 'data/shipped/games/index.yml', 'data/shipped/lang/_template.txt',
-          'data/shipped/mapshots/wardogs/bakurani.jpg', 'data/shipped/mapshots/wardogs/ozeti.jpg',
-          'data/shipped/mapshots/wardogs/sabatulo.jpg', 'data/shipped/mapshots/wardogs/zestafona.jpg']
+          'data/shipped/mapshots/wardogs/bakurani.jpg', 'data/shipped/mapshots/wardogs/bakurani_dayclear.jpg',
+          'data/shipped/mapshots/wardogs/bakurani_dayearlyclear.jpg', 'data/shipped/mapshots/wardogs/bakurani_daylateclear.jpg',
+          'data/shipped/mapshots/wardogs/bakurani_daylategray.jpg', 'data/shipped/mapshots/wardogs/bakurani_daylaterain.jpg',
+          'data/shipped/mapshots/wardogs/ozeti.jpg', 'data/shipped/mapshots/wardogs/ozeti_dayclear.jpg',
+          'data/shipped/mapshots/wardogs/ozeti_dayearlyclear.jpg', 'data/shipped/mapshots/wardogs/ozeti_daylateclear.jpg',
+          'data/shipped/mapshots/wardogs/ozeti_daylategray.jpg', 'data/shipped/mapshots/wardogs/ozeti_daylaterain.jpg',
+          'data/shipped/mapshots/wardogs/sabatulo.jpg', 'data/shipped/mapshots/wardogs/sabatulo_dayclear.jpg',
+          'data/shipped/mapshots/wardogs/sabatulo_dayearlyclear.jpg', 'data/shipped/mapshots/wardogs/sabatulo_daylateclear.jpg',
+          'data/shipped/mapshots/wardogs/sabatulo_daylategray.jpg', 'data/shipped/mapshots/wardogs/sabatulo_daylaterain.jpg',
+          'data/shipped/mapshots/wardogs/zestafona.jpg', 'data/shipped/mapshots/wardogs/zestafona_dayclear.jpg',
+          'data/shipped/mapshots/wardogs/zestafona_dayearlyclear.jpg', 'data/shipped/mapshots/wardogs/zestafona_daylateclear.jpg',
+          'data/shipped/mapshots/wardogs/zestafona_daylategray.jpg', 'data/shipped/mapshots/wardogs/zestafona_daylaterain.jpg']
 APP_SO_WARN_MB = 14.0
 APP_SO_MAX_MB = 15.0
 FORBIDDEN = re.compile(r'(?i)(^|/)(settings\.json|library\.json|servers\.cache\.json|instance\.lock|\.env|errors\.log|'

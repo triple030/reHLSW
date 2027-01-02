@@ -1317,7 +1317,9 @@ class JoinController {
           }
           out = await flow.connect(rowOf(r), force: true, asked: true, isStale: joinStale);
         }
-        final launched = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out);
+        final isExternalDownload =
+            out.kind == 'url' && (out.detail == cod4xDownloadUrl || out.detail == cod2xReleasePageUrl);
+        final launched = _handedOver.contains(out.kind) && !_isSteamNonLaunch(out) && !isExternalDownload;
         // a newer join or Auto-retry goes on over a join that came to nothing, a game that started is always followed
         if (_disposed || ((joinGen != _joinGen || joining != _retryGen) && !launched)) {
           return;
