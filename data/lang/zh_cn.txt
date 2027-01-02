@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = 中文 (简体)
-@version = 73
+@version = 74
 Create => 创建
 Connect => 连接
 Exit reHLSW => 退出 reHLSW
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => 服务
 Rotating fake maps detected (spoofed by server) => 检测到轮换虚假地图（服务器伪造）
 1 fake player hidden now (recent range: {n}-{n2}) => 当前已隐藏 1 名虚假玩家（近期范围：{n}-{n2}）
 {n} fake players hidden now (recent range: {n2}-{n3}) => 当前已隐藏 {n} 名虚假玩家（近期范围：{n2}-{n3}）
+Min => 最少
+Max => 最多

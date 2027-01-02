@@ -322,4 +322,59 @@ void main() {
       expect(effectiveRecordVersion(synRec.copyWith(version: 'P17')), '26.12.2');
     });
   });
+
+  group('ServerFilter minPlayers / maxPlayers and ServerRow.playersKnown', () {
+    test('playersKnown excludes unqueried, blank, unparsable, and 0 / 0 placeholder rows', () {
+      expect(ServerRow(name: 'Unasked', game: 'Quake 3 Arena', players: '?', humansValue: 0).playersKnown, isFalse);
+      expect(ServerRow(name: 'Blank', game: 'Quake 3 Arena', players: '').playersKnown, isFalse);
+      expect(ServerRow(name: 'Malformed', game: 'Quake 3 Arena', players: 'n/a').playersKnown, isFalse);
+      expect(ServerRow(name: 'Placeholder', game: 'Quake 3 Arena', players: '0 / 0', slotsCur: 0, slotsMax: 0, humansValue: 0).playersKnown, isFalse);
+      expect(ServerRow(name: 'Empty', game: 'Quake 3 Arena', players: '0 / 16').playersKnown, isTrue);
+      expect(ServerRow(name: 'ExplicitZero', game: 'Quake 3 Arena', players: '', humansValue: 0).playersKnown, isTrue);
+      expect(ServerRow(name: 'Active', game: 'Quake 3 Arena', players: '8 / 16').playersKnown, isTrue);
+      expect(ServerRow(name: 'BotsOnly', game: 'Counter-Strike 1.6', players: '0 (16) / 32', bots: 16, botsByServer: true).playersKnown, isTrue);
+    });
+
+    test('matches min, max, inclusive range, zero max, inverted bounds, and excludes unknown rows', () {
+      final catalog = Rig.catalog;
+      final rUnknown = ServerRow(name: 'Unknown', game: 'Quake 3 Arena', players: '?', humansValue: 0);
+      final rZeroZero = ServerRow(name: 'Unprobed', game: 'Quake 3 Arena', players: '0 / 0', slotsCur: 0, slotsMax: 0, humansValue: 0);
+      final rEmpty = ServerRow(name: 'Empty', game: 'Quake 3 Arena', players: '0 / 16');
+      final rBotsOnly = ServerRow(name: 'BotsOnly', game: 'Counter-Strike 1.6', players: '0 (16) / 32', bots: 16, botsByServer: true);
+      final rSmall = ServerRow(name: 'Small', game: 'Quake 3 Arena', players: '4 / 16');
+      final rMid = ServerRow(name: 'Mid', game: 'Quake 3 Arena', players: '12 / 24');
+      final rLarge = ServerRow(name: 'Large', game: 'Quake 3 Arena', players: '32 / 32');
+      final all = <ServerRow>[rUnknown, rZeroZero, rEmpty, rBotsOnly, rSmall, rMid, rLarge];
+
+      List<String> matching(ServerFilter f) => [for (final r in all) if (f.match(r, catalog)) r.name];
+
+      final fNone = ServerFilter();
+      expect(fNone.narrowing, isFalse);
+      expect(matching(fNone), hasLength(all.length));
+
+      final fMin4 = ServerFilter()..minPlayers = 4;
+      expect(fMin4.narrowing, isTrue);
+      expect(matching(fMin4), <String>['Small', 'Mid', 'Large']);
+
+      final fMax16 = ServerFilter()..maxPlayers = 16;
+      expect(fMax16.narrowing, isTrue);
+      expect(matching(fMax16), <String>['Empty', 'BotsOnly', 'Small', 'Mid']);
+
+      final fRange = ServerFilter()
+        ..minPlayers = 4
+        ..maxPlayers = 24;
+      expect(matching(fRange), <String>['Small', 'Mid']);
+
+      final fZeroMax = ServerFilter()..maxPlayers = 0;
+      expect(matching(fZeroMax), <String>['Empty', 'BotsOnly']);
+
+      final fZeroMin = ServerFilter()..minPlayers = 0;
+      expect(matching(fZeroMin), <String>['Empty', 'BotsOnly', 'Small', 'Mid', 'Large']);
+
+      final fInverted = ServerFilter()
+        ..minPlayers = 20
+        ..maxPlayers = 10;
+      expect(matching(fInverted), isEmpty);
+    });
+  });
 }

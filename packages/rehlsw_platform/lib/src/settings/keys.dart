@@ -43,6 +43,8 @@ const List<KeyDef> keyTable = [
   KeyDef('srv.order.', KeyKind.list, '', maxItems: 30),
   KeyDef('srv.f.geoRegion', KeyKind.text, '', maxChars: 40),
   KeyDef('srv.f.geoCountry', KeyKind.text, '', maxChars: 64),
+  KeyDef('srv.f.minPlayers', KeyKind.text, '', maxChars: 3),
+  KeyDef('srv.f.maxPlayers', KeyKind.text, '', maxChars: 3),
   KeyDef('srv.splitEuRegions', KeyKind.boolean, '0'),
   KeyDef('srv.filterByCountry', KeyKind.boolean, '0'),
   KeyDef('srv.resetFiltersOnGameSwitch', KeyKind.boolean, '0'),

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Nederlands
-@version = 73
+@version = 74
 Create => Maken
 Connect => Verbinden
 Exit reHLSW => reHLSW afsluiten
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => Server
 Rotating fake maps detected (spoofed by server) => Roterende nepmaps gedetecteerd (vervalst door server)
 1 fake player hidden now (recent range: {n}-{n2}) => 1 nepspeler nu verborgen (recent bereik: {n}-{n2})
 {n} fake players hidden now (recent range: {n2}-{n3}) => {n} nepspelers nu verborgen (recent bereik: {n2}-{n3})
+Min => Min
+Max => Max

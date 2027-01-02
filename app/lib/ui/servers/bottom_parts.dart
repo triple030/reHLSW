@@ -17,6 +17,7 @@ import '../widgets/paint.dart';
 import '../widgets/scroll_lane.dart';
 import 'bands.dart';
 import 'filter_typing.dart';
+import 'players_filter_box.dart';
 import 'region_icon.dart';
 import 'typeahead_dropdown.dart';
 
@@ -232,10 +233,15 @@ class FilterBand extends StatefulWidget {
   /// Compact web/tablet threshold so 780..820px tablet layouts stack cleanly without clipping.
   static const double compactStackBelow = 820;
 
-  /// 13 S34, S53d: the band's height at [width]: the design height, or with a second row of cards where they do not
+  /// Base height for 3-row field cards (Name/Map, Latency/Version/Players, Mode/Region) matching the design token.
+  static double baseHeight(RehlswMetrics m) => m.heightBandFilters;
+
+  /// 13 S34, S53d: the band's height at [width]: the base height, or with a second row of cards where they do not
   /// fit side by side (narrow widths, large text steps). Never resized by the user.
-  static double heightFor(RehlswMetrics m, double width, {bool compact = false}) =>
-      width < m.px(compact ? compactStackBelow : stackBelow) ? m.heightBandFilters + m.px(72) : m.heightBandFilters;
+  static double heightFor(RehlswMetrics m, double width, {bool compact = false}) {
+    final base = baseHeight(m);
+    return width < m.px(compact ? compactStackBelow : stackBelow) ? base + m.px(72) : base;
+  }
 
   /// The header toggle: closes the band.
   final VoidCallback? onCollapse;
@@ -297,7 +303,7 @@ class _FilterBandState extends State<FilterBand> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           for (var i = 0; i < names.length; i++) ...<Widget>[
-            if (i > 0) SizedBox(height: m.px(6)),
+            if (i > 0) SizedBox(height: m.px(3)),
             SizedBox(
               height: m.heightField,
               child: Center(
@@ -310,7 +316,7 @@ class _FilterBandState extends State<FilterBand> {
     );
     Widget fields(List<Widget> items) => Column(
       children: <Widget>[
-        for (var i = 0; i < items.length; i++) ...<Widget>[if (i > 0) SizedBox(height: m.px(6)), items[i]],
+        for (var i = 0; i < items.length; i++) ...<Widget>[if (i > 0) SizedBox(height: m.px(3)), items[i]],
       ],
     );
     final latency = latencyChoices.firstWhere((x) => x.$2 == md.fLatency, orElse: () => latencyChoices.first).$1;
@@ -322,7 +328,7 @@ class _FilterBandState extends State<FilterBand> {
         children: <Widget>[
           Positioned(
             left: m.px(4),
-            top: m.px(6),
+            top: m.px(4),
             child: BandToggle(
               'Filters',
               key: const ValueKey<String>('filters:toggle'),
@@ -333,7 +339,7 @@ class _FilterBandState extends State<FilterBand> {
           Positioned(
             left: m.px(8),
             right: 0,
-            top: m.px(30),
+            top: m.px(28),
             bottom: 0,
             // Cards keep their natural size side by side. Compact and tight widths keep 2 checkbox columns and Reset
             // unclipped down to stackBelow, and narrower widths stack cleanly (13 S34, S53d).
@@ -347,7 +353,7 @@ class _FilterBandState extends State<FilterBand> {
                 final byCountry = md.geoCountryFilterActive;
                 final geoLabel = byCountry ? 'Country' : 'Region';
                 const nameLabels = <String>['Name', 'Map'];
-                const latLabels = <String>['Latency', 'Version'];
+                const latLabels = <String>['Latency', 'Version', 'Players'];
                 final modeLabels = showGeoRegion ? <String>['Mode', geoLabel] : const <String>['Mode'];
                 const col1Labels = <String>['Server not full', 'Has users playing', 'Is not password protected'];
                 final col2Labels = md.isWardogsGame
@@ -525,6 +531,12 @@ class _FilterBandState extends State<FilterBand> {
                         above: true,
                         onChanged: (v) => md.setFilters(version: v == 'All' ? '' : v),
                       ),
+                      PlayersFilterBox(
+                        key: const ValueKey<String>('filter:players'),
+                        model: md,
+                        width: latW,
+                        above: true,
+                      ),
                     ]),
                   ],
                 );
@@ -562,7 +574,7 @@ class _FilterBandState extends State<FilterBand> {
                   ],
                 );
                 final Widget fieldCard = cardOf(
-                  EdgeInsets.fromLTRB(fieldPadL, m.px(9), fieldPadR, m.px(9)),
+                  EdgeInsets.fromLTRB(fieldPadL, m.px(4), fieldPadR, m.px(4)),
                   stacked
                       ? Wrap(
                           spacing: m.px(16),

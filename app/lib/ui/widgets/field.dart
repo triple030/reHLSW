@@ -38,7 +38,15 @@ class SkinField extends StatefulWidget {
     this.placeholderColor,
     this.placeholderEllipsis = false,
     this.disabledOpacity,
+    this.digitsOnly = false,
+    this.keyboardType,
   });
+
+  /// Restricts typed and pasted input to ASCII decimal digits (`0-9`).
+  final bool digitsOnly;
+
+  /// Optional software keyboard type (defaults to [TextInputType.number] when [digitsOnly] is true).
+  final TextInputType? keyboardType;
 
   /// Off: no click, focus or typing; the look's disabled field (12 R18b).
   final bool enabled;
@@ -133,11 +141,12 @@ class _SkinFieldState extends State<SkinField> {
 
   /// [add] in place of the marked text, within maxLength.
   void _put(String add) {
+    final clean = widget.digitsOnly ? add.replaceAll(RegExp(r'[^0-9]'), '') : add;
     final v = widget.controller.value;
     final sel = v.selection.isValid ? v.selection : TextSelection.collapsed(offset: v.text.length);
     final before = v.text.substring(0, sel.start), after = v.text.substring(sel.end);
     final room = widget.maxLength - before.length - after.length;
-    final put = room <= 0 ? '' : (add.length > room ? add.substring(0, room) : add);
+    final put = room <= 0 ? '' : (clean.length > room ? clean.substring(0, room) : clean);
     widget.controller.value = TextEditingValue(text: '$before$put$after', selection: TextSelection.collapsed(offset: before.length + put.length));
     widget.onChanged?.call(widget.controller.text);
   }
@@ -191,7 +200,12 @@ class _SkinFieldState extends State<SkinField> {
   }
 
   bool _wasEmpty = true;
-  late List<TextInputFormatter> _formatters = <TextInputFormatter>[LengthLimitingTextInputFormatter(widget.maxLength)];
+  late List<TextInputFormatter> _formatters = _buildFormatters();
+
+  List<TextInputFormatter> _buildFormatters() => <TextInputFormatter>[
+    if (widget.digitsOnly) FilteringTextInputFormatter.digitsOnly,
+    LengthLimitingTextInputFormatter(widget.maxLength),
+  ];
 
   @override
   void initState() {
@@ -220,8 +234,8 @@ class _SkinFieldState extends State<SkinField> {
       widget.controller.addListener(_onText);
       _wasEmpty = widget.controller.text.isEmpty;
     }
-    if (old.maxLength != widget.maxLength) {
-      _formatters = <TextInputFormatter>[LengthLimitingTextInputFormatter(widget.maxLength)];
+    if (old.maxLength != widget.maxLength || old.digitsOnly != widget.digitsOnly) {
+      _formatters = _buildFormatters();
     }
     if (!widget.enabled && _focus.hasFocus) {
       _focus.unfocus();
@@ -325,6 +339,7 @@ class _SkinFieldState extends State<SkinField> {
               maxLines: 1,
               obscureText: widget.obscure,
               obscuringCharacter: '\u2022',
+              keyboardType: widget.keyboardType ?? (widget.digitsOnly ? TextInputType.number : null),
               inputFormatters: _formatters,
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,

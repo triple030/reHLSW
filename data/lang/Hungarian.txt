@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Magyar
-@version = 73
+@version = 74
 Create => Létrehozás
 Connect => Csatlakozás
 Exit reHLSW => Kilépés a reHLSW-ből
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => A szer
 Rotating fake maps detected (spoofed by server) => Váltakozó hamis pályák észlelve (a szerver által hamisítva)
 1 fake player hidden now (recent range: {n}-{n2}) => Most 1 hamis játékos elrejtve (legutóbbi tartomány: {n}-{n2})
 {n} fake players hidden now (recent range: {n2}-{n3}) => Most {n} hamis játékos elrejtve (legutóbbi tartomány: {n2}-{n3})
+Min => Min.
+Max => Max.

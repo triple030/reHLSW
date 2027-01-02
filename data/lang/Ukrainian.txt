@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Українська
-@version = 73
+@version = 74
 Create => Створити
 Connect => Підключити
 Exit reHLSW => Вийти з reHLSW
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => Сер
 Rotating fake maps detected (spoofed by server) => Виявлено змінні фейкові карти (підроблено сервером)
 1 fake player hidden now (recent range: {n}-{n2}) => Зараз приховано 1 фейкового гравця (нещодавній діапазон: {n}-{n2})
 {n} fake players hidden now (recent range: {n2}-{n3}) => Зараз приховано {n} фейкових гравців (нещодавній діапазон: {n2}-{n3})
+Min => Мін.
+Max => Макс.

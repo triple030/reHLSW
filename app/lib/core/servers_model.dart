@@ -281,6 +281,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
   /// The rows the filters choose from.
   int get sourceLength => _source.length;
   int fLatency = 0;
+  int? fMinPlayers, fMaxPlayers;
   bool fNotFull = false, fHasPlayers = false, fNoPassword = false, fNoBots = false, hideDead = false, hideFake = true;
   bool fWdLimitedGear = false, fWdInfantryOnly = false, fWdHardcore = false;
   bool fL4d2Official = false;
@@ -1070,7 +1071,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
     }
     final reevalUnselectedOccupancy = occupancyChanged &&
         !isSelectedRow &&
-        (fHasPlayers || fNoBots || fNotFull || sortColumn == 'players');
+        (fHasPlayers || fNoBots || fNotFull || fMinPlayers != null || fMaxPlayers != null || sortColumn == 'players');
     if (!fakeChanged && !reevalUnselectedOccupancy && !_viewDirty) {
       if (_visibleStatsDirty) {
         _recomputeVisibleStats();

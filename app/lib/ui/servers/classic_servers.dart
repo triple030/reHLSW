@@ -18,6 +18,7 @@ import '../widgets/two_lines.dart';
 import '../window/window_frame.dart';
 import 'bottom_parts.dart';
 import 'filter_typing.dart';
+import 'players_filter_box.dart';
 import 'region_icon.dart';
 import 'server_list.dart';
 
@@ -729,7 +730,7 @@ class _ClassicFilterBar extends StatelessWidget {
         final latMin = tight ? 44.0 : 53.0;
         final verMin = tight ? 44.0 : 53.0;
         final gameW = column(gameMin, <String>['Game', if (model.tab != ServersTab.lists) 'Map']);
-        final latencyW = column(latMin, const <String>['Latency', 'Name']);
+        final latencyW = column(latMin, const <String>['Latency', 'Name', 'Players']);
         final versionW = column(verMin, <String>['Version', 'Mode', if (model.geoRegionFilterAvailable) geoLabel]);
 
         final col1W = math.max(
@@ -854,7 +855,7 @@ class _ClassicFilterBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     // 05 L18a: on Lists the label is a menu, Map or Quick add (old app)
                     if (model.tab == ServersTab.lists)
                       ConstrainedBox(
@@ -918,7 +919,7 @@ class _ClassicFilterBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     rowItem(
                       'Name',
                       latencyW,
@@ -930,6 +931,17 @@ class _ClassicFilterBar extends StatelessWidget {
                         maxLength: 100,
                         onChanged: typing.typeName,
                         onSubmitted: typing.submitName,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    rowItem(
+                      'Players',
+                      latencyW,
+                      PlayersFilterBox(
+                        key: const ValueKey<String>('filter:players'),
+                        model: model,
+                        width: latFieldW,
+                        above: true,
                       ),
                     ),
                   ],

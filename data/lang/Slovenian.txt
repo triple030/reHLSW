@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Slovenščina
-@version = 73
+@version = 74
 Create => Ustvari
 Connect => Poveži se
 Exit reHLSW => Zapri reHLSW
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => Strež
 Rotating fake maps detected (spoofed by server) => Zaznane izmenjujoče se lažne mape (ponarejeno s strani strežnika)
 1 fake player hidden now (recent range: {n}-{n2}) => 1 lažni igralec skrit zdaj (nedavni razpon: {n}-{n2})
 {n} fake players hidden now (recent range: {n2}-{n3}) => {n} lažnih igralcev skritih zdaj (nedavni razpon: {n2}-{n3})
+Min => Min
+Max => Maks

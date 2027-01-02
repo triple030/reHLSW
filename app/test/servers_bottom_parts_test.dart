@@ -285,21 +285,23 @@ void main() {
     expect(txt.softWrap, isTrue);
   });
 
-  testWidgets('filter band at 1020 px: DayZ -> L4D2 -> Rust -> LAN keeps 2 columns and Reset unclipped in English and German', (t) async {
+  testWidgets('filter band at 1020 px: DayZ -> L4D2 -> Rust -> LAN keeps 2 columns and Reset unclipped in English, German, Hungarian, and Latvian', (t) async {
     await faces(t);
     final dayz = catalog.byKey('dayz')!.name;
     final l4d2 = catalog.byKey('left4dead2')!.name;
     final rust = catalog.byKey('rust')!.name;
-    final germanBytes = File('../data/lang/German.txt').readAsBytesSync();
-    final langFs = plat.MemFs()..write('/ship/lang/German.txt', germanBytes);
+    final langFs = plat.MemFs();
+    for (final lang in const <String>['German', 'Hungarian', 'Latvian']) {
+      langFs.write('/ship/lang/$lang.txt', File('../data/lang/$lang.txt').readAsBytesSync());
+    }
     final langs = Lang.files(langFs, '/ship', '/user');
     addTearDown(() => Lang.use('English', const <String, String>{}));
 
-    for (final lang in const <String>['English', 'German']) {
-      if (lang == 'German') {
-        await Lang.loadNow(langs, 'German');
-      } else {
+    for (final lang in const <String>['English', 'German', 'Hungarian', 'Latvian']) {
+      if (lang == 'English') {
         Lang.use('English', const <String, String>{});
+      } else {
+        await Lang.loadNow(langs, lang);
       }
       for (final density in const <String>['compact', 'default']) {
         final net = FakeNet(
@@ -337,9 +339,11 @@ void main() {
           await t.pump();
           final tag = '$lang/$density/$label';
           final band = t.getRect(key('filter-band'));
+          final playersBox = t.getRect(key('filter:players'));
           final col1First = t.getRect(key('check:Server not full'));
           final col1Last = t.getRect(key('check:Is not password protected'));
           final reset = t.getRect(key('filter:reset'));
+          expect(playersBox.bottom, lessThanOrEqualTo(band.bottom), reason: '$tag Players box clipped vertically');
           expect(col1Last.bottom, lessThanOrEqualTo(band.bottom), reason: '$tag col1 clipped');
           expect(reset.bottom, lessThanOrEqualTo(band.bottom), reason: '$tag Reset clipped vertically');
           expect(reset.right, lessThanOrEqualTo(band.right), reason: '$tag Reset clipped horizontally');
@@ -389,7 +393,7 @@ void main() {
     final metrics = metricsFor(preset: plat.SizePreset.compact, textPx: 0);
     const narrowW = FilterBand.stackBelow - 10;
     final h = FilterBand.heightFor(metrics, narrowW);
-    expect(h, metrics.heightBandFilters + metrics.px(72));
+    expect(h, FilterBand.baseHeight(metrics) + metrics.px(72));
     await t.pumpWidget(
       RehlswHost(
         child: SizedBox(

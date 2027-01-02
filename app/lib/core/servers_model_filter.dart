@@ -24,6 +24,8 @@ mixin _ServersModelFilter on _ServersModelBase {
       ..geoRegion = geoRegionFilterAvailable && !geoCountryFilterActive ? fGeoRegion : ''
       ..geoCountry = geoCountryFilterActive ? fGeoCountry : ''
       ..maxLatency = isWardogsGame || !hostHasQueries ? 0 : fLatency
+      ..minPlayers = fMinPlayers
+      ..maxPlayers = fMaxPlayers
       ..notFull = fNotFull
       ..hasPlayers = fHasPlayers
       ..noPassword = fNoPassword
@@ -882,6 +884,10 @@ mixin _ServersModelFilter on _ServersModelBase {
     String? geoRegion,
     String? geoCountry,
     int? latency,
+    int? minPlayers,
+    int? maxPlayers,
+    bool clearMinPlayers = false,
+    bool clearMaxPlayers = false,
     bool? notFull,
     bool? hasPlayers,
     bool? noPassword,
@@ -902,6 +908,10 @@ mixin _ServersModelFilter on _ServersModelBase {
         geoRegion == null &&
         geoCountry == null &&
         latency == null &&
+        minPlayers == null &&
+        maxPlayers == null &&
+        !clearMinPlayers &&
+        !clearMaxPlayers &&
         notFull == null &&
         hasPlayers == null &&
         noPassword == null &&
@@ -920,6 +930,8 @@ mixin _ServersModelFilter on _ServersModelBase {
     final nextGeoRegion = geoRegion != null ? _normalizeGeoRegion(geoRegion) : fGeoRegion;
     final nextGeoCountry = geoCountry != null ? geoCountry.trim() : fGeoCountry;
     final nextLatency = latency ?? fLatency;
+    final nextMinPlayers = clearMinPlayers ? null : (minPlayers != null ? minPlayers.clamp(0, 999) : fMinPlayers);
+    final nextMaxPlayers = clearMaxPlayers ? null : (maxPlayers != null ? maxPlayers.clamp(0, 999) : fMaxPlayers);
     final nextNotFull = notFull ?? fNotFull;
     final nextHasPlayers = hasPlayers ?? fHasPlayers;
     final nextNoPassword = noPassword ?? fNoPassword;
@@ -937,6 +949,8 @@ mixin _ServersModelFilter on _ServersModelBase {
         nextMode != fMode ||
         geoChanged ||
         nextLatency != fLatency ||
+        nextMinPlayers != fMinPlayers ||
+        nextMaxPlayers != fMaxPlayers ||
         nextNotFull != fNotFull ||
         nextHasPlayers != fHasPlayers ||
         nextNoPassword != fNoPassword ||
@@ -954,6 +968,8 @@ mixin _ServersModelFilter on _ServersModelBase {
     fGeoRegion = nextGeoRegion;
     fGeoCountry = nextGeoCountry;
     fLatency = nextLatency;
+    fMinPlayers = nextMinPlayers;
+    fMaxPlayers = nextMaxPlayers;
     fNotFull = nextNotFull;
     fHasPlayers = nextHasPlayers;
     fNoPassword = nextNoPassword;
@@ -998,6 +1014,8 @@ mixin _ServersModelFilter on _ServersModelBase {
         if (fGeoRegion.isNotEmpty) 'region=$fGeoRegion',
         if (fGeoCountry.isNotEmpty) 'country=$fGeoCountry',
         if (fLatency > 0) 'lat=<$fLatency',
+        if (fMinPlayers != null) 'minP=$fMinPlayers',
+        if (fMaxPlayers != null) 'maxP=$fMaxPlayers',
         if (fNotFull) 'notFull=1',
         if (fHasPlayers) 'hasPlayers=1',
         if (fNoPassword) 'noPass=1',
@@ -1064,6 +1082,7 @@ mixin _ServersModelFilter on _ServersModelBase {
     if (fMode.isNotEmpty) n++;
     if (geoRegionFilterAvailable && (geoCountryFilterActive ? fGeoCountry.isNotEmpty : fGeoRegion.isNotEmpty)) n++;
     if (!isWardogsGame && hostHasQueries && fLatency > 0) n++;
+    if (fMinPlayers != null || fMaxPlayers != null) n++;
     if (fNotFull) n++;
     if (fHasPlayers) n++;
     if (fNoPassword) n++;
@@ -1108,6 +1127,8 @@ mixin _ServersModelFilter on _ServersModelBase {
       fMode.isEmpty &&
       (!geoRegionFilterAvailable || (geoCountryFilterActive ? fGeoCountry.isEmpty : fGeoRegion.isEmpty)) &&
       (isWardogsGame || fLatency == 0) &&
+      fMinPlayers == null &&
+      fMaxPlayers == null &&
       !fNotFull &&
       !fHasPlayers &&
       !fNoPassword &&
@@ -1132,6 +1153,8 @@ mixin _ServersModelFilter on _ServersModelBase {
       geoRegion: '',
       geoCountry: '',
       latency: 0,
+      clearMinPlayers: true,
+      clearMaxPlayers: true,
       notFull: false,
       hasPlayers: false,
       noPassword: false,

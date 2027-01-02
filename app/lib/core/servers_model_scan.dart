@@ -2604,6 +2604,10 @@ mixin _ServersModelScan on _ServersModelBase {
       if (cancelled() || !_askTaken(r, ask)) {
         return;
       }
+      final prevHumans = r.humans;
+      final prevBots = r.bots;
+      final prevSlots = r.slots;
+      final prevAsked = r.asked;
       final at = now();
       final monoAt = _mono();
       if (f != null) {
@@ -2611,7 +2615,8 @@ mixin _ServersModelScan on _ServersModelBase {
       } else {
         r.silent(at: at, mono: monoAt);
       }
-      rowTouched(r);
+      final occChanged = r.humans != prevHumans || r.bots != prevBots || r.slots != prevSlots || r.asked != prevAsked;
+      rowTouched(r, occupancyChanged: occChanged);
     } on Object {
       if (cancelled() || !_askTaken(r, ask)) {
         return;

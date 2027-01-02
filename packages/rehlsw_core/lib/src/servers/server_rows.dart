@@ -341,6 +341,18 @@ class ServerRow {
   /// Humans: the first number when the server reports its bots or mixes humans and bots, else the current count of [slots].
   late final int humans = _humansValue ?? _computeHumans();
 
+  /// True when this row has a known player count (excludes unqueried `?`, empty/unparsable, and `0 / 0` placeholder rows).
+  bool get playersKnown {
+    if (players == '?') return false;
+    if (players.isEmpty) return _humansValue != null;
+    if (_humansValue == null && _fastSlots(players) == null && _slotsRx.firstMatch(players) == null) {
+      return false;
+    }
+    final (cur, mx) = slots;
+    if (cur == 0 && mx == 0 && humans == 0) return false;
+    return true;
+  }
+
   bool get full {
     final (c, mx) = slots;
     if (!online || mx <= 0 || c < mx) return false;
@@ -650,6 +662,8 @@ class ServerFilter {
   String game = '', name = '', map = '', mod = '', version = '', mode = '', player = '', geoRegion = '', geoCountry = '';
   String wardogsTier = '', wardogsRegion = '';
   int maxLatency = 0;
+  int? minPlayers;
+  int? maxPlayers;
   bool notFull = false, hasPlayers = false, noPassword = false, noBots = false, hideDead = false, noPingIsDead = false;
   bool wdLimitedGear = false, wdInfantryOnly = false, wdHardcore = false;
   bool l4d2OfficialOnly = false;
@@ -707,6 +721,8 @@ class ServerFilter {
       geoRegion.isNotEmpty ||
       geoCountry.isNotEmpty ||
       maxLatency > 0 ||
+      minPlayers != null ||
+      maxPlayers != null ||
       notFull ||
       hasPlayers ||
       noPassword ||
@@ -807,6 +823,12 @@ class ServerFilter {
     if (maxLatency > 0 && !r.isWardogsRow && (r.ping < 0 || r.ping > maxLatency)) return false;
     if (notFull && r.full) return false;
     if (hasPlayers && r.humans <= 0) return false;
+    if (minPlayers != null || maxPlayers != null) {
+      if (!r.playersKnown) return false;
+      final p = r.humans;
+      if (minPlayers != null && p < minPlayers!) return false;
+      if (maxPlayers != null && p > maxPlayers!) return false;
+    }
     if (wdLimitedGear && !r.wardogsModifiers.contains('Limited Gear')) return false;
     if (wdInfantryOnly && !r.wardogsModifiers.contains('Infantry Only')) return false;
     if (wdHardcore && !r.wardogsModifiers.contains('Hardcore')) return false;

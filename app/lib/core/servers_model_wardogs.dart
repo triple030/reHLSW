@@ -217,6 +217,10 @@ mixin _ServersModelWardogs on _ServersModelBase {
         joinCode: incoming.joinCode.isNotEmpty ? incoming.joinCode : r.rec.joinCode,
         raw: nextRaw,
       );
+      final prevHumans = r.humans;
+      final prevBots = r.bots;
+      final prevSlots = r.slots;
+      final prevAsked = r.asked;
       final at = now();
       final monoAt = _mono();
       r.rec = updated;
@@ -231,7 +235,8 @@ mixin _ServersModelWardogs on _ServersModelBase {
       if (updated.mode != prevMode || updated.region != prevRegion || updated.version != prevVersion) {
         _internet[d.name]?.bump();
       }
-      rowTouched(r);
+      final occChanged = r.humans != prevHumans || r.bots != prevBots || r.slots != prevSlots || r.asked != prevAsked;
+      rowTouched(r, occupancyChanged: occChanged);
     }
 
     if (!forceRefresh) {

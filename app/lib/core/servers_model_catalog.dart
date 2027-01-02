@@ -233,6 +233,8 @@ mixin _ServersModelCatalog on _ServersModelBase {
         fGeoRegion = '';
         fGeoCountry = '';
         fLatency = 0;
+        fMinPlayers = null;
+        fMaxPlayers = null;
         fNotFull = false;
         fHasPlayers = false;
         fNoPassword = false;

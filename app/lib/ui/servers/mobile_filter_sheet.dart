@@ -9,6 +9,7 @@ import '../widgets/menus.dart';
 import '../widgets/paint.dart';
 import 'filter_typing.dart';
 import 'mobile_game_picker.dart' show MobileDragHandle, MobileSheetCloseButton, MobileSheetFrame, compactMutedInk;
+import 'players_filter_box.dart';
 import 'region_icon.dart';
 
 /// Slide-up bottom sheet with touch-friendly filter controls bound to [ServersModel].
@@ -28,10 +29,12 @@ class MobileFilterSheet extends StatefulWidget {
 
 class _MobileFilterSheetState extends State<MobileFilterSheet> {
   late FilterTyping _typing = FilterTyping(widget.model);
+  late PlayersRangeController _playersRange = PlayersRangeController(widget.model);
   double _dragDy = 0;
 
   void _close() {
     _typing.flush();
+    _playersRange.flush();
     widget.onClose();
   }
 
@@ -43,6 +46,10 @@ class _MobileFilterSheetState extends State<MobileFilterSheet> {
         ..flush()
         ..dispose();
       _typing = FilterTyping(widget.model);
+      _playersRange
+        ..flush()
+        ..dispose();
+      _playersRange = PlayersRangeController(widget.model);
     }
   }
 
@@ -50,6 +57,8 @@ class _MobileFilterSheetState extends State<MobileFilterSheet> {
   void dispose() {
     _typing.flush();
     _typing.dispose();
+    _playersRange.flush();
+    _playersRange.dispose();
     super.dispose();
   }
 
@@ -171,6 +180,11 @@ class _MobileFilterSheetState extends State<MobileFilterSheet> {
                   value: md.fVersion.isEmpty ? 'All' : md.fVersion,
                   choices: md.versions,
                   onChanged: (v) => md.setFilters(version: v == 'All' ? '' : v),
+                ),
+                const SizedBox(height: 10),
+                _MobilePlayersRange(
+                  model: md,
+                  range: _playersRange,
                 ),
                 const SizedBox(height: 10),
                 DecoratedBox(
@@ -468,6 +482,97 @@ class _TouchCheckRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MobilePlayersRange extends StatelessWidget {
+  const _MobilePlayersRange({required this.model, required this.range});
+
+  final ServersModel model;
+  final PlayersRangeController range;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RehlswTheme.of(context);
+    final t = RehlswTheme.textOf(context);
+    final curMin = model.fMinPlayers;
+    final curMax = model.fMaxPlayers;
+    final radius = c.hasSharpCorners ? 0.0 : 4.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Label('Players', style: t.secondary, color: c.textSecondary),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: <Widget>[
+            for (final p in playersFilterPresets)
+              Interactive(
+                key: ValueKey<String>('mobile-filter:players-preset:${p.label}'),
+                onTap: () => range.applyPreset(p.min, p.max),
+                builder: (context, s) {
+                  final active = curMin == p.min && curMax == p.max;
+                  final bg = active
+                      ? c.selection
+                      : (s == Pointer.pressed ? c.selection : (s == Pointer.hover ? c.hover : c.input));
+                  final fg = active || s == Pointer.pressed ? c.onSelection : c.text;
+                  return Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: c.themedBox(
+                      color: bg,
+                      radius: radius,
+                      borderColor: active ? c.selection : (s == Pointer.rest ? c.inputBorder : c.inputBorderHover),
+                      raised: false,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Label(p.label, style: t.body, color: fg, raw: p.min != null || p.max != null),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _FieldRow(
+                label: 'Min',
+                child: SkinField(
+                  key: const ValueKey<String>('mobile-filter:players-min'),
+                  controller: range.min,
+                  placeholder: 'any',
+                  heightPx: 40,
+                  digitsOnly: true,
+                  maxLength: 3,
+                  onChanged: range.typeMin,
+                  onSubmitted: range.submitMin,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _FieldRow(
+                label: 'Max',
+                child: SkinField(
+                  key: const ValueKey<String>('mobile-filter:players-max'),
+                  controller: range.max,
+                  placeholder: 'any',
+                  heightPx: 40,
+                  digitsOnly: true,
+                  maxLength: 3,
+                  onChanged: range.typeMax,
+                  onSubmitted: range.submitMax,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

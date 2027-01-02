@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Türkçe
-@version = 73
+@version = 74
 Create => Oluştur
 Connect => Bağlan
 Exit reHLSW => reHLSW'den çık
@@ -1287,3 +1287,5 @@ Server is actually empty - {n} fake players hidden, rotating fake maps => Sunucu
 Rotating fake maps detected (spoofed by server) => Değişen sahte haritalar algılandı (sunucu tarafından sahte)
 1 fake player hidden now (recent range: {n}-{n2}) => Şu anda 1 sahte oyuncu gizlendi (son aralık: {n}-{n2})
 {n} fake players hidden now (recent range: {n2}-{n3}) => Şu anda {n} sahte oyuncu gizlendi (son aralık: {n2}-{n3})
+Min => Min
+Max => Maks

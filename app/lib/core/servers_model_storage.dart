@@ -100,6 +100,17 @@ mixin _ServersModelStorage on _ServersModelBase {
     }
   }
 
+  static final RegExp _digitsOnlyRx = RegExp(r'^\d+$');
+
+  static int? _parsePlayerBound(String raw) {
+    final t = raw.trim();
+    if (t.isEmpty || !_digitsOnlyRx.hasMatch(t)) {
+      return null;
+    }
+    final v = int.tryParse(t, radix: 10);
+    return v == null ? 999 : v.clamp(0, 999);
+  }
+
   void _load() {
     final t = settings.getInt('srv.tab', -1);
     tab = ServersTab.values.firstWhere((x) => x.id == t && (hostHasLan || x != ServersTab.lan), orElse: () => ServersTab.internet);
@@ -133,6 +144,8 @@ mixin _ServersModelStorage on _ServersModelBase {
     fGeoRegion = settings.get('srv.f.geoRegion');
     fGeoCountry = settings.get('srv.f.geoCountry').trim();
     fLatency = settings.getInt('srv.f.latency', 0).clamp(0, 250);
+    fMinPlayers = _parsePlayerBound(settings.get('srv.f.minPlayers'));
+    fMaxPlayers = _parsePlayerBound(settings.get('srv.f.maxPlayers'));
     fNotFull = settings.getBool('srv.f.notFull', false);
     fHasPlayers = settings.getBool('srv.f.players', false);
     fNoPassword = settings.getBool('srv.f.noPass', false);
@@ -213,6 +226,8 @@ mixin _ServersModelStorage on _ServersModelBase {
       'srv.f.geoRegion': fGeoRegion,
       'srv.f.geoCountry': fGeoCountry,
       'srv.f.latency': '$fLatency',
+      'srv.f.minPlayers': fMinPlayers == null ? '' : '$fMinPlayers',
+      'srv.f.maxPlayers': fMaxPlayers == null ? '' : '$fMaxPlayers',
       'srv.f.notFull': on(fNotFull),
       'srv.f.players': on(fHasPlayers),
       'srv.f.noPass': on(fNoPassword),
