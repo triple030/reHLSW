@@ -392,16 +392,106 @@ class Library {
     _codIntroDefault();
   }
 
-  /// Upgrades untouched legacy `+com_introPlayed 1` default on CoD2/CoD4/WaW entries to `+set com_introPlayed 1`
-  /// so `Com_StartupVariable` applies it before `Com_PlayIntroMovies`. Never touches customized launch options.
+  /// Upgrades legacy bare `+com_introPlayed 1` tokens on CoD2/CoD4/WaW entries to `+set com_introPlayed 1`
+  /// so `Com_StartupVariable` applies it before `Com_PlayIntroMovies` and the `Skip intro video` checkbox reflects it.
+  /// Preserves unrelated arguments, quoting, explicit `+set com_introPlayed` values, and non-`1` values.
   void _codIntroDefault() {
     const codKeys = <String>{'callofduty2', 'callofduty4', 'callofduty_waw'};
     for (final e in entries) {
       if (!codKeys.contains(e.gameKey)) continue;
-      if (e.launchOptions.trim() == '+com_introPlayed 1') {
-        e.launchOptions = '+set com_introPlayed 1';
+      final migrated = migrateCodIntroOption(e.launchOptions);
+      if (migrated != e.launchOptions) {
+        e.launchOptions = migrated;
       }
     }
+  }
+
+  /// Quote-aware migration of legacy bare `+com_introPlayed 1` inside [options] to `+set com_introPlayed 1`.
+  static String migrateCodIntroOption(String options) {
+    if (!options.toLowerCase().contains('+com_introplayed')) return options;
+    final spans = <({int start, int end, String value, bool quoted})>[];
+    var i = 0;
+    final n = options.length;
+    while (i < n) {
+      while (i < n && (options[i] == ' ' || options[i] == '\t')) {
+        i++;
+      }
+      if (i >= n) break;
+      final start = i;
+      if (options[i] == '"') {
+        i++;
+        final buf = StringBuffer();
+        var closed = false;
+        while (i < n) {
+          if (options[i] == '\\' && i + 1 < n && options[i + 1] == '"') {
+            buf.write('"');
+            i += 2;
+            continue;
+          }
+          if (options[i] == '"') {
+            i++;
+            closed = true;
+            break;
+          }
+          buf.write(options[i]);
+          i++;
+        }
+        if (!closed) return options;
+        spans.add((start: start, end: i, value: buf.toString(), quoted: true));
+      } else {
+        while (i < n && options[i] != ' ' && options[i] != '\t') {
+          if (options[i] == '"') return options;
+          i++;
+        }
+        spans.add((start: start, end: i, value: options.substring(start, i), quoted: false));
+      }
+    }
+    const setFlags = <String>{'+set', '+seta', '+setu', '+sets'};
+    var hasExplicitSet = false;
+    for (var k = 0; k + 2 < spans.length; k++) {
+      if (!spans[k].quoted &&
+          !spans[k + 1].quoted &&
+          setFlags.contains(spans[k].value.toLowerCase()) &&
+          spans[k + 1].value.toLowerCase() == 'com_introplayed') {
+        hasExplicitSet = true;
+        break;
+      }
+    }
+    final barePairs = <({int start, int end})>[];
+    for (var k = 0; k + 1 < spans.length; k++) {
+      if (!spans[k].quoted &&
+          spans[k].value.toLowerCase() == '+com_introplayed' &&
+          spans[k + 1].value == '1') {
+        barePairs.add((start: spans[k].start, end: spans[k + 1].end));
+        k++;
+      }
+    }
+    if (barePairs.isEmpty) return options;
+
+    final out = StringBuffer();
+    var cursor = 0;
+    var replacedFirst = hasExplicitSet;
+    for (final pair in barePairs) {
+      var segStart = pair.start;
+      var segEnd = pair.end;
+      if (!replacedFirst) {
+        out.write(options.substring(cursor, segStart));
+        out.write('+set com_introPlayed 1');
+        cursor = segEnd;
+        replacedFirst = true;
+      } else {
+        // Drop redundant bare pair along with one adjacent space separator.
+        if (segStart > cursor && options[segStart - 1] == ' ') {
+          segStart--;
+        } else if (segEnd < n && options[segEnd] == ' ') {
+          segEnd++;
+        }
+        out.write(options.substring(cursor, segStart));
+        cursor = segEnd;
+      }
+    }
+    out.write(options.substring(cursor));
+    return out.toString().trim();
   }
 
   /// 08 G12: Sven Co-op (Steam app 225840) is its own game; an entry made as Half-Life with -game svencoop moves

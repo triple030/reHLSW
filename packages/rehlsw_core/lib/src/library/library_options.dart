@@ -107,6 +107,16 @@ class GameOptions {
     }
 
     strip(p.values);
+    if (_isSetTriple(p.values)) {
+      final bareFlag = '+${p.values[1].toLowerCase()}';
+      for (var i = 0; i + 1 < t.length;) {
+        if (t[i].toLowerCase() == bareFlag && !t[i + 1].startsWith('+') && !t[i + 1].startsWith('-')) {
+          t.removeRange(i, i + 2);
+        } else {
+          i++;
+        }
+      }
+    }
     if (on) {
       if (_isSetTriple(p.values)) {
         final dvarLow = p.values[1].toLowerCase();

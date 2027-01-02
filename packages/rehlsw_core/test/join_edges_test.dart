@@ -233,7 +233,7 @@ void main() {
     expect(startExample(t, cod4, cod4Entry), '+set fs_game <MOD> +set password <PASSWORD> +connect 192.168.1.10:27015');
   });
 
-  test('CoD intro default uses +set com_introPlayed 1 and migrates untouched legacy entries only', () {
+  test('CoD intro default uses +set com_introPlayed 1 and migrates legacy +com_introPlayed 1 tokens safely', () {
     final t = JoinTemplates(_cat);
     for (final key in const ['callofduty2', 'callofduty4', 'callofduty_waw']) {
       expect(t.defaultOptions(_cat.byKey(key)), '+set com_introPlayed 1', reason: key);
@@ -247,12 +247,35 @@ void main() {
     final e2 = LibraryEntry(id: '22222222-2222-2222-2222-222222222222')
       ..gameKey = 'callofduty4'
       ..title = 'Call of Duty 4 Custom'
-      ..launchOptions = '+com_introPlayed 1 +set r_fullscreen 0';
-    lib.entries.addAll([e1, e2]);
+      ..launchOptions = '+com_introPlayed 1 +set cg_drawlagometer 1 +set r_fullscreen 0';
+    final e3 = LibraryEntry(id: '33333333-3333-3333-3333-333333333333')
+      ..gameKey = 'callofduty4'
+      ..title = 'Call of Duty 4 Explicit 0'
+      ..launchOptions = '+com_introPlayed 1 +set com_introPlayed 0 +set name "+com_introPlayed 1"';
+    final e4 = LibraryEntry(id: '44444444-4444-4444-4444-444444444444')
+      ..gameKey = 'callofduty4'
+      ..title = 'Call of Duty 4 Bare 0'
+      ..launchOptions = '+com_introPlayed 0 +com_introPlayed 10';
+    final e5 = LibraryEntry(id: '55555555-5555-5555-5555-555555555555')
+      ..gameKey = 'rtcw'
+      ..title = 'Return to Castle Wolfenstein'
+      ..launchOptions = '+com_introPlayed 1';
+    lib.entries.addAll([e1, e2, e3, e4, e5]);
     lib.save();
     final reloaded = Library(fs, '/lib')..load();
     expect(reloaded.byId(e1.id)!.launchOptions, '+set com_introPlayed 1');
-    expect(reloaded.byId(e2.id)!.launchOptions, '+com_introPlayed 1 +set r_fullscreen 0');
+    expect(reloaded.byId(e2.id)!.launchOptions, '+set com_introPlayed 1 +set cg_drawlagometer 1 +set r_fullscreen 0');
+    expect(reloaded.byId(e3.id)!.launchOptions, '+set com_introPlayed 0 +set name "+com_introPlayed 1"');
+    expect(reloaded.byId(e4.id)!.launchOptions, '+com_introPlayed 0 +com_introPlayed 10');
+    expect(reloaded.byId(e5.id)!.launchOptions, '+com_introPlayed 1', reason: 'non-CoD games untouched');
+    // Idempotent on second migration.
+    expect(Library.migrateCodIntroOption(reloaded.byId(e2.id)!.launchOptions), reloaded.byId(e2.id)!.launchOptions);
+    // GameOptions.setParam also strips legacy bare +com_introPlayed 1 cleanly when toggling Skip intro video.
+    const skipIntro = TemplateParam('Skip intro video', ['+set', 'com_introPlayed', '1'], '', '');
+    expect(
+      GameOptions.setParam(skipIntro, '+com_introPlayed 1 +set r_vsync 0', true),
+      '+set r_vsync 0 +set com_introPlayed 1',
+    );
   });
 
   test('reconciles persistent +set fs_game across launchSpec and Steam joins without lingering mods', () {

@@ -43,7 +43,11 @@ class SkinField extends StatefulWidget {
     this.frameless = false,
     this.textAlign = TextAlign.left,
     this.padding,
+    this.rows = 1,
   });
+
+  /// Visible wrapped text rows (1 = single-line field; >1 = fixed-height wrapping field with newlines normalized to spaces).
+  final int rows;
 
   /// Omits outer frame, border, and fill so a parent control can draw a shared border (e.g. split range input).
   final bool frameless;
@@ -120,7 +124,7 @@ class _SkinFieldState extends State<SkinField> {
 
   /// [lines] fields: Ctrl+V, Cmd+V and Shift+Insert paste through [_pasteLines] (the nearest shortcut wins).
   /// On web, native DOM paste handles Ctrl+V directly without calling Clipboard.getData.
-  Widget _withLinePaste(Widget child) => !widget.lines || kIsWeb
+  Widget _withLinePaste(Widget child) => (!widget.lines && widget.rows <= 1) || kIsWeb
       ? child
       : Shortcuts(
           shortcuts: const <ShortcutActivator, Intent>{
@@ -148,7 +152,7 @@ class _SkinFieldState extends State<SkinField> {
     if (raw == null || !mounted) {
       return;
     }
-    _put(widget.lines ? raw.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim() : raw.replaceAll(RegExp(r'[\r\n]'), ''));
+    _put((widget.lines || widget.rows > 1) ? raw.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim() : raw.replaceAll(RegExp(r'[\r\n]'), ''));
   }
 
   /// [add] in place of the marked text, within maxLength.
@@ -216,6 +220,7 @@ class _SkinFieldState extends State<SkinField> {
 
   List<TextInputFormatter> _buildFormatters() => <TextInputFormatter>[
     if (widget.digitsOnly) FilteringTextInputFormatter.digitsOnly,
+    if (widget.rows > 1) const _SingleLineSpaceFormatter(),
     LengthLimitingTextInputFormatter(widget.maxLength),
   ];
 
@@ -246,7 +251,7 @@ class _SkinFieldState extends State<SkinField> {
       widget.controller.addListener(_onText);
       _wasEmpty = widget.controller.text.isEmpty;
     }
-    if (old.maxLength != widget.maxLength || old.digitsOnly != widget.digitsOnly) {
+    if (old.maxLength != widget.maxLength || old.digitsOnly != widget.digitsOnly || old.rows != widget.rows) {
       _formatters = _buildFormatters();
     }
     if (!widget.enabled && _focus.hasFocus) {
@@ -327,7 +332,8 @@ class _SkinFieldState extends State<SkinField> {
     Widget fade(Widget w) => on || kit != null || offOpacity >= 1.0 ? w : Opacity(opacity: offOpacity, child: w);
     final ink = !on ? c.textDisabled : (px2003 ? (c.role('text/white') ?? c.text) : c.text);
     final centered = widget.textAlign == TextAlign.center;
-    final stackAlign = px2003
+    final multiRow = widget.rows > 1;
+    final stackAlign = (px2003 || multiRow)
         ? (centered ? Alignment.topCenter : Alignment.topLeft)
         : (centered ? Alignment.center : Alignment.centerLeft);
     final fieldStack = Stack(
@@ -358,10 +364,11 @@ class _SkinFieldState extends State<SkinField> {
               cursorHeight: px2003 ? 14 : null,
               backgroundCursorColor: c.textMuted,
               selectionColor: c.selection,
-              maxLines: 1,
+              minLines: multiRow ? widget.rows : 1,
+              maxLines: multiRow ? widget.rows : 1,
               obscureText: widget.obscure,
               obscuringCharacter: '\u2022',
-              keyboardType: widget.keyboardType ?? (widget.digitsOnly ? TextInputType.number : null),
+              keyboardType: widget.keyboardType ?? (widget.digitsOnly ? TextInputType.number : (multiRow ? TextInputType.text : null)),
               inputFormatters: _formatters,
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,
@@ -382,11 +389,17 @@ class _SkinFieldState extends State<SkinField> {
         onPanUpdate: on ? (d) => _render?.selectPositionAt(from: _dragFrom, to: d.globalPosition, cause: SelectionChangedCause.drag) : null,
         child: fade(wrap(Container(
           width: widget.width == null ? null : m.px(widget.width!),
-          height: widget.heightPx ?? m.heightField,
+          height: widget.heightPx ?? (multiRow ? m.px(22 + 16 * (widget.rows - 1)) : m.heightField),
           padding: widget.padding ??
               (px2003
-                  ? (widget.frameless ? const EdgeInsets.fromLTRB(2, 3, 2, 0) : const EdgeInsets.fromLTRB(5, 4, 5, 0))
-                  : (widget.frameless ? const EdgeInsets.symmetric(horizontal: 2) : EdgeInsets.symmetric(horizontal: m.spaceFieldPad))),
+                  ? (widget.frameless
+                      ? const EdgeInsets.fromLTRB(2, 3, 2, 0)
+                      : (multiRow ? const EdgeInsets.fromLTRB(5, 4, 5, 3) : const EdgeInsets.fromLTRB(5, 4, 5, 0)))
+                  : (widget.frameless
+                      ? const EdgeInsets.symmetric(horizontal: 2)
+                      : (multiRow
+                          ? EdgeInsets.symmetric(horizontal: m.spaceFieldPad, vertical: m.px(5))
+                          : EdgeInsets.symmetric(horizontal: m.spaceFieldPad)))),
           decoration: widget.frameless || kit != null
               ? null
               : (c.isBevel3d
@@ -429,4 +442,23 @@ class _SkinFieldState extends State<SkinField> {
 
 class _PasteLines extends Intent {
   const _PasteLines();
+}
+
+/// Normalizes CR/LF/TAB to spaces in wrapped command-line fields so Enter or multiline paste never stores newlines.
+class _SingleLineSpaceFormatter extends TextInputFormatter {
+  const _SingleLineSpaceFormatter();
+
+  static final RegExp _ws = RegExp(r'[\r\n\t]+');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (!_ws.hasMatch(newValue.text)) return newValue;
+    final clean = newValue.text.replaceAll(_ws, ' ');
+    final base = newValue.selection.baseOffset.clamp(0, clean.length);
+    final extent = newValue.selection.extentOffset.clamp(0, clean.length);
+    return TextEditingValue(
+      text: clean,
+      selection: TextSelection(baseOffset: base, extentOffset: extent),
+    );
+  }
 }

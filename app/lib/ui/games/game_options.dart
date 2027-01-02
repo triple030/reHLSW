@@ -155,6 +155,9 @@ class _OptionsWindowSizeState extends State<_OptionsWindowSize> {
   }
 }
 
+const double _modernLaunchFieldHeight = 56.0;
+const double _oldLaunchFieldHeight = 52.0;
+
 /// Design size of the Game Options window for [entry]: fits all active sections without scrolling on desktop monitors
 /// (the native window clamps to the monitor work area if a screen is shorter).
 Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
@@ -162,7 +165,7 @@ Size gameOptionsWindowSize(AppLibrary lib, LibraryEntry entry) {
   final d = OptionsDraft(o, lib.lib);
   final gold = const <String>{'halflife_won', 'halflife_steam'}.contains(o.preset?.key);
   final params = o.params(JoinTemplates(lib.catalog));
-  var h = 616.0;
+  var h = 646.0;
   if (d.hasMods) {
     final text = modNames(lib, d.mods).join(', ');
     final lines = math.min(3, math.max(1, (text.length / 72).ceil()));
@@ -587,7 +590,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
           p.name,
           key: ValueKey<String>('options:param:${p.name}'),
           checked: GameOptions.paramOn(p, _options.text),
-          onChanged: (v) => setState(() => _options.text = GameOptions.setParam(p, _options.text, v, all: params)),
+          onChanged: (v) => setState(() {
+            final next = GameOptions.setParam(p, _options.text, v, all: params);
+            _options.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length));
+          }),
         ),
       ),
     );
@@ -765,6 +771,8 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
                       key: const ValueKey<String>('options:launch'),
                       controller: _options,
                       maxLength: 1000,
+                      rows: 3,
+                      heightPx: m.px(_modernLaunchFieldHeight),
                       onChanged: (_) => setState(() {}),
                     ),
                     if (e.path.isNotEmpty) dim(_d.location()),
@@ -885,7 +893,10 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
               p.name,
               key: ValueKey<String>('options:param:${p.name}'),
               checked: GameOptions.paramOn(p, _options.text),
-              onChanged: (v) => setState(() => _options.text = GameOptions.setParam(p, _options.text, v, all: params)),
+              onChanged: (v) => setState(() {
+                final next = GameOptions.setParam(p, _options.text, v, all: params);
+                _options.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length));
+              }),
             ),
           ),
         ),
@@ -1087,7 +1098,14 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
           gap(4),
           line(_example, k.dim),
           gap(4),
-          SkinField(key: const ValueKey<String>('options:launch'), controller: _options, maxLength: 1000, heightPx: 22, onChanged: (_) => setState(() {})),
+          SkinField(
+            key: const ValueKey<String>('options:launch'),
+            controller: _options,
+            maxLength: 1000,
+            rows: 3,
+            heightPx: _oldLaunchFieldHeight,
+            onChanged: (_) => setState(() {}),
+          ),
           if (e.path.isNotEmpty) ...<Widget>[gap(8), line(_d.location(), k.dim)],
           if (e.sizeBytes > 0) ...<Widget>[gap(e.path.isNotEmpty ? 4 : 8), line(_d.sizeLine(e.sizeBytes), k.dim)],
           gap(16),
@@ -1221,7 +1239,7 @@ double oldOptionsHeight(String look, AppLibrary lib, LibraryEntry entry) {
   if (params.isNotEmpty) {
     h += (16 + 14) + (4 + 16) + 6 + ((params.length + 1) ~/ 2) * 20 + 18;
   }
-  h += (16 + 14) + (4 + 14) + (4 + 22);
+  h += (16 + 14) + (4 + 14) + (4 + _oldLaunchFieldHeight);
   if (entry.path.isNotEmpty) {
     h += 8 + 14;
   }
