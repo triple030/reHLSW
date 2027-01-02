@@ -1803,10 +1803,10 @@ void main() {
       query: const Endpoint('198.51.100.181', 27015),
       feedExtraBotsMono: Duration.zero,
     )..answer(rawLive, mono: const Duration(seconds: 30), fromFeed: false);
-    expect((unitRow.rec.bots, unitRow.rec.extraBots), (16, 16));
-    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive), 16);
-    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(map: 'de_inferno')), 0);
-    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(players: 10)), 0);
+    expect((unitRow.rec.bots, unitRow.rec.extraBots, unitRow.humans), (0, 0, 4));
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive, nowMono: const Duration(seconds: 30)), 16);
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(map: 'de_inferno'), nowMono: const Duration(seconds: 30)), 0);
+    expect(DetailsController.effectiveLiveBots(unitRow, LiveResult()..info = rawLive.copyWith(players: 10), nowMono: const Duration(seconds: 30)), 0);
 
     final bans = BanList(null, now: () => DateTime.utc(2026, 12, 28));
     final net = _TrackedFakeNet(
@@ -1838,7 +1838,8 @@ void main() {
     }
     await tester.pump();
 
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (16, 16, 4));
+    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 4));
+    expect(row.backendLegacyExtraBotsAt(m.mono()), 16);
     expect(row.liveFakeReason, isNull);
     expect(row.fake, isNull);
     expect(bans.why(rawLive.host, rawLive.port, game: 'counterstrike16'), isNull);
@@ -2124,7 +2125,7 @@ void main() {
     );
     expect((s1.shownHumans, s1.nonHiddenBots, s1.hiddenFake), (0, 0, 23));
 
-    // 2. A2S server with feed extraBots=31, 24 hidden live, 8 listed -> 1 human, 0 real bots (never 7 bots), 24 hidden.
+    // 2. A2S server with legacy feed extraBots=31, 24 hidden live, 8 listed -> single-source live positive wins (8 humans, 0 real bots, 24 hidden; never cross-subtracts extraBots!).
     const a2sRec = ServerRecord(
       name: 'A2S',
       game: 'Counter-Strike 1.6',
@@ -2141,7 +2142,7 @@ void main() {
     );
     final s2 = playersHeaderSummary(
       rec: a2sRec,
-      rowHumans: 1,
+      rowHumans: 8,
       rowBots: 0,
       listedHumans: 8,
       classifiedBotRows: 0,
@@ -2149,7 +2150,7 @@ void main() {
       validLiveHidden: 24,
       hideFakePlayers: true,
     );
-    expect((s2.shownHumans, s2.nonHiddenBots, s2.hiddenFake), (1, 0, 24));
+    expect((s2.shownHumans, s2.nonHiddenBots, s2.hiddenFake), (8, 0, 24));
 
     // 3. Toggle Hide fake players OFF -> raw 32 humans, 0 bots, 0 hidden.
     final s3 = playersHeaderSummary(
@@ -3323,7 +3324,7 @@ void main() {
       true,
     );
     await tester.pump();
-    final c = RehlswColors.dark;
+    const c = RehlswColors.dark;
     expect(tester.widget<StatusDot>(find.byKey(const ValueKey<String>('details:live'))).color, c.pingGood);
     expect(find.text('Live'), findsOneWidget);
 

@@ -685,9 +685,15 @@ mixin _ServersModelScan on _ServersModelBase {
             online: !silentNew,
             feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
             feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
+            feedGen: g._feedGen,
+            monoClock: _mono,
           );
           if (!keptKeys.add(row.key)) {
             continue;
+          }
+          syncSessionVerdictToRow(row);
+          if (row.hasTrackableVerdictExpiry) {
+            trackVerdictExpiryRow(row);
           }
           if (f.pingMs > 0) {
             row.pings.add(f.pingMs);
@@ -722,12 +728,20 @@ mixin _ServersModelScan on _ServersModelBase {
               ..answeredAt = null
               ..answeredMono = null;
             if (f.pingMs == 0) {
-              old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
+              old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp, feedGen: g._feedGen);
+            }
+            syncSessionVerdictToRow(old);
+            if (old.hasTrackableVerdictExpiry) {
+              trackVerdictExpiryRow(old);
             }
           } else if (udpProbed && f.invite.isEmpty && f.pingMs <= 0 && stream.seenRows.contains(old)) {
             old.rec = f;
             old.asked = f.max > 0 || f.name.isNotEmpty;
-            old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
+            old.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp, feedGen: g._feedGen);
+            syncSessionVerdictToRow(old);
+            if (old.hasTrackableVerdictExpiry) {
+              trackVerdictExpiryRow(old);
+            }
             old.silent(at: at, mono: monoAt);
           } else {
             final targetKey = f.invite.isEmpty && f.port > 0 && f.port != old.rec.port ? rowKey(f.host, f.port) : '';
@@ -741,7 +755,12 @@ mixin _ServersModelScan on _ServersModelBase {
               allowPortRebind: canRebind,
               feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
               feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
+              feedGen: g._feedGen,
             );
+            syncSessionVerdictToRow(old);
+            if (old.hasTrackableVerdictExpiry) {
+              trackVerdictExpiryRow(old);
+            }
           }
         }
         if (keptKeys.add(old.key)) {
@@ -1396,6 +1415,9 @@ mixin _ServersModelScan on _ServersModelBase {
 
   Duration _feedMonoFor(GameList g, DateTime? feedStamp, Duration monoAt) {
     if (feedStamp == null) {
+      if (g._feedGen == 0) {
+        g._feedGen = ++_nextFeedGen;
+      }
       return monoAt;
     }
     if (g._feedSnapshotStamp != null && !feedStamp.isAfter(g._feedSnapshotStamp!) && g._feedSnapshotMono != null) {
@@ -1403,6 +1425,7 @@ mixin _ServersModelScan on _ServersModelBase {
     }
     g._feedSnapshotStamp = feedStamp;
     g._feedSnapshotMono = monoAt;
+    g._feedGen = ++_nextFeedGen;
     return monoAt;
   }
 
@@ -1469,7 +1492,11 @@ mixin _ServersModelScan on _ServersModelBase {
       final have = findListed(f);
       if (have != null) {
         if (f.pingMs == 0) {
-          have.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp);
+          have.seedFeedExtraBots(f, feedMono, snapshotStamp: feedStamp, feedGen: g._feedGen);
+        }
+        syncSessionVerdictToRow(have);
+        if (have.hasTrackableVerdictExpiry) {
+          trackVerdictExpiryRow(have);
         }
         if (s.seenRows.add(have)) {
           g.listed++;
@@ -1484,7 +1511,13 @@ mixin _ServersModelScan on _ServersModelBase {
         asked: f.max > 0 || f.name.isNotEmpty,
         feedExtraBotsMono: f.pingMs == 0 ? feedMono : null,
         feedSnapshotStamp: f.pingMs == 0 ? feedStamp : null,
+        feedGen: g._feedGen,
+        monoClock: _mono,
       )..pending = true;
+      syncSessionVerdictToRow(x);
+      if (x.hasTrackableVerdictExpiry) {
+        trackVerdictExpiryRow(x);
+      }
       g.rows.add(x);
       changed.add(x);
       byKey[x.key] = x;

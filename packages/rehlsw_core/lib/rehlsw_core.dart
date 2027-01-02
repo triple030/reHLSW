@@ -24,6 +24,7 @@ export 'src/common/vtf.dart';
 export 'src/filter/ban_list.dart';
 export 'src/filter/client_observer.dart';
 export 'src/filter/fake_rules.dart';
+export 'src/filter/game_capabilities.dart';
 export 'src/filter/observer.dart';
 export 'src/filter/fake_player_filter.dart';
 export 'src/geo/geo_countries.dart';

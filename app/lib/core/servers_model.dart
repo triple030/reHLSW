@@ -18,6 +18,7 @@ import 'letter_jump.dart';
 import 'queries_adapter.dart';
 import 'rows.dart';
 import 'server_net.dart';
+import 'session_verdicts.dart';
 
 part 'servers_model_cache.dart';
 part 'servers_model_catalog.dart';
@@ -326,6 +327,27 @@ abstract class _ServersModelBase extends ChangeNotifier {
   Timer? _liveOverlayTimer;
   Duration? _overlayPauseStartedMono;
   String? _anchoredOccupancyKey;
+
+  /// RAM-only 512-entry LRU cache of verified session verdicts and rejected stale feed generations.
+  final SessionVerdictCache sessionVerdicts = SessionVerdictCache();
+
+  /// Monotonic counter bumped whenever a newer static feed snapshot arrives.
+  int _nextFeedGen = 0;
+
+  /// Rows tracked for hard Unix-second `vx` or monotonic session/legacy verdict expiry invalidation.
+  final Set<ListRow> _verdictExpiryRows = Set<ListRow>.identity();
+  Timer? _verdictExpiryTimer;
+  int? _scheduledVerdictWallSec;
+  Duration? _scheduledVerdictMono;
+
+  /// Canonical endpoint key in [sessionVerdicts] for [r].
+  String sessionVerdictKeyOf(ListRow r) {
+    final gk = r.rec.gameKey.isNotEmpty
+        ? r.rec.gameKey
+        : (catalog.byName(r.rec.game)?.key ?? r.rec.game);
+    final qp = r.rec.queryPort > 0 ? r.rec.queryPort : r.query.port;
+    return SessionVerdictCache.keyOf(game: gk, host: r.rec.host, port: r.rec.port, qport: qp);
+  }
 
   /// Setting key controlling whether switching games resets all filters back to defaults (`0` off by default).
   static const String resetFiltersOnGameSwitchKey = 'srv.resetFiltersOnGameSwitch';
@@ -681,7 +703,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
     r
       ..statsEpoch = epoch
       ..countedLive = !r.pending
-      ..countedPlayers = r.liveHiddenFakes > 0 ? r.total : r.rec.players
+      ..countedPlayers = (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players
       ..countedQueued = r.rec.queue > 0;
   }
 
@@ -691,7 +713,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
       return;
     }
     final nextLive = !r.pending;
-    final nextPlayers = r.liveHiddenFakes > 0 ? r.total : r.rec.players;
+    final nextPlayers = (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players;
     final nextQueued = r.rec.queue > 0;
     if (nextLive != r.countedLive) {
       _visibleLiveCount += nextLive ? 1 : -1;
@@ -715,7 +737,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
     for (var i = 0; i < _view.length; i++) {
       final r = _view[i];
       if (!r.pending) live++;
-      players += r.liveHiddenFakes > 0 ? r.total : r.rec.players;
+      players += (r.liveHiddenFakes > 0 || r.hasBackendOrSessionOverride) ? r.total : r.rec.players;
       if (r.rec.queue > 0) queued++;
       _stampRowStats(r, epoch);
     }
@@ -847,6 +869,9 @@ abstract class _ServersModelBase extends ChangeNotifier {
   void syncHideFakePlayers({bool persist = false});
   void syncGeoSettings({bool persist = true});
   void _scheduleLiveOverlayExpiry();
+  void trackVerdictExpiryRow(ListRow r);
+  void syncSessionVerdictToRow(ListRow r);
+  int expireStaleVerdicts({int? nowUnixSec});
 
   Uint8List? _readBytes(String name, int max);
   bool _writeBytes(String name, List<int> bytes);
@@ -1200,6 +1225,10 @@ abstract class _ServersModelBase extends ChangeNotifier {
     _liveOverlayTimer = null;
     _overlayPauseStartedMono = null;
     _liveOverlayRows.clear();
+    _verdictExpiryTimer?.cancel();
+    _verdictExpiryTimer = null;
+    _verdictExpiryRows.clear();
+    sessionVerdicts.clear();
     trackingPolicyTick.dispose();
     hideFakePlayersTick.dispose();
     rowsTick.dispose();

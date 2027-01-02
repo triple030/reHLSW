@@ -2,6 +2,44 @@ import 'dart:math' as math;
 
 import 'package:rehlsw_core/rehlsw_core.dart';
 
+import 'session_verdicts.dart';
+
+/// Backend-supplied verdict decoded from static feed `{h, vm, sf, vx}` (and optional legacy `f`).
+/// Stored separately from [ListRow.rec] so live UDP answers never erase backend metadata.
+class BackendVerdict {
+  const BackendVerdict({
+    this.verifiedHumans,
+    this.verifiedMap = '',
+    this.spoofFlags = 0,
+    this.expiresAtSec,
+    this.feedGen = 0,
+    this.legacyExtraBots = 0,
+    this.legacyBaselinePlayers = 0,
+    this.legacyBaselineBots = 0,
+    this.legacyBaselineMap = '',
+    this.legacyMono,
+  });
+
+  final int? verifiedHumans;
+  final String verifiedMap;
+  final int spoofFlags;
+  final int? expiresAtSec;
+  final int feedGen;
+  final int legacyExtraBots;
+  final int legacyBaselinePlayers;
+  final int legacyBaselineBots;
+  final String legacyBaselineMap;
+  final Duration? legacyMono;
+
+  bool get isKnownSpoofer => (spoofFlags & SpoofFlags.spoofer) != 0;
+  bool get isMapSpoofed => (spoofFlags & SpoofFlags.mapSpoofed) != 0;
+  bool get isNonA2sProof => (spoofFlags & SpoofFlags.nonA2sProof) != 0;
+
+  bool isFreshAt(int nowUnixSec) => expiresAtSec != null && nowUnixSec < expiresAtSec!;
+  bool hasFreshHumansAt(int nowUnixSec) => verifiedHumans != null && isFreshAt(nowUnixSec);
+  bool hasFreshMapAt(int nowUnixSec) => verifiedMap.isNotEmpty && isFreshAt(nowUnixSec);
+}
+
 typedef _LiveOverlayVote = ({
   int hidden,
   int humansAtCommit,
@@ -28,20 +66,40 @@ class ListRow {
     this.title = '',
     Duration? feedExtraBotsMono,
     DateTime? feedSnapshotStamp,
-  }) : _rec = rec {
+    int feedGen = 0,
+    Duration Function()? monoClock,
+  }) : _rec = rec,
+       _monoClock = monoClock {
     _no = no;
-    if (rec.extraBots > 0 && feedExtraBotsMono != null && _isFreshFeedRecord(rec)) {
-      _seedFeedExtraBots(rec, feedExtraBotsMono, snapshotStamp: feedSnapshotStamp);
+    final hasNewVerdict = rec.verifiedHumans != null ||
+        rec.verifiedMap.isNotEmpty ||
+        rec.spoofFlags != 0 ||
+        rec.verdictExpiresAt != null;
+    if (hasNewVerdict) {
+      _seedBackendVerdict(
+        rec,
+        mono: feedExtraBotsMono,
+        snapshotStamp: feedSnapshotStamp,
+        feedGen: feedGen,
+      );
+    } else if (rec.extraBots > 0 && feedExtraBotsMono != null && _isFreshFeedRecord(rec)) {
+      _seedFeedExtraBots(rec, feedExtraBotsMono, snapshotStamp: feedSnapshotStamp, feedGen: feedGen);
     } else if (feedSnapshotStamp != null && _isFreshFeedRecord(rec)) {
       _feedSnapshotStamp = feedSnapshotStamp;
     }
+    if (rec.pingMs > 0) {
+      _hasLiveAnswer = true;
+    }
   }
 
-  /// How long feed-reported extra bot counts stay valid across single-packet live re-pings.
+  /// How long feed-reported legacy extra bot counts stay valid across single-packet live re-pings.
   static const Duration feedExtraBotsTtl = Duration(minutes: 15);
 
   /// How long a live fake-player hidden count stays overlaid on this row after the last live commit.
   static const Duration liveHiddenFakesTtl = Duration(seconds: 60);
+
+  /// Wall-clock Unix seconds provider used for hard `vx` verdict expiry checks (overridable in tests).
+  static int Function() wallClockSec = () => DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
 
   static int _displayGen = 0;
   static bool _hideFakePlayersGlobal = true;
@@ -61,12 +119,25 @@ class ListRow {
 
   static final Stopwatch _monoFallback = Stopwatch()..start();
   static int _liveOverlaySeq = 0;
-  int _feedExtraBots = 0;
-  int _feedBaselinePlayers = 0;
-  int _feedBaselineBots = 0;
-  String _feedBaselineMap = '';
-  Duration? _feedExtraBotsMono;
+  Duration Function()? _monoClock;
+  Duration get _nowMono => _monoClock?.call() ?? _monoFallback.elapsed;
+
+  /// Binds an explicit monotonic clock (e.g. [ServersModel.mono]) for deterministic session/grace checks.
+  void attachMonoClock(Duration Function() clock) {
+    _monoClock = clock;
+  }
+
+  BackendVerdict? _backendVerdict;
   DateTime? _feedSnapshotStamp;
+  bool _backendMapInvalidated = false;
+  SessionVerdict? _sessionVerdict;
+  int? _rejectedFeedGen;
+  Set<Object>? _liveCleanVotes;
+  bool get _liveCleanActive => _liveCleanVotes?.isNotEmpty ?? false;
+  Duration? _clickGraceUntilMono;
+  bool _clickGraceExpired = false;
+  bool _hasLiveAnswer = false;
+  int _rowVerdictSig = -1;
   int _liveHiddenFakes = 0;
   int _liveHumansAtCommit = -1;
   int _liveDeclaredBotsAtCommit = 0;
@@ -91,11 +162,299 @@ class ListRow {
     }
   }
 
-  /// Effective map displayed for this row (preserves verified map across spoofed info-only flickers while unexpired).
-  String get displayMap =>
-      (_hideFakePlayersGlobal && _liveHiddenFakes > 0 && _liveVariableTail && _liveAcceptedMap.isNotEmpty)
-          ? _liveAcceptedMap
-          : _rec.map;
+  /// Dedicated backend verdict slot decoded from static feed `{h, vm, sf, vx}` (or legacy `f`).
+  BackendVerdict? get backendVerdict => _backendVerdict;
+
+  /// Effective spoof flags bitmask (`SpoofFlags`) from the dedicated backend verdict or raw record.
+  int get backendSpoofFlags => _backendVerdict?.spoofFlags ?? _rec.spoofFlags;
+
+  /// True when backend metadata marks this server as a known spoofer (`sf & 1`).
+  bool get isKnownSpoofer => (backendSpoofFlags & SpoofFlags.spoofer) != 0;
+
+  /// True when backend metadata marks this server as map-spoofing (`sf & 2`).
+  bool get isBackendMapSpoofed => (backendSpoofFlags & SpoofFlags.mapSpoofed) != 0;
+
+  /// True when backend proof came from a non-A2S lane (`sf & 4`, P48/Q128) that client A2S live-clean cannot refute.
+  bool get isBackendNonA2sProof => (backendSpoofFlags & SpoofFlags.nonA2sProof) != 0;
+
+  /// Hard Unix-second expiry timestamp (`vx`) for backend `h`/`vm`, or null when none.
+  int? get verdictExpiresAtSec => _backendVerdict?.expiresAtSec;
+
+  /// Soonest monotonic expiry deadline among active session verdict and legacy `f` baseline, or null when none.
+  Duration? get monoVerdictExpiryMono {
+    Duration? soonest;
+    final sv = _sessionVerdict;
+    if (sv != null) {
+      soonest = sv.observedMono + sv.ttl;
+    }
+    final bv = _backendVerdict;
+    if (bv != null && bv.legacyExtraBots > 0 && bv.legacyMono != null) {
+      final legExp = bv.legacyMono! + feedExtraBotsTtl;
+      if (soonest == null || legExp < soonest) {
+        soonest = legExp;
+      }
+    }
+    return soonest;
+  }
+
+  /// True when this row has any wall-clock `vx` or monotonic session/legacy expiry deadline to track.
+  bool get hasTrackableVerdictExpiry =>
+      (verdictExpiresAtSec != null && verdictExpiresAtSec! > 0) || monoVerdictExpiryMono != null;
+
+  int _verdictStateSigAt(int nowSec, Duration nowMono) {
+    final bv = _backendVerdict;
+    final freshH = (bv != null && _hasFreshBackendHumansAt(nowSec)) ? 1 : 0;
+    final freshVm = (bv != null && _hasFreshBackendMapAt(nowSec)) ? 2 : 0;
+    final sv = _activeSessionVerdictAt(nowMono);
+    final svBits = sv == null ? 0 : ((sv.outcome.index + 1) << 2);
+    final legBit = backendLegacyExtraBotsAt(nowMono) > 0 ? 16 : 0;
+    return freshH | freshVm | svBits | legBit;
+  }
+
+  bool _isBackendFeedRejected(BackendVerdict bv) =>
+      !bv.isNonA2sProof &&
+      bv.feedGen > 0 &&
+      _rejectedFeedGen != null &&
+      bv.feedGen <= _rejectedFeedGen!;
+
+  bool _hasFreshBackendHumansAt(int nowSec) {
+    final bv = _backendVerdict;
+    if (bv == null || !bv.hasFreshHumansAt(nowSec)) return false;
+    if (_backendMapInvalidated && !bv.isMapSpoofed) return false;
+    if (_isBackendFeedRejected(bv)) return false;
+    return true;
+  }
+
+  bool _hasFreshBackendMapAt(int nowSec) {
+    final bv = _backendVerdict;
+    if (bv == null || !bv.hasFreshMapAt(nowSec)) return false;
+    if (_backendMapInvalidated && !bv.isMapSpoofed) return false;
+    if (_isBackendFeedRejected(bv)) return false;
+    return true;
+  }
+
+  /// True when an unexpired, non-rejected backend verified human count `h` is available.
+  bool get hasFreshBackendHumans => _hasFreshBackendHumansAt(wallClockSec());
+
+  /// True when an unexpired, non-rejected backend verified map `vm` is available.
+  bool get hasFreshBackendMap => _hasFreshBackendMapAt(wallClockSec());
+
+  /// Active session verdict cached on this row (if unexpired at [_nowMono]).
+  SessionVerdict? get activeSessionVerdict => _activeSessionVerdictAt(_nowMono);
+
+  SessionVerdict? _activeSessionVerdictAt(Duration nowMono) {
+    final sv = _sessionVerdict;
+    if (sv == null || !sv.isFreshAt(nowMono)) {
+      return null;
+    }
+    if (sv.maxSlots > 0 && _rec.max > 0 && sv.maxSlots != _rec.max) {
+      return null;
+    }
+    if (!sv.mapSpoofing && sv.map.isNotEmpty && _rec.map.isNotEmpty) {
+      if (sv.map != _rec.map.trim().toLowerCase()) {
+        return null;
+      }
+    }
+    return sv;
+  }
+
+  /// True when this row currently displays a backend or session occupancy override (with hideFakePlayers ON).
+  bool get hasBackendOrSessionOverride {
+    if (!_hideFakePlayersGlobal) return false;
+    final nowMono = _nowMono;
+    final sv = _activeSessionVerdictAt(nowMono);
+    if (!_clickGraceExpired && sv != null && sv.outcome == SessionVerdictOutcome.positive && sv.humans != null) {
+      return true;
+    }
+    if ((!_clickGraceExpired || isBackendNonA2sProof) && _hasFreshBackendHumansAt(wallClockSec())) {
+      return true;
+    }
+    if (!_clickGraceExpired && backendLegacyExtraBotsAt(nowMono) > 0) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Active legacy `f` extra-bots deduction at [nowMono] (0 when absent, expired, or superseded by fresh `h`).
+  int backendLegacyExtraBotsAt(Duration nowMono) {
+    final bv = _backendVerdict;
+    if (bv != null) {
+      if (_hasFreshBackendHumansAt(wallClockSec())) return 0;
+      if (bv.legacyExtraBots <= 0) return 0;
+      if (_backendMapInvalidated) return 0;
+      if (_isBackendFeedRejected(bv)) return 0;
+      final at = bv.legacyMono;
+      if (at == null) return 0;
+      final age = nowMono - at;
+      if (age < Duration.zero || age >= feedExtraBotsTtl) return 0;
+      final base = serverOccupancy(_rec, online: online);
+      final declaredBots = (base.bots - _rec.extraBots).clamp(0, base.bots);
+      final incomingMap = _rec.map.trim().toLowerCase();
+      if (incomingMap.isNotEmpty && bv.legacyBaselineMap.isNotEmpty && incomingMap != bv.legacyBaselineMap) {
+        return 0;
+      }
+      if (!_hasLiveAnswer) {
+        return bv.legacyExtraBots;
+      }
+      final targetBots = math.max(declaredBots, bv.legacyBaselineBots);
+      if (base.total == 0 ||
+          declaredBots > bv.legacyBaselineBots ||
+          base.total < targetBots ||
+          (bv.legacyBaselinePlayers > targetBots && base.total * 2 < bv.legacyBaselinePlayers)) {
+        return 0;
+      }
+      return (targetBots - declaredBots).clamp(0, bv.legacyExtraBots);
+    }
+    // Undated record without BackendVerdict: valid while extraBots sits directly on _rec
+    // (untouched feed rows or synthetic test rows; live UDP answer() clears _rec.extraBots to 0).
+    if (_rec.extraBots > 0 && _feedSnapshotStamp == null) {
+      return _rec.extraBots.clamp(0, _rec.bots);
+    }
+    return 0;
+  }
+
+  /// Effective map displayed for this row: respects [hideFakePlayersGlobal], verified live map,
+  /// session verified map, and unexpired backend `vm` before falling back to raw advertised map.
+  String get displayMap {
+    if (!_hideFakePlayersGlobal) {
+      return _rec.map;
+    }
+    if (_liveHiddenFakes > 0 && _liveVariableTail && _liveAcceptedMap.isNotEmpty) {
+      return _liveAcceptedMap;
+    }
+    final sv = _activeSessionVerdictAt(_nowMono);
+    if (sv != null && sv.mapSpoofing && sv.displayMap.isNotEmpty) {
+      return sv.displayMap;
+    }
+    if (_hasFreshBackendMapAt(wallClockSec())) {
+      return _backendVerdict!.verifiedMap;
+    }
+    return _rec.map;
+  }
+
+  /// Updates the cached RAM session verdict and optional rejected feed generation on this row.
+  bool setSessionVerdict(SessionVerdict? verdict, {int? rejectedFeedGen}) {
+    final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
+    _sessionVerdict = verdict;
+    if (verdict != null && verdict.outcome == SessionVerdictOutcome.positive) {
+      _clickGraceExpired = false;
+    }
+    if (rejectedFeedGen != null && rejectedFeedGen > 0) {
+      if (_rejectedFeedGen == null || rejectedFeedGen > _rejectedFeedGen!) {
+        _rejectedFeedGen = rejectedFeedGen;
+      }
+    }
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
+    if (changed) {
+      _invalidateRow();
+    }
+    return changed;
+  }
+
+  /// Records conclusive live-clean status scoped to controller [source] (refutes older backend `h`/`f` unless `sf & 4`).
+  bool setLiveClean({required bool active, Object? source, int? rejectedFeedGen}) {
+    final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
+    if (active) {
+      (_liveCleanVotes ??= Set<Object>.identity()).add(source ?? this);
+    } else if (source == null) {
+      _liveCleanVotes = null;
+    } else {
+      _liveCleanVotes?.remove(source);
+      if (_liveCleanVotes != null && _liveCleanVotes!.isEmpty) {
+        _liveCleanVotes = null;
+      }
+    }
+    if (rejectedFeedGen != null && rejectedFeedGen > 0) {
+      if (_rejectedFeedGen == null || rejectedFeedGen > _rejectedFeedGen!) {
+        _rejectedFeedGen = rejectedFeedGen;
+      }
+    }
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
+    if (changed) {
+      _invalidateRow();
+    }
+    return changed;
+  }
+
+  /// Starts or maintains the bounded 8-second click grace on this row without resetting an active deadline.
+  void startClickGrace({required Duration untilMono}) {
+    _clickGraceExpired = false;
+    _clickGraceUntilMono ??= untilMono;
+    _invalidateRow(bumpDisplay: false);
+  }
+
+  /// Ends the 8-second click grace; when [expired] is true (timed out without live proof), falls back to raw live occupancy.
+  bool clearClickGrace({bool expired = false}) {
+    final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
+    _clickGraceUntilMono = null;
+    _clickGraceExpired = expired;
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
+    if (changed) {
+      _invalidateRow();
+    }
+    return changed;
+  }
+
+  /// True while the bounded 8-second click grace is active at [nowMono].
+  bool isClickGraceActiveAt(Duration nowMono) =>
+      _clickGraceUntilMono != null && nowMono < _clickGraceUntilMono!;
+
+  /// Invalidates backend `h`/`vm` and legacy `f` on a confirmed real map change (no-op when `sf & 2` is set).
+  bool invalidateBackendMapChange() {
+    if (isBackendMapSpoofed) {
+      return false;
+    }
+    final before = _effectiveOccupancy();
+    final beforeMap = displayMap;
+    _backendMapInvalidated = true;
+    final after = _effectiveOccupancy();
+    final changed = before.humans != after.humans ||
+        before.bots != after.bots ||
+        before.total != after.total ||
+        displayMap != beforeMap;
+    if (changed) {
+      _invalidateRow();
+    }
+    return changed;
+  }
+
+  /// Checks whether a hard `vx` or monotonic session/legacy deadline crossed [nowUnixSec]/[nowMono]
+  /// since the last cached [ServerRow] build. Returns true when displayed occupancy or map changed.
+  bool checkVerdictExpiry(int nowUnixSec, {Duration? nowMono}) {
+    final m = nowMono ?? _nowMono;
+    if (_sessionVerdict != null && !_sessionVerdict!.isFreshAt(m)) {
+      _sessionVerdict = null;
+    }
+    final curSig = _verdictStateSigAt(nowUnixSec, m);
+    if (_rowVerdictSig == curSig && _row != null) {
+      return false;
+    }
+    final prevRow = _row;
+    _rowVerdictSig = curSig;
+    _invalidateRow();
+    if (prevRow == null) {
+      return true;
+    }
+    final nextRow = row;
+    return prevRow.humans != nextRow.humans ||
+        prevRow.players != nextRow.players ||
+        prevRow.map != nextRow.map;
+  }
 
   /// True when an unexpired variable-tail live projection is currently active on this row.
   bool get hasVariableTailOverlay => _liveHiddenFakes > 0 && _liveVariableTail;
@@ -360,44 +719,130 @@ class ListRow {
   bool _isStaleFeedStamp(DateTime? snapshotStamp) =>
       snapshotStamp != null && _feedSnapshotStamp != null && !snapshotStamp.isAfter(_feedSnapshotStamp!);
 
-  void _clearFeedExtraBots({DateTime? snapshotStamp}) {
+  void _clearFeedExtraBots({DateTime? snapshotStamp, bool clearAllBackend = false}) {
     if (_isStaleFeedStamp(snapshotStamp)) return;
     if (snapshotStamp != null) {
       _feedSnapshotStamp = snapshotStamp;
     }
-    _feedExtraBots = 0;
-    _feedBaselinePlayers = 0;
-    _feedBaselineBots = 0;
-    _feedBaselineMap = '';
-    _feedExtraBotsMono = null;
+    final bv = _backendVerdict;
+    if (!clearAllBackend && bv != null && (bv.verifiedHumans != null || bv.verifiedMap.isNotEmpty || bv.spoofFlags != 0)) {
+      _backendVerdict = BackendVerdict(
+        verifiedHumans: bv.verifiedHumans,
+        verifiedMap: bv.verifiedMap,
+        spoofFlags: bv.spoofFlags,
+        expiresAtSec: bv.expiresAtSec,
+        feedGen: bv.feedGen,
+      );
+      _invalidateRow();
+    } else if (bv != null) {
+      _backendVerdict = null;
+      _backendMapInvalidated = false;
+      _rowVerdictSig = -1;
+      _invalidateRow();
+    }
   }
 
-  void _seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp}) {
+  void _seedBackendVerdict(
+    ServerRecord f, {
+    Duration? mono,
+    DateTime? snapshotStamp,
+    int feedGen = 0,
+  }) {
+    if (_isStaleFeedStamp(snapshotStamp)) {
+      return;
+    }
+    final isNewerFeed = snapshotStamp != null &&
+        (_feedSnapshotStamp == null || snapshotStamp.isAfter(_feedSnapshotStamp!));
+    if (snapshotStamp != null) {
+      _feedSnapshotStamp = snapshotStamp;
+    }
+    final hasVx = f.verdictExpiresAt != null && f.verdictExpiresAt! > 0;
+    final h = hasVx ? f.verifiedHumans : null;
+    final vm = hasVx ? f.verifiedMap : '';
+    final sf = f.spoofFlags;
+    // Retain independently timestamped legacy f even when h exists so vx expiry can fall back to still-valid f.
+    final clampedExtra = f.bots > 0 ? f.extraBots.clamp(0, f.bots) : 0;
+    final occ = serverOccupancy(f);
+    final prev = _backendVerdict;
+    final nextFeedGen = feedGen > 0 ? feedGen : (prev?.feedGen ?? 0);
+    if (h == null && vm.isEmpty && sf == 0 && clampedExtra <= 0) {
+      if (isNewerFeed || prev != null) {
+        _backendVerdict = null;
+        _backendMapInvalidated = false;
+        _rowVerdictSig = -1;
+        _invalidateRow();
+      }
+      return;
+    }
+    _backendVerdict = BackendVerdict(
+      verifiedHumans: h,
+      verifiedMap: vm,
+      spoofFlags: sf,
+      expiresAtSec: (h != null || vm.isNotEmpty) ? f.verdictExpiresAt : null,
+      feedGen: nextFeedGen,
+      legacyExtraBots: clampedExtra,
+      legacyBaselinePlayers: clampedExtra > 0 ? occ.total : 0,
+      legacyBaselineBots: clampedExtra > 0 ? f.bots.clamp(0, occ.total) : 0,
+      legacyBaselineMap: clampedExtra > 0 ? f.map.trim().toLowerCase() : '',
+      legacyMono: clampedExtra > 0 ? (mono ?? prev?.legacyMono) : null,
+    );
+    if (isNewerFeed || prev == null || nextFeedGen > prev.feedGen) {
+      _backendMapInvalidated = false;
+      _clickGraceExpired = false;
+      if (prev != null && nextFeedGen > prev.feedGen) {
+        _liveCleanVotes = null;
+      }
+    }
+    _rowVerdictSig = -1;
+    _invalidateRow();
+  }
+
+  void _seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp, int feedGen = 0}) {
     if (_isStaleFeedStamp(snapshotStamp)) {
       return;
     }
     final clampedExtra = f.bots > 0 ? f.extraBots.clamp(0, f.bots) : 0;
     if (clampedExtra <= 0) {
-      _clearFeedExtraBots(snapshotStamp: snapshotStamp);
+      _clearFeedExtraBots(snapshotStamp: snapshotStamp, clearAllBackend: true);
       return;
     }
     final occ = serverOccupancy(f);
-    _feedExtraBots = clampedExtra;
-    _feedBaselinePlayers = occ.total;
-    _feedBaselineBots = f.bots.clamp(0, occ.total);
-    _feedBaselineMap = f.map.trim().toLowerCase();
-    _feedExtraBotsMono = mono;
     if (snapshotStamp != null) {
       _feedSnapshotStamp = snapshotStamp;
     }
+    final prev = _backendVerdict;
+    final nextFeedGen = feedGen > 0 ? feedGen : (prev?.feedGen ?? 0);
+    // Replace the entire backend slot atomically on a fresh legacy-only feed snapshot.
+    _backendVerdict = BackendVerdict(
+      spoofFlags: f.spoofFlags,
+      feedGen: nextFeedGen,
+      legacyExtraBots: clampedExtra,
+      legacyBaselinePlayers: occ.total,
+      legacyBaselineBots: f.bots.clamp(0, occ.total),
+      legacyBaselineMap: f.map.trim().toLowerCase(),
+      legacyMono: mono,
+    );
+    _backendMapInvalidated = false;
+    _clickGraceExpired = false;
+    if (prev != null && nextFeedGen > prev.feedGen) {
+      _liveCleanVotes = null;
+    }
+    _rowVerdictSig = -1;
+    _invalidateRow();
   }
 
-  /// Seeds or clears feed extra-bot baseline from a fresh feed snapshot without replacing [rec].
-  void seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp}) {
-    if (f.extraBots > 0 && _isFreshFeedRecord(f, fromFeed: true)) {
-      _seedFeedExtraBots(f, mono, snapshotStamp: snapshotStamp);
-    } else if (f.pingMs == 0 && f.playersExcludeBots) {
-      _clearFeedExtraBots(snapshotStamp: snapshotStamp);
+  /// Seeds or clears backend verdict / legacy extra-bot baseline from a fresh feed snapshot without replacing [rec].
+  void seedFeedExtraBots(ServerRecord f, Duration mono, {DateTime? snapshotStamp, int feedGen = 0}) {
+    final hasNewVerdict = f.verifiedHumans != null ||
+        f.verifiedMap.isNotEmpty ||
+        f.spoofFlags != 0 ||
+        f.verdictExpiresAt != null;
+    if (hasNewVerdict) {
+      _seedBackendVerdict(f, mono: mono, snapshotStamp: snapshotStamp, feedGen: feedGen);
+    } else if (f.extraBots > 0 && _isFreshFeedRecord(f, fromFeed: true)) {
+      _seedFeedExtraBots(f, mono, snapshotStamp: snapshotStamp, feedGen: feedGen);
+    } else if (f.pingMs == 0 && (f.playersExcludeBots || snapshotStamp != null || feedGen > 0)) {
+      _clearFeedExtraBots(snapshotStamp: snapshotStamp, clearAllBackend: true);
     }
   }
 
@@ -535,35 +980,74 @@ class ListRow {
 
   /// The core row: filters, sorting, players text (L1, L12).
   ServerRow get row {
+    final curVerdictSig = (_backendVerdict != null || _sessionVerdict != null)
+        ? _verdictStateSigAt(wallClockSec(), _nowMono)
+        : 0;
     final cached = _row;
-    if (cached != null && _rowGen == _displayGen) {
+    if (cached != null && _rowGen == _displayGen && _rowVerdictSig == curVerdictSig) {
       return cached;
     }
     _rowGen = _displayGen;
+    _rowVerdictSig = curVerdictSig;
     return _row = _buildRow();
   }
 
+  /// Single-source occupancy resolver (Blueprint Section 4.1):
+  /// `live positive > live clean (unless sf & 4) > RAM session cache > fresh feed h (now < vx) > legacy f > raw`.
+  /// Never sums or combines two sources via `math.max`.
   ({int humans, int bots, int total, bool full, bool certainBots}) _effectiveOccupancy({bool? hideFakePlayers}) {
     final hide = hideFakePlayers ?? _hideFakePlayersGlobal;
     final base = serverOccupancy(_rec, online: online);
     final declaredBots = (base.bots - _rec.extraBots).clamp(0, base.bots);
-    final int effectiveHumans;
-    final int effectiveBots;
-    if (hide && _liveHiddenFakes > 0 && _liveHumansAtCommit >= 0 && (_liveVariableTail || _liveDeclaredBotsAtCommit == declaredBots)) {
-      final maxHumans = math.max(0, base.total - declaredBots);
-      effectiveHumans = _liveVariableTail
-          ? _liveHumansAtCommit.clamp(0, maxHumans)
-          : (base.total - declaredBots - math.max(_rec.extraBots, _liveHiddenFakes).clamp(0, maxHumans)).clamp(0, base.total);
-      effectiveBots = declaredBots;
-    } else {
-      final liveHidden = _liveHiddenFakes > 0 ? _liveHiddenFakes : 0;
-      final maxFake = (base.total - declaredBots).clamp(0, base.total);
-      final hiddenFake = hide ? math.max(_rec.extraBots, liveHidden).clamp(0, maxFake) : 0;
-      effectiveBots = declaredBots;
-      effectiveHumans = (base.total - declaredBots - hiddenFake).clamp(0, base.total);
-    }
-    final effectiveTotal = effectiveHumans + effectiveBots;
+    final rawHumans = (base.total - declaredBots).clamp(0, base.total);
     final mx = _rec.max < 0 ? 0 : _rec.max;
+    final int effectiveHumans;
+    if (!hide) {
+      effectiveHumans = rawHumans;
+    } else if (_liveHiddenFakes > 0) {
+      // Priority 2: Conclusive live positive (strictly single-source live).
+      if (_liveHumansAtCommit >= 0 && (_liveVariableTail || _liveDeclaredBotsAtCommit == declaredBots)) {
+        effectiveHumans = _liveVariableTail
+            ? _liveHumansAtCommit.clamp(0, rawHumans)
+            : (rawHumans - _liveHiddenFakes).clamp(0, rawHumans);
+      } else {
+        effectiveHumans = (rawHumans - _liveHiddenFakes).clamp(0, rawHumans);
+      }
+    } else if (_liveCleanActive && !isBackendNonA2sProof) {
+      // Priority 3: Conclusive live clean (suppresses older backend h and legacy f unless sf & 4).
+      effectiveHumans = rawHumans;
+    } else {
+      final nowMono = _nowMono;
+      final sv = _activeSessionVerdictAt(nowMono);
+      if (!_clickGraceExpired && sv != null && sv.outcome == SessionVerdictOutcome.positive && sv.humans != null) {
+        // Priority 4a: Unexpired positive RAM session cache entry (suppressed if click grace expired unconfirmed).
+        final cap = _hasLiveAnswer
+            ? rawHumans
+            : (mx > 0 ? math.max(0, mx - declaredBots) : math.max(rawHumans, sv.humans!));
+        effectiveHumans = sv.humans!.clamp(0, cap);
+      } else if (sv != null && sv.outcome == SessionVerdictOutcome.clean && !isBackendNonA2sProof) {
+        // Priority 4b: Unexpired clean RAM session cache entry (unless sf & 4).
+        effectiveHumans = rawHumans;
+      } else if ((!_clickGraceExpired || isBackendNonA2sProof) && _hasFreshBackendHumansAt(wallClockSec())) {
+        // Priority 5: Unexpired compatible backend h (now < vx).
+        final h = _backendVerdict!.verifiedHumans!;
+        if (_hasLiveAnswer) {
+          effectiveHumans = math.min(h, rawHumans);
+        } else {
+          final cap = mx > 0 ? math.max(0, mx - declaredBots) : math.max(rawHumans, h);
+          effectiveHumans = h.clamp(0, cap);
+        }
+      } else if (!_clickGraceExpired) {
+        // Priority 6: Unexpired compatible legacy f (never combined with live or h).
+        final legacyF = backendLegacyExtraBotsAt(nowMono);
+        effectiveHumans = (rawHumans - legacyF).clamp(0, rawHumans);
+      } else {
+        // Priority 7: Raw live fallback after click grace expiry without live proof.
+        effectiveHumans = rawHumans;
+      }
+    }
+    final effectiveBots = declaredBots;
+    final effectiveTotal = effectiveHumans + effectiveBots;
     final hasBots = effectiveBots > 0;
     final full = online &&
         mx > 0 &&
@@ -719,6 +1203,7 @@ class ListRow {
     bool? fromFeed,
     Duration? feedExtraBotsMono,
     DateTime? feedSnapshotStamp,
+    int feedGen = 0,
     bool infoOnly = false,
   }) {
     if (recordPing && f.pingMs > 0) {
@@ -751,39 +1236,50 @@ class ListRow {
       merged['keywords'] = prevKeywords;
       nextRaw = merged;
     }
-    final nowMono = mono ?? _monoFallback.elapsed;
+    final nowMono = mono ?? _nowMono;
     final isFreshFeed = _isFreshFeedRecord(f, fromFeed: fromFeed);
+    final hasIncomingVerdict = f.verifiedHumans != null ||
+        f.verifiedMap.isNotEmpty ||
+        f.spoofFlags != 0 ||
+        f.verdictExpiresAt != null;
     var nextBots = f.bots;
     var nextExtraBots = f.bots > 0 ? f.extraBots.clamp(0, f.bots) : 0;
     var nextBotsByServer = f.botsByServer;
-    if (isFreshFeed && nextExtraBots > 0) {
-      _seedFeedExtraBots(f, feedExtraBotsMono ?? nowMono, snapshotStamp: feedSnapshotStamp);
-    } else if (isFreshFeed && f.playersExcludeBots) {
-      // Fresh static-feed snapshot cleared extraBots.
-      _clearFeedExtraBots(snapshotStamp: feedSnapshotStamp);
+    if (isFreshFeed) {
+      if (hasIncomingVerdict) {
+        _seedBackendVerdict(f, mono: feedExtraBotsMono ?? nowMono, snapshotStamp: feedSnapshotStamp, feedGen: feedGen);
+      } else if (nextExtraBots > 0) {
+        _seedFeedExtraBots(f, feedExtraBotsMono ?? nowMono, snapshotStamp: feedSnapshotStamp, feedGen: feedGen);
+      } else {
+        _clearFeedExtraBots(snapshotStamp: feedSnapshotStamp, clearAllBackend: true);
+      }
     } else {
+      _hasLiveAnswer = true;
+      if (hasIncomingVerdict && _backendVerdict == null) {
+        _seedBackendVerdict(f, mono: feedExtraBotsMono ?? nowMono, snapshotStamp: feedSnapshotStamp, feedGen: feedGen);
+      }
+      // Keep live ServerRecord pure: never carry legacy feed extraBots into _rec.bots/_rec.extraBots.
       final declaredBots = nextExtraBots > 0 ? (f.bots - nextExtraBots).clamp(0, f.bots) : f.bots;
       final declaredBotsByServer = nextExtraBots > 0 ? (declaredBots > 0 && f.botsByServer) : f.botsByServer;
       nextBots = declaredBots;
       nextExtraBots = 0;
       nextBotsByServer = declaredBotsByServer;
-      if (_feedExtraBots > 0 && !f.playersExcludeBots) {
+      final bv = _backendVerdict;
+      if (bv != null) {
         final incomingMap = f.map.trim().toLowerCase();
-        final mapChanged = incomingMap.isNotEmpty && _feedBaselineMap.isNotEmpty && incomingMap != _feedBaselineMap;
-        final age = _feedExtraBotsMono != null ? (nowMono - _feedExtraBotsMono!) : feedExtraBotsTtl;
-        final ttlValid = _feedExtraBotsMono != null && age >= Duration.zero && age < feedExtraBotsTtl;
-        final targetBots = math.max(declaredBots, _feedBaselineBots);
-        final occupancyCollapsed =
-            f.players < targetBots || (_feedBaselinePlayers > targetBots && f.players * 2 < _feedBaselinePlayers);
-        if (f.players == 0 || mapChanged || declaredBots > _feedBaselineBots || !ttlValid || occupancyCollapsed) {
-          _clearFeedExtraBots();
-        } else {
-          final carry = (targetBots - declaredBots).clamp(0, _feedExtraBots);
-          if (carry > 0) {
-            nextBots = (declaredBots + carry).clamp(0, f.players);
-            nextExtraBots = carry;
-            nextBotsByServer = declaredBotsByServer || carry > 0;
+        final legacyActive = bv.verifiedHumans == null && bv.legacyExtraBots > 0;
+        if (legacyActive) {
+          final mapChanged = incomingMap.isNotEmpty && bv.legacyBaselineMap.isNotEmpty && incomingMap != bv.legacyBaselineMap;
+          final age = bv.legacyMono != null ? (nowMono - bv.legacyMono!) : feedExtraBotsTtl;
+          final ttlValid = bv.legacyMono != null && age >= Duration.zero && age < feedExtraBotsTtl;
+          final targetBots = math.max(declaredBots, bv.legacyBaselineBots);
+          final occupancyCollapsed =
+              f.players < targetBots || (bv.legacyBaselinePlayers > targetBots && f.players * 2 < bv.legacyBaselinePlayers);
+          if (f.players == 0 || mapChanged || declaredBots > bv.legacyBaselineBots || !ttlValid || occupancyCollapsed) {
+            _clearFeedExtraBots();
           }
+        } else if (f.players == 0) {
+          _backendMapInvalidated = true;
         }
       }
     }
@@ -954,6 +1450,7 @@ class ListRow {
     consecutiveSilent++;
     askedAt = at ?? askedAt;
     askedMono = mono ?? askedMono;
+    _liveCleanVotes = null;
     _clearLiveOverlayFields();
     _invalidateRow();
   }
@@ -1182,6 +1679,12 @@ ServerRecord? recordFromJson(Object? j, {GameDef? gameDef}) {
     rosterHash: s('rosterHash'),
     gameKey: gameKey,
     rehldsWon: RehldsWonInfo.fromJson(j['rehldsWon']),
+    verifiedHumans: j['verifiedHumans'] is int ? (j['verifiedHumans'] as int).clamp(0, 100000) : null,
+    verifiedMap: s('verifiedMap'),
+    spoofFlags: j['spoofFlags'] is int ? ((j['spoofFlags'] as int) & 0x7) : 0,
+    verdictExpiresAt: j['verdictExpiresAt'] is int && (j['verdictExpiresAt'] as int) > 0
+        ? j['verdictExpiresAt'] as int
+        : null,
   ).cleaned();
 }
 

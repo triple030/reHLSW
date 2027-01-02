@@ -460,6 +460,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
         for (final r in _liveOverlayRows) {
           r.shiftLiveOverlayMono(delta, pauseStartedMono: started, nowMono: now);
         }
+        sessionVerdicts.shiftMono(delta, pauseStartedMono: started, nowMono: now);
       }
     }
     if (_liveOverlayRows.isNotEmpty) {

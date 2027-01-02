@@ -7,6 +7,18 @@ import 'rehldswon.dart';
 
 const Object _unset = Object();
 
+/// Compact spoof flag bitmask carried in static feed `sf` and client verdicts.
+abstract final class SpoofFlags {
+  /// Server is a known spoofer (persists up to 72h even after numerical `h` expires).
+  static const int spoofer = 1;
+
+  /// Advertised map is spoofed (implies [spoofer]).
+  static const int mapSpoofed = 2;
+
+  /// Non-A2S proof (P48/Q128) that client A2S live-clean cannot refute.
+  static const int nonA2sProof = 4;
+}
+
 /// Field limits of display texts (02-queries rule 84).
 abstract final class TextLimits {
   static const int name = 120, map = 64, mode = 64, version = 40, folder = 64, desc = 200, raw = 500;
@@ -47,6 +59,10 @@ class ServerRecord {
     this.infoOnly = false,
     this.rosterHash = '',
     this.rehldsWon,
+    this.verifiedHumans,
+    this.verifiedMap = '',
+    this.spoofFlags = 0,
+    this.verdictExpiresAt,
   });
 
   final String name, game;
@@ -86,6 +102,18 @@ class ServerRecord {
   /// reHLDSWON metadata from `A2S_RULES` / legacy `rules` (`sv_rehldswon`, `sv_won_protocols`, `sv_won_clients`).
   final RehldsWonInfo? rehldsWon;
 
+  /// Optional backend-verified absolute human count (`h` in static feed v1, including explicit `0`).
+  final int? verifiedHumans;
+
+  /// Optional backend-verified real map (`vm` in static feed v1, emitted only when different from advertised [map]).
+  final String verifiedMap;
+
+  /// Compact backend spoof flags bitmask (`sf` in static feed v1: [SpoofFlags]).
+  final int spoofFlags;
+
+  /// Hard Unix-second expiry timestamp (`vx` in static feed v1) for [verifiedHumans] and [verifiedMap].
+  final int? verdictExpiresAt;
+
   ServerRecord copyWith({
     String? name,
     String? game,
@@ -119,6 +147,10 @@ class ServerRecord {
     bool? infoOnly,
     String? rosterHash,
     Object? rehldsWon = _unset,
+    Object? verifiedHumans = _unset,
+    String? verifiedMap,
+    int? spoofFlags,
+    Object? verdictExpiresAt = _unset,
   }) =>
       ServerRecord(
         name: name ?? this.name,
@@ -153,6 +185,10 @@ class ServerRecord {
         infoOnly: infoOnly ?? this.infoOnly,
         rosterHash: rosterHash ?? this.rosterHash,
         rehldsWon: identical(rehldsWon, _unset) ? this.rehldsWon : rehldsWon as RehldsWonInfo?,
+        verifiedHumans: identical(verifiedHumans, _unset) ? this.verifiedHumans : verifiedHumans as int?,
+        verifiedMap: verifiedMap ?? this.verifiedMap,
+        spoofFlags: spoofFlags ?? this.spoofFlags,
+        verdictExpiresAt: identical(verdictExpiresAt, _unset) ? this.verdictExpiresAt : verdictExpiresAt as int?,
       );
 
   /// Every text cleaned and cut to its field (02-queries rule 84).
@@ -184,6 +220,10 @@ class ServerRecord {
       gameKey: TextSafe.clean(gameKey, TextLimits.folder),
       raw: r,
       rehldsWon: rehldsWon?.cleaned(),
+      verifiedHumans: verifiedHumans?.clamp(0, 100000),
+      verifiedMap: TextSafe.clean(verifiedMap, TextLimits.map),
+      spoofFlags: (spoofFlags & 0x7) | ((spoofFlags & SpoofFlags.mapSpoofed) != 0 ? SpoofFlags.spoofer : 0),
+      verdictExpiresAt: verdictExpiresAt != null && verdictExpiresAt! > 0 ? verdictExpiresAt : null,
     );
   }
 
@@ -208,6 +248,10 @@ class ServerRecord {
     if (joinCode.isNotEmpty) d['joinCode'] = joinCode;
     if (listed >= 0) d['listed'] = listed;
     if (rehldsWon != null && rehldsWon!.isNotEmpty) d['rehldsWon'] = rehldsWon!.toJson();
+    if (verifiedHumans != null) d['verifiedHumans'] = verifiedHumans;
+    if (verifiedMap.isNotEmpty) d['verifiedMap'] = verifiedMap;
+    if (spoofFlags > 0) d['spoofFlags'] = spoofFlags;
+    if (verdictExpiresAt != null && verdictExpiresAt! > 0) d['verdictExpiresAt'] = verdictExpiresAt;
     if (raw != null) d['raw'] = {for (final k in (raw!.keys.toList()..sort())) k: raw![k]};
     return d;
   }
@@ -255,6 +299,10 @@ class ServerRecord {
       if (infoOnly) 'infoOnly': true,
       if (rosterHash.isNotEmpty) 'rosterHash': rosterHash,
       if (rehldsWon != null && rehldsWon!.isNotEmpty) 'rehldsWon': rehldsWon!.toJson(),
+      if (verifiedHumans != null) 'verifiedHumans': verifiedHumans,
+      if (verifiedMap.isNotEmpty) 'verifiedMap': verifiedMap,
+      if (spoofFlags > 0) 'spoofFlags': spoofFlags,
+      if (verdictExpiresAt != null && verdictExpiresAt! > 0) 'verdictExpiresAt': verdictExpiresAt,
     };
   }
 }

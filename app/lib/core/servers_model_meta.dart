@@ -333,6 +333,162 @@ mixin _ServersModelMeta on _ServersModelBase {
     }
   }
 
+  /// Syncs any fresh RAM session verdict and rejected feed generation onto [r] and binds [mono].
+  @override
+  void syncSessionVerdictToRow(ListRow r) {
+    r.attachMonoClock(_mono);
+    final skey = sessionVerdictKeyOf(r);
+    final sv = sessionVerdicts.get(skey, _mono());
+    final rej = sessionVerdicts.rejectedFeedGeneration(skey);
+    if (sv != null || rej != null) {
+      r.setSessionVerdict(sv, rejectedFeedGen: rej);
+      if (sv != null) {
+        trackVerdictExpiryRow(r);
+      }
+    }
+  }
+
+  /// Registers [r] for hard Unix-second `vx` and monotonic session/legacy verdict expiry invalidation
+  /// in O(1) amortized time (only rescheduling the timer when [r] has an earlier deadline).
+  @override
+  void trackVerdictExpiryRow(ListRow r) {
+    if (_disposed) {
+      return;
+    }
+    final vx = r.verdictExpiresAtSec;
+    final hasWall = vx != null && vx > 0;
+    final monoExp = r.monoVerdictExpiryMono;
+    if (!hasWall && monoExp == null) {
+      _verdictExpiryRows.remove(r);
+      if (_verdictExpiryRows.isEmpty) {
+        _verdictExpiryTimer?.cancel();
+        _verdictExpiryTimer = null;
+        _scheduledVerdictWallSec = null;
+        _scheduledVerdictMono = null;
+      }
+      return;
+    }
+    _verdictExpiryRows.add(r);
+    final needsReschedule = _verdictExpiryTimer == null ||
+        (hasWall && (_scheduledVerdictWallSec == null || vx < _scheduledVerdictWallSec!)) ||
+        (monoExp != null && (_scheduledVerdictMono == null || monoExp < _scheduledVerdictMono!));
+    if (needsReschedule) {
+      final nowSec = ListRow.wallClockSec();
+      final nowMono = _mono();
+      var remMs = 30000;
+      if (hasWall) {
+        final wRem = (vx - nowSec) * 1000;
+        if (wRem < remMs) remMs = wRem;
+        if (_scheduledVerdictWallSec == null || vx < _scheduledVerdictWallSec!) {
+          _scheduledVerdictWallSec = vx;
+        }
+      }
+      if (monoExp != null) {
+        final mRem = (monoExp - nowMono).inMilliseconds;
+        if (mRem < remMs) remMs = mRem;
+        if (_scheduledVerdictMono == null || monoExp < _scheduledVerdictMono!) {
+          _scheduledVerdictMono = monoExp;
+        }
+      }
+      if (remMs < 0) remMs = 0;
+      _verdictExpiryTimer?.cancel();
+      _verdictExpiryTimer = Timer(Duration(milliseconds: remMs + 50), expireStaleVerdicts);
+    }
+  }
+
+  /// Evaluates all tracked `vx` and monotonic session/legacy rows (including rows currently excluded
+  /// by active filters), invalidates newly expired rows, prunes dropped rows, and rebuilds views when needed.
+  @override
+  int expireStaleVerdicts({int? nowUnixSec}) {
+    if (_disposed) return 0;
+    final nowSec = nowUnixSec ?? ListRow.wallClockSec();
+    final nowMono = _mono();
+    final expired = <ListRow>[];
+    final activeSource = Set<ListRow>.identity()..addAll(_source);
+    final liveRows = Set<ListRow>.identity()..addAll(activeSource);
+    for (final g in _internet.values) {
+      liveRows.addAll(g.rows);
+    }
+    for (final r in _verdictExpiryRows.toList()) {
+      if (!liveRows.contains(r)) {
+        _verdictExpiryRows.remove(r);
+        continue;
+      }
+      final vx = r.verdictExpiresAtSec;
+      final hasWall = vx != null && vx > 0;
+      final monoExp = r.monoVerdictExpiryMono;
+      if (!hasWall && monoExp == null) {
+        _verdictExpiryRows.remove(r);
+        continue;
+      }
+      final wallDue = hasWall && nowSec >= vx;
+      final monoDue = monoExp != null && nowMono >= monoExp;
+      if (wallDue || monoDue) {
+        final changed = r.checkVerdictExpiry(nowSec, nowMono: nowMono);
+        final nextWall = r.verdictExpiresAtSec;
+        final nextMono = r.monoVerdictExpiryMono;
+        final stillWall = nextWall != null && nextWall > nowSec;
+        final stillMono = nextMono != null && nextMono > nowMono;
+        if (!stillWall && !stillMono) {
+          _verdictExpiryRows.remove(r);
+        }
+        if (changed && activeSource.contains(r)) {
+          expired.add(r);
+        }
+      }
+    }
+    if (expired.isNotEmpty) {
+      _visibleStatsDirty = true;
+      _rowsChanged(expired, reason: 'verdictExpiry');
+    }
+    _scheduleVerdictExpiry(nowUnixSec: nowSec, nowMono: nowMono);
+    return expired.length;
+  }
+
+  void _scheduleVerdictExpiry({int? nowUnixSec, Duration? nowMono}) {
+    _verdictExpiryTimer?.cancel();
+    _verdictExpiryTimer = null;
+    _scheduledVerdictWallSec = null;
+    _scheduledVerdictMono = null;
+    if (_disposed || _verdictExpiryRows.isEmpty) {
+      return;
+    }
+    final nowSec = nowUnixSec ?? ListRow.wallClockSec();
+    final mNow = nowMono ?? _mono();
+    int? soonestWall;
+    Duration? soonestMono;
+    int? soonestRemMs;
+    for (final r in _verdictExpiryRows.toList()) {
+      final vx = r.verdictExpiresAtSec;
+      final hasWall = vx != null && vx > 0;
+      final mExp = r.monoVerdictExpiryMono;
+      if (!hasWall && mExp == null) {
+        _verdictExpiryRows.remove(r);
+        continue;
+      }
+      if (hasWall) {
+        if (soonestWall == null || vx < soonestWall) soonestWall = vx;
+        final remMs = (vx - nowSec) * 1000;
+        if (soonestRemMs == null || remMs < soonestRemMs) soonestRemMs = remMs;
+      }
+      if (mExp != null) {
+        if (soonestMono == null || mExp < soonestMono) soonestMono = mExp;
+        final remMs = (mExp - mNow).inMilliseconds;
+        if (soonestRemMs == null || remMs < soonestRemMs) soonestRemMs = remMs;
+      }
+    }
+    if (soonestRemMs == null || _verdictExpiryRows.isEmpty) {
+      return;
+    }
+    _scheduledVerdictWallSec = soonestWall;
+    _scheduledVerdictMono = soonestMono;
+    final delayMs = soonestRemMs < 0 ? 0 : (soonestRemMs > 30000 ? 30000 : soonestRemMs);
+    _verdictExpiryTimer = Timer(
+      Duration(milliseconds: delayMs + 50),
+      expireStaleVerdicts,
+    );
+  }
+
   /// True when switching to another game resets all server list filters back to defaults.
   @override
   bool get resetFiltersOnGameSwitch => settings.getBool(_ServersModelBase.resetFiltersOnGameSwitchKey, false);

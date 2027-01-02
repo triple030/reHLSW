@@ -2647,6 +2647,148 @@ void main() {
       })!;
       expect(nmrihRow.mode, 'Objective');
     });
+
+    test('round-trips optional {h, vm, sf, vx} verdict fields across encodeFeedRow and encodeStaticFeedGzipBytes', () {
+      final nowSec = now.millisecondsSinceEpoch ~/ 1000;
+      final vx = nowSec + 1800;
+      final rows = <ServerRecord>[
+        ServerRecord(
+          name: 'Loki Dust2',
+          game: cs16.name,
+          players: 31,
+          max: 32,
+          map: 'de_dust2',
+          pingMs: 0,
+          host: '8.8.4.110',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          bots: 1,
+          verifiedHumans: 7,
+          verifiedMap: 'de_inferno',
+          spoofFlags: SpoofFlags.spoofer | SpoofFlags.mapSpoofed | SpoofFlags.nonA2sProof,
+          verdictExpiresAt: vx,
+        ),
+        ServerRecord(
+          name: 'Zero Real Humans',
+          game: cs16.name,
+          players: 30,
+          max: 32,
+          map: 'de_nuke',
+          pingMs: 0,
+          host: '8.8.4.111',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+          verifiedHumans: 0,
+          spoofFlags: SpoofFlags.spoofer,
+          verdictExpiresAt: vx,
+        ),
+        ServerRecord(
+          name: 'Clean Row Without Verdict',
+          game: cs16.name,
+          players: 14,
+          max: 32,
+          map: 'de_train',
+          pingMs: 0,
+          host: '8.8.4.112',
+          port: 27015,
+          folder: 'cstrike',
+          appId: 10,
+        ),
+      ];
+
+      final encoded0 = encodeFeedRow(rows[0])!;
+      expect(encoded0['h'], 7);
+      expect(encoded0['vm'], 'de_inferno');
+      expect(encoded0['sf'], 7);
+      expect(encoded0['vx'], vx);
+
+      // h == 0 is preserved explicitly (distinct from null/absent).
+      final encoded1 = encodeFeedRow(rows[1])!;
+      expect(encoded1['h'], 0);
+      expect(encoded1.containsKey('vm'), isFalse);
+      expect(encoded1['sf'], 1);
+      expect(encoded1['vx'], vx);
+
+      // Clean row omits all 4 verdict keys.
+      final encoded2 = encodeFeedRow(rows[2])!;
+      expect(encoded2.containsKey('h'), isFalse);
+      expect(encoded2.containsKey('vm'), isFalse);
+      expect(encoded2.containsKey('sf'), isFalse);
+      expect(encoded2.containsKey('vx'), isFalse);
+
+      // Streamed gzip encoder matches encodeStaticFeedJson byte-for-byte.
+      final jsonText = encodeStaticFeedJson(gameKey: cs16.key, rows: rows, updated: now);
+      final gz = encodeStaticFeedGzipBytes(gameKey: cs16.key, rows: rows, updated: now);
+      expect(utf8.decode(boundedGunzip(gz)!), jsonText);
+
+      final snap = decodeStaticFeedJson(jsonText, cs16, now: now)!;
+      expect(snap.rows, hasLength(3));
+      expect(snap.rows[0].verifiedHumans, 7);
+      expect(snap.rows[0].verifiedMap, 'de_inferno');
+      expect(snap.rows[0].spoofFlags, 7);
+      expect(snap.rows[0].verdictExpiresAt, vx);
+
+      expect(snap.rows[1].verifiedHumans, 0);
+      expect(snap.rows[1].verifiedMap, '');
+      expect(snap.rows[1].spoofFlags, SpoofFlags.spoofer);
+      expect(snap.rows[1].verdictExpiresAt, vx);
+
+      expect(snap.rows[2].verifiedHumans, isNull);
+      expect(snap.rows[2].verifiedMap, '');
+      expect(snap.rows[2].spoofFlags, 0);
+      expect(snap.rows[2].verdictExpiresAt, isNull);
+    });
+
+    test('decodeFeedRow validates {h, vm, sf, vx} invariants (missing vx, >45m clamp, h > p Steam case, sf bit 2 implies bit 1)', () {
+      final nowSec = now.millisecondsSinceEpoch ~/ 1000;
+
+      // Missing vx: h and vm must be rejected, while sf can still carry spoofer flag.
+      final noVx = decodeFeedRow(
+        cs16,
+        {'a': '8.8.4.120:27015', 'p': 20, 'x': 32, 'm': 'de_dust2', 'h': 5, 'vm': 'de_nuke', 'sf': 1},
+        now: now,
+      )!;
+      expect(noVx.verifiedHumans, isNull);
+      expect(noVx.verifiedMap, '');
+      expect(noVx.verdictExpiresAt, isNull);
+      expect(noVx.spoofFlags, SpoofFlags.spoofer);
+
+      // vx further than now + 45m is clamped to now + 45m.
+      final farVx = decodeFeedRow(
+        cs16,
+        {'a': '8.8.4.121:27015', 'p': 20, 'x': 32, 'm': 'de_dust2', 'h': 6, 'sf': 1, 'vx': nowSec + 7200},
+        now: now,
+      )!;
+      expect(farVx.verifiedHumans, 6);
+      expect(farVx.verdictExpiresAt, nowSec + 45 * 60);
+
+      // Steam stale snapshot case: p=5, h=7, x=32 -> h is clamped to max - bots (32), NOT to p (5).
+      final steamStale = decodeFeedRow(
+        cs16,
+        {'a': '8.8.4.122:27015', 'p': 5, 'x': 32, 'b': 2, 'm': 'de_dust2', 'h': 7, 'sf': 1, 'vx': nowSec + 600},
+        now: now,
+      )!;
+      expect(steamStale.verifiedHumans, 7);
+
+      // h above max - declaredBots is clamped to max - declaredBots.
+      final overMax = decodeFeedRow(
+        cs16,
+        {'a': '8.8.4.123:27015', 'p': 32, 'x': 32, 'b': 4, 'm': 'de_dust2', 'h': 31, 'sf': 1, 'vx': nowSec + 600},
+        now: now,
+      )!;
+      expect(overMax.verifiedHumans, 28);
+
+      // sf bit 2 (mapSpoofed) implies bit 1 (spoofer), and vm == m is omitted.
+      final mapBitOnly = decodeFeedRow(
+        cs16,
+        {'a': '8.8.4.124:27015', 'p': 12, 'x': 32, 'm': 'de_dust2', 'vm': 'de_dust2', 'sf': SpoofFlags.mapSpoofed, 'vx': nowSec + 600},
+        now: now,
+      )!;
+      expect(mapBitOnly.spoofFlags, SpoofFlags.spoofer | SpoofFlags.mapSpoofed);
+      expect(mapBitOnly.verifiedMap, '');
+    });
   });
 }
 

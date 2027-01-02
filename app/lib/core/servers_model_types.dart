@@ -41,9 +41,10 @@ class GameList {
   /// Active streaming buffer while an Internet scan is running; null when idle.
   _ScanStream? _stream;
 
-  /// Last static feed snapshot `updated` timestamp and the monotonic clock when it was first seen.
+  /// Last static feed snapshot `updated` timestamp, monotonic clock, and generation when first seen.
   DateTime? _feedSnapshotStamp;
   Duration? _feedSnapshotMono;
+  int _feedGen = 0;
 
   /// Monotonic generation bumped when [rows] or their fake status changes.
   int version = 0;

@@ -70,6 +70,9 @@ const Duration staticFeedMaxAge = Duration(hours: 24);
 /// Local freshness TTL during which [StaticFeed.fetch] serves cached rows without an HTTP request.
 const Duration staticFeedFreshTtl = Duration(minutes: 3);
 
+/// Maximum forward horizon accepted for feed verdict expiry (`vx`, 45 minutes) against skewed client clocks.
+const int staticFeedMaxVerdictHorizonSec = 45 * 60;
+
 /// Default host circuit-breaker backoff after HTTP 429/5xx or network timeout.
 const Duration staticFeedBackoffDefault = Duration(minutes: 5);
 
@@ -183,6 +186,11 @@ Map<String, Object?>? encodeFeedRow(ServerRecord r) {
   final os = raw?['os'] ?? '';
   final keywords = raw?['keywords'] ?? '';
   final extra = r.bots > 0 ? r.extraBots.clamp(0, r.bots) : 0;
+  final vx = r.verdictExpiresAt != null && r.verdictExpiresAt! > 0 ? r.verdictExpiresAt : null;
+  final h = vx != null && r.verifiedHumans != null && r.verifiedHumans! >= 0 ? r.verifiedHumans : null;
+  final vm = vx != null && r.verifiedMap.isNotEmpty && r.verifiedMap != r.map ? r.verifiedMap : '';
+  final rawSf = r.spoofFlags & 0x7;
+  final sf = (rawSf & SpoofFlags.mapSpoofed) != 0 ? (rawSf | SpoofFlags.spoofer) : rawSf;
   return <String, Object?>{
     'a': '${r.host}:${r.port}',
     if (qp > 0) 'q': qp,
@@ -192,6 +200,10 @@ Map<String, Object?>? encodeFeedRow(ServerRecord r) {
     if (r.max != 0) 'x': r.max,
     if (r.bots != 0) 'b': r.bots,
     if (extra > 0) 'f': extra,
+    if (h != null) 'h': h,
+    if (vm.isNotEmpty) 'vm': vm,
+    if (sf > 0) 'sf': sf,
+    if (vx != null && (h != null || vm.isNotEmpty)) 'vx': vx,
     if (r.folder.isNotEmpty) 'g': r.folder,
     if (r.appId != 0) 'i': r.appId,
     if (ver.isNotEmpty) 'v': ver,
@@ -383,6 +395,27 @@ Uint8List encodeStaticFeedGzipBytes({
       buf.write(',"f":');
       buf.write(extra);
     }
+    final vx = r.verdictExpiresAt != null && r.verdictExpiresAt! > 0 ? r.verdictExpiresAt : null;
+    final h = vx != null && r.verifiedHumans != null && r.verifiedHumans! >= 0 ? r.verifiedHumans : null;
+    final vm = vx != null && r.verifiedMap.isNotEmpty && r.verifiedMap != r.map ? r.verifiedMap : '';
+    final rawSf = r.spoofFlags & 0x7;
+    final sf = (rawSf & SpoofFlags.mapSpoofed) != 0 ? (rawSf | SpoofFlags.spoofer) : rawSf;
+    if (h != null) {
+      buf.write(',"h":');
+      buf.write(h);
+    }
+    if (vm.isNotEmpty) {
+      buf.write(',"vm":');
+      _writeJsonString(buf, vm);
+    }
+    if (sf > 0) {
+      buf.write(',"sf":');
+      buf.write(sf);
+    }
+    if (vx != null && (h != null || vm.isNotEmpty)) {
+      buf.write(',"vx":');
+      buf.write(vx);
+    }
     if (r.folder.isNotEmpty) {
       buf.write(',"g":');
       _writeJsonString(buf, r.folder);
@@ -427,7 +460,7 @@ Uint8List encodeStaticFeedGzipBytes({
 final RegExp _feedProtoTailRx = RegExp(r'(?:^|\s)\(?P(\d{1,2})\)?$');
 
 /// Decodes one compact v1 row into a [ServerRecord], strictly validating IP and port via [targetOk].
-ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
+ServerRecord? decodeFeedRow(GameDef d, Object? rawRow, {DateTime? now}) {
   if (rawRow is! Map) return null;
   final addr = rawRow['a'];
   if (addr is! String || addr.isEmpty || addr.length >= 64) return null;
@@ -565,6 +598,34 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
   if (keywords.isNotEmpty) raw['keywords'] = keywords;
   final isSteamFeed = d.family == 'goldsrc' && d.key != 'halflife_won' && d.key != 'halflife_xash3d';
   final pw = rawRow['w'] == 1 || rawRow['w'] == true;
+  final rawSf = rawRow['sf'] is int ? ((rawRow['sf'] as int) & 0x7) : 0;
+  final sf = (rawSf & SpoofFlags.mapSpoofed) != 0 ? (rawSf | SpoofFlags.spoofer) : rawSf;
+  int? vx;
+  final vxRaw = rawRow['vx'];
+  if (vxRaw is int && vxRaw > 0) {
+    vx = vxRaw;
+    if (now != null) {
+      final maxVx = now.toUtc().millisecondsSinceEpoch ~/ 1000 + staticFeedMaxVerdictHorizonSec;
+      if (vx > maxVx) vx = maxVx;
+    }
+  }
+  int? verifiedHumans;
+  var verifiedMap = '';
+  if (vx != null) {
+    final hRaw = rawRow['h'];
+    if (hRaw is int && hRaw >= 0) {
+      final declaredBots = (bots - extraBots).clamp(0, bots);
+      final maxCap = max > 0 ? (max - declaredBots).clamp(0, max) : 10000;
+      verifiedHumans = hRaw.clamp(0, maxCap);
+    }
+    final vmRaw = cleanRich(rawRow['vm'], 60);
+    if (vmRaw.isNotEmpty && vmRaw != map) {
+      verifiedMap = vmRaw;
+    }
+    if (verifiedHumans == null && verifiedMap.isEmpty) {
+      vx = null;
+    }
+  }
   return ServerRecord(
     name: rawRow['n'] is String ? TextSafe.cleanName(stripRichTextTags(rawRow['n'] as String, unityBare: unityBare), 100) : '',
     game: d.name,
@@ -588,6 +649,10 @@ ServerRecord? decodeFeedRow(GameDef d, Object? rawRow) {
     desc: desc,
     appId: app,
     raw: raw,
+    verifiedHumans: verifiedHumans,
+    verifiedMap: verifiedMap,
+    spoofFlags: sf,
+    verdictExpiresAt: vx,
   );
 }
 
@@ -641,7 +706,7 @@ StaticFeedSnapshot? _decodeStaticFeedDoc(
   var dropped = 0;
   for (final item in arr) {
     if (rows.length >= maxRows) break;
-    final rec = decodeFeedRow(d, item);
+    final rec = decodeFeedRow(d, item, now: now);
     if (rec == null) {
       dropped++;
       continue;
@@ -824,7 +889,7 @@ Future<(StaticFeedSnapshot?, String)> _unpackAndDecodeFeedAsync(
       await Future<void>.delayed(Duration.zero);
       if (cancelled?.call() ?? false) return (null, 'cancelled');
     }
-    final rec = decodeFeedRow(minimalDef, arr[i]);
+    final rec = decodeFeedRow(minimalDef, arr[i], now: now);
     if (rec == null) {
       dropped++;
       continue;

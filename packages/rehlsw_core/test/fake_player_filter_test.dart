@@ -409,12 +409,12 @@ void main() {
         0,
       );
 
-      // claimed > 32 && listed < claimed - 2 guard.
+      // claimed > 32 && listed < claimed - 2 guard on an A2S-eligible 64-slot game.
       filter.reset();
-      filter.apply(_a2sTick(wave('A', 400), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 1000, tv: false, commit: true);
-      filter.apply(_a2sTick(wave('B', 800), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 3000, tv: false, commit: true);
+      filter.apply(_a2sTick(wave('A', 400), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'cs_source', nowMs: 1000, tv: false, commit: true);
+      filter.apply(_a2sTick(wave('B', 800), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'cs_source', nowMs: 3000, tv: false, commit: true);
       expect(
-        filter.apply(_a2sTick(wave('A', 1200), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'arma3', nowMs: 5000, tv: false, commit: true).hidden,
+        filter.apply(_a2sTick(wave('A', 1200), max: 64, claimed: 50), family: 'goldsrc', gameKey: 'cs_source', nowMs: 5000, tv: false, commit: true).hidden,
         0,
       );
 
@@ -811,7 +811,7 @@ void main() {
           final view = filter.apply(
             _a2sTick(players, map: map, max: maxSlots),
             family: 'goldsrc',
-            gameKey: maxSlots > 32 ? 'arma3' : 'counterstrike16',
+            gameKey: maxSlots > 32 ? 'cs_source' : 'counterstrike16',
             nowMs: nowMs,
             tv: false,
             commit: true,
@@ -1015,7 +1015,7 @@ void main() {
       }
     });
 
-    test('supportsA2s and supports cover eligible goldsrc/source games, exclude flat-uptime/privacy games, and cover q3', () {
+    test('supportsA2s and supports use positive game capability allowlist defaulting unknown games to limitsOnly', () {
       const excluded = <String>[
         'rust',
         'killingfloor2',
@@ -1024,20 +1024,29 @@ void main() {
         '7daystodie',
         'barotrauma',
         'valheim',
-      ];
-      const eligible = <String>[
-        'counterstrike16',
-        'counterstrike2',
-        'cs_source',
-        'teamfortress2',
-        'left4dead2',
-        'garrysmod',
+        'halflife_won',
         'projectzomboid',
         'arma3',
         'hellletloose',
         'unturned',
         'vrising',
+        'quakelive',
+        'unknown_new_game',
+      ];
+      const eligible = <String>[
+        'counterstrike16',
+        'cs_cz',
+        'halflife_steam',
+        'dod_13',
+        'tfc',
+        'svencoop',
+        'counterstrike2',
+        'cs_source',
+        'teamfortress2',
+        'left4dead2',
+        'garrysmod',
         'insurgency',
+        'nmrih',
       ];
 
       for (final key in excluded) {
@@ -1051,6 +1060,8 @@ void main() {
         expect(FakePlayerFilter.supports('goldsrc', key), isTrue, reason: key);
       }
       expect(FakePlayerFilter.supports('q3', 'callofduty4'), isTrue);
+      expect(FakePlayerFilter.supports('q3', 'quake3'), isTrue);
+      expect(FakePlayerFilter.supports('q3', 'unknown_q3_mod'), isFalse);
       expect(FakePlayerFilter.supports('gs1', 'ut99'), isFalse);
 
       // Excluded games never filter even under bulk rotating arrivals.
@@ -3055,6 +3066,76 @@ void main() {
       expect(zeroHidden.hidden, 0);
       expect(zeroHidden.checking, isFalse, reason: 'RC5 must not flicker Checking players spinner on zero-hidden tick');
       expect(zeroHidden.phase, VerificationPhase.stable);
+    });
+
+    test('VerificationPhase.clean requires >=6 advancing complete ticks over >=15s for A2S and Q3', () {
+      PlayerInfo flt(String name, int score, double sec) =>
+          PlayerInfo(name, score, _fmtTime(sec.floor()), durationSec: sec);
+
+      // A2S clean server: 6 ticks over 15s (every 3s) with 1:1 advancing durations and listed == claimed.
+      final fClean = FakePlayerFilter();
+      late FilteredPlayers lastA2s;
+      for (var i = 0; i < 6; i++) {
+        final t = 1000 + i * 3000;
+        final off = i * 3.0;
+        lastA2s = fClean.apply(
+          _a2sTick([
+            flt('Alice', 10 + i, 300.0 + off),
+            flt('Bob', 8 + i, 500.0 + off),
+            flt('Carol', 6, 700.0 + off),
+          ]),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: t,
+          tv: false,
+          commit: true,
+        );
+        if (i < 5) {
+          expect(lastA2s.phase, VerificationPhase.idle, reason: 'must not emit clean before 6 ticks / 15s (tick $i)');
+        }
+      }
+      expect(lastA2s.phase, VerificationPhase.clean);
+      expect(lastA2s.filtering, isFalse);
+      expect(lastA2s.hidden, 0);
+
+      // A2S truncated/masked server (claimed=10, listed=3) NEVER emits VerificationPhase.clean.
+      final fMasked = FakePlayerFilter();
+      late FilteredPlayers lastMasked;
+      for (var i = 0; i < 8; i++) {
+        final t = 1000 + i * 3000;
+        final off = i * 3.0;
+        lastMasked = fMasked.apply(
+          _a2sTick([flt('Alice', 10, 300.0 + off), flt('Bob', 8, 500.0 + off)], claimed: 10),
+          family: 'goldsrc',
+          gameKey: 'counterstrike16',
+          nowMs: t,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(lastMasked.phase, isNot(VerificationPhase.clean));
+
+      // Q3 clean server: 6 ticks over 15s with monotonic non-dropping scores -> VerificationPhase.clean.
+      final fQ3 = FakePlayerFilter();
+      late FilteredPlayers lastQ3;
+      for (var i = 0; i < 6; i++) {
+        final t = 1000 + i * 3000;
+        lastQ3 = fQ3.apply(
+          _q3Tick([
+            PlayerInfo('QReal1', 25 + i, '35'),
+            PlayerInfo('QReal2', 18 + i, '42'),
+            PlayerInfo('QReal3', 12 + i, '50'),
+          ]),
+          family: 'q3',
+          gameKey: 'callofduty4',
+          nowMs: t,
+          tv: false,
+          commit: true,
+        );
+      }
+      expect(lastQ3.phase, VerificationPhase.clean);
+      expect(lastQ3.filtering, isFalse);
+      expect(lastQ3.hidden, 0);
     });
   });
 }

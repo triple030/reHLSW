@@ -7,6 +7,7 @@ import '../query/follow_ups.dart' show A2sPlayerState, classifyLiveA2sPlayers;
 import '../query/q3.dart' show Q3Text;
 import '../query/record.dart' show LiveResult, PlayerInfo, PlayerKind;
 import 'fake_rules.dart' show parseA2sPlayTimeSeconds;
+import 'game_capabilities.dart' show gameCapabilityOf;
 
 part 'fake_player_filter_a2s.dart';
 part 'fake_player_filter_q3.dart';
@@ -15,7 +16,7 @@ part 'fake_player_filter_q3.dart';
 enum FakeFilterResetReason { none, mapChange, playTimeRestart }
 
 /// Verification lifecycle phase of the live fake-player filter.
-enum VerificationPhase { idle, checking, filtering, stable, inconclusive }
+enum VerificationPhase { idle, checking, filtering, stable, clean, inconclusive }
 
 /// Filtered projection of one live server player list.
 class FilteredPlayers {
@@ -134,24 +135,21 @@ class FakePlayerFilter {
   /// Hard per-server cap for rolling name maps so hostile servers cannot grow memory unboundedly.
   static const int maxTrackedNames = 512;
 
-  /// A2S games excluded from Algorithm A due to flat uptime durations or all-blank privacy rosters.
-  static const Set<String> _a2sExcludedGames = <String>{
-    'rust',
-    'killingfloor2',
-    'spaceengineers',
-    'dayz',
-    '7daystodie',
-    'barotrauma',
-    'valheim',
-  };
+  static const int _cleanMinTicks = 6;
+  static const int _cleanMinAdvancingTicks = 5;
+  static const int _cleanMinWindowMs = 15000;
 
-  /// True when [family] and [gameKey] are eligible for A2S live fake-player filtering.
+  /// True when [family] and [gameKey] are eligible for A2S live fake-player filtering via [gameCapabilityOf].
   static bool supportsA2s(String family, String gameKey) =>
-      (family == 'goldsrc' || family == 'source') && !_a2sExcludedGames.contains(gameKey.trim().toLowerCase());
+      (family == 'goldsrc' || family == 'source') && gameCapabilityOf(gameKey).allowClientA2s;
+
+  /// True when [family] and [gameKey] are eligible for Q3 live fake-player filtering via [gameCapabilityOf].
+  static bool supportsQ3(String family, String gameKey) =>
+      family == 'q3' && gameCapabilityOf(gameKey).allowClientQ3;
 
   /// True when [family] and [gameKey] are supported by any live fake-player filter algorithm.
   static bool supports(String family, String gameKey) =>
-      supportsA2s(family, gameKey) || family == 'q3';
+      supportsA2s(family, gameKey) || supportsQ3(family, gameKey);
 
   String? _family;
   String _gameKey = '';
@@ -215,12 +213,17 @@ class FakePlayerFilter {
   int _aSameHiddenStreak = 0;
   final List<int> _aRecentHiddenCounts = <int>[];
   int _aLastUnmatchedVisibleArrivals = 0;
+  int? _aCleanStartMs;
+  int _aCleanTicks = 0;
+  int _aCleanAdvancingTicks = 0;
 
   // Algorithm B (Quake 3) shared baselines.
   Map<String, int> _bPrevUnique = <String, int>{};
   Set<String> _bPrevAllNames = <String>{};
   Map<String, _DupSnapshot> _bPrevDups = <String, _DupSnapshot>{};
   Map<int, int> _bPrevScoreCounts = <int, int>{};
+  int? _bCleanStartMs;
+  int _bCleanTicks = 0;
 
   // Algorithm B ordinary 0..20 state.
   final Map<String, int> _bExemptNames = <String, int>{};
@@ -379,11 +382,16 @@ class FakePlayerFilter {
     _aSameHiddenStreak = 0;
     _aRecentHiddenCounts.clear();
     _aLastUnmatchedVisibleArrivals = 0;
+    _aCleanStartMs = null;
+    _aCleanTicks = 0;
+    _aCleanAdvancingTicks = 0;
 
     _bPrevUnique = <String, int>{};
     _bPrevAllNames = <String>{};
     _bPrevDups = <String, _DupSnapshot>{};
     _bPrevScoreCounts = <int, int>{};
+    _bCleanStartMs = null;
+    _bCleanTicks = 0;
     _resetOrdinaryQ3();
     _resetRapidQ3();
   }
@@ -438,7 +446,7 @@ class FakePlayerFilter {
     if (supportsA2s(family, gk)) {
       return _applyA2s(res, gameKey: gk, nowMs: nowMs, tv: tv, commit: commit);
     }
-    if (family == 'q3') {
+    if (supportsQ3(family, gk)) {
       return _applyQ3(res, gameKey: gk, nowMs: nowMs, commit: commit);
     }
     if (commit && (_family != null || _gameKey.isNotEmpty)) {

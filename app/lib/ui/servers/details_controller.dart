@@ -9,6 +9,7 @@ import '../../core/band_data.dart';
 import '../../core/host_caps.dart';
 import '../../core/rows.dart';
 import '../../core/servers_model.dart';
+import '../../core/session_verdicts.dart';
 
 /// The empty Cvars panel of the band (06 S9, design band-long-name).
 const String bandNoCvars = 'This server sends no cvars.';
@@ -136,6 +137,12 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _bridgeTimer?.cancel();
         _bridgeTimer = null;
       }
+      if (_clickGraceUntilMono != null && _clickGracePausedRemaining == null) {
+        final rem = _clickGraceUntilMono! - nowMono;
+        _clickGracePausedRemaining = rem > Duration.zero ? rem : Duration.zero;
+        _clickGraceTimer?.cancel();
+        _clickGraceTimer = null;
+      }
     } else if (nowWanted) {
       final started = _pauseStartedMono;
       _pauseStartedMono = null;
@@ -181,6 +188,16 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
           _bridgeTimer = Timer(rem + const Duration(milliseconds: 50), _onBridgeExpired);
         }
       }
+      if (_clickGracePausedRemaining != null) {
+        final rem = _clickGracePausedRemaining!;
+        _clickGracePausedRemaining = null;
+        if (_clickGraceUntilMono != null) {
+          _clickGraceUntilMono = nowMono + rem;
+          _clickGraceTimer?.cancel();
+          _clickGraceTimer = Timer(rem + const Duration(milliseconds: 50), _onClickGraceExpired);
+          row?.startClickGrace(untilMono: _clickGraceUntilMono!);
+        }
+      }
     }
   }
 
@@ -190,6 +207,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     var occChanged = false;
     if (!model.hideFakePlayers) {
       occChanged = _clearBridge(clearRowVote: true);
+      if (_clearClickGrace(expired: false, targetRow: r)) {
+        occChanged = true;
+      }
       _clearLastCalm();
       _clearPreProofHold(resetEpisode: true);
     }
@@ -374,6 +394,88 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   List<PlayerInfo> _lastShownPreProofPlayers = const <PlayerInfo>[];
   int _lastShownPreProofCount = 0;
 
+  // Bounded 8-second click grace: keeps backend/session verified human count calm on click
+  // while live verification confirms, preventing 7 -> 31 -> 7 twitching without extending vx.
+  static const Duration clickGraceDuration = Duration(seconds: 8);
+  Duration? _clickGraceUntilMono;
+  Duration? _clickGracePausedRemaining;
+  int _clickGraceMaxSlots = 0;
+  String _clickGraceBaseMap = '';
+  int _clickGraceMapChangeTicks = 0;
+  Timer? _clickGraceTimer;
+
+  bool _isClickGraceActive(Duration nowMono) {
+    if (_clickGraceUntilMono == null || !model.hideFakePlayers || !queries) {
+      return false;
+    }
+    if (_clickGracePausedRemaining != null) {
+      return true;
+    }
+    return nowMono < _clickGraceUntilMono! && _wanted;
+  }
+
+  /// True while the bounded 8-second click grace is actively holding verified counts during confirmation.
+  bool get isClickGraceActive => _isClickGraceActive(model.mono());
+
+  void _startClickGrace(ListRow r, Duration nowMono) {
+    if (_clickGraceUntilMono != null || !model.hideFakePlayers || !queries) {
+      return;
+    }
+    final sv = model.sessionVerdicts.get(model.sessionVerdictKeyOf(r), nowMono);
+    final hasSessionPositive = sv != null && sv.outcome == SessionVerdictOutcome.positive && sv.humans != null;
+    final hasFreshFeed = r.hasFreshBackendHumans;
+    if (!hasFreshFeed && !hasSessionPositive) {
+      return;
+    }
+    final until = nowMono + clickGraceDuration;
+    _clickGraceUntilMono = until;
+    _clickGracePausedRemaining = null;
+    _clickGraceMaxSlots = r.rec.max;
+    _clickGraceBaseMap = r.rec.map.trim().toLowerCase();
+    _clickGraceMapChangeTicks = 0;
+    r.startClickGrace(untilMono: until);
+    _clickGraceTimer?.cancel();
+    if (!_wanted) {
+      _clickGracePausedRemaining = clickGraceDuration;
+      _clickGraceTimer = null;
+    } else {
+      _clickGraceTimer = Timer(clickGraceDuration + const Duration(milliseconds: 50), _onClickGraceExpired);
+    }
+  }
+
+  bool _clearClickGrace({bool expired = false, ListRow? targetRow}) {
+    _clickGraceTimer?.cancel();
+    _clickGraceTimer = null;
+    _clickGracePausedRemaining = null;
+    final hadGrace = _clickGraceUntilMono != null;
+    _clickGraceUntilMono = null;
+    _clickGraceMaxSlots = 0;
+    _clickGraceBaseMap = '';
+    _clickGraceMapChangeTicks = 0;
+    final r = targetRow ?? row;
+    if (r != null && (hadGrace || expired)) {
+      return r.clearClickGrace(expired: expired);
+    }
+    return false;
+  }
+
+  void _onClickGraceExpired() {
+    _clickGraceTimer = null;
+    if (_disposed || _clickGraceUntilMono == null) {
+      return;
+    }
+    final r = row;
+    final occChanged = _clearClickGrace(expired: true, targetRow: r);
+    final src = _filteredEffectiveSource ?? live;
+    if (r != null && src != null) {
+      _filtered = _projectFilteredPlayers(_rawFiltered, r, game, src);
+    }
+    if (occChanged && r != null) {
+      model.rowTouched(r, occupancyChanged: true);
+    }
+    _notify();
+  }
+
   static const Duration _checkingFreshTtl = Duration(seconds: 12);
 
   /// Monotonic counter incremented when a pre-proof hold expires without proof so UI fades
@@ -397,8 +499,14 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return model.mono() < until;
   }
 
-  /// Held pre-proof display player count (read-only presentational override, never mutates ListRow occupancy).
-  int? get preProofHeldCount => isPreProofHolding ? _preProofHoldCount : null;
+  /// Held pre-proof display player count (read-only presentational override, never mutates ListRow occupancy
+  /// or overrides an authoritative backend/session occupancy verdict).
+  int? get preProofHeldCount {
+    if (!isPreProofHolding) return null;
+    final r = row;
+    if (r != null && r.hasBackendOrSessionOverride) return null;
+    return _preProofHoldCount;
+  }
 
   void _clearPreProofHold({required bool resetEpisode}) {
     _preProofHoldTimer?.cancel();
@@ -784,6 +892,13 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         _rawFiltered.filtering ||
         _preProofHoldPlayers != null;
     if (!activeVerify) return false;
+    final lastFresh = _fakeFilterLastFreshMono;
+    if (lastFresh == null) return false;
+    final age = model.mono() - lastFresh;
+    final maxAge = isPreProofHolding
+        ? _preProofHoldExtendedDuration
+        : (_filtered.checking ? _checkingFreshTtl : ListRow.liveHiddenFakesTtl);
+    if (age < Duration.zero || age > maxAge) return false;
     return incoming.players.isEmpty ||
         !_sameFilterScope(src, incoming) ||
         !_samePlayerList(src.players, incoming.players);
@@ -793,6 +908,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   FilteredPlayers get filteredPlayers {
     final curLive = live;
     if (curLive == null) {
+      if (model.hideFakePlayers && queries && _wanted && _isClickGraceActive(model.mono())) {
+        return const FilteredPlayers(<PlayerInfo>[], checking: true, phase: VerificationPhase.checking);
+      }
       return const FilteredPlayers(<PlayerInfo>[]);
     }
     if (!identical(curLive, _filteredLive)) {
@@ -846,6 +964,9 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
   void _clearFilteredPlayers({bool clearRowBridgeVote = false, ListRow? prevRow, bool deferTrack = false}) {
     _cancelCheckingTimer();
     _clearBridge(clearRowVote: clearRowBridgeVote, targetRow: prevRow, deferTrack: deferTrack);
+    _clearClickGrace(expired: false, targetRow: prevRow);
+    final cleanTarget = prevRow ?? row;
+    cleanTarget?.setLiveClean(active: false, source: this);
     _clearLastCalm();
     _clearPreProofHold(resetEpisode: true);
     _lastShownPreProofPlayers = const <PlayerInfo>[];
@@ -901,7 +1022,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     if (rawView.checking || rawView.phase == VerificationPhase.checking) {
       return true;
     }
-    return r.rec.extraBots > 0 && rawView.hidden == 0 && _fakeFilterCommittedTicks < 6;
+    if (_isClickGraceActive(model.mono()) && rawView.hidden == 0 && rawView.phase != VerificationPhase.clean) {
+      return true;
+    }
+    final legacyExtra = r.backendLegacyExtraBotsAt(model.mono());
+    return (r.rec.extraBots > 0 || legacyExtra > 0) && rawView.hidden == 0 && _fakeFilterCommittedTicks < 6;
   }
 
   FilteredPlayers _projectFilteredPlayers(
@@ -1139,14 +1264,74 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return false;
   }
 
-  bool _publishLiveOverlay(ListRow r, LiveResult res, {required bool acceptedFreshCommit}) {
-    if (!acceptedFreshCommit) {
+  bool _checkClickGraceInvalidation(
+    ListRow r,
+    ServerRecord? info, {
+    required Duration nowMono,
+    bool isEmptyRoster = false,
+    bool trackMapChange = true,
+  }) {
+    if (_clickGraceUntilMono == null) {
       return false;
     }
+    final infoRec = info ?? r.rec;
+    final infoMax = infoRec.max;
+    final infoMapNorm = infoRec.map.trim().toLowerCase();
+    final sKey = model.sessionVerdictKeyOf(r);
+    final expiredByClock = _clickGracePausedRemaining == null && nowMono >= _clickGraceUntilMono!;
+    final maxChanged = infoMax > 0 && _clickGraceMaxSlots > 0 && infoMax != _clickGraceMaxSlots;
+    final emptyNow = isEmptyRoster || (info != null && info.players == 0);
+    final svNow = model.sessionVerdicts.get(sKey, nowMono);
+    final hasSessionPos = svNow != null && svNow.outcome == SessionVerdictOutcome.positive && svNow.humans != null;
+    final vxExpired = !r.hasFreshBackendHumans && !hasSessionPos;
+    var confirmedRealMapChange = false;
+    if (trackMapChange &&
+        !r.isBackendMapSpoofed &&
+        !_fakeFilter.a2sMapSpoofingDetected &&
+        _clickGraceBaseMap.isNotEmpty &&
+        infoMapNorm.isNotEmpty &&
+        infoMapNorm != _clickGraceBaseMap) {
+      _clickGraceMapChangeTicks++;
+      if (_clickGraceMapChangeTicks >= 2) {
+        confirmedRealMapChange = true;
+        r.invalidateBackendMapChange();
+        model.sessionVerdicts.invalidateMapChange(sKey, infoMapNorm);
+      }
+    } else if (trackMapChange && infoMapNorm == _clickGraceBaseMap) {
+      _clickGraceMapChangeTicks = 0;
+    }
+    if (expiredByClock || maxChanged || emptyNow || vxExpired || confirmedRealMapChange) {
+      return _clearClickGrace(expired: true, targetRow: r);
+    }
+    return false;
+  }
+
+  bool _publishLiveOverlay(ListRow r, LiveResult res, {required bool acceptedFreshCommit}) {
     final nowMono = model.mono();
-    if (res.players.isEmpty && (res.info?.players ?? 0) == 0) {
+    final infoRec = res.info ?? r.rec;
+    final isEmptyNow = res.players.isEmpty && (res.info?.players ?? 0) == 0;
+    final graceChanged = _checkClickGraceInvalidation(
+      r,
+      res.info,
+      nowMono: nowMono,
+      isEmptyRoster: isEmptyNow,
+      trackMapChange: acceptedFreshCommit,
+    );
+    if (!acceptedFreshCommit) {
+      if (isEmptyNow) {
+        final cleanCleared = r.setLiveClean(active: false, source: this);
+        return graceChanged || cleanCleared;
+      }
+      return graceChanged;
+    }
+    final sKey = model.sessionVerdictKeyOf(r);
+    final infoMax = infoRec.max;
+    final infoMapNorm = infoRec.map.trim().toLowerCase();
+    if (isEmptyNow) {
       _committedProjection = null;
-      final changed = r.clearLiveHiddenFakes();
+      final graceCleared = _clearClickGrace(expired: true, targetRow: r);
+      final cleanCleared = r.setLiveClean(active: false, source: this);
+      final changed = r.clearLiveHiddenFakes() || graceCleared || graceChanged || cleanCleared;
       model.trackLiveOverlayRow(r);
       return changed;
     }
@@ -1155,30 +1340,65 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       final rec = res.info ?? r.rec;
       final base = serverOccupancy(rec);
       final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
-      final changed = projectedHidden > 0
-          ? r.setLiveHiddenFakes(
-              projectedHidden,
-              mono: nowMono,
-              source: this,
-              map: rec.map,
-              maxSlots: _bridgeMaxSlots,
-              bridgeUntilMono: _bridgeUntilMono,
-              humansAtCommit: _bridgeCalmHumans,
-              declaredBotsAtCommit: declaredBots,
-              rawAtCommit: base.total,
-            )
-          : r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+      final changed = (projectedHidden > 0
+              ? r.setLiveHiddenFakes(
+                  projectedHidden,
+                  mono: nowMono,
+                  source: this,
+                  map: rec.map,
+                  maxSlots: _bridgeMaxSlots,
+                  bridgeUntilMono: _bridgeUntilMono,
+                  humansAtCommit: _bridgeCalmHumans,
+                  declaredBotsAtCommit: declaredBots,
+                  rawAtCommit: base.total,
+                )
+              : r.clearLiveHiddenFakes(source: this, nowMono: nowMono)) ||
+          graceChanged;
       model.trackLiveOverlayRow(r);
       return changed;
     }
+    if (_rawFiltered.phase == VerificationPhase.clean && _rawFiltered.hidden == 0) {
+      _committedProjection = null;
+      final graceCleared = _clearClickGrace(expired: false, targetRow: r);
+      final rec = res.info ?? r.rec;
+      final base = serverOccupancy(rec);
+      final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
+      final cleanVerdict = SessionVerdict(
+        outcome: SessionVerdictOutcome.clean,
+        declaredBots: declaredBots,
+        map: infoMapNorm,
+        displayMap: rec.map.trim(),
+        maxSlots: infoMax,
+        observedMono: nowMono,
+        ttl: SessionVerdictCache.cleanTtl,
+      );
+      model.sessionVerdicts.put(sKey, cleanVerdict);
+      final bv = r.backendVerdict;
+      int? rejGen;
+      if (bv != null && !bv.isNonA2sProof && bv.feedGen > 0) {
+        model.sessionVerdicts.markFeedRejected(sKey, bv.feedGen);
+        rejGen = bv.feedGen;
+      }
+      final svChanged = r.setSessionVerdict(cleanVerdict, rejectedFeedGen: rejGen);
+      final cleanChanged = !r.isBackendNonA2sProof
+          ? r.setLiveClean(active: true, source: this, rejectedFeedGen: rejGen)
+          : false;
+      final voteChanged = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+      model.trackVerdictExpiryRow(r);
+      model.trackLiveOverlayRow(r);
+      return graceChanged || graceCleared || svChanged || cleanChanged || voteChanged;
+    }
     if (!_rawFiltered.filtering && _rawFiltered.hidden == 0) {
       _committedProjection = null;
+      final cleanCleared = r.setLiveClean(active: false, source: this);
       // Drop any prior vote owned by this controller (e.g. after a detector reset) without wiping other active controllers.
-      final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+      final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged || cleanCleared;
       model.trackLiveOverlayRow(r);
       return changed;
     }
     if (_rawFiltered.hidden > 0 || _rawFiltered.provisionalHidden > 0) {
+      final graceCleared = _clearClickGrace(expired: false, targetRow: r);
+      final cleanCleared = r.setLiveClean(active: false, source: this);
       final rec = res.info ?? r.rec;
       final base = serverOccupancy(rec);
       final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
@@ -1207,6 +1427,25 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         variableTail: variableTail,
         committedAtMono: nowMono,
       );
+      var svChanged = false;
+      if (_rawFiltered.hidden > 0) {
+        final mapSpoof = _fakeFilter.a2sMapSpoofingDetected || _fakeFilter.rapidMapMode;
+        final posVerdict = SessionVerdict(
+          outcome: SessionVerdictOutcome.positive,
+          humans: humansAtCommit,
+          declaredBots: declaredBots,
+          map: acceptedMapDisplay.toLowerCase(),
+          displayMap: acceptedMapDisplay,
+          maxSlots: rec.max,
+          observedMono: nowMono,
+          ttl: SessionVerdictCache.positiveTtl,
+          spoofFlags: SpoofFlags.spoofer | (mapSpoof ? SpoofFlags.mapSpoofed : 0),
+          mapSpoofing: mapSpoof,
+        );
+        model.sessionVerdicts.put(sKey, posVerdict);
+        svChanged = r.setSessionVerdict(posVerdict);
+        model.trackVerdictExpiryRow(r);
+      }
       final changed = r.setLiveHiddenFakes(
         totalOverlayHidden,
         mono: nowMono,
@@ -1220,10 +1459,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
         variableTail: variableTail,
       );
       model.trackLiveOverlayRow(r);
-      return changed;
+      return changed || svChanged || graceChanged || graceCleared || cleanCleared;
     }
     _committedProjection = null;
-    final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono);
+    final changed = r.clearLiveHiddenFakes(source: this, nowMono: nowMono) || graceChanged;
     model.trackLiveOverlayRow(r);
     return changed;
   }
@@ -1467,16 +1706,21 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     return res;
   }
 
-  static int effectiveLiveBots(ListRow r, LiveResult res) {
+  static int effectiveLiveBots(ListRow r, LiveResult res, {Duration? nowMono}) {
     final info = res.info;
     if (info == null) {
       return r.rec.bots;
     }
     final liveBots = info.bots;
-    if (r.rec.extraBots > 0 && r.rec.bots > liveBots && r.rec.bots <= info.players) {
-      final liveMap = info.map.trim().toLowerCase();
-      final recMap = r.rec.map.trim().toLowerCase();
-      if (liveMap.isEmpty || recMap.isEmpty || liveMap == recMap) {
+    final liveMap = info.map.trim().toLowerCase();
+    final recMap = r.rec.map.trim().toLowerCase();
+    final mapCompatible = liveMap.isEmpty || recMap.isEmpty || liveMap == recMap;
+    if (mapCompatible) {
+      final legacyExtra = nowMono != null ? r.backendLegacyExtraBotsAt(nowMono) : (r.backendVerdict?.legacyExtraBots ?? 0);
+      if (legacyExtra > 0 && liveBots + legacyExtra <= info.players) {
+        return liveBots + legacyExtra;
+      }
+      if (r.rec.extraBots > 0 && r.rec.bots > liveBots && r.rec.bots <= info.players) {
         return r.rec.bots;
       }
     }
@@ -1511,7 +1755,7 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       checkCountMismatch: isGenuineGoldSrc,
       checkSynthetic: FakePlayerFilter.supportsA2s(d.family, d.key),
       tv: isTv,
-      bots: effectiveLiveBots(r, res),
+      bots: effectiveLiveBots(r, res, nowMono: model.mono()),
     );
     r.liveFakeReason = next;
     final before = r.fake;
@@ -1586,6 +1830,10 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
       model.rowTouched(prevRow, occupancyChanged: true);
     }
     row = next;
+    if (next != null) {
+      model.syncSessionVerdictToRow(next);
+      _startClickGrace(next, model.mono());
+    }
     final noEndpoint = next != null && !hasDirectEndpoint(next);
     final wardogs = next != null && model.isWardogsRow(next);
     final cached = next == null ? null : _cacheGet(next.key);
@@ -2180,6 +2428,11 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     misses = 0;
     live = partial;
     answered = true;
+    final occBefore = (r.humans, r.bots, r.total);
+    final overlayBefore = r.liveHiddenFakes;
+    if (pPlayers == 0 || (pMax > 0 && _clickGraceMaxSlots > 0 && pMax != _clickGraceMaxSlots)) {
+      _checkClickGraceInvalidation(r, pInfo, nowMono: nowMono, isEmptyRoster: pPlayers == 0, trackMapChange: false);
+    }
     if (pPlayers == 0 || (pMax > 0 && _bridgeMaxSlots > 0 && pMax != _bridgeMaxSlots)) {
       _committedProjection = null;
       _clearBridge(clearRowVote: true, targetRow: r);
@@ -2205,8 +2458,6 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     final keepGameKey = pInfo.gameKey.isNotEmpty
         ? pInfo.gameKey
         : (activeCarrier.isNotEmpty ? activeCarrier : r.rec.gameKey);
-    final occBefore = (r.humans, r.bots, r.total);
-    final overlayBefore = r.liveHiddenFakes;
     final partialMap = (_fakeFilter.a2sMapSpoofingDetected &&
             _fakeFilter.acceptedDisplayMap.isNotEmpty &&
             pMap != _fakeFilter.acceptedMap)
@@ -2662,6 +2913,8 @@ class DetailsController extends ChangeNotifier with WidgetsBindingObserver {
     model.trackingPolicyTick.removeListener(_onTrackingPolicyChanged);
     _clearSlowTimer();
     _cancelCheckingTimer();
+    _clickGraceTimer?.cancel();
+    _clickGraceTimer = null;
     WidgetsBinding.instance.removeObserver(this);
     _stopTracking();
     _fakeFilter.reset();

@@ -519,7 +519,12 @@ mixin _ServersModelCache on _ServersModelBase {
         sliceClean = false;
       }
       final x = rawRec.copyWith(game: d.name, mode: cleanMode);
-      g.rows.add(ListRow(x, query: queryOfFor(d, fam, x), no: g.rows.length));
+      final row = ListRow(x, query: queryOfFor(d, fam, x), no: g.rows.length, monoClock: _mono);
+      syncSessionVerdictToRow(row);
+      if (row.verdictExpiresAtSec != null) {
+        trackVerdictExpiryRow(row);
+      }
+      g.rows.add(row);
     }
     judgeRows(g.rows, d.name, null, bans: net.bans, gameKey: d.key, family: d.family);
     g.bump();

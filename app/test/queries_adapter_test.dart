@@ -514,17 +514,19 @@ void main() {
       host: '8.8.4.77',
       port: 28960,
     );
+    var mono = Duration.zero;
     final row = ListRow(
       feedRec,
       query: const Endpoint('8.8.4.77', 28960),
       feedExtraBotsMono: Duration.zero,
+      monoClock: () => mono,
     );
     expect(row.row.players, '0 / 32');
     expect(row.humans, 0);
     expect(row.bots, 0);
 
-    // Single-packet live UDP reply (extraBots == 0, bots == 0) preserves feed extraBots within TTL,
-    // keeping hidden fake players separated from real bots (2 / 32, 0 bots).
+    // Single-packet live UDP reply (extraBots == 0, bots == 0) keeps raw ServerRecord pure (0 bots)
+    // while preserving legacy feed extraBots in BackendVerdict within TTL (2 / 32, 0 bots).
     final livePing = ServerRecord(
       name: 'CoD4 Server',
       game: cod4.name,
@@ -536,74 +538,89 @@ void main() {
       host: '8.8.4.77',
       port: 28960,
     );
-    row.answer(livePing, mono: const Duration(minutes: 1));
-    expect(row.rec.bots, 10);
-    expect(row.rec.extraBots, 10);
+    mono = const Duration(minutes: 1);
+    row.answer(livePing, mono: mono);
+    expect(row.rec.bots, 0);
+    expect(row.rec.extraBots, 0);
+    expect(row.backendLegacyExtraBotsAt(mono), 10);
     expect(row.humans, 2);
     expect(row.bots, 0);
     expect(row.row.players, '2 / 32');
 
     // Live reply that sees 4 real bots directly reaches baseline 10 (4 real + 6 hidden fake -> 2 (6) / 32).
-    row.answer(livePing.copyWith(players: 12, bots: 4, pingMs: 33), mono: const Duration(minutes: 5));
-    expect(row.rec.bots, 10);
-    expect(row.rec.extraBots, 6);
+    mono = const Duration(minutes: 5);
+    row.answer(livePing.copyWith(players: 12, bots: 4, pingMs: 33), mono: mono);
+    expect(row.rec.bots, 4);
+    expect(row.rec.extraBots, 0);
+    expect(row.backendLegacyExtraBotsAt(mono), 6);
     expect(row.humans, 2);
     expect(row.bots, 4);
     expect(row.row.players, '2 (6) / 32');
 
     // Carried live update (pingMs > 0, extraBots > 0) must NOT renew the TTL timestamp.
+    mono = const Duration(minutes: 10);
     row.answer(
       livePing.copyWith(players: 12, bots: 10, extraBots: 10, botsByServer: true, pingMs: 34),
-      mono: const Duration(minutes: 10),
+      mono: mono,
     );
-    expect(row.rec.bots, 10);
+    expect(row.rec.bots, 0);
+    expect(row.backendLegacyExtraBotsAt(mono), 10);
     expect(row.humans, 2);
 
     // Still valid just before 15 minutes (strict <).
-    row.answer(livePing.copyWith(players: 10, pingMs: 35), mono: const Duration(minutes: 14, seconds: 59));
-    expect(row.rec.bots, 10);
+    mono = const Duration(minutes: 14, seconds: 59);
+    row.answer(livePing.copyWith(players: 10, pingMs: 35), mono: mono);
+    expect(row.backendLegacyExtraBotsAt(mono), 10);
     expect(row.humans, 0);
 
     // Expires at exact 15 minutes from initial feed baseline (strict <, not <=).
+    mono = const Duration(minutes: 15);
     row.answer(
       livePing.copyWith(players: 12, bots: 10, extraBots: 10, botsByServer: true, pingMs: 36),
-      mono: const Duration(minutes: 15),
+      mono: mono,
     );
     expect(row.rec.bots, 0);
     expect(row.rec.extraBots, 0);
+    expect(row.backendLegacyExtraBotsAt(mono), 0);
     expect(row.humans, 12);
 
     // Human-eating clamp guard: dropping below targetBots clears carry instead of zeroing humans.
-    final dropRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
-    dropRow.answer(livePing.copyWith(players: 6, bots: 0), mono: const Duration(minutes: 1));
+    var dropMono = const Duration(minutes: 1);
+    final dropRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero, monoClock: () => dropMono);
+    dropRow.answer(livePing.copyWith(players: 6, bots: 0), mono: dropMono);
     expect(dropRow.rec.bots, 0);
     expect(dropRow.rec.extraBots, 0);
     expect(dropRow.humans, 6);
     // Dormant carry must not revive later.
-    dropRow.answer(livePing.copyWith(players: 12, bots: 0), mono: const Duration(minutes: 2));
+    dropMono = const Duration(minutes: 2);
+    dropRow.answer(livePing.copyWith(players: 12, bots: 0), mono: dropMono);
     expect(dropRow.rec.bots, 0);
     expect(dropRow.humans, 12);
 
     // Map change clears carry immediately.
-    final mapRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
+    final mapRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero, monoClock: () => const Duration(minutes: 1));
     mapRow.answer(livePing.copyWith(map: 'mp_strike'), mono: const Duration(minutes: 1));
     expect(mapRow.rec.bots, 0);
     expect(mapRow.rec.extraBots, 0);
     expect(mapRow.humans, 12);
 
     // players == 0 clears carry immediately.
-    final emptyRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
-    emptyRow.answer(livePing.copyWith(players: 0), mono: const Duration(minutes: 1));
-    emptyRow.answer(livePing.copyWith(players: 12), mono: const Duration(minutes: 2));
+    var emptyMono = const Duration(minutes: 1);
+    final emptyRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero, monoClock: () => emptyMono);
+    emptyRow.answer(livePing.copyWith(players: 0), mono: emptyMono);
+    emptyMono = const Duration(minutes: 2);
+    emptyRow.answer(livePing.copyWith(players: 12), mono: emptyMono);
     expect(emptyRow.rec.bots, 0);
     expect(emptyRow.humans, 12);
 
     // Live declared bots exceeding baseline clears carry immediately.
-    final directRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero);
-    directRow.answer(livePing.copyWith(players: 14, bots: 12, botsByServer: true), mono: const Duration(minutes: 1));
+    var directMono = const Duration(minutes: 1);
+    final directRow = ListRow(feedRec, query: const Endpoint('8.8.4.77', 28960), feedExtraBotsMono: Duration.zero, monoClock: () => directMono);
+    directRow.answer(livePing.copyWith(players: 14, bots: 12, botsByServer: true), mono: directMono);
     expect(directRow.rec.bots, 12);
     expect(directRow.rec.extraBots, 0);
-    directRow.answer(livePing.copyWith(players: 12, bots: 0), mono: const Duration(minutes: 2));
+    directMono = const Duration(minutes: 2);
+    directRow.answer(livePing.copyWith(players: 12, bots: 0), mono: directMono);
     expect(directRow.rec.bots, 0);
 
     // recordFromJson clamps extraBots <= bots, and undated JSON restore does not carry extraBots onto live pings.
@@ -658,33 +675,39 @@ void main() {
     );
 
     // Direct ListRow unit check: unchanged snapshotStamp at t=10m does not renew TTL (still expires at t=15m).
+    var unitMono = const Duration(minutes: 1);
     final row = ListRow(
       feedRec,
       query: const Endpoint('8.8.4.88', 28960),
       feedExtraBotsMono: Duration.zero,
       feedSnapshotStamp: t1,
+      monoClock: () => unitMono,
     );
-    row.answer(livePing, mono: const Duration(minutes: 1));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    row.answer(livePing, mono: unitMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(unitMono), row.humans), (0, 10, 2));
 
     // Simulated HTTP 304 rescan with identical snapshot timestamp t1 at 10 minutes.
     row.seedFeedExtraBots(feedRec, const Duration(minutes: 10), snapshotStamp: t1);
-    row.answer(livePing.copyWith(pingMs: 31), mono: const Duration(minutes: 14, seconds: 59));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    unitMono = const Duration(minutes: 14, seconds: 59);
+    row.answer(livePing.copyWith(pingMs: 31), mono: unitMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(unitMono), row.humans), (0, 10, 2));
 
     // Expires at 15 minutes from t=0 (proving the 10-minute 304 did NOT renew the TTL).
-    row.answer(livePing.copyWith(pingMs: 32), mono: const Duration(minutes: 15));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+    unitMono = const Duration(minutes: 15);
+    row.answer(livePing.copyWith(pingMs: 32), mono: unitMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(unitMono), row.humans), (0, 0, 12));
 
     // Another 304 rescan after expiry with the same timestamp t1 must NOT resurrect the expired baseline.
     row.seedFeedExtraBots(feedRec, const Duration(minutes: 16), snapshotStamp: t1);
-    row.answer(livePing.copyWith(pingMs: 33), mono: const Duration(minutes: 16, seconds: 10));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+    unitMono = const Duration(minutes: 16, seconds: 10);
+    row.answer(livePing.copyWith(pingMs: 33), mono: unitMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(unitMono), row.humans), (0, 0, 12));
 
     // A genuinely newer feed snapshot timestamp t2 DOES re-seed and start a new 15-minute TTL.
     row.seedFeedExtraBots(feedRec, const Duration(minutes: 20), snapshotStamp: t2);
-    row.answer(livePing.copyWith(pingMs: 34), mono: const Duration(minutes: 25));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    unitMono = const Duration(minutes: 25);
+    row.answer(livePing.copyWith(pingMs: 34), mono: unitMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(unitMono), row.humans), (0, 10, 2));
 
     // ServersModel scan path check: streaming listed feed rows on a 304 rescan keep the original TTL.
     var monoNow = Duration.zero;
@@ -699,32 +722,32 @@ void main() {
     m.chooseGame(cod4.name);
     await pumpEventQueue();
     expect(m.view, hasLength(1));
-    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+    expect((m.view.single.rec.bots, m.view.single.backendLegacyExtraBotsAt(monoNow), m.view.single.humans), (0, 10, 2));
 
     // Auto-rescan (purge: false) at 8 minutes with HTTP 304 (same snapshot timestamp t1).
     monoNow = const Duration(minutes: 8);
     wallNow = t1.add(const Duration(minutes: 8));
     await m.refreshAll(purge: false);
-    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+    expect((m.view.single.rec.bots, m.view.single.backendLegacyExtraBotsAt(monoNow), m.view.single.humans), (0, 10, 2));
 
     // Manual Refresh All (purge: true) at 10 minutes with HTTP 304 (same snapshot timestamp t1).
     monoNow = const Duration(minutes: 10);
     wallNow = t1.add(const Duration(minutes: 10));
     await m.refreshAll();
-    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+    expect((m.view.single.rec.bots, m.view.single.backendLegacyExtraBotsAt(monoNow), m.view.single.humans), (0, 10, 2));
 
     // Live requery at 15 minutes from initial snapshot: TTL must have expired despite both 304 rescans.
     monoNow = const Duration(minutes: 15);
     wallNow = t1.add(const Duration(minutes: 15));
     m.view.single.answer(livePing.copyWith(pingMs: 35), mono: monoNow);
-    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (0, 0, 12));
+    expect((m.view.single.rec.bots, m.view.single.backendLegacyExtraBotsAt(monoNow), m.view.single.humans), (0, 0, 12));
 
     // Rescan at 20 minutes with a newer snapshot t2 re-seeds cleanly.
     activeStamp = t2;
     monoNow = const Duration(minutes: 20);
     wallNow = t2;
     await m.refreshAll();
-    expect((m.view.single.rec.bots, m.view.single.rec.extraBots, m.view.single.humans), (10, 10, 2));
+    expect((m.view.single.rec.bots, m.view.single.backendLegacyExtraBotsAt(monoNow), m.view.single.humans), (0, 10, 2));
   });
 
   test('older feed snapshot with extraBots == 0 does not wipe newer feed baseline', () {
@@ -759,45 +782,54 @@ void main() {
       port: 28960,
     );
 
+    var staleMono = const Duration(minutes: 1);
     final row = ListRow(
       feedWithExtra,
       query: const Endpoint('8.8.4.89', 28960),
       feedExtraBotsMono: Duration.zero,
       feedSnapshotStamp: t2,
+      monoClock: () => staleMono,
     );
-    row.answer(livePing, mono: const Duration(minutes: 1));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    row.answer(livePing, mono: staleMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(staleMono), row.humans), (0, 10, 2));
 
     // Stale snapshot t1 < t2 with extraBots == 0 via seedFeedExtraBots must NOT clear baseline.
     row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 2), snapshotStamp: t1);
-    row.answer(livePing.copyWith(pingMs: 29), mono: const Duration(minutes: 3));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    staleMono = const Duration(minutes: 3);
+    row.answer(livePing.copyWith(pingMs: 29), mono: staleMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(staleMono), row.humans), (0, 10, 2));
 
     // Equal snapshot t2 == t2 with extraBots == 0 via seedFeedExtraBots must NOT clear baseline.
     row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 4), snapshotStamp: t2);
-    row.answer(livePing.copyWith(pingMs: 30), mono: const Duration(minutes: 5));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    staleMono = const Duration(minutes: 5);
+    row.answer(livePing.copyWith(pingMs: 30), mono: staleMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(staleMono), row.humans), (0, 10, 2));
 
     // Stale snapshot t1 < t2 via answer(..., fromFeed: true) must NOT wipe the t2 baseline either.
     row.answer(feedZeroExtra, fromFeed: true, feedSnapshotStamp: t1, mono: const Duration(minutes: 6));
-    row.answer(livePing.copyWith(pingMs: 31), mono: const Duration(minutes: 7));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (10, 10, 2));
+    staleMono = const Duration(minutes: 7);
+    row.answer(livePing.copyWith(pingMs: 31), mono: staleMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(staleMono), row.humans), (0, 10, 2));
 
     // Live-ping invalidation (snapshotStamp: null) still clears normally.
+    var liveClearMono = const Duration(minutes: 1);
     final liveClearRow = ListRow(
       feedWithExtra,
       query: const Endpoint('8.8.4.89', 28960),
       feedExtraBotsMono: Duration.zero,
       feedSnapshotStamp: t2,
+      monoClock: () => liveClearMono,
     );
-    liveClearRow.answer(livePing.copyWith(map: 'mp_strike'), mono: const Duration(minutes: 1));
-    liveClearRow.answer(livePing.copyWith(map: 'mp_crash'), mono: const Duration(minutes: 2));
-    expect((liveClearRow.rec.bots, liveClearRow.rec.extraBots, liveClearRow.humans), (0, 0, 12));
+    liveClearRow.answer(livePing.copyWith(map: 'mp_strike'), mono: liveClearMono);
+    liveClearMono = const Duration(minutes: 2);
+    liveClearRow.answer(livePing.copyWith(map: 'mp_crash'), mono: liveClearMono);
+    expect((liveClearRow.rec.bots, liveClearRow.backendLegacyExtraBotsAt(liveClearMono), liveClearRow.humans), (0, 0, 12));
 
     // Genuinely newer snapshot t3 > t2 with extraBots == 0 DOES clear the baseline.
     row.seedFeedExtraBots(feedZeroExtra, const Duration(minutes: 8), snapshotStamp: t3);
-    row.answer(livePing.copyWith(pingMs: 32), mono: const Duration(minutes: 9));
-    expect((row.rec.bots, row.rec.extraBots, row.humans), (0, 0, 12));
+    staleMono = const Duration(minutes: 9);
+    row.answer(livePing.copyWith(pingMs: 32), mono: staleMono);
+    expect((row.rec.bots, row.backendLegacyExtraBotsAt(staleMono), row.humans), (0, 0, 12));
   });
 
   test('CoreNet.refreshFeedIndex coalesces concurrent calls and ServersModel awaits it before non-Steam scan', () async {

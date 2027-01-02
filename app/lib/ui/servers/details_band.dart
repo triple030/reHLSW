@@ -855,8 +855,8 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       visibleCells: cells,
       hiddenCells: hiddenCells,
       knownGhostNames: (animateFade && filtered.filtering) ? controller.knownGhostNames : const <String>{},
-      allowNeutralExits: animateFade && (filtered.hidden > 0 || filtered.filtering),
-      provenFiltering: animateFade && filtered.filtering,
+      allowNeutralExits: filtered.hidden > 0 || filtered.filtering,
+      provenFiltering: filtered.filtering,
       neutralReleaseGen: controller.preProofNeutralReleaseGen,
       preserveExiting: canFade && filtered.bridging,
     );
@@ -889,7 +889,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
     final hasFakeDeduction = filtered.hidden > 0 ||
         filtered.detected > 0 ||
         filtered.bridging ||
-        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
+        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0 || r.hasBackendOrSessionOverride));
     final fakeStatus = (useRconPlayers || serverOffline)
         ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
         : fakePlayerHeaderStatus(
@@ -991,6 +991,7 @@ class _BodyState extends State<DetailsBody> with SingleTickerProviderStateMixin 
       hiddenFake: filtered.hidden,
       validLiveHidden: validLiveHidden,
       hideFakePlayers: hideFakes,
+      hasBackendOrSessionOverride: r.hasBackendOrSessionOverride,
     );
     final fakeFooter = (useRconPlayers || serverOffline)
         ? const (label: '', tooltip: '')

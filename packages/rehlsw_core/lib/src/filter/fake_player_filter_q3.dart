@@ -298,6 +298,8 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
       _initialized = true;
       _map = curMap;
       _maxSlots = maxSlots;
+      _bCleanStartMs = curUnique.isNotEmpty ? nowMs : null;
+      _bCleanTicks = curUnique.isNotEmpty ? 1 : 0;
       _commitQ3Baseline(res, curUnique, curAllNames, curDups, curScoreCounts, snapSig, nowMs);
       return _projectQ3(res.players, nowMs);
     }
@@ -367,12 +369,16 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     if (isGlobalReset && !skipResetForRapid) {
       _resetOrdinaryQ3();
       _resetRapidQ3();
+      _bCleanStartMs = null;
+      _bCleanTicks = 0;
       _commitQ3Baseline(res, curUnique, curAllNames, curDups, curScoreCounts, snapSig, nowMs);
       return _projectQ3(res.players, nowMs);
     }
 
     final dtMs = nowMs - _lastCommitMs!;
     if (dtMs > FakePlayerFilter._bMaxDtMs) {
+      _bCleanStartMs = null;
+      _bCleanTicks = 0;
       _bDupStableCount.clear();
       _bDupInRangeCount.clear();
       _bDupStrongPosDrops.clear();
@@ -663,6 +669,30 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
       }
     }
 
+    final cleanQ3Tick = !_isQ3OrdinaryProvenActive(nowMs) &&
+        !_isQ3RapidProvenActive(nowMs) &&
+        !suppressOrdinaryThisTick &&
+        !hiTransition &&
+        !isExactReplay &&
+        _bFakeMapTransitions.isEmpty &&
+        _bUnambigDrops.isEmpty &&
+        _bStrongPosDrops.isEmpty &&
+        _bSecPosDrops.isEmpty &&
+        curUnique.isNotEmpty;
+    if (cleanQ3Tick) {
+      _bCleanStartMs ??= _lastCommitMs;
+      _bCleanTicks++;
+    } else if (_isQ3OrdinaryProvenActive(nowMs) ||
+        _isQ3RapidProvenActive(nowMs) ||
+        hiTransition ||
+        _bFakeMapTransitions.isNotEmpty ||
+        _bUnambigDrops.isNotEmpty ||
+        _bStrongPosDrops.isNotEmpty ||
+        _bSecPosDrops.isNotEmpty) {
+      _bCleanStartMs = null;
+      _bCleanTicks = 0;
+    }
+
     _commitQ3Baseline(res, curUnique, curAllNames, curDups, curScoreCounts, snapSig, nowMs);
     return _projectQ3(res.players, nowMs);
   }
@@ -707,7 +737,20 @@ extension _FakePlayerFilterQ3 on FakePlayerFilter {
     final hiActive = _isQ3RapidProvenActive(nowMs);
     final active = ordActive || hiActive;
     if (!active || players.isEmpty) {
-      return FilteredPlayers(players, filtering: active, mapSpoofing: hiActive, rotatingMaps: hiActive);
+      final isLiveClean = !active &&
+          players.isNotEmpty &&
+          _bCleanTicks >= FakePlayerFilter._cleanMinTicks &&
+          _bCleanStartMs != null &&
+          nowMs - _bCleanStartMs! >= FakePlayerFilter._cleanMinWindowMs;
+      return FilteredPlayers(
+        players,
+        filtering: active,
+        phase: active
+            ? VerificationPhase.stable
+            : (isLiveClean ? VerificationPhase.clean : VerificationPhase.idle),
+        mapSpoofing: hiActive,
+        rotatingMaps: hiActive,
+      );
     }
 
     final groups = <String, List<(int, int)>>{};

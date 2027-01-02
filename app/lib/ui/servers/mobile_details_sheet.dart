@@ -243,7 +243,7 @@ class _MobileDetailsSheetState extends State<MobileDetailsSheet> with SingleTick
     final hasFakeDeduction = filtered.hidden > 0 ||
         filtered.detected > 0 ||
         filtered.bridging ||
-        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0));
+        (hideFakes && (f.extraBots > 0 || validLiveHidden > 0 || r.hasBackendOrSessionOverride));
     final fakeStatus = serverOffline
         ? const (kind: FakePlayerStatusKind.none, label: '', tooltip: '', count: 0, spinning: false)
         : fakePlayerHeaderStatus(

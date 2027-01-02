@@ -155,7 +155,7 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
 }
 
 /// Summary counts for the Preview band's Players header, keeping real bots strictly separate from
-/// feed `extraBots` and live-hidden fake players.
+/// single-source fake-player deductions (live positive, session cache, backend `h`, or legacy `f`).
 ({int shownHumans, int nonHiddenBots, int hiddenFake}) playersHeaderSummary({
   required ServerRecord rec,
   required int rowHumans,
@@ -165,18 +165,20 @@ enum FakePlayerStatusKind { none, checking, filtering, detected }
   required int hiddenFake,
   required int validLiveHidden,
   required bool hideFakePlayers,
+  bool hasBackendOrSessionOverride = false,
 }) {
   final base = serverOccupancy(rec);
   final declaredBots = (base.bots - rec.extraBots).clamp(0, base.bots);
-  final inferredFeed = hideFakePlayers ? rec.extraBots : 0;
-  final inferredTotal = hideFakePlayers ? math.max(rec.extraBots, validLiveHidden) : 0;
   final effectiveHidden = hideFakePlayers ? hiddenFake : 0;
   if (effectiveHidden > 0) {
-    final remainingFeedExtra = math.max(0, inferredFeed - effectiveHidden);
+    // Priority 2 (conclusive live positive): single-source live human count, never cross-subtracting feed extras.
     final subtractDeclared = (classifiedBotRows > 0 || rec.playersExcludeBots) ? 0 : declaredBots;
-    final shownHumans = math.max(0, listedHumans - subtractDeclared - remainingFeedExtra);
+    final shownHumans = math.max(0, listedHumans - subtractDeclared);
     return (shownHumans: shownHumans, nonHiddenBots: declaredBots, hiddenFake: effectiveHidden);
   }
+  final inferredTotal = hideFakePlayers
+      ? (validLiveHidden > 0 ? validLiveHidden : (hasBackendOrSessionOverride ? 1 : rec.extraBots))
+      : 0;
   final shownHumans = (inferredTotal == 0 && rowBots == 0 && classifiedBotRows == 0 && listedHumans > rowHumans)
       ? listedHumans
       : rowHumans;

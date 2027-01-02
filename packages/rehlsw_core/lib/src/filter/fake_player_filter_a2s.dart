@@ -33,6 +33,12 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
         nowMs - _aLastMapSpoofMs! <= FakePlayerFilter._aMapSpoofExpireMs;
   }
 
+  void _resetA2sCleanWindow() {
+    _aCleanStartMs = null;
+    _aCleanTicks = 0;
+    _aCleanAdvancingTicks = 0;
+  }
+
   void _clearA2sHiddenStats() {
     _aVariableHidden = false;
     _aLastProvenHidden = 0;
@@ -662,12 +668,16 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       _aMinListedInWindow = listed > 0 ? listed : -1;
       _aMaxListedInWindow = listed > 0 ? listed : -1;
       _aCheckingStartupLatch = false;
+      _resetA2sCleanWindow();
+      _aCleanStartMs = nowMs;
+      _aCleanTicks = listed >= claimed - 1 && curTimed.isNotEmpty ? 1 : 0;
       _recordMapSample(curMap, nowMs, continuous: false);
       _aAnchors
         ..clear()
         ..add((nowMs, curTimed));
       _lastCommitMs = nowMs;
       _lastCommitted = res;
+      _lastCommitPacketValid = true;
       _lastCommitAccepted = true;
       return _projectA2s(res.players, nowMs, claimed: claimed, listed: listed);
     }
@@ -876,6 +886,9 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
       _aMinListedInWindow = listed > 0 ? listed : -1;
       _aMaxListedInWindow = listed > 0 ? listed : -1;
       _aCheckingStartupLatch = false;
+      _resetA2sCleanWindow();
+      _aCleanStartMs = nowMs;
+      _aCleanTicks = listed >= claimed - 1 && curTimed.isNotEmpty ? 1 : 0;
       _recordMapSample(curMap, nowMs, continuous: false);
       _aAnchors.add((nowMs, curTimed));
       _lastCommitMs = nowMs;
@@ -968,6 +981,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (dtMs > FakePlayerFilter._aMaxDtMs) {
       _aMapSamples.clear();
       _aDepartureGrace.clear();
+      _resetA2sCleanWindow();
       _aPrevTimed = curTimed;
       _aPrevInvalidNames = curInvalidNames;
       _aPrevAllDurs = curAllDurs;
@@ -986,6 +1000,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (_aBounceRecovery) {
       _aBounceRecovery = false;
       _aDepartureGrace.clear();
+      _resetA2sCleanWindow();
       _aPrevTimed = curTimed;
       _aPrevInvalidNames = curInvalidNames;
       _aPrevAllDurs = curAllDurs;
@@ -1004,6 +1019,7 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     if (backwardRegression) {
       _aBounceRecovery = true;
       _aDepartureGrace.clear();
+      _resetA2sCleanWindow();
       _aPrevTimed = curTimed;
       _aPrevInvalidNames = curInvalidNames;
       _aPrevAllDurs = curAllDurs;
@@ -1485,10 +1501,55 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
     final hasRawChurn = math.max(claimedSpread, listedSpread) >= 5 && _aCommittedTicks <= 8;
     if (_isA2sProvenActive(nowMs)) {
       _aCheckingStartupLatch = false;
+      _resetA2sCleanWindow();
     } else if ((hasRawChurn || _aEventTimes.isNotEmpty) && _aCommittedTicks <= 8) {
       _aCheckingStartupLatch = true;
+      _resetA2sCleanWindow();
     } else if (_aCommittedTicks > 8 && _aEventTimes.isEmpty) {
       _aCheckingStartupLatch = false;
+    }
+    if (!_isA2sProvenActive(nowMs) &&
+        !isGhostEvent &&
+        !shortListRecovery &&
+        !_aMapSpoofing &&
+        !splitInfo.hasCleanFloatTwoClock &&
+        _aGhosts.isEmpty &&
+        _aEventTimes.isEmpty &&
+        _aCandidateWitnesses.isEmpty &&
+        !a2sTwoClockSuspected &&
+        curMap == _map &&
+        !_lastCommitMapPending &&
+        listed >= claimed - 1 &&
+        curTimed.isNotEmpty) {
+      _aCleanStartMs ??= prevSeenMs;
+      _aCleanTicks++;
+      final survShifts = <double>[];
+      final prevAnchor = _aAnchors.length >= 2 ? _aAnchors[_aAnchors.length - 2].$2 : null;
+      if (prevAnchor != null) {
+        for (final entry in curTimed.entries) {
+          final prev = prevAnchor[entry.key];
+          if (prev != null) {
+            survShifts.add(entry.value.$1 - prev.$1);
+          }
+        }
+      }
+      if (survShifts.isNotEmpty) {
+        survShifts.sort();
+        final median = survShifts[survShifts.length ~/ 2];
+        final tol = math.max(1.5, dtSec * 0.35);
+        if (median > 0.0 && (median - dtSec).abs() <= tol) {
+          _aCleanAdvancingTicks++;
+        }
+      }
+    } else if (_isA2sProvenActive(nowMs) ||
+        isGhostEvent ||
+        _aMapSpoofing ||
+        splitInfo.hasCleanFloatTwoClock ||
+        _aEventTimes.isNotEmpty ||
+        _aCandidateWitnesses.isNotEmpty ||
+        a2sTwoClockSuspected ||
+        listed < claimed - 1) {
+      _resetA2sCleanWindow();
     }
     final projected = _projectA2s(res.players, nowMs, claimed: claimed, listed: listed, commitHidden: true);
     if (projected.phase == VerificationPhase.filtering) {
@@ -1528,13 +1589,27 @@ extension _FakePlayerFilterA2s on FakePlayerFilter {
               (mapSpoof && _aCommittedTicks <= 6) ||
               hasRawChurn ||
               startupLatched);
+      final isLiveClean = !active &&
+          !suspicious &&
+          !mapSpoof &&
+          _aGhosts.isEmpty &&
+          _aEventTimes.isEmpty &&
+          _aCandidateWitnesses.isEmpty &&
+          _aCleanTicks >= FakePlayerFilter._cleanMinTicks &&
+          _aCleanAdvancingTicks >= FakePlayerFilter._cleanMinAdvancingTicks &&
+          _aCleanStartMs != null &&
+          nowMs - _aCleanStartMs! >= FakePlayerFilter._cleanMinWindowMs &&
+          listed >= claimed - 1 &&
+          players.isNotEmpty;
       return FilteredPlayers(
         players,
         filtering: active,
         checking: suspicious,
         phase: active
             ? VerificationPhase.stable
-            : (suspicious ? VerificationPhase.checking : VerificationPhase.idle),
+            : (suspicious
+                ? VerificationPhase.checking
+                : (isLiveClean ? VerificationPhase.clean : VerificationPhase.idle)),
         mapSpoofing: mapSpoof,
         rotatingMaps: rotating,
       );

@@ -571,27 +571,17 @@ class InternetLists {
       var out = (live.port == wantPort && live.queryPort == wantQPort)
           ? live
           : live.copyWith(port: wantPort, queryPort: wantQPort);
-      final snapExtra = snap.extraBots.clamp(0, snap.bots);
-      if (snapExtra > 0 && out.extraBots == 0 && !out.playersExcludeBots && out.players > 0) {
-        final snapMap = snap.map.trim().toLowerCase();
-        final liveMap = out.map.trim().toLowerCase();
-        final mapMatches = snapMap.isEmpty || liveMap.isEmpty || snapMap == liveMap;
-        final snapTotal = snap.playersExcludeBots
-            ? snap.players + snap.bots
-            : (snap.players >= snap.bots ? snap.players : snap.bots);
-        final snapBots = snap.bots.clamp(0, snapTotal);
-        final targetBots = out.bots > snapBots ? out.bots : snapBots;
-        final occupancyOk = out.players >= targetBots && !(snapTotal > targetBots && out.players * 2 < snapTotal);
-        if (mapMatches && out.bots <= snapBots && occupancyOk) {
-          final carry = (targetBots - out.bots).clamp(0, snapExtra);
-          if (carry > 0) {
-            out = out.copyWith(
-              bots: (out.bots + carry).clamp(0, out.players),
-              extraBots: carry,
-              botsByServer: out.botsByServer || carry > 0,
-            );
-          }
-        }
+      final hasFeedVerdict = snap.verifiedHumans != null ||
+          snap.verifiedMap.isNotEmpty ||
+          snap.spoofFlags != 0 ||
+          snap.verdictExpiresAt != null;
+      if (hasFeedVerdict) {
+        out = out.copyWith(
+          verifiedHumans: snap.verifiedHumans,
+          verifiedMap: snap.verifiedMap,
+          spoofFlags: snap.spoofFlags,
+          verdictExpiresAt: snap.verdictExpiresAt,
+        );
       }
       return out;
     }
