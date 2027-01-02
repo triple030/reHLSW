@@ -15,6 +15,25 @@ class KeyDef {
   final int? maxItems, maxChars;
 }
 
+/// Default interval (seconds) for periodic visible-server auto-refresh (`srv.autoRefreshSeconds`).
+const int defaultAutoRefreshSeconds = 60;
+
+/// Allowed interval choices (seconds) for periodic visible-server auto-refresh (`0` = Off).
+const List<int> autoRefreshIntervalChoices = <int>[0, 30, 60, 120, 300];
+
+/// Parses a stored `srv.autoRefreshSeconds` value consistently across Settings UI and ServersModel.
+/// Absent/empty/unrecognized values default to [defaultAutoRefreshSeconds]; `'0'` is Off; `1..29` clamps to `30`.
+int parseAutoRefreshSeconds(String? raw) {
+  if (raw == null) return defaultAutoRefreshSeconds;
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return defaultAutoRefreshSeconds;
+  final parsed = int.tryParse(trimmed);
+  if (parsed == null) return defaultAutoRefreshSeconds;
+  if (parsed <= 0) return 0;
+  if (parsed < 30) return 30;
+  return autoRefreshIntervalChoices.contains(parsed) ? parsed : defaultAutoRefreshSeconds;
+}
+
 /// Keys with one value; keys ending in `.` take a suffix (one key per tab, game, host ...).
 const List<KeyDef> keyTable = [
   KeyDef('app.startWindow', KeyKind.choice, 'Servers', values: ['Main', 'Last', 'Servers', 'Games', 'Settings']),
@@ -29,7 +48,7 @@ const List<KeyDef> keyTable = [
   KeyDef('ui.toolbar.icons', KeyKind.choice, 'text', values: ['text', 'icons']),
   KeyDef('geo.enabled', KeyKind.boolean, '1'),
   KeyDef('servers.refreshSeconds', KeyKind.integer, '180', min: 30, max: 3600),
-  KeyDef('srv.autoRefreshSeconds', KeyKind.choice, '0', values: ['0', '30', '60', '120', '300']),
+  KeyDef('srv.autoRefreshSeconds', KeyKind.choice, '60', values: ['0', '30', '60', '120', '300']),
   KeyDef('srv.hideDead', KeyKind.boolean, '0'),
   KeyDef('srv.hideFake', KeyKind.boolean, '1'),
   KeyDef('srv.hideFakePlayers', KeyKind.boolean, '1'),

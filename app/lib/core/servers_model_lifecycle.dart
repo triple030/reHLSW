@@ -2,15 +2,9 @@ part of 'servers_model.dart';
 
 /// App lifecycle, update offers, viewport tracking timers, and LAN background rediscovery for [ServersModel].
 mixin _ServersModelLifecycle on _ServersModelBase {
-  /// Optional periodic viewport auto-refresh interval in seconds (0 = Off, 30, 60, 120, 300).
+  /// Optional periodic viewport auto-refresh interval in seconds (0 = Off, 30, 60 [default], 120, 300).
   @override
-  int get autoRefreshSeconds {
-    final v = settings.getInt('srv.autoRefreshSeconds', 0);
-    if (v > 0 && v < 30) {
-      return 30;
-    }
-    return _ServersModelBase.autoRefreshChoices.contains(v) ? v : 0;
-  }
+  int get autoRefreshSeconds => plat.parseAutoRefreshSeconds(settings.ini['srv.autoRefreshSeconds']);
 
   void setAutoRefreshSeconds(int seconds) {
     final clamped = (seconds > 0 && seconds < 30) ? 30 : seconds;
@@ -305,11 +299,14 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     if (_disposed || !hostHasQueries || autoRefreshSeconds <= 0 || !_autoRefreshActive) {
       return;
     }
-    if (!isViewportRefreshPaused && tab == ServersTab.internet) {
-      await refreshViewport(periodic: true, trigger: 'timer');
+    try {
+      if (!isViewportRefreshPaused && tab == ServersTab.internet) {
+        await refreshViewport(periodic: true, trigger: 'timer');
+      }
+    } finally {
+      // Fixed-delay: start the next countdown only after the current wave finishes.
+      _syncPeriodicViewportTimer();
     }
-    // Fixed-delay: start the next countdown only after the current wave finishes.
-    _syncPeriodicViewportTimer();
   }
 
   @override

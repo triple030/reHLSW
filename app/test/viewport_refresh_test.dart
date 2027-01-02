@@ -988,26 +988,32 @@ void main() {
         );
         await t.pumpAndSettle();
 
-        expect(ctl.autoRefreshSeconds, '0');
-        expect(m.autoRefreshSeconds, 0);
+        expect(ctl.autoRefreshSeconds, '60');
+        expect(m.autoRefreshSeconds, 60);
         expect(find.byKey(const ValueKey<String>('settings:auto-refresh-toggle')), findsOneWidget);
         expect(find.byKey(const ValueKey<String>('settings:auto-refresh-seconds')), findsOneWidget);
-
-        await t.tap(find.byKey(const ValueKey<String>('settings:auto-refresh-toggle')));
-        await t.pumpAndSettle();
-        expect(s.get('srv.autoRefreshSeconds'), '30');
-        expect(m.autoRefreshSeconds, 30);
 
         await t.tap(find.byKey(const ValueKey<String>('settings:auto-refresh-toggle')));
         await t.pumpAndSettle();
         expect(s.get('srv.autoRefreshSeconds'), '0');
         expect(m.autoRefreshSeconds, 0);
 
-        // Previously saved legacy '15' clamps cleanly to '30', and '300' is accepted.
+        await t.tap(find.byKey(const ValueKey<String>('settings:auto-refresh-toggle')));
+        await t.pumpAndSettle();
+        expect(s.get('srv.autoRefreshSeconds'), '60');
+        expect(m.autoRefreshSeconds, 60);
+
+        // Previously saved legacy '15' clamps cleanly to '30', and '300' survives Off -> On toggle.
         s.set('srv.autoRefreshSeconds', '15');
         expect(ctl.autoRefreshSeconds, '30');
         expect(m.autoRefreshSeconds, 30);
         ctl.setAutoRefreshSeconds('300');
+        expect(s.get('srv.autoRefreshSeconds'), '300');
+        expect(m.autoRefreshSeconds, 300);
+        ctl.setAutoRefreshEnabled(false);
+        expect(s.get('srv.autoRefreshSeconds'), '0');
+        expect(m.autoRefreshSeconds, 0);
+        ctl.setAutoRefreshEnabled(true);
         expect(s.get('srv.autoRefreshSeconds'), '300');
         expect(m.autoRefreshSeconds, 300);
       });

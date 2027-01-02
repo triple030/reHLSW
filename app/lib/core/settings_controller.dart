@@ -501,20 +501,10 @@ class SettingsController extends ChangeNotifier {
     _ => 'Off',
   };
 
-  /// Periodic visible-server auto-refresh interval (`srv.autoRefreshSeconds`, Off by default).
-  String get autoRefreshSeconds {
-    final raw = settings.get('srv.autoRefreshSeconds', '0').trim();
-    if (autoRefreshChoices.contains(raw)) {
-      return raw;
-    }
-    final parsed = int.tryParse(raw);
-    if (parsed != null && parsed > 0 && parsed < 30) {
-      return '30';
-    }
-    return '0';
-  }
+  /// Periodic visible-server auto-refresh interval (`srv.autoRefreshSeconds`, 60 s by default).
+  String get autoRefreshSeconds => '${plat.parseAutoRefreshSeconds(settings.ini['srv.autoRefreshSeconds'])}';
 
-  String _lastNonZeroAutoRefresh = '30';
+  String _lastNonZeroAutoRefresh = '${plat.defaultAutoRefreshSeconds}';
 
   void setAutoRefreshSeconds(String value) {
     final trimmed = value.trim();
@@ -537,8 +527,17 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setAutoRefreshEnabled(bool enabled) =>
-      setAutoRefreshSeconds(enabled ? _lastNonZeroAutoRefresh : '0');
+  void setAutoRefreshEnabled(bool enabled) {
+    if (!enabled) {
+      final cur = autoRefreshSeconds;
+      if (cur != '0') {
+        _lastNonZeroAutoRefresh = cur;
+      }
+      setAutoRefreshSeconds('0');
+      return;
+    }
+    setAutoRefreshSeconds(_lastNonZeroAutoRefresh);
+  }
 
   /// Whether switching games resets all server list filters to defaults (`srv.resetFiltersOnGameSwitch`, default false).
   bool get resetFiltersOnGameSwitch => settings.getBool(ServersModel.resetFiltersOnGameSwitchKey, false);
