@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Norsk bokmål
-@version = 74
+@version = 75
 Create => Opprett
 Connect => Koble til
 Exit reHLSW => Avslutt reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Åpne cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Denne serveren krever CoD4X (Protokoll {n}). Din valgte Call of Duty 4-installasjon er {version} (Protokoll 6).
 PunkBuster required => PunkBuster kreves
 PunkBuster outdated => PunkBuster utdatert
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Denne serveren krever PunkBuster, som ikke støttes på CoD4X. Bruk en Stock 1.7-installasjon eller legg til +set legacymode 1 i spillalternativene for å unngå å bli kastet ut.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Denne serveren krever PunkBuster. CoD4X-klienter kan bli kastet ut på strenge 1.7 PunkBuster-servere. Bruk en standard 1.7-installasjon eller legg til +set legacymode 1 i Spillalternativer.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Denne serveren krever PunkBuster. En utdatert 2007 pbcl.dll i LocalAppData\PunkBuster\COD4\pb overstyrer spillets PunkBuster-filer, så serveren kan kaste deg ut.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Denne serveren krever PunkBuster. PunkBuster-klientfilene dine mangler eller er utdaterte (2007), så serveren kan kaste deg ut.
 CoD4X installation could not be verified. => CoD4X-installasjonen kunne ikke bekreftes.

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Nederlands
-@version = 74
+@version = 75
 Create => Maken
 Connect => Verbinden
 Exit reHLSW => reHLSW afsluiten
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => cod4x.ovh openen
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Deze server vereist CoD4X (Protocol {n}). Je geselecteerde Call of Duty 4-installatie is {version} (Protocol 6).
 PunkBuster required => PunkBuster vereist
 PunkBuster outdated => PunkBuster verouderd
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Deze server vereist PunkBuster, wat niet wordt ondersteund op CoD4X. Gebruik een Stock 1.7-installatie of voeg +set legacymode 1 toe in spelopties om kicks te voorkomen.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Deze server vereist PunkBuster. CoD4X-clients kunnen worden verwijderd op strikte 1.7 PunkBuster-servers. Gebruik een standaard 1.7-installatie of voeg +set legacymode 1 toe in Spelopties.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Deze server vereist PunkBuster. Een verouderde 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overschrijft de PunkBuster-bestanden van het spel, waardoor de server je kan kicken.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Deze server vereist PunkBuster. Je PunkBuster-clientbestanden ontbreken of zijn verouderd (2007), waardoor de server je kan kicken.
 CoD4X installation could not be verified. => De CoD4X-installatie kon niet worden geverifieerd.

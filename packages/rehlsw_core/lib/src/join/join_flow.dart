@@ -890,8 +890,8 @@ class JoinFlow {
             } else if (cod4Proto >= 16 &&
                 !info.cod4xActive &&
                 (info.exeKind == Cod4ExeKind.retail17 || info.exeKind == Cod4ExeKind.steam18)) {
-              final remKey = 'join.cod4.cod4x.$cod4Proto';
-              if (settings[remKey] != resolved.id) {
+              final remKey = 'join.cod4.cod4x.$cod4Proto.${resolved.id}';
+              if (settings[remKey] != '1') {
                 final canOneClick = windows && installCod4x != null && info.isCod4xInstallEligible;
                 final buttons = <String>[
                   if (canOneClick) 'Install CoD4X',
@@ -922,7 +922,7 @@ class JoinFlow {
                   log.log('Join (CoD4X download): $cod4xDownloadUrl -> ${err ?? 'opened'}');
                   return err == null ? const JoinOutcome('url', cod4xDownloadUrl) : JoinOutcome('failed', err);
                 } else if (b == startAnyway) {
-                  if (rem) settings[remKey] = resolved.id;
+                  if (rem) settings[remKey] = '1';
                 } else {
                   return const JoinOutcome('cancel');
                 }
@@ -937,7 +937,7 @@ class JoinFlow {
                 final remKey = 'join.cod4.pb.cod4x.${resolved.id}';
                 if (settings[remKey] != '1') {
                   const msg =
-                      'This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks.';
+                      'This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options.';
                   final (b, rem) = await ui.askRemember('PunkBuster required', msg, const [startAnyway, 'Cancel']);
                   if (stale() || b != startAnyway) return const JoinOutcome('cancel');
                   if (rem) settings[remKey] = '1';

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Eesti
-@version = 74
+@version = 75
 Create => Loo
 Connect => Ühenda
 Exit reHLSW => Sulge reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Ava cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => See server nõuab CoD4X-i (Protokoll {n}). Sinu valitud Call of Duty 4 installatsioon on {version} (Protokoll 6).
 PunkBuster required => Vajalik on PunkBuster
 PunkBuster outdated => PunkBuster on aegunud
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => See server nõuab PunkBusterit, mida CoD4X ei toeta. Väljaviskamise vältimiseks kasuta Stock 1.7 installatsiooni või lisa mängu valikutesse +set legacymode 1.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => See server nõuab PunkBusterit. CoD4X kliendid võidakse rangetel 1.7 PunkBusteri serveritel välja visata. Kasutage tavalist 1.7 paigaldust või lisage +set legacymode 1 menüüs Mängu valikud.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => See server nõuab PunkBusterit. Aegunud 2007. aasta pbcl.dll kaustas LocalAppData\PunkBuster\COD4\pb kirjutab üle mängu PunkBusteri failid ja server võib sind välja visata.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => See server nõuab PunkBusterit. PunkBusteri kliendifailid puuduvad või on aegunud (2007), mistõttu server võib sind välja visata.
 CoD4X installation could not be verified. => CoD4X installatsiooni ei õnnestunud kontrollida.

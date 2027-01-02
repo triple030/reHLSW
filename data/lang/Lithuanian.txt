@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Lietuvių
-@version = 74
+@version = 75
 Create => Sukurti
 Connect => Prisijungti
 Exit reHLSW => Išeiti iš reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Atidaryti cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Šiam serveriui reikalingas CoD4X (Protokolas {n}). Jūsų pasirinktas Call of Duty 4 diegimas yra {version} (Protokolas 6).
 PunkBuster required => Reikalingas PunkBuster
 PunkBuster outdated => Pasenęs PunkBuster
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Šiam serveriui reikalingas PunkBuster, kurio CoD4X nepalaiko. Naudokite Stock 1.7 diegimą arba žaidimo parinktyse pridėkite +set legacymode 1, kad išvengtumėte išmetimo.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Šiam serveriui reikia PunkBuster. CoD4X klientai gali būti išmesti iš griežtų 1.7 PunkBuster serverių. Naudokite originalią 1.7 instaliaciją arba pridėkite +set legacymode 1 skiltyje Žaidimo parinktys.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Šiam serveriui reikalingas PunkBuster. Pasenęs 2007 m. pbcl.dll aplanke LocalAppData\PunkBuster\COD4\pb perrašo žaidimo PunkBuster failus, todėl serveris gali jus išmesti.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Šiam serveriui reikalingas PunkBuster. PunkBuster kliento failų trūksta arba jie pasenę (2007), todėl serveris gali jus išmesti.
 CoD4X installation could not be verified. => Nepavyko patikrinti CoD4X diegimo.

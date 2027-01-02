@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Italiano
-@version = 74
+@version = 75
 Create => Crea
 Connect => Connetti
 Exit reHLSW => Esci da reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Apri cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Questo server richiede CoD4X (Protocollo {n}). L'installazione di Call of Duty 4 selezionata è {version} (Protocollo 6).
 PunkBuster required => PunkBuster richiesto
 PunkBuster outdated => PunkBuster obsoleto
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Questo server richiede PunkBuster, che non è supportato su CoD4X. Usa un'installazione Stock 1.7 o aggiungi +set legacymode 1 nelle opzioni di gioco per evitare espulsioni.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Questo server richiede PunkBuster. I client CoD4X possono essere espulsi sui server PunkBuster 1.7 restrittivi. Usa un'installazione 1.7 originale o aggiungi +set legacymode 1 in Opzioni di gioco.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Questo server richiede PunkBuster. Una pbcl.dll obsoleta del 2007 in LocalAppData\PunkBuster\COD4\pb sovrascrive i file PunkBuster del gioco, quindi il server potrebbe espellerti.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Questo server richiede PunkBuster. I file client di PunkBuster mancano o sono obsoleti (2007), quindi il server potrebbe espellerti.
 CoD4X installation could not be verified. => Impossibile verificare l'installazione di CoD4X.

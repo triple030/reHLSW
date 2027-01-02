@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Latviešu
-@version = 74
+@version = 75
 Create => Izveidot
 Connect => Savienoties
 Exit reHLSW => Iziet no reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Atvērt cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Šim serverim nepieciešams CoD4X (Protokols {n}). Jūsu izvēlētā Call of Duty 4 instalācija ir {version} (Protokols 6).
 PunkBuster required => Nepieciešams PunkBuster
 PunkBuster outdated => Novecojis PunkBuster
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Šim serverim nepieciešams PunkBuster, ko CoD4X neatbalsta. Izmantojiet Stock 1.7 instalāciju vai spēles opcijās pievienojiet +set legacymode 1, lai izvairītos no izmešanas.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Šis serveris pieprasa PunkBuster. CoD4X klienti var tikt izslēgti stingros 1.7 PunkBuster serveros. Izmantojiet oriģinālo 1.7 instalāciju vai pievienojiet +set legacymode 1 sadaļā Spēles opcijas.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Šim serverim nepieciešams PunkBuster. Novecojis 2007. gada pbcl.dll mapē LocalAppData\PunkBuster\COD4\pb aizstāj spēles PunkBuster failus, tāpēc serveris var jūs izmest.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Šim serverim nepieciešams PunkBuster. PunkBuster klienta faili trūkst vai ir novecojuši (2007), tāpēc serveris var jūs izmest.
 CoD4X installation could not be verified. => CoD4X instalāciju nevarēja pārbaudīt.

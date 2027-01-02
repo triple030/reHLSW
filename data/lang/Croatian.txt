@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Hrvatski
-@version = 74
+@version = 75
 Create => Stvori
 Connect => Poveži se
 Exit reHLSW => Zatvori reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Otvori cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Ovaj poslužitelj zahtijeva CoD4X (Protokol {n}). Vaša odabrana instalacija Call of Duty 4 je {version} (Protokol 6).
 PunkBuster required => Potreban je PunkBuster
 PunkBuster outdated => PunkBuster je zastario
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Ovaj poslužitelj zahtijeva PunkBuster, koji nije podržan na CoD4X. Koristite Stock 1.7 instalaciju ili dodajte +set legacymode 1 u opcijama igre kako biste izbjegli izbacivanje.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Ovaj poslužitelj zahtijeva PunkBuster. CoD4X klijenti mogu biti izbačeni na strogim 1.7 PunkBuster poslužiteljima. Koristite izvornu 1.7 instalaciju ili dodajte +set legacymode 1 u Opcije igre.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Ovaj poslužitelj zahtijeva PunkBuster. Zastarjeli pbcl.dll iz 2007. u LocalAppData\PunkBuster\COD4\pb nadjačava datoteke PunkBustera u igri pa vas poslužitelj može izbaciti.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Ovaj poslužitelj zahtijeva PunkBuster. Datoteke PunkBuster klijenta nedostaju ili su zastarjele (2007), pa vas poslužitelj može izbaciti.
 CoD4X installation could not be verified. => Instalacija CoD4X nije mogla biti provjerena.

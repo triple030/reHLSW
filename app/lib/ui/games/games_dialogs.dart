@@ -84,48 +84,161 @@ Future<(String, bool)?> showLauncherChoice(BuildContext context, String game) {
   );
 }
 
-/// 07 J13f Version not supported: Start anyway, Choose other version, Cancel and Remember my choice (closed = Cancel).
+int _versionQuestionPrimaryIndex(List<String> buttons) {
+  for (final preferred in const <String>['Choose other version', 'Install CoD4X', 'Open cod4x.ovh', 'Start anyway']) {
+    final idx = buttons.indexOf(preferred);
+    if (idx >= 0) return idx;
+  }
+  return buttons.indexWhere((b) => b != 'Cancel');
+}
+
+/// 07 J13f Version not supported (and CoD4 preflight questions): wraps body text cleanly across Modern, 2003 Original,
+/// and narrow viewports with Remember my choice (closed = Cancel).
 Future<(String, bool)> showVersionQuestion(BuildContext context, String title, String text, List<String> buttons) async {
   var remember = false;
-  // from the right, 8 apart: Cancel at least 70, the others 90; wider as their text needs
-  // ("Start any..."), measured in the look's bold face; the dialog grows with them
   final m = RehlswTheme.metricsOf(context);
+  final old = oldLook(context);
+  final scale = m.px(1);
   final face = RehlswTheme.textOf(context).bodyBold;
+  final bodyFace = RehlswTheme.textOf(context).body;
   double need(String b) {
-    final tp = TextPainter(text: TextSpan(text: tr(b), style: PixelFont.isPixel(face) ? PixelFont.resolve(face) : face), textDirection: TextDirection.ltr, maxLines: 1)
-      ..layout();
-    final w = tp.width / m.px(1);
+    if (old != null) {
+      return OldButton.widthOf(old, b, minWidth: b == 'Cancel' ? 70.0 : 90.0);
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: tr(b), style: PixelFont.isPixel(face) ? PixelFont.resolve(face) : face),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width / scale;
     tp.dispose();
-    return w + 30;
+    return math.max(b == 'Cancel' ? 70.0 : 90.0, w + 38).ceilToDouble();
   }
 
-  final widths = [for (final b in buttons) math.max(b == 'Cancel' ? 70.0 : 90.0, need(b)).ceilToDouble()];
-  final width = math.max(460.0, widths.fold(0.0, (a, w) => a + w + 8) + 32);
+  final widths = [for (final b in buttons) need(b)];
+  final singleRowBtnW = widths.fold<double>(0.0, (a, w) => a + w) + math.max(0, widths.length - 1) * 8.0;
+  final width = math.min(640.0, math.max(460.0, singleRowBtnW + 44.0));
+  final contentW = width - 40.0;
+
+  final double textH;
+  if (old != null) {
+    final wrapped = OldLines.wrapLines(old, text, contentW, size: 13);
+    textH = math.max(1, wrapped.length) * 17.0 + 4.0;
+  } else {
+    final resolvedBody = PixelFont.isPixel(bodyFace) ? PixelFont.resolve(bodyFace) : bodyFace;
+    final tp = TextPainter(
+      text: TextSpan(text: tr(text), style: resolvedBody),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: math.max(120.0, (contentW - 6.0) * scale));
+    textH = (tp.height / scale).ceilToDouble() + 4.0;
+    tp.dispose();
+  }
+
+  var btnRows = 1;
+  var curRowW = 0.0;
+  for (final w in widths) {
+    final itemW = w + 6.0;
+    final next = curRowW == 0 ? itemW : curRowW + 8.0 + itemW;
+    if (curRowW > 0 && next > contentW) {
+      btnRows++;
+      curRowW = itemW;
+    } else {
+      curRowW = next;
+    }
+  }
+  final btnH = old != null ? 24.0 : math.max(28.0, m.heightButton / scale);
+  final buttonsH = btnRows * btnH + (btnRows - 1) * 8.0;
+  final titleH = old != null ? 30.0 : (m.heightTitleBar / scale);
+  final checkH = old != null ? 18.0 : 24.0;
+  final height = math.min(540.0, math.max(172.0, titleH + 14.0 + textH + 12.0 + checkH + 16.0 + buttonsH + 18.0));
+  final primaryIdx = _versionQuestionPrimaryIndex(buttons);
+
   final r = await showWindowDialog<(String, bool)>(
     context,
     name: 'version-question',
     width: width,
-    height: 150,
+    height: height,
     title: title,
+    belowTitleBar: true,
     body: (ctx, close) => StatefulBuilder(
       builder: (ctx, set) {
-        final p = Place(ctx);
-        var x = width - 20;
-        final right = <double>[];
-        for (final w in widths.reversed) {
-          right.insert(0, x);
-          x -= w + 8;
-        }
-        return Stack(
-          children: <Widget>[
-            p.text(20, 47, text, kind: DText.sec, w: width - 40),
-            p.check(20, 72, 'Remember my choice', remember, key: const ValueKey<String>('version:remember'), onChanged: (v) => set(() => remember = v)),
-            for (var i = 0; i < buttons.length; i++)
-              p.button(right[i] - widths[i], right[i], 119, buttons[i],
-                  key: ValueKey<String>('version:${buttons[i]}'),
-                  primary: i == 1,
-                  onTap: () => close((buttons[i], buttons[i] != 'Cancel' && remember))),
-          ],
+        final c = RehlswTheme.of(ctx);
+        final cm = RehlswTheme.metricsOf(ctx);
+        final t = RehlswTheme.textOf(ctx);
+        final curOld = oldLook(ctx);
+        final padH = curOld != null ? 20.0 : cm.px(20);
+        final padTop = curOld != null ? 12.0 : cm.px(14);
+        final padBot = curOld != null ? 14.0 : cm.px(16);
+        final gap = curOld != null ? 8.0 : cm.px(8);
+        final bodyWidget = curOld != null
+            ? OldLines(
+                text,
+                key: const ValueKey<String>('version:text'),
+                look: curOld,
+                color: OldInk.of(ctx, curOld).dim,
+                size: 13,
+                maxLines: 20,
+              )
+            : PText(
+                text,
+                key: const ValueKey<String>('version:text'),
+                style: t.body.copyWith(color: c.textSecondary),
+                softWrap: true,
+              );
+        return Padding(
+          padding: EdgeInsets.fromLTRB(padH, padTop, padH, padBot),
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      bodyWidget,
+                      SizedBox(height: curOld != null ? 10.0 : cm.px(12)),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: CheckLabel(
+                          'Remember my choice',
+                          key: const ValueKey<String>('version:remember'),
+                          checked: remember,
+                          onChanged: (v) => set(() => remember = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: curOld != null ? 12.0 : cm.px(14)),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: gap,
+                runSpacing: curOld != null ? 6.0 : cm.px(6),
+                children: <Widget>[
+                  for (var i = 0; i < buttons.length; i++)
+                    curOld != null
+                        ? OldButton(
+                            buttons[i],
+                            key: ValueKey<String>('version:${buttons[i]}'),
+                            look: curOld,
+                            minWidth: widths[i],
+                            isDefault: i == primaryIdx,
+                            onTap: () => close((buttons[i], buttons[i] != 'Cancel' && remember)),
+                          )
+                        : SkinButton(
+                            key: ValueKey<String>('version:${buttons[i]}'),
+                            label: buttons[i],
+                            kind: i == primaryIdx ? ButtonKind.primary : ButtonKind.normal,
+                            minWidth: widths[i],
+                            onTap: () => close((buttons[i], buttons[i] != 'Cancel' && remember)),
+                          ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     ),

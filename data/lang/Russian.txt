@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Русский
-@version = 74
+@version = 75
 Create => Создать
 Connect => Подключить
 Exit reHLSW => Выйти из reHLSW
@@ -1300,7 +1300,7 @@ Open cod4x.ovh => Открыть cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Этому серверу требуется CoD4X (Протокол {n}). Выбранная установка Call of Duty 4: {version} (Протокол 6).
 PunkBuster required => Требуется PunkBuster
 PunkBuster outdated => PunkBuster устарел
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Этому серверу требуется PunkBuster, который не поддерживается в CoD4X. Используйте Stock 1.7 или добавьте +set legacymode 1 в параметрах игры, чтобы избежать киков.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Этот сервер требует PunkBuster. Клиенты CoD4X могут быть отключены на строгих серверах 1.7 с PunkBuster. Используйте оригинальную установку 1.7 или добавьте +set legacymode 1 в Настройках игры.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Этому серверу требуется PunkBuster. Устаревший файл pbcl.dll 2007 года в LocalAppData\PunkBuster\COD4\pb перекрывает файлы PunkBuster игры, поэтому сервер может вас кикнуть.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Этому серверу требуется PunkBuster. Файлы клиента PunkBuster отсутствуют или устарели (2007), поэтому сервер может вас кикнуть.
 CoD4X installation could not be verified. => Не удалось проверить установку CoD4X.

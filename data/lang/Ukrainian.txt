@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Українська
-@version = 74
+@version = 75
 Create => Створити
 Connect => Підключити
 Exit reHLSW => Вийти з reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Відкрити cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Цей сервер потребує CoD4X (Протокол {n}). Вибрана інсталяція Call of Duty 4: {version} (Протокол 6).
 PunkBuster required => Потрібен PunkBuster
 PunkBuster outdated => PunkBuster застарів
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Цей сервер потребує PunkBuster, який не підтримується в CoD4X. Використовуйте Stock 1.7 або додайте +set legacymode 1 у параметрах гри, щоб уникнути кіків.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Цей сервер вимагає PunkBuster. Клієнтів CoD4X можуть відключити на суворих серверах 1.7 з PunkBuster. Використовуйте оригінальну інсталяцію 1.7 або додайте +set legacymode 1 у Налаштуваннях гри.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Цей сервер потребує PunkBuster. Застарілий файл pbcl.dll 2007 року в LocalAppData\PunkBuster\COD4\pb перекриває файли PunkBuster гри, тому сервер може вас кікнути.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Цей сервер потребує PunkBuster. Файли клієнта PunkBuster відсутні або застаріли (2007), тому сервер може вас кікнути.
 CoD4X installation could not be verified. => Не вдалося перевірити інсталяцію CoD4X.

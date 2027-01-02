@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Türkçe
-@version = 74
+@version = 75
 Create => Oluştur
 Connect => Bağlan
 Exit reHLSW => reHLSW'den çık
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => cod4x.ovh aç
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Bu sunucu CoD4X gerektiriyor (Protokol {n}). Seçili Call of Duty 4 kurulumunuz {version} (Protokol 6).
 PunkBuster required => PunkBuster gerekli
 PunkBuster outdated => PunkBuster güncel değil
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Bu sunucu CoD4X tarafından desteklenmeyen PunkBuster gerektiriyor. Atılmamak için Stock 1.7 kurulumu kullanın veya oyun seçeneklerine +set legacymode 1 ekleyin.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Bu sunucu PunkBuster gerektiriyor. CoD4X istemcileri katı 1.7 PunkBuster sunucularından atılabilir. Orijinal 1.7 kurulumu kullanın veya Oyun Seçeneklerine +set legacymode 1 ekleyin.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Bu sunucu PunkBuster gerektiriyor. LocalAppData\PunkBuster\COD4\pb konumundaki eski 2007 pbcl.dll dosyası oyunun PunkBuster dosyalarını geçersiz kılıyor, bu yüzden sunucu sizi atabilir.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Bu sunucu PunkBuster gerektiriyor. PunkBuster istemci dosyalarınız eksik veya eski (2007), bu yüzden sunucu sizi atabilir.
 CoD4X installation could not be verified. => CoD4X kurulumu doğrulanamadı.

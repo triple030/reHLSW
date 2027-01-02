@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Slovenščina
-@version = 74
+@version = 75
 Create => Ustvari
 Connect => Poveži se
 Exit reHLSW => Zapri reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Odpri cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Ta strežnik zahteva CoD4X (Protokol {n}). Vaša izbrana namestitev Call of Duty 4 je {version} (Protokol 6).
 PunkBuster required => Potreben je PunkBuster
 PunkBuster outdated => Zastarel PunkBuster
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Ta strežnik zahteva PunkBuster, ki v CoD4X ni podprt. Uporabite namestitev Stock 1.7 ali v možnostih igre dodajte +set legacymode 1, da preprečite izključitve.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Ta strežnik zahteva PunkBuster. Odjemalci CoD4X so lahko izključeni na strogih strežnikih 1.7 s PunkBusterjem. Uporabite izvirno namestitev 1.7 ali dodajte +set legacymode 1 v Možnostih igre.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Ta strežnik zahteva PunkBuster. Zastarela datoteka pbcl.dll iz leta 2007 v LocalAppData\PunkBuster\COD4\pb preglasi datoteke PunkBuster igre, zato vas strežnik lahko izključi.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Ta strežnik zahteva PunkBuster. Datoteke odjemalca PunkBuster manjkajo ali so zastarele (2007), zato vas strežnik lahko izključi.
 CoD4X installation could not be verified. => Namestitve CoD4X ni bilo mogoče preveriti.

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Čeština
-@version = 74
+@version = 75
 Create => Vytvořit
 Connect => Připojit
 Exit reHLSW => Ukončit reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Otevřít cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Tento server vyžaduje CoD4X (Protokol {n}). Vaše vybraná instalace Call of Duty 4 je {version} (Protokol 6).
 PunkBuster required => Vyžadován PunkBuster
 PunkBuster outdated => Zastaralý PunkBuster
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Tento server vyžaduje PunkBuster, který není v CoD4X podporován. Použijte instalaci Stock 1.7 nebo přidejte +set legacymode 1 v možnostech hry, abyste předešli vyhození.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Tento server vyžaduje PunkBuster. Klienti CoD4X mohou být vyhozeni na přísných serverech 1.7 s PunkBusterem. Použijte původní instalaci 1.7 nebo přidejte +set legacymode 1 v Možnostech hry.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Tento server vyžaduje PunkBuster. Zastaralý soubor pbcl.dll z roku 2007 v LocalAppData\PunkBuster\COD4\pb přepisuje soubory PunkBusteru ve hře, takže vás server může vyhodit.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Tento server vyžaduje PunkBuster. Soubory klienta PunkBuster chybí nebo jsou zastaralé (2007), takže vás server může vyhodit.
 CoD4X installation could not be verified. => Instalaci CoD4X se nepodařilo ověřit.

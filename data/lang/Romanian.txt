@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Română
-@version = 74
+@version = 75
 Create => Creează
 Connect => Conectare
 Exit reHLSW => Ieșire din reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Deschide cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Acest server necesită CoD4X (Protocol {n}). Instalarea selectată de Call of Duty 4 este {version} (Protocol 6).
 PunkBuster required => Este necesar PunkBuster
 PunkBuster outdated => PunkBuster învechit
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Acest server necesită PunkBuster, care nu este suportat pe CoD4X. Folosește o instalare Stock 1.7 sau adaugă +set legacymode 1 în opțiunile jocului pentru a evita eliminarea.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Acest server necesită PunkBuster. Clienții CoD4X pot fi dați afară de pe serverele stricte 1.7 cu PunkBuster. Folosește o instalare 1.7 originală sau adaugă +set legacymode 1 în Opțiuni joc.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Acest server necesită PunkBuster. Un fișier pbcl.dll învechit din 2007 în LocalAppData\PunkBuster\COD4\pb suprascrie fișierele PunkBuster ale jocului, așa că serverul te poate elimina.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Acest server necesită PunkBuster. Fișierele client PunkBuster lipsesc sau sunt învechite (2007), așa că serverul te poate elimina.
 CoD4X installation could not be verified. => Instalarea CoD4X nu a putut fi verificată.

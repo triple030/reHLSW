@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Dansk
-@version = 74
+@version = 75
 Create => Opret
 Connect => Tilslut
 Exit reHLSW => Afslut reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Åbn cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Denne server kræver CoD4X (Protokol {n}). Din valgte Call of Duty 4-installation er {version} (Protokol 6).
 PunkBuster required => PunkBuster påkrævet
 PunkBuster outdated => PunkBuster forældet
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Denne server kræver PunkBuster, som ikke understøttes på CoD4X. Brug en Stock 1.7-installation eller tilføj +set legacymode 1 i spilindstillingerne for at undgå kicks.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Denne server kræver PunkBuster. CoD4X-klienter kan blive smidt ud på strenge 1.7 PunkBuster-servere. Brug en standard 1.7-installation, eller tilføj +set legacymode 1 i Spilindstillinger.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Denne server kræver PunkBuster. En forældet 2007 pbcl.dll i LocalAppData\PunkBuster\COD4\pb tilsidesætter spillets PunkBuster-filer, så serveren kan smide dig ud.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Denne server kræver PunkBuster. Dine PunkBuster-klientfiler mangler eller er forældede (2007), så serveren kan smide dig ud.
 CoD4X installation could not be verified. => CoD4X-installationen kunne ikke bekræftes.

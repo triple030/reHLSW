@@ -149,26 +149,53 @@ class OldLines extends StatelessWidget {
   final double size;
   final int maxLines;
 
+  /// Wraps [text] (already translated when [raw] is true) to fit within [maxWidth] using pixel font metrics,
+  /// breaking oversized words/paths or spaceless text across lines when needed.
+  static List<String> wrapLines(String look, String text, double maxWidth, {double size = 13, bool raw = false}) {
+    final shown0 = raw ? text : tr(text);
+    final avail = math.max(1.0, maxWidth - 2);
+    final lines = <String>[];
+    for (final para in shown0.split('\n')) {
+      var cur = '';
+      for (final word0 in para.split(' ')) {
+        var word = word0;
+        final trial = cur.isEmpty ? word : '$cur $word';
+        if (PxPaint.width(look, trial, size: size, raw: true) <= avail) {
+          cur = trial;
+          continue;
+        }
+        if (cur.isNotEmpty) {
+          lines.add(cur);
+          cur = '';
+        }
+        while (word.length > 1 && PxPaint.width(look, word, size: size, raw: true) > avail) {
+          var lo = 1;
+          var hi = word.length - 1;
+          while (lo < hi) {
+            final mid = (lo + hi + 1) ~/ 2;
+            if (PxPaint.width(look, word.substring(0, mid), size: size, raw: true) <= avail) {
+              lo = mid;
+            } else {
+              hi = mid - 1;
+            }
+          }
+          lines.add(word.substring(0, lo));
+          word = word.substring(lo);
+        }
+        cur = word;
+      }
+      lines.add(cur);
+    }
+    return lines;
+  }
+
   @override
   Widget build(BuildContext context) {
     final lh = size >= 13 ? 17.0 : 14.0;
     return LayoutBuilder(
       builder: (context, box) {
-        final lines = <String>[];
         final shown0 = raw ? text : tr(text);
-        final avail = math.max(1.0, box.maxWidth - 2);
-        for (final para in shown0.split('\n')) {
-          var cur = '';
-          for (final w in para.split(' ')) {
-            if (cur.isNotEmpty && PxPaint.width(look, '$cur $w', size: size, raw: true) > avail) {
-              lines.add(cur);
-              cur = w;
-            } else {
-              cur = cur.isEmpty ? w : '$cur $w';
-            }
-          }
-          lines.add(cur);
-        }
+        final lines = wrapLines(look, shown0, box.maxWidth, size: size, raw: true);
         final shown = lines.take(maxLines < 1 ? 1 : maxLines).toList();
         return PxCanvas(
           sig: (shown0, color, size, box.maxWidth, look),

@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = 中文 (简体)
-@version = 74
+@version = 75
 Create => 创建
 Connect => 连接
 Exit reHLSW => 退出 reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => 打开 cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => 此服务器需要 CoD4X（协议 {n}）。您选择的 Call of Duty 4 安装为 {version}（协议 6）。
 PunkBuster required => 需要 PunkBuster
 PunkBuster outdated => PunkBuster 已过时
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => 此服务器需要 PunkBuster，但 CoD4X 不支持。请使用 Stock 1.7 安装或在游戏选项中添加 +set legacymode 1 以避免被踢出。
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => 此服务器需要 PunkBuster。CoD4X 客户端在严格的 1.7 PunkBuster 服务器上可能会被踢出。请使用原版 1.7 安装，或在游戏选项中添加 +set legacymode 1。
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => 此服务器需要 PunkBuster。LocalAppData\PunkBuster\COD4\pb 中过时的 2007 年 pbcl.dll 覆盖了游戏的 PunkBuster 文件，服务器可能会将您踢出。
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => 此服务器需要 PunkBuster。您的 PunkBuster 客户端文件缺失或已过时（2007），服务器可能会将您踢出。
 CoD4X installation could not be verified. => 无法验证 CoD4X 安装。

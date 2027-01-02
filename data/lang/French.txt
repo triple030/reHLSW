@@ -2,7 +2,7 @@
 # Lines starting with # are comments. \n inside a text means a line break.
 # To change or add a language, copy this file to the folder lang of the data folder (a file with the same name overrides entries, a new name adds a language).
 @name = Français
-@version = 74
+@version = 75
 Create => Créer
 Connect => Connecter
 Exit reHLSW => Quitter reHLSW
@@ -1302,7 +1302,7 @@ Open cod4x.ovh => Ouvrir cod4x.ovh
 This server requires CoD4X (Protocol {n}). Your selected Call of Duty 4 installation is {version} (Protocol 6). => Ce serveur nécessite CoD4X (Protocole {n}). Votre installation sélectionnée de Call of Duty 4 est {version} (Protocole 6).
 PunkBuster required => PunkBuster requis
 PunkBuster outdated => PunkBuster obsolète
-This server requires PunkBuster, which is unsupported on CoD4X. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options to avoid kicks. => Ce serveur nécessite PunkBuster, qui n'est pas pris en charge par CoD4X. Utilisez une installation Stock 1.7 ou ajoutez +set legacymode 1 dans les options du jeu pour éviter d'être expulsé.
+This server requires PunkBuster. CoD4X clients may be kicked on strict 1.7 PunkBuster servers. Use a Stock 1.7 installation or add +set legacymode 1 in Game Options. => Ce serveur requiert PunkBuster. Les clients CoD4X peuvent être expulsés sur les serveurs PunkBuster 1.7 stricts. Utilisez une installation 1.7 d'origine ou ajoutez +set legacymode 1 dans les Options du jeu.
 This server requires PunkBuster. An outdated 2007 pbcl.dll in LocalAppData\PunkBuster\COD4\pb overrides your game PunkBuster files, so the server may kick you. => Ce serveur nécessite PunkBuster. Un fichier pbcl.dll obsolète de 2007 dans LocalAppData\PunkBuster\COD4\pb remplace les fichiers PunkBuster du jeu, le serveur risque donc de vous expulser.
 This server requires PunkBuster. Your PunkBuster client files are missing or outdated (2007), so the server may kick you. => Ce serveur nécessite PunkBuster. Vos fichiers client PunkBuster sont manquants ou obsolètes (2007), le serveur risque donc de vous expulser.
 CoD4X installation could not be verified. => L'installation de CoD4X n'a pas pu être vérifiée.
