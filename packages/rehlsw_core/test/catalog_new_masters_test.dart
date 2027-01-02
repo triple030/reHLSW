@@ -26,6 +26,14 @@ void main() {
     for (final (k, port) in [('callofduty', 20510), ('callofduty_uo', 20610), ('callofduty2', 20710), ('callofduty4', 20810)]) {
       expect(src(k), contains('master.cod.pm/$port/'), reason: k);
     }
+    for (final proto in const <int>[118, 115, 117, 120, 119]) {
+      expect(src('callofduty2'), contains('cod2master.activision.com/20710/$proto'));
+      expect(src('callofduty2'), contains('master.cod.pm/20710/$proto'));
+      expect(src('callofduty2'), contains('master.cod2x.me/20710/$proto'));
+    }
+    final cod2Entries = src('callofduty2').replaceFirst('dp:', '').split(',');
+    expect(cod2Entries.length, 15);
+    expect(cod2Entries.toSet().length, 15);
     expect(src('jediacademy'), endsWith(',master.jk2mv.org/29060/26,master.jk2mv.org/29060/25'));
   });
 

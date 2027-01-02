@@ -19,6 +19,11 @@ games:
         - master.cod.pm:20710/117
         - master.cod.pm:20710/120
         - master.cod.pm:20710/119
+        - master.cod2x.me:20710/118
+        - master.cod2x.me:20710/115
+        - master.cod2x.me:20710/117
+        - master.cod2x.me:20710/120
+        - master.cod2x.me:20710/119
     join:
       args: +connect <ADDRPORT>
       template: CoD2
