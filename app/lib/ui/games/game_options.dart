@@ -313,7 +313,6 @@ class _GameOptionsBodyState extends State<GameOptionsBody> {
   LibraryEntry _cod4xTargetEntry() {
     final exe = _d.exe.trim();
     return LibraryEntry(id: widget.entry.id)
-      ..title = widget.entry.title
       ..gameKey = _d.preset?.key ?? widget.entry.gameKey
       ..exePath = exe
       ..path = pdir(exe)

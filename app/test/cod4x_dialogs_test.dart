@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehlsw/theme/classic_skins.g.dart';
 import 'package:rehlsw/theme/theme.dart';
 import 'package:rehlsw/ui/classic/old_parts.dart';
 import 'package:rehlsw/ui/games/cod4x_dialogs.dart';
-import 'package:rehlsw/ui/widgets/controls.dart';
 import 'package:rehlsw_platform/rehlsw_platform.dart' as plat;
 
 Future<BuildContext> _host(WidgetTester t, {RehlswColors? colors}) async {

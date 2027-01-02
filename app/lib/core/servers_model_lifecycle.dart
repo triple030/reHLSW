@@ -288,7 +288,7 @@ mixin _ServersModelLifecycle on _ServersModelBase {
     _periodicViewportTimer?.cancel();
     _periodicViewportTimer = null;
     final secs = autoRefreshSeconds;
-    if (_disposed || !hostHasQueries || secs <= 0 || isViewportRefreshPaused || !_autoRefreshActive) {
+    if (_disposed || !hostHasQueries || secs <= 0 || isViewportRefreshPaused || playing.isNotEmpty || !_autoRefreshActive) {
       return;
     }
     _periodicViewportTimer = Timer(Duration(seconds: secs), _onPeriodicViewportTick);
@@ -296,11 +296,11 @@ mixin _ServersModelLifecycle on _ServersModelBase {
 
   Future<void> _onPeriodicViewportTick() async {
     _periodicViewportTimer = null;
-    if (_disposed || !hostHasQueries || autoRefreshSeconds <= 0 || !_autoRefreshActive) {
+    if (_disposed || !hostHasQueries || autoRefreshSeconds <= 0 || playing.isNotEmpty || !_autoRefreshActive) {
       return;
     }
     try {
-      if (!isViewportRefreshPaused && tab == ServersTab.internet) {
+      if (!isViewportRefreshPaused && playing.isEmpty && tab == ServersTab.internet) {
         await refreshViewport(periodic: true, trigger: 'timer');
       }
     } finally {
@@ -494,6 +494,12 @@ mixin _ServersModelLifecycle on _ServersModelBase {
       _pauseVerdictExpiryTimer();
     } else if (!freezeOverlayNow && wasFrozen) {
       _resumeLiveOverlayExpiryAfterPause();
+    }
+    if (nowPlaying && !wasPlaying) {
+      _periodicViewportTimer?.cancel();
+      _periodicViewportTimer = null;
+    } else if (!nowPlaying && wasPlaying) {
+      _syncPeriodicViewportTimer();
     }
     if (nowPaused && !wasPaused) {
       if (_auto != null) {
