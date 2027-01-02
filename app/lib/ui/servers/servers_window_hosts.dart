@@ -48,7 +48,12 @@ class _SidebarHostState extends State<_SidebarHost> {
 
   String _computeSig() {
     final m = widget.model;
-    final sb = StringBuffer()..write(m.tab.index);
+    final sb = StringBuffer()
+      ..write(m.tab.index)
+      ..write('#')
+      ..write(m.activeSidebarGame)
+      ..write('#')
+      ..write(m.splitEuRegions ? '1' : '0');
     if (m.tab == ServersTab.internet) {
       for (final g in m.sidebarGames) {
         sb

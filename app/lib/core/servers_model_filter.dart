@@ -7,19 +7,20 @@ mixin _ServersModelFilter on _ServersModelBase {
   @override
   ServerFilter get filter {
     final (real, rawMod) = _ServersModelBase.realOf(game);
-    final wd = _wardogsPathOf(game);
+    final isWd = isWardogsGame;
+    final wdTier = isWd ? _wardogsTierFilterValue(fVersion) : '';
     final l4d2Official = l4d2OfficialFilterAvailable && fL4d2Official;
     final inet = l4d2Official ? _l4d2ClusterSource() : null;
     inet?._ensureStats(catalog: catalog, templates: _joinTemplates);
     return ServerFilter()
       ..game = tab == ServersTab.internet ? '' : real
-      ..mod = wd != null ? '' : rawMod
-      ..wardogsTier = wd?.$1 ?? ''
-      ..wardogsRegion = wd?.$2 ?? ''
+      ..mod = isWd ? '' : rawMod
+      ..wardogsTier = wdTier
+      ..wardogsRegion = ''
       ..name = fName
       // 05 L18a: behind Quick add the field filters no map
       ..map = quickAdd && classicBar ? '' : fMap
-      ..version = fVersion
+      ..version = wdTier.isNotEmpty ? '' : fVersion
       ..mode = fMode
       ..geoRegion = geoRegionFilterAvailable && !geoCountryFilterActive ? fGeoRegion : ''
       ..geoCountry = geoCountryFilterActive ? fGeoCountry : ''
@@ -694,10 +695,19 @@ mixin _ServersModelFilter on _ServersModelBase {
     final clientTokens = <String>[];
     var hasQuake2 = false;
     for (var i = 0; i < source.length; i++) {
-      final rec = source[i].rec;
+      final row = source[i];
+      final rec = row.rec;
       final isQ2 = rec.game == 'Quake 2' || rec.gameKey == 'quake2';
       if (isQ2) hasQuake2 = true;
-      final v = effectiveRecordVersion(rec);
+      var v = effectiveRecordVersion(rec);
+      if (v.isEmpty && isWardogsGame) {
+        final t = row.row.wardogsTier;
+        if (t == 'official') {
+          v = 'Official';
+        } else if (t == 'community') {
+          v = 'Community';
+        }
+      }
       if (v.isNotEmpty && seenRaw.add(isQ2 ? 'q2\u0000$v' : v)) {
         normalized.add(normalizeFilterVersion(v, catalog, game: isQ2 ? 'Quake 2' : ''));
       }
@@ -886,6 +896,7 @@ mixin _ServersModelFilter on _ServersModelBase {
     return !n.contains('-') && !n.contains('@') && !n.contains('player:') && n.contains(old.trim().toLowerCase());
   }
 
+  @override
   void setFilters({
     String? name,
     String? map,
@@ -1042,7 +1053,7 @@ mixin _ServersModelFilter on _ServersModelBase {
   }
 
   /// Filters that hide servers of the chosen game are set (05 L2a: Change filters gold).
-  bool get filtersNarrowing => filter.narrowing;
+  bool get filtersNarrowing => filter.narrowing || (isWardogsGame && fVersion.isNotEmpty);
 
   static String _shortGeoRegionLabel(String label) {
     final trimmed = label.trim();

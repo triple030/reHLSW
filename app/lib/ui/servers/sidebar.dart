@@ -367,7 +367,7 @@ class ServersSidebarState extends State<ServersSidebar> {
     final c = RehlswTheme.of(context);
     final m = RehlswTheme.metricsOf(context);
     final t = RehlswTheme.textOf(context);
-    final sel = _m.tab != ServersTab.lists && _m.game == g;
+    final sel = _m.tab != ServersTab.lists && _m.activeSidebarGame == g;
     final count = _m.countOf(g);
     final pin = _m.isPinned(g);
     final rowH = m.rowSidebar;
@@ -379,10 +379,7 @@ class ServersSidebarState extends State<ServersSidebar> {
       context,
       key: ValueKey<String>('game:$g'),
       selected: sel,
-      onTap: () {
-        _m.chooseGame(g);
-        _m.openOnly(g);
-      },
+      onTap: () => _m.selectSidebarGame(g),
       onSecondary: widget.onGameMenu == null ? null : (at) => widget.onGameMenu!(g, at),
       fold: children.isEmpty ? null : (open, () => _m.toggleOpen(g)),
       icon: GameIcon(_m.iconOf(g)),
@@ -460,7 +457,7 @@ class ServersSidebarState extends State<ServersSidebar> {
     }
     final out = <Widget>[];
     for (final entry in children) {
-      final sel = _m.tab != ServersTab.lists && _m.game == entry;
+      final sel = _m.tab != ServersTab.lists && _m.activeSidebarGame == entry;
       final count = _m.countOf(entry);
       final rootGame = _m.realName(entry);
       final grandChildren = _m.childrenOf(entry);
@@ -473,10 +470,7 @@ class ServersSidebarState extends State<ServersSidebar> {
           selected: sel,
           indent: 14.0 * depth,
           fold: grandChildren.isEmpty ? null : (open, () => _m.toggleOpen(entry)),
-          onTap: () {
-            _m.chooseGame(entry);
-            _m.openOnly(entry);
-          },
+          onTap: () => _m.selectSidebarGame(entry),
           onSecondary: widget.onGameMenu == null ? null : (at) => widget.onGameMenu!(rootGame, at),
           icon: flagCode.isNotEmpty
               ? Center(child: CountryFlag(code: flagCode, width: 15, height: 10))

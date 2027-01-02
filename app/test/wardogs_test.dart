@@ -662,19 +662,23 @@ void main() {
 
     const offNode = 'WARDOGS${sep}official';
     const commNode = 'WARDOGS${sep}community';
+    const commEu = 'WARDOGS${sep}community${sep}eu';
     const commEuWest = 'WARDOGS${sep}community${sep}eu-west';
     const commEuCentral = 'WARDOGS${sep}community${sep}eu-central';
     const offEuCentral = 'WARDOGS${sep}official${sep}eu-central';
+    const offEu = 'WARDOGS${sep}official${sep}eu';
+    const offNaEast = 'WARDOGS${sep}official${sep}na-east';
 
-    // Initially collapsed; counts and hierarchy match data
+    // Initially collapsed; counts and hierarchy match data (splitEuRegions defaults OFF -> EU collapsed)
     expect(key('fold:WARDOGS'), findsOneWidget);
     expect(key('game:$offNode'), findsNothing);
     expect(key('game:$commNode'), findsNothing);
     expect(m.countOf('WARDOGS'), '5');
     expect(m.countOf(offNode), '2');
     expect(m.countOf(commNode), '3');
-    expect(m.countOf(commEuWest), '2');
-    expect(m.countOf(commEuCentral), '1');
+    expect(m.countOf(commEu), '3');
+    expect(m.countOf(offEu), '1');
+    expect(m.countOf(offNaEast), '1');
 
     // Click WARDOGS -> expands level 1 tiers (Official before Community)
     await tester.tap(key('game:WARDOGS'));
@@ -686,29 +690,42 @@ void main() {
     expect(key('fold:$offNode'), findsOneWidget);
     expect(key('fold:$commNode'), findsOneWidget);
     expect(tester.getTopLeft(key('game:$commNode')).dy, greaterThan(tester.getTopLeft(key('game:$offNode')).dy));
-    expect(key('game:$commEuWest'), findsNothing);
+    expect(key('game:$commEu'), findsNothing);
     expect(m.view.length, 5);
     expect(m.filtersNarrowing, isFalse);
 
-    // Click Community -> filters table to 3 community servers and expands level 2 regions (EU West before EU Central)
+    // Click Community -> keeps base game == 'WARDOGS', syncs fVersion == 'Community', and expands collapsed EU node
     await tester.tap(key('game:$commNode'));
     await tester.pump();
-    expect(m.game, commNode);
+    expect(m.game, 'WARDOGS');
+    expect(m.fVersion, 'Community');
+    expect(m.fGeoRegion, '');
+    expect(m.activeSidebarGame, commNode);
     expect(m.isOpen('WARDOGS'), isTrue);
     expect(m.isOpen(commNode), isTrue);
     expect(m.isOpen(offNode), isFalse);
     expect(settings.get('games.open'), 'wardogs,wardogs/community');
-    expect(settings.get('srv.game.0'), commNode);
-    expect(key('game:$commEuWest'), findsOneWidget);
-    expect(key('game:$commEuCentral'), findsOneWidget);
+    expect(settings.get('srv.game.0'), 'WARDOGS');
+    expect(settings.get('srv.f.version'), 'Community');
+    expect(key('game:$commEu'), findsOneWidget);
+    expect(key('game:$commEuWest'), findsNothing);
     expect(key('game:$offEuCentral'), findsNothing);
-    expect(tester.getTopLeft(key('game:$commEuCentral')).dy, greaterThan(tester.getTopLeft(key('game:$commEuWest')).dy));
     expect(m.view.map((r) => r.rec.name).toSet(), {
       'Community EU West #1',
       'Community EU West #2',
       'Community EU Central #1',
     });
-    expect(m.filtersNarrowing, isFalse);
+    expect(m.filtersNarrowing, isTrue);
+
+    // Enable splitEuRegions -> sidebar and Region dropdown both split EU into EU West (2) and EU Central (1)
+    m.setSplitEuRegions(true);
+    await tester.pump();
+    expect(m.countOf(commEuWest), '2');
+    expect(m.countOf(commEuCentral), '1');
+    expect(key('game:$commEuWest'), findsOneWidget);
+    expect(key('game:$commEuCentral'), findsOneWidget);
+    expect(key('game:$commEu'), findsNothing);
+    expect(tester.getTopLeft(key('game:$commEuCentral')).dy, greaterThan(tester.getTopLeft(key('game:$commEuWest')).dy));
 
     // Check 2-level visual indentation (depth 2 > depth 1 > depth 0) and depth-2 region flags
     final xL0 = tester.getRect(find.descendant(of: key('game:WARDOGS'), matching: find.text('WARDOGS')).first).left;
@@ -731,24 +748,59 @@ void main() {
     expect(find.descendant(of: key('game:$commNode'), matching: find.byType(CountryFlag)), findsNothing);
     expect(find.textContaining('REG:'), findsNothing);
 
-    // Click EU West -> filters table to 2 community EU West servers and persists full ancestor chain
+    // Click EU West -> syncs fVersion == 'Community' and fGeoRegion == 'EU West', keeping game == 'WARDOGS'
     await tester.tap(key('game:$commEuWest'));
     await tester.pump();
-    expect(m.game, commEuWest);
-    expect(settings.get('srv.game.0'), commEuWest);
+    expect(m.game, 'WARDOGS');
+    expect(m.fVersion, 'Community');
+    expect(m.fGeoRegion, 'EU West');
+    expect(m.activeSidebarGame, commEuWest);
+    expect(settings.get('srv.game.0'), 'WARDOGS');
+    expect(settings.get('srv.f.version'), 'Community');
+    expect(settings.get('srv.f.geoRegion'), 'EU West');
     expect(settings.get('games.open'), 'wardogs,wardogs/community');
     expect(m.view.map((r) => r.rec.name).toList(), [
       'Community EU West #1',
       'Community EU West #2',
     ]);
-    expect(m.filtersNarrowing, isFalse);
+    expect(m.filtersNarrowing, isTrue);
+
+    // Unrelated filter (Map) is preserved when switching between WARDOGS tiers/regions in sidebar
+    m.setFilters(map: 'Ozeti');
+    await tester.pump();
+    await tester.tap(key('game:$commEuCentral'));
+    await tester.pump();
+    expect(m.fMap, 'Ozeti');
+    expect(m.fVersion, 'Community');
+    expect(m.fGeoRegion, 'EU Central');
+    expect(m.activeSidebarGame, commEuCentral);
+    m.setFilters(map: '');
+    await tester.tap(key('game:$commEuWest'));
+    await tester.pump();
+
+    // 2-way sync: changing bottom filter dropdowns updates sidebar active node without contradictions
+    m.setFilters(version: 'Official', geoRegion: 'NA East');
+    await tester.pump();
+    expect(m.activeSidebarGame, offNaEast);
+    expect(m.view.map((r) => r.rec.name).toList(), ['Official NA East #1']);
+
+    // Reset clears Tier/Region and returns activeSidebarGame to WARDOGS root
+    m.resetFilters();
+    await tester.pump();
+    expect(m.activeSidebarGame, 'WARDOGS');
+    expect(m.view.length, 5);
+
+    // Re-select Community > EU West before restart persistence test
+    await tester.tap(key('game:$commEuWest'));
+    await tester.pump();
 
     // Tab switch away and back keeps WARDOGS > Community > EU West selected and open
     m.setTab(ServersTab.lists);
     await tester.pump();
     m.setTab(ServersTab.internet);
     await tester.pump();
-    expect(m.game, commEuWest);
+    expect(m.game, 'WARDOGS');
+    expect(m.activeSidebarGame, commEuWest);
     expect(m.isOpen('WARDOGS'), isTrue);
     expect(m.isOpen(commNode), isTrue);
     expect(key('game:$commEuWest'), findsOneWidget);
@@ -772,7 +824,10 @@ void main() {
     await pumpApp(tester, m2, size: const Size(1280, 800));
     await tester.pump();
 
-    expect(m2.game, commEuWest);
+    expect(m2.game, 'WARDOGS');
+    expect(m2.fVersion, 'Community');
+    expect(m2.fGeoRegion, 'EU West');
+    expect(m2.activeSidebarGame, commEuWest);
     expect(m2.isOpen('WARDOGS'), isTrue);
     expect(m2.isOpen(commNode), isTrue);
     expect(key('game:$commNode'), findsOneWidget);
@@ -782,12 +837,20 @@ void main() {
       'Community EU West #2',
     ]);
 
+    // Turning splitEuRegions OFF collapses EU West to EU in both filter and sidebar while staying highlighted
+    m2.setSplitEuRegions(false);
+    await tester.pump();
+    expect(m2.fGeoRegion, 'EU');
+    expect(m2.activeSidebarGame, commEu);
+    expect(key('game:$commEu'), findsOneWidget);
+    expect(m2.view.length, 3);
+
     // Manual chevron collapse on level 1 hides level 2 regions while level 0 stays open
     await tester.tap(key('fold:$commNode'));
     await tester.pump();
     expect(m2.isOpen('WARDOGS'), isTrue);
     expect(m2.isOpen(commNode), isFalse);
-    expect(key('game:$commEuWest'), findsNothing);
+    expect(key('game:$commEu'), findsNothing);
     expect(key('game:$commNode'), findsOneWidget);
 
     // Accordion switch to Quake 3 Arena collapses WARDOGS and expands Q3 mods
@@ -812,6 +875,54 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     m2.dispose();
+  });
+
+  test('legacy srv.game.0 WARDOGS tier/region path migrates cleanly into base game + fVersion + fGeoRegion', () async {
+    const sep = ServersModel.modSep;
+    final wd = catalog.byKey('wardogs')!;
+    final wdRows = <ServerRecord>[
+      _wdRow('inst%7Co-euc-1', 'Official EU Central #1', players: 90, region: 'EU Central'),
+      _wdRow('id%7Cc-euw-1', 'Community EU West #1', players: 100, region: 'EU West'),
+      _wdRow('id%7Cc-euc-1', 'Community EU Central #1', players: 80, region: 'EU Central'),
+    ];
+    final settingsSplit = plat.Settings()
+      ..set('srv.game.0', 'WARDOGS${sep}community${sep}eu-west')
+      ..set('srv.splitEuRegions', '1');
+    final mSplit = ServersModel(
+      catalog: catalog,
+      net: FakeNet(internet: {wd.name: wdRows}),
+      settings: settingsSplit,
+      fs: plat.MemFs(),
+      userDir: '/user',
+    );
+    await mSplit.refreshAll();
+    expect(mSplit.game, 'WARDOGS');
+    expect(settingsSplit.get('srv.game.0'), 'WARDOGS');
+    expect(mSplit.fVersion, 'Community');
+    expect(mSplit.fGeoRegion, 'EU West');
+    expect(mSplit.activeSidebarGame, 'WARDOGS${sep}community${sep}eu-west');
+    expect(mSplit.view.map((r) => r.rec.name).toList(), ['Community EU West #1']);
+    mSplit.dispose();
+
+    // With splitEuRegions OFF, legacy eu-west migrates and collapses to EU
+    final settingsCollapsed = plat.Settings()
+      ..set('srv.game.0', 'WARDOGS${sep}community${sep}eu-west')
+      ..set('srv.splitEuRegions', '0');
+    final mCollapsed = ServersModel(
+      catalog: catalog,
+      net: FakeNet(internet: {wd.name: wdRows}),
+      settings: settingsCollapsed,
+      fs: plat.MemFs(),
+      userDir: '/user',
+    );
+    await mCollapsed.refreshAll();
+    expect(mCollapsed.game, 'WARDOGS');
+    expect(settingsCollapsed.get('srv.game.0'), 'WARDOGS');
+    expect(mCollapsed.fVersion, 'Community');
+    expect(mCollapsed.fGeoRegion, 'EU');
+    expect(mCollapsed.activeSidebarGame, 'WARDOGS${sep}community${sep}eu');
+    expect(mCollapsed.view.map((r) => r.rec.name).toSet(), {'Community EU West #1', 'Community EU Central #1'});
+    mCollapsed.dispose();
   });
 
   testWidgets('WARDOGS IP address column and Copy IP actions show and copy Join Code while Connect keeps join URL and other games keep ip:port', (tester) async {

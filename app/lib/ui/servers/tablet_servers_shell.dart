@@ -104,7 +104,7 @@ class _TabletServersShellState extends State<TabletServersShell> {
   @override
   void initState() {
     super.initState();
-    _lastDrawerGame = widget.model.game;
+    _lastDrawerGame = widget.model.activeSidebarGame;
     _lastDrawerList = widget.model.lists.current;
     widget.model.addListener(_watchDrawerSelection);
   }
@@ -114,7 +114,7 @@ class _TabletServersShellState extends State<TabletServersShell> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.model, widget.model)) {
       oldWidget.model.removeListener(_watchDrawerSelection);
-      _lastDrawerGame = widget.model.game;
+      _lastDrawerGame = widget.model.activeSidebarGame;
       _lastDrawerList = widget.model.lists.current;
       widget.model.addListener(_watchDrawerSelection);
     }
@@ -127,7 +127,7 @@ class _TabletServersShellState extends State<TabletServersShell> {
   }
 
   void _watchDrawerSelection() {
-    final g = widget.model.game;
+    final g = widget.model.activeSidebarGame;
     final l = widget.model.lists.current;
     if (_drawerOpen && (g != _lastDrawerGame || l != _lastDrawerList)) {
       _lastDrawerGame = g;

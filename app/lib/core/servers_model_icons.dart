@@ -57,6 +57,51 @@ mixin _ServersModelIcons on _ServersModelBase {
     return top.isEmpty ? const <String>[] : <String>[for (final e in top) e.key];
   }
 
+  /// Derived sidebar highlight entry: on WARDOGS Internet, mirrors `(game, fVersion, fGeoRegion)` so sidebar clicks
+  /// and bottom Filter bar dropdowns stay synchronized in both directions.
+  @override
+  String get activeSidebarGame {
+    if (!isWardogsGame || tab != ServersTab.internet) {
+      return game;
+    }
+    final real = _ServersModelBase.realOf(game).$1;
+    final tierLow = fVersion.trim().toLowerCase();
+    if (tierLow != 'official' && tierLow != 'community') {
+      return real;
+    }
+    final normGeo = _normalizeWardogsRegionLabel(fGeoRegion);
+    if (normGeo.isEmpty) {
+      return '$real${_ServersModelBase.modSep}$tierLow';
+    }
+    final regKey = wardogsRegionKeyOf(normGeo);
+    if (regKey.isEmpty) {
+      return '$real${_ServersModelBase.modSep}$tierLow';
+    }
+    return '$real${_ServersModelBase.modSep}$tierLow${_ServersModelBase.modSep}$regKey';
+  }
+
+  /// Aggregated WARDOGS region counts for [tier], collapsing EU sub-regions into `eu` when [splitEuRegions] is false.
+  Map<String, (int, int)> _wardogsVisibleRegionStats(GameList g, String tier) {
+    final raw = g._wardogsRegionStats[tier];
+    if (raw == null || raw.isEmpty) {
+      return const <String, (int, int)>{};
+    }
+    if (splitEuRegions) {
+      return raw;
+    }
+    final collapsed = <String, (int, int)>{};
+    for (final e in raw.entries) {
+      final normLabel = _normalizeWardogsRegionLabel(formatWardogsRegion(e.key));
+      final key = normLabel.isEmpty ? e.key : wardogsRegionKeyOf(normLabel);
+      if (key.isEmpty) continue;
+      final prev = collapsed[key];
+      collapsed[key] = prev == null
+          ? e.value
+          : (prev.$1 + e.value.$1, prev.$2 + e.value.$2);
+    }
+    return collapsed;
+  }
+
   /// Child sidebar entries under [entry]:
   /// normal games delegate to [modsOf]; `WARDOGS` lists available tiers (`official`, `community`);
   /// `WARDOGS\u001f<tier>` lists available regions (count desc, then label asc); leaf nodes return empty.
@@ -79,8 +124,8 @@ mixin _ServersModelIcons on _ServersModelBase {
             if (g._wardogsTierStats[tier] case final st? when shownCount(st) > 0) '$real${_ServersModelBase.modSep}$tier',
         ];
       }
-      final regions = g._wardogsRegionStats[wd.$1];
-      if (regions == null || regions.isEmpty) {
+      final regions = _wardogsVisibleRegionStats(g, wd.$1);
+      if (regions.isEmpty) {
         return const <String>[];
       }
       final list = regions.entries.where((e) => shownCount(e.value) > 0).toList()
@@ -262,7 +307,7 @@ mixin _ServersModelIcons on _ServersModelBase {
         return null;
       }
       g._ensureStats(catalog: catalog, templates: _joinTemplates);
-      final st = wd.$2.isEmpty ? g._wardogsTierStats[wd.$1] : g._wardogsRegionStats[wd.$1]?[wd.$2];
+      final st = wd.$2.isEmpty ? g._wardogsTierStats[wd.$1] : _wardogsVisibleRegionStats(g, wd.$1)[wd.$2];
       if (st == null) {
         return countPill(0, 0);
       }

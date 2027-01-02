@@ -1,5 +1,18 @@
 part of 'servers_model.dart';
 
+/// Normalizes a WARDOGS tier filter value (`'Official'`/`'Community'` -> `'official'`/`'community'`, else `''`).
+String _wardogsTierFilterValue(String raw) {
+  final low = raw.trim().toLowerCase();
+  return (low == 'official' || low == 'community') ? low : '';
+}
+
+/// Display label for a WARDOGS tier slug (`'official'` -> `'Official'`, `'community'` -> `'Community'`).
+String _wardogsTierDisplayLabel(String tier) => switch (tier.trim().toLowerCase()) {
+  'official' => 'Official',
+  'community' => 'Community',
+  _ => '',
+};
+
 /// Tab/game navigation, sidebar pinned/recent lists, and game picker choices for [ServersModel].
 mixin _ServersModelCatalog on _ServersModelBase {
   @override
@@ -155,15 +168,38 @@ mixin _ServersModelCatalog on _ServersModelBase {
     return v?.$1 ?? d?.name ?? '';
   }
 
+  /// Selects a sidebar game/mod/WARDOGS entry: for WARDOGS nodes, keeps `game == 'WARDOGS'` and syncs
+  /// Tier -> [fVersion] and Region -> [fGeoRegion] while preserving unrelated filters when already on WARDOGS.
+  @override
+  void selectSidebarGame(String entry) {
+    final wd = _wardogsPathOf(entry);
+    if (wd != null) {
+      final real = _ServersModelBase.realOf(entry).$1;
+      final tierLabel = _wardogsTierDisplayLabel(wd.$1);
+      final regionLabel = wd.$2.isEmpty ? '' : _normalizeWardogsRegionLabel(formatWardogsRegion(wd.$2));
+      if (!isWardogsGame || _ServersModelBase.realOf(game).$1 != real) {
+        chooseGame(real);
+      }
+      setFilters(version: tierLabel, geoRegion: regionLabel);
+      openOnly(entry);
+      return;
+    }
+    chooseGame(entry);
+    openOnly(entry);
+  }
+
   /// Chooses a game (L14): another game clears Version, Mode, Map and Name; Internet shows the cache or scans.
   @override
   void chooseGame(String name) {
-    final real = chosenNameOf(name);
-    if (real == null) {
+    final rawChosen = chosenNameOf(name);
+    if (rawChosen == null) {
       return;
     }
+    final wd = _wardogsPathOf(rawChosen);
+    final wdHasSub = wd != null && wd.$1.isNotEmpty;
+    final real = wdHasSub ? _ServersModelBase.realOf(rawChosen).$1 : rawChosen;
     final sw = DebugLog.enabled ? (Stopwatch()..start()) : null;
-    final isMod = name.indexOf(_ServersModelBase.modSep) > 0;
+    final isMod = real.indexOf(_ServersModelBase.modSep) > 0;
     if (real != game) {
       _navRev++;
       _viewportGen++;
@@ -275,6 +311,17 @@ mixin _ServersModelCatalog on _ServersModelBase {
         final realGame = _ServersModelBase.realOf(real).$1;
         _loadDeferredGame(realGame);
         _touchInternet(realGame);
+      }
+    }
+    if (wdHasSub) {
+      final tierLabel = _wardogsTierDisplayLabel(wd.$1);
+      final regionLabel = wd.$2.isEmpty ? '' : _normalizeWardogsRegionLabel(formatWardogsRegion(wd.$2));
+      if (fVersion != tierLabel || fGeoRegion != regionLabel) {
+        fVersion = tierLabel;
+        fGeoRegion = regionLabel;
+        scrollResetGen++;
+        _versions = null;
+        _saveFilters();
       }
     }
     _viewRebuildReason = 'game';

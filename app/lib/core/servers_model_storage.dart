@@ -114,12 +114,27 @@ mixin _ServersModelStorage on _ServersModelBase {
   void _load() {
     final t = settings.getInt('srv.tab', -1);
     tab = ServersTab.values.firstWhere((x) => x.id == t && (hostHasLan || x != ServersTab.lan), orElse: () => ServersTab.internet);
+    var migratedWdTier = '';
+    var migratedWdRegion = '';
+    var migratedWdGame = false;
     for (final x in ServersTab.values) {
       final g = shownGameName(catalog, settings.get('srv.game.${x.id}'), '');
       // 08 G57a: a start never opens on a game the catalog does not know
       final chosen = g.isEmpty ? null : chosenNameOf(g);
       if (chosen != null && chosen.isNotEmpty) {
-        _game[x] = chosen;
+        final wd = _wardogsPathOf(chosen);
+        if (wd != null && wd.$1.isNotEmpty) {
+          final base = _ServersModelBase.realOf(chosen).$1;
+          _game[x] = base;
+          settings.set('srv.game.${x.id}', base);
+          migratedWdGame = true;
+          if (x == tab) {
+            migratedWdTier = wd.$1 == 'official' ? 'Official' : 'Community';
+            migratedWdRegion = wd.$2.isEmpty ? '' : formatWardogsRegion(wd.$2);
+          }
+        } else {
+          _game[x] = chosen;
+        }
       }
       final s = settings.get('srv.sel.${x.id}');
       _sel[x] = s.isEmpty ? null : s;
@@ -143,6 +158,14 @@ mixin _ServersModelStorage on _ServersModelBase {
     fMode = settings.get('srv.f.mode');
     fGeoRegion = settings.get('srv.f.geoRegion');
     fGeoCountry = settings.get('srv.f.geoCountry').trim();
+    if (migratedWdTier.isNotEmpty) {
+      if (fVersion.isEmpty) {
+        fVersion = migratedWdTier;
+      }
+      if (migratedWdRegion.isNotEmpty && fGeoRegion.isEmpty) {
+        fGeoRegion = migratedWdRegion;
+      }
+    }
     fLatency = settings.getInt('srv.f.latency', 0).clamp(0, 250);
     fMinPlayers = _parsePlayerBound(settings.get('srv.f.minPlayers'));
     fMaxPlayers = _parsePlayerBound(settings.get('srv.f.maxPlayers'));
@@ -204,7 +227,12 @@ mixin _ServersModelStorage on _ServersModelBase {
       fGeoCountry = '';
       fGeoRegion = _normalizeGeoRegion(fGeoRegion);
     }
-    _filtersKept = _filterValues();
+    if (migratedWdGame) {
+      _saveFilters();
+      _save();
+    } else {
+      _filtersKept = _filterValues();
+    }
     _loadCache();
   }
 

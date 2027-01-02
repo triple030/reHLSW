@@ -876,6 +876,7 @@ abstract class _ServersModelBase extends ChangeNotifier {
   bool get resetFiltersOnGameSwitch;
   bool Function(String host)? _activeGeoProbeFilter(GameDef d);
   String _normalizeGeoRegion(String raw);
+  String _normalizeWardogsRegionLabel(String raw);
   void _triggerGeoFilterViewportRefresh();
   void syncHideFakePlayers({bool persist = false});
   void syncGeoSettings({bool persist = true});
@@ -916,6 +917,30 @@ abstract class _ServersModelBase extends ChangeNotifier {
   GameList? get internetList;
   String? chosenNameOf(String name);
   void chooseGame(String name);
+  void selectSidebarGame(String entry);
+  String get activeSidebarGame;
+  void setFilters({
+    String? name,
+    String? map,
+    String? version,
+    String? mode,
+    String? geoRegion,
+    String? geoCountry,
+    int? latency,
+    int? minPlayers,
+    int? maxPlayers,
+    bool clearMinPlayers = false,
+    bool clearMaxPlayers = false,
+    bool? notFull,
+    bool? noPassword,
+    bool? noBots,
+    bool? wdLimitedGear,
+    bool? wdInfantryOnly,
+    bool? wdHardcore,
+    bool? l4d2Official,
+    bool? dead,
+    bool? fake,
+  });
   void catalogChanged();
   void used(String game);
   List<String> _keys(String setting);
