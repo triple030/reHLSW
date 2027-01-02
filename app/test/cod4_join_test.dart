@@ -151,4 +151,63 @@ void main() {
     jc.dispose();
     m.dispose();
   });
+
+  test('Games list shows detected CoD4 version (1.7, 1.8 Steam, CoD4X 21.8) instead of iw3mp.exe and updates on legacymode', () {
+    final fs = MemLibFs()
+      ..put(r'C:\Games\CoD4\iw3mp.exe', _pe17());
+    final cat = catalog;
+    final lib = Library(fs, '/lib');
+    final entry = LibraryEntry(id: '11111111-1111-1111-1111-111111111111')
+      ..title = 'Call of Duty 4'
+      ..gameKey = 'callofduty4'
+      ..exePath = r'C:\Games\CoD4\iw3mp.exe'
+      ..showVersion = true;
+    lib.entries.add(entry);
+    final appLib = AppLibrary(
+      cat,
+      lib,
+      fs: fs,
+      windows: true,
+      localAppDataPath: () => r'C:\Users\Alice\AppData\Local',
+    );
+
+    // 1. Stock 1.7 shows '1.7', never 'iw3mp.exe'.
+    appLib.detectVersions();
+    expect(lib.listRows().single.note, '1.7');
+
+    // 2. Installing CoD4X 21.8 refreshes note to 'CoD4X 21.8' even on non-forced detectVersions().
+    fs
+      ..put(r'C:\Games\CoD4\miles32.dll', const [0x4D, 0x5A])
+      ..put(r'C:\Games\CoD4\mss32.dll', latin1.encode('MZ...StartLauncher...'))
+      ..put(r'C:\Users\Alice\AppData\Local\CallofDuty4MW\bin\launcher.dll', const [0x4D, 0x5A])
+      ..put(r'C:\Users\Alice\AppData\Local\CallofDuty4MW\bin\cod4x_021\cod4x_021.dll', latin1.encode('MZ...CoD4 MP 21.8...'));
+    appLib.detectVersions();
+    expect(lib.listRows().single.note, 'CoD4X 21.8');
+
+    // 3. Adding +set legacymode 1 reverts displayed version back to '1.7'.
+    entry.launchOptions = '+set legacymode 1';
+    appLib.detectVersions();
+    expect(lib.listRows().single.note, '1.7');
+
+    // 4. Broken shim without miles32.dll is NOT install-eligible!
+    final brokenFs = MemLibFs()
+      ..put(r'C:\Games\CoD4\iw3mp.exe', _pe17())
+      ..put(r'C:\Games\CoD4\mss32.dll', latin1.encode('MZ...StartLauncher...'));
+    final brokenInfo = detectCod4Install(brokenFs, r'C:\Games\CoD4\iw3mp.exe', localAppData: r'C:\Users\Alice\AppData\Local');
+    expect(brokenInfo.hasAnyCod4xMssShim, isTrue);
+    expect(brokenInfo.isCod4xInstallEligible, isFalse);
+
+    // 5. Unknown iw3mp.exe with showVersion=true does not fall back to raw 'iw3mp.exe'.
+    final unkFs = MemLibFs()..put(r'C:\Games\CoD4\iw3mp.exe', const [0x4D, 0x5A, 0, 0]);
+    final unkLib = Library(unkFs, '/lib2');
+    unkLib.entries.add(
+      LibraryEntry(id: '22222222-2222-2222-2222-222222222222')
+        ..title = 'Call of Duty 4'
+        ..gameKey = 'callofduty4'
+        ..exePath = r'C:\Games\CoD4\iw3mp.exe'
+        ..showVersion = true,
+    );
+    AppLibrary(cat, unkLib, fs: unkFs, windows: true, localAppDataPath: () => '').detectVersions();
+    expect(unkLib.listRows().single.note, '');
+  });
 }

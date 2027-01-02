@@ -44,12 +44,29 @@ enum Cod4PbState {
   unverified,
 }
 
+/// Cached `%LOCALAPPDATA%\CallofDuty4MW` CoD4X binary inspection shared across CoD4 library entries.
+class Cod4AppDataInfo {
+  const Cod4AppDataInfo({
+    this.known = false,
+    this.hasLauncher = false,
+    this.maxProtocol = 0,
+    this.version = '',
+  });
+
+  final bool known;
+  final bool hasLauncher;
+  final int maxProtocol;
+  final String version;
+}
+
 /// Detected state of one local Call of Duty 4 installation.
 class Cod4InstallInfo {
   const Cod4InstallInfo({
     this.exeKind = Cod4ExeKind.unknown,
     this.exeVersion = '',
     this.hasCod4xShim = false,
+    this.hasCod4xMssShim,
+    this.hasMilesBackup = false,
     this.hasCod4xLauncher = false,
     this.cod4xMaxProtocol = 0,
     this.cod4xVersion = '',
@@ -62,6 +79,8 @@ class Cod4InstallInfo {
   final Cod4ExeKind exeKind;
   final String exeVersion;
   final bool hasCod4xShim;
+  final bool? hasCod4xMssShim;
+  final bool hasMilesBackup;
   final bool hasCod4xLauncher;
   final int cod4xMaxProtocol;
   final String cod4xVersion;
@@ -73,9 +92,23 @@ class Cod4InstallInfo {
   final Cod4PbState gamePbState;
   final Cod4PbState localAppDataPbState;
 
+  /// True when `mss32.dll` contains CoD4X shim markers regardless of whether `miles32.dll` exists.
+  bool get hasAnyCod4xMssShim => hasCod4xMssShim ?? hasCod4xShim;
+
   /// True when CoD4X is installed and active for this launch (shim + AppData payload when known, and not suppressed by `legacymode 1`).
   bool get cod4xActive =>
       hasCod4xShim && !legacyModeSet && (!appDataKnown || hasCod4xLauncher || cod4xMaxProtocol >= 16);
+
+  /// Human-readable version badge for the Games window (e.g. `CoD4X 21.8`, `1.7`, `1.8 Steam`, `1.6`, or `''`).
+  String get displayVersion {
+    if (cod4xActive) {
+      return cod4xVersion.isNotEmpty ? 'CoD4X $cod4xVersion' : 'CoD4X';
+    }
+    if (exeKind == Cod4ExeKind.steam18) {
+      return '1.8 Steam';
+    }
+    return exeVersion;
+  }
 
   /// True when an outdated 2007 `pbcl.dll` in `%LOCALAPPDATA%\PunkBuster\COD4\pb` overrides game PB files.
   bool get hasPbConflict => appDataKnown && localAppDataPbState == Cod4PbState.outdated2007;
@@ -95,8 +128,9 @@ class Cod4InstallInfo {
           (gamePbState == Cod4PbState.missing || gamePbState == Cod4PbState.outdated2007));
 
   /// True when this installation is eligible for the Stage 5 1-click CoD4X overlay installer.
+  /// Rejects broken shims (CoD4X `mss32.dll` without `miles32.dll`) so stock backup is never overwritten with a shim.
   bool get isCod4xInstallEligible =>
-      (exeKind == Cod4ExeKind.retail17 || exeKind == Cod4ExeKind.steam18) && !hasCod4xShim;
+      (exeKind == Cod4ExeKind.retail17 || exeKind == Cod4ExeKind.steam18) && !hasAnyCod4xMssShim;
 }
 
 final RegExp _cod4VersionProtoRx = RegExp(r'(?:^|\()P(\d+)\)?$');
@@ -290,61 +324,75 @@ Cod4PbState inspectCod4PbDll(LibFs fs, String pbclPath) {
   return Cod4PbState.unverified;
 }
 
-bool _hasCod4xShimInDir(LibFs fs, String cod4Dir) {
-  if (cod4Dir.isEmpty) return false;
-  if (!fs.exists(pjoin(cod4Dir, 'miles32.dll'))) return false;
-  final mss = fs.head(pjoin(cod4Dir, 'mss32.dll'), 512 * 1024);
+/// True when [dllPath] contains known CoD4X `mss32.dll` shim ASCII markers.
+bool hasCod4xShimMarkers(LibFs fs, String dllPath) {
+  if (dllPath.trim().isEmpty) return false;
+  final mss = fs.head(dllPath, 512 * 1024);
   if (mss == null || mss.isEmpty) return false;
   final text = latin1.decode(mss);
   return _cod4xShimMarkers.any(text.contains);
 }
 
-/// Inspects a local Call of Duty 4 installation (iw3mp.exe version, CoD4X shim/AppData payload, and both PunkBuster paths).
+/// Inspects shared `%LOCALAPPDATA%\CallofDuty4MW\bin` once so callers scanning multiple CoD4 entries can reuse it.
+Cod4AppDataInfo inspectCod4AppData(LibFs fs, String localAppData) {
+  final cleanLocal = localAppData.trim();
+  if (cleanLocal.isEmpty) return const Cod4AppDataInfo();
+  final cod4xBin = pjoin(pjoin(cleanLocal, 'CallofDuty4MW'), 'bin');
+  final hasLauncher = fs.exists(pjoin(cod4xBin, 'launcher.dll'));
+  var maxProto = 0;
+  var cod4xVer = '';
+  String? bestDll;
+  for (final sub in fs.dirs(cod4xBin)) {
+    final m = _cod4xDirRx.firstMatch(sub);
+    if (m == null) continue;
+    final digits = m.group(1)!;
+    final proto = int.tryParse(digits) ?? 0;
+    if (proto <= 0) continue;
+    final dll = pjoin(pjoin(cod4xBin, sub), 'cod4x_$digits.dll');
+    if (fs.exists(dll) && proto > maxProto) {
+      maxProto = proto;
+      bestDll = dll;
+    }
+  }
+  if (bestDll != null) {
+    final head = fs.head(bestDll, 4 * 1024 * 1024);
+    if (head != null) {
+      final m = _cod4xVersionRx.firstMatch(latin1.decode(head));
+      if (m != null) cod4xVer = m.group(1)!;
+    }
+  }
+  return Cod4AppDataInfo(
+    known: true,
+    hasLauncher: hasLauncher,
+    maxProtocol: maxProto,
+    version: cod4xVer,
+  );
+}
+
+/// Inspects a local Call of Duty 4 installation (iw3mp.exe version, CoD4X shim/AppData payload, and optional PunkBuster paths).
 Cod4InstallInfo detectCod4Install(
   LibFs fs,
   String exePath, {
   String localAppData = '',
   String launchOptions = '',
+  bool inspectPb = true,
+  Cod4AppDataInfo? cachedAppData,
 }) {
   final cleanExe = exePath.trim();
   if (cleanExe.isEmpty) return const Cod4InstallInfo();
   final cod4Dir = pdir(cleanExe);
   final (exeKind, exeVersion) = inspectCod4ExeVersion(fs, cleanExe);
-  final hasShim = _hasCod4xShimInDir(fs, cod4Dir);
+  final hasMiles = cod4Dir.isNotEmpty && fs.exists(pjoin(cod4Dir, 'miles32.dll'));
+  final hasMssShim = cod4Dir.isNotEmpty && hasCod4xShimMarkers(fs, pjoin(cod4Dir, 'mss32.dll'));
+  final hasShim = hasMiles && hasMssShim;
 
-  var hasLauncher = false;
-  var maxProto = 0;
-  var cod4xVer = '';
-  final cleanLocal = localAppData.trim();
-  if (cleanLocal.isNotEmpty) {
-    final cod4xBin = pjoin(pjoin(cleanLocal, 'CallofDuty4MW'), 'bin');
-    hasLauncher = fs.exists(pjoin(cod4xBin, 'launcher.dll'));
-    String? bestDll;
-    for (final sub in fs.dirs(cod4xBin)) {
-      final m = _cod4xDirRx.firstMatch(sub);
-      if (m == null) continue;
-      final digits = m.group(1)!;
-      final proto = int.tryParse(digits) ?? 0;
-      if (proto <= 0) continue;
-      final dll = pjoin(pjoin(cod4xBin, sub), 'cod4x_$digits.dll');
-      if (fs.exists(dll) && proto > maxProto) {
-        maxProto = proto;
-        bestDll = dll;
-      }
-    }
-    if (bestDll != null) {
-      final head = fs.head(bestDll, 4 * 1024 * 1024);
-      if (head != null) {
-        final m = _cod4xVersionRx.firstMatch(latin1.decode(head));
-        if (m != null) cod4xVer = m.group(1)!;
-      }
-    }
-  }
+  final appData = cachedAppData ?? inspectCod4AppData(fs, localAppData);
 
-  final gamePb = cod4Dir.isEmpty
+  final gamePb = (!inspectPb || cod4Dir.isEmpty)
       ? Cod4PbState.missing
       : inspectCod4PbDll(fs, pjoin(pjoin(cod4Dir, 'pb'), 'pbcl.dll'));
-  final appDataPb = cleanLocal.isEmpty
+  final cleanLocal = localAppData.trim();
+  final appDataPb = (!inspectPb || cleanLocal.isEmpty)
       ? Cod4PbState.missing
       : inspectCod4PbDll(fs, pjoin(pjoin(pjoin(cleanLocal, 'PunkBuster'), 'COD4'), pjoin('pb', 'pbcl.dll')));
 
@@ -352,11 +400,13 @@ Cod4InstallInfo detectCod4Install(
     exeKind: exeKind,
     exeVersion: exeVersion,
     hasCod4xShim: hasShim,
-    hasCod4xLauncher: hasLauncher,
-    cod4xMaxProtocol: maxProto,
-    cod4xVersion: cod4xVer,
+    hasCod4xMssShim: hasMssShim,
+    hasMilesBackup: hasMiles,
+    hasCod4xLauncher: appData.hasLauncher,
+    cod4xMaxProtocol: appData.maxProtocol,
+    cod4xVersion: appData.version,
     legacyModeSet: hasCod4LegacyMode(launchOptions),
-    appDataKnown: cleanLocal.isNotEmpty,
+    appDataKnown: appData.known,
     gamePbState: gamePb,
     localAppDataPbState: appDataPb,
   );

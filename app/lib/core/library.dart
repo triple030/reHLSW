@@ -117,6 +117,7 @@ class AppLibrary {
     int Function()? nowMs,
     this.windows,
     this.home,
+    this.localAppDataPath,
   }) : fs = fs ?? const IoLibFs(),
        transport = transport ?? CheckRun.current.downloads(IoDownloadTransport()),
        nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch) {
@@ -125,6 +126,34 @@ class AppLibrary {
 
   final bool? windows;
   final String? home;
+
+  /// Optional override for Windows `%LOCALAPPDATA%` path used by CoD4 version detection (tests).
+  final String? Function()? localAppDataPath;
+
+  String get _localAppData {
+    final override = localAppDataPath?.call();
+    if (override != null) return override;
+    final win = windows ?? Platform.isWindows;
+    return win ? (Platform.environment['LOCALAPPDATA'] ?? '') : '';
+  }
+
+  String _detectEntryBuildVersion(LibraryEntry e, {Cod4AppDataInfo? cod4AppData}) {
+    final exe = e.exePath.trim();
+    if (exe.isEmpty || exe.startsWith(r'\\') || exe.startsWith('//')) {
+      return '';
+    }
+    if (e.gameKey == 'callofduty4') {
+      return detectCod4Install(
+        fs,
+        exe,
+        localAppData: _localAppData,
+        launchOptions: '${e.launchOptions} ${e.joinExtra}',
+        inspectPb: false,
+        cachedAppData: cod4AppData,
+      ).displayVersion;
+    }
+    return versions.detectAny(e.gameKey, exe);
+  }
 
   /// HTTP of the downloads and release facts (a fake in tests; never real files in tests).
   final DownloadTransport transport;
@@ -648,7 +677,7 @@ class AppLibrary {
           if (inferred.isNotEmpty) {
             candidate.clientName = inferred;
           }
-          candidate.buildVersion = versions.detectAny(candidate.gameKey, candidate.exePath);
+          candidate.buildVersion = _detectEntryBuildVersion(candidate);
         }
         if (t.def.key == 'halflife_steam') {
           lib.entries.removeWhere(
@@ -729,11 +758,12 @@ class AppLibrary {
     return false;
   }
 
-  /// Detects build versions (UT99, UT2004, Quake 3, TeamSpeak 3, plus PE FileVersion fallback) and refreshes
-  /// structured [LibraryEntry.modVersion] for local GoldSrc/Sven Co-op/Quake 3 mods missing one.
+  /// Detects build versions (UT99, UT2004, Quake 3, Call of Duty 4 / CoD4X, TeamSpeak 3, plus PE FileVersion fallback)
+  /// and refreshes structured [LibraryEntry.modVersion] for local GoldSrc/Sven Co-op/Quake 3 mods missing one.
   int detectVersions({bool force = false}) {
     var changed = 0;
     GameFinder? finder;
+    Cod4AppDataInfo? cod4AppData;
     for (final e in lib.entries) {
       if (e.exePath.isEmpty) {
         continue;
@@ -744,16 +774,22 @@ class AppLibrary {
           changed++;
         }
       }
-      if (!force && e.buildVersion != null && e.buildVersion!.isNotEmpty) {
-        continue;
+      final isCod4 = e.gameKey == 'callofduty4';
+      if (!isCod4) {
+        if (!force && e.buildVersion != null && e.buildVersion!.isNotEmpty) {
+          continue;
+        }
+        if (!force && e.buildVersion != null && !GameVersions.has(e.gameKey)) {
+          continue;
+        }
+      } else {
+        cod4AppData ??= inspectCod4AppData(fs, _localAppData);
       }
-      if (!force && e.buildVersion != null && !GameVersions.has(e.gameKey)) {
-        continue;
-      }
-      final v = versions.detectAny(e.gameKey, e.exePath);
-      if (v != (e.buildVersion ?? '')) {
+      final prev = e.buildVersion;
+      final v = _detectEntryBuildVersion(e, cod4AppData: isCod4 ? cod4AppData : null);
+      if (v != (prev ?? '')) {
         e.buildVersion = v;
-        if (v.isNotEmpty) {
+        if (v.isNotEmpty || (prev != null && prev.isNotEmpty)) {
           changed++;
         }
       } else {
@@ -1409,7 +1445,7 @@ class AppLibrary {
     for (final e in l) {
       lib.undismissEntry(e);
       if (e.exePath.isNotEmpty && e.clientName.isEmpty) {
-        e.buildVersion = versions.detectAny(e.gameKey, e.exePath);
+        e.buildVersion = _detectEntryBuildVersion(e);
       }
     }
     lib.entries.addAll(l);

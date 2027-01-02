@@ -591,7 +591,8 @@ class Library {
     }
     final build = (g.buildVersion ?? '').trim();
     final buildOk = build.isNotEmpty && !isRedundantTitleVersion(shownName, build);
-    if (!steam && !xash && buildOk && !isMod) {
+    final cod4SteamBuild = g.gameKey == 'callofduty4' && g.exePath.trim().isNotEmpty;
+    if ((!steam || cod4SteamBuild) && !xash && buildOk && !isMod) {
       return g.goldVersion.isNotEmpty ? (g.gameKey == 'halflife_won' ? 'WON ${g.goldVersion}' : g.goldVersion) : build;
     }
     final m = versionTailRx.firstMatch(titleOf(g)) ?? versionTailRx.firstMatch(g.title);
@@ -619,7 +620,7 @@ class Library {
       }
       return 'Xash3D FWGS';
     }
-    if (!steam && buildOk) return build;
+    if ((!steam || cod4SteamBuild) && buildOk) return build;
     if (steam) return 'Steam';
     final base = isMod ? baseOf(g) : null;
     if (base != null) {
@@ -633,7 +634,7 @@ class Library {
     if (g.showVersion == true && g.clientRelease.isNotEmpty && !isRedundantTitleVersion(shownName, g.clientRelease)) return g.clientRelease;
     final exe = pname(g.exePath);
     final exeDiffers = {for (final o in same) pname(o.exePath).toLowerCase()}.length > 1;
-    if (exe.isNotEmpty && (exeDiffers || g.showVersion == true)) return exe;
+    if (exe.isNotEmpty && (exeDiffers || (g.showVersion == true && g.gameKey != 'callofduty4'))) return exe;
     if (g.showVersion == true) {
       if (g.clientName.isNotEmpty) return g.clientName;
       final l = (g.launcher ?? '').trim().toLowerCase();
@@ -663,7 +664,8 @@ class Library {
     if (g.goldVersion.isNotEmpty) return retail ? '${g.goldVersion} retail' : g.goldVersion;
     if (listed.isNotEmpty) return listed;
     final build = (g.buildVersion ?? '').trim();
-    if (!steam && !isXash3DEntry(g) && build.isNotEmpty && !isRedundantTitleVersion(shownName, build)) {
+    final cod4SteamBuild = g.gameKey == 'callofduty4' && g.exePath.trim().isNotEmpty;
+    if ((!steam || cod4SteamBuild) && !isXash3DEntry(g) && build.isNotEmpty && !isRedundantTitleVersion(shownName, build)) {
       return retail ? '$build retail' : build;
     }
     if (tail != null) return retail ? '${tail.group(2)} retail' : tail.group(2)!;
