@@ -35,6 +35,7 @@ void main() {
     final r = ListRow(rec('MTA', '198.51.100.7', 22003, game: 'Multi Theft Auto'), query: const Endpoint('198.51.100.7', 22003));
     expect(JoinController.noteOf(const JoinOutcome('url', 'mtasa://198.51.100.7:22003'), r), 'Opened Multi Theft Auto for 198.51.100.7:22003');
     expect(JoinController.noteOf(const JoinOutcome('steam', 'steam://store/440'), r), 'Opened the Steam store for 198.51.100.7:22003');
+    expect(JoinController.noteOf(const JoinOutcome('steam', 'steam_store'), r), 'Opened in Steam.');
     expect(JoinController.noteOf(const JoinOutcome('steam', 'install'), r), 'Opened in Steam.');
     expect(JoinController.noteOf(const JoinOutcome('steam', 'steam://install/550'), r), 'Opened in Steam.');
 

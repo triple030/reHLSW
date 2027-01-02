@@ -437,15 +437,34 @@ List<String> arma3LauncherArgs(String host, int port) => <String>[
 
 final RegExp webPageRx = RegExp(r'^https://[A-Za-z0-9][A-Za-z0-9.\-]{0,100}(/[A-Za-z0-9._~%/\-+?=&#]{0,200})?$');
 
-/// The page or Steam action where the user gets a missing game: its own https download page, else Install in Steam
-/// when [hasSteam] is true, else its Steam store page; null = nothing.
+/// Known delisted Steam AppIDs without an active store page, where `steam://install/<app>` is still
+/// the direct Steam client action for owners.
+const Set<int> delistedSteamApps = <int>{
+  2780, // ARMA: Combat Operations
+  13200, // Unreal II: The Awakening
+  13210, // Unreal Tournament 3
+  13230, // Unreal Tournament 2004
+  13240, // Unreal Tournament GOTY
+  13250, // Unreal Gold
+  24960, // Battlefield: Bad Company 2
+  4465480, // Counter-Strike: Global Offensive Legacy
+};
+
+bool isDelistedSteamApp(int appId) => delistedSteamApps.contains(appId);
+
+/// The page or Steam action where the user gets a missing game: its own https download page, else Open in Steam
+/// (`steam://store/<app>`) when [hasSteam] is true (or Install in Steam for delisted Steam apps), else its web
+/// Steam store page; null = nothing.
 (String, String)? getGameLink(GameDef? d, {bool hasSteam = false}) {
   if (d == null) return null;
   if (d.download != null && d.download!.isNotEmpty && webPageRx.hasMatch(d.download!)) return ('Download Client', d.download!);
   if (d.steamApp > 0) {
-    return hasSteam
-        ? ('Install in Steam', 'steam://install/${d.steamApp}')
-        : ('Steam Store', 'https://store.steampowered.com/app/${d.steamApp}/');
+    if (hasSteam) {
+      return isDelistedSteamApp(d.steamApp)
+          ? ('Install in Steam', 'steam://install/${d.steamApp}')
+          : ('Open in Steam', 'steam://store/${d.steamApp}');
+    }
+    return ('Steam Store', 'https://store.steampowered.com/app/${d.steamApp}/');
   }
   return null;
 }

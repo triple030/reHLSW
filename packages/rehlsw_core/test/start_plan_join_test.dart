@@ -1179,15 +1179,17 @@ void main() {
       expect(vrPlan.url, startsWith('steam://run/1604030//connect='));
     });
 
-    test('Install in Steam (steam://install) vs Steam Store (https) in Path A, Path B, delisted AppIDs, and precedence', () async {
+    test('Open in Steam (steam://store) vs Install in Steam (delisted) vs Steam Store (https) in Path A, Path B, and precedence', () async {
+      expect(steamUrlRx.hasMatch('steam://store/550'), isTrue);
       expect(steamUrlRx.hasMatch('steam://install/550'), isTrue);
       expect(steamUrlRx.hasMatch('steam://install/4465480'), isTrue);
       expect(steamUrlRx.hasMatch('steam://install/13210'), isTrue);
+      expect(steamUrlRx.hasMatch('steam://store/abc'), isFalse);
       expect(steamUrlRx.hasMatch('steam://install/abc'), isFalse);
 
-      // Path A (_steamOrExe): Steam client present -> Install in Steam -> steam://install/550, no History.
+      // Path A (_steamOrExe): Steam client present on active store game -> Open in Steam -> steam://store/550, no History.
       final clock1 = FakeClock();
-      final ui1 = ScriptUi()..answer = (t, b) => b.contains('Install in Steam') ? 'Install in Steam' : 'Cancel';
+      final ui1 = ScriptUi()..answer = (t, b) => b.contains('Open in Steam') ? 'Open in Steam' : 'Cancel';
       final launcher1 = FakeLauncher();
       final history1 = History();
       final flow1 = JoinFlow(
@@ -1207,8 +1209,8 @@ void main() {
         () => flow1.connect(const JoinRow(host: '198.51.100.55', port: 27015, game: 'Left 4 Dead 2'), force: true, asked: true),
       );
       expect(out1.kind, 'steam');
-      expect(out1.detail, 'install');
-      expect(launcher1.opened.single, 'steam://install/550');
+      expect(out1.detail, 'steam_store');
+      expect(launcher1.opened.single, 'steam://store/550');
       expect(history1.all, isEmpty);
 
       // Path A (_steamOrExe): Steam client absent -> Steam Store -> https://store.steampowered.com/app/550/, no History.
@@ -1237,18 +1239,50 @@ void main() {
       expect(launcher2.opened.single, 'https://store.steampowered.com/app/550/');
       expect(history2.all, isEmpty);
 
-      // Path B (gameRequired / getGameLink): Steam present vs absent, delisted AppIDs, and download/client precedence.
+      // Path A (_steamOrExe): delisted Steam app with Steam client present keeps Install in Steam (steam://install/<app>).
+      final csgoLegacy = c.byKey('counterstrike_go');
+      if (csgoLegacy != null) {
+        final clockDel = FakeClock();
+        final uiDel = ScriptUi()..answer = (t, b) => b.contains('Install in Steam') ? 'Install in Steam' : 'Cancel';
+        final launcherDel = FakeLauncher();
+        final historyDel = History();
+        final flowDel = JoinFlow(
+          catalog: c,
+          clock: clockDel,
+          ui: uiDel,
+          launcher: launcherDel,
+          passwords: SavedPasswords(MemStore()),
+          settings: const <String, String>{},
+          history: historyDel,
+          log: JoinLog(),
+          quick: (r) async => null,
+          steamInstalled: (_) => false,
+          hasSteamClient: () => true,
+        );
+        final outDel = await clockDel.run(
+          () => flowDel.connect(JoinRow(host: '198.51.100.56', port: 27015, game: csgoLegacy.name), force: true, asked: true),
+        );
+        expect(outDel.kind, 'steam');
+        expect(outDel.detail, 'install');
+        expect(launcherDel.opened.single, 'steam://install/4465480');
+        expect(historyDel.all, isEmpty);
+      }
+
+      // Path B (gameRequired / getGameLink): active Steam game uses Open in Steam (steam://store) when Steam is present.
       final cod4 = c.byKey('callofduty4')!;
       final cod4Steam = gameRequired(cod4.name, cod4, hasSteam: true);
-      expect((cod4Steam.second, cod4Steam.secondUrl), ('Install in Steam', 'steam://install/${cod4.steamApp}'));
+      expect((cod4Steam.second, cod4Steam.secondUrl), ('Open in Steam', 'steam://store/${cod4.steamApp}'));
       final cod4NoSteam = gameRequired(cod4.name, cod4, hasSteam: false);
       expect((cod4NoSteam.second, cod4NoSteam.secondUrl), ('Steam Store', 'https://store.steampowered.com/app/${cod4.steamApp}/'));
 
-      // Delisted AppIDs (4465480 CS:GO Legacy, 13210 UT3) use steam://install/<app> when Steam is present.
-      const delistedCsgo = GameDef(key: 'csgo_legacy', name: 'CS:GO Legacy', family: 'goldsrc', steamApp: 4465480);
-      const delistedUt3 = GameDef(key: 'ut3', name: 'Unreal Tournament 3', family: 'ut', steamApp: 13210);
-      expect(getGameLink(delistedCsgo, hasSteam: true), ('Install in Steam', 'steam://install/4465480'));
-      expect(getGameLink(delistedUt3, hasSteam: true), ('Install in Steam', 'steam://install/13210'));
+      // Delisted AppIDs (4465480 CS:GO Legacy, 13210 UT3, 24960 BC2, 13200 Unreal II, 2780 Arma 1) keep steam://install/<app>.
+      for (final appId in const [4465480, 13210, 13200, 24960, 2780]) {
+        final delisted = GameDef(key: 'delisted_$appId', name: 'Delisted $appId', family: 'ut', steamApp: appId);
+        expect(getGameLink(delisted, hasSteam: true), ('Install in Steam', 'steam://install/$appId'), reason: 'appId=$appId');
+      }
+      // Rune Classic (210950) is still on the global Steam Store and uses Open in Steam (steam://store/210950).
+      const runeClassic = GameDef(key: 'rune', name: 'Rune Classic', family: 'ut', steamApp: 210950);
+      expect(getGameLink(runeClassic, hasSteam: true), ('Open in Steam', 'steam://store/210950'));
 
       // Precedence: d.download beats d.steamApp even when hasSteam is true.
       for (final key in const ['ut99', 'ut2004', 'unreal']) {

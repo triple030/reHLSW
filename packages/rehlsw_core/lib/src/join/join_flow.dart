@@ -507,7 +507,12 @@ class JoinFlow {
     // J16: History and Recent hold the servers a start was made for, never a join that ended at a question
     final out = await _start(r, password, armaArg, pick, chosen, launcherDirect: launcherDirect, isStale: isStale);
     final started = const {'started', 'url', 'launcher'}.contains(out.kind) ||
-        (out.kind == 'steam' && out.detail != 'store' && out.detail != 'install');
+        (out.kind == 'steam' &&
+            out.detail != 'store' &&
+            out.detail != 'steam_store' &&
+            out.detail != 'install' &&
+            !out.detail.startsWith('steam://store/') &&
+            !out.detail.startsWith('steam://install/'));
     if (started) history.record(r.game, r.host, r.port, r.qport, r.title);
     return out;
   }
@@ -670,15 +675,21 @@ class JoinFlow {
     if (gdef != null && gdef.steamApp > 0 && !(steamInstalled?.call(gdef.steamApp) ?? false)) {
       final hasSteam = hasSteamClient?.call() ?? false;
       if (hasSteam) {
+        final delisted = isDelistedSteamApp(gdef.steamApp);
+        final actionLabel = delisted ? 'Install in Steam' : 'Open in Steam';
+        final prompt = delisted
+            ? '${gdef.name} is not installed in Steam. Install it via Steam or choose the game executable.'
+            : '${gdef.name} is not installed in Steam. Open it in Steam or choose the game executable.';
         final b = await ui.ask(
           'Not installed',
-          '${gdef.name} is not installed in Steam. Install it via Steam or choose the game executable.',
-          const ['Install in Steam', chooseExecutable, 'Cancel'],
+          prompt,
+          [actionLabel, chooseExecutable, 'Cancel'],
         );
         if (stale()) return const JoinOutcome('cancel');
-        if (b == 'Install in Steam') {
-          final e = await launcher.open('steam://install/${gdef.steamApp}');
-          return e == null ? const JoinOutcome('steam', 'install') : JoinOutcome('failed', e);
+        if (b == actionLabel) {
+          final url = delisted ? 'steam://install/${gdef.steamApp}' : 'steam://store/${gdef.steamApp}';
+          final e = await launcher.open(url);
+          return e == null ? JoinOutcome('steam', delisted ? 'install' : 'steam_store') : JoinOutcome('failed', e);
         }
         return b == 'Cancel' ? const JoinOutcome('cancel') : _pickExe(r, pw);
       }

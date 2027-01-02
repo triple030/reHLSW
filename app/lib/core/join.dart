@@ -355,16 +355,17 @@ class IoProcessLauncher implements PidLauncher {
         parentEnv: parentEnvironment,
         isLinux: _isLinux,
       );
-      final isSteamInstall = u.scheme.toLowerCase() == 'steam' && u.host.toLowerCase() == 'install';
+      final isSteamClientAction =
+          u.scheme.toLowerCase() == 'steam' && (u.host.toLowerCase() == 'install' || u.host.toLowerCase() == 'store');
       final p = await _startProcess(
         posixTool('xdg-open', candidates: const <String>['/usr/bin/xdg-open', '/bin/xdg-open']),
         [url],
         environment: childEnv.environment,
         includeParentEnvironment: childEnv.includeParentEnvironment,
         runInShell: false,
-        mode: isSteamInstall ? ProcessStartMode.normal : ProcessStartMode.detached,
+        mode: isSteamClientAction ? ProcessStartMode.normal : ProcessStartMode.detached,
       );
-      if (isSteamInstall) {
+      if (isSteamClientAction) {
         try {
           unawaited(p.stdout.drain<void>().catchError((Object _) {}));
           unawaited(p.stderr.drain<void>().catchError((Object _) {}));
@@ -1059,6 +1060,7 @@ class JoinController {
   static bool _isSteamNonLaunch(JoinOutcome o) =>
       o.kind == 'steam' &&
       (o.detail == 'store' ||
+          o.detail == 'steam_store' ||
           o.detail.startsWith('steam://store') ||
           o.detail == 'install' ||
           o.detail.startsWith('steam://install'));
@@ -1073,7 +1075,7 @@ class JoinController {
         'started' => 'direct_exe',
         'steam' => out.detail == 'install' || out.detail.startsWith('steam://install')
             ? 'install'
-            : (out.detail == 'store' || out.detail.startsWith('steam://store')
+            : (out.detail == 'store' || out.detail == 'steam_store' || out.detail.startsWith('steam://store')
                 ? 'store'
                 : (out.detail.startsWith('steam://run')
                     ? 'steam_run'
@@ -1153,7 +1155,11 @@ class JoinController {
         launchId: launchId,
       );
     }
-    if (out.kind == 'steam' && (out.detail == 'install' || out.detail.startsWith('steam://install'))) {
+    if (out.kind == 'steam' &&
+        (out.detail == 'install' ||
+            out.detail == 'steam_store' ||
+            out.detail.startsWith('steam://install') ||
+            out.detail.startsWith('steam://store'))) {
       final d = model.catalog.byName(r.rec.game);
       if (d != null && d.steamApp > 0) {
         library?.steamInstalled.invalidate(d.steamApp);
@@ -1504,10 +1510,11 @@ class JoinController {
     }
     if (b == need.second && need.secondUrl != null) {
       final isSteamInstall = need.secondUrl!.startsWith('steam://install/');
-      final isSteamStore = need.secondUrl!.startsWith('https://store.steampowered.com/app/') ||
-          need.secondUrl!.startsWith('steam://store/');
+      final isSteamStoreClient = need.secondUrl!.startsWith('steam://store/');
+      final isSteamClientUrl = isSteamInstall || isSteamStoreClient;
+      final isSteamStore = need.secondUrl!.startsWith('https://store.steampowered.com/app/') || isSteamStoreClient;
       final e = await launcher.open(need.secondUrl!);
-      if (isSteamInstall && e == null) {
+      if (isSteamClientUrl && e == null) {
         if (d != null && d.steamApp > 0) {
           library?.steamInstalled.invalidate(d.steamApp);
         } else {
@@ -1526,10 +1533,10 @@ class JoinController {
       if (_disposed || joinGen != _joinGen) {
         return const JoinOutcome('cancel');
       }
-      model.note = e ?? (isSteamInstall ? 'Opened in Steam.' : 'Opened ${need.secondUrl}');
+      model.note = e ?? (isSteamClientUrl ? 'Opened in Steam.' : 'Opened ${need.secondUrl}');
       model.touched();
-      return isSteamInstall
-          ? JoinOutcome(e == null ? 'steam' : 'failed', e ?? 'install')
+      return isSteamClientUrl
+          ? JoinOutcome(e == null ? 'steam' : 'failed', e ?? (isSteamInstall ? 'install' : 'steam_store'))
           : JoinOutcome(e == null ? 'url' : 'failed', e ?? need.secondUrl!);
     }
     if (b == need.second && d != null) {
@@ -1875,7 +1882,7 @@ class JoinController {
 
   static String noteOf(JoinOutcome o, ListRow r) => switch (o.kind) {
     'started' => 'Started ${o.detail} on ${r.address}',
-    'steam' || 'url' => (o.detail == 'install' || o.detail.startsWith('steam://install'))
+    'steam' || 'url' => (o.detail == 'install' || o.detail == 'steam_store' || o.detail.startsWith('steam://install'))
         ? 'Opened in Steam.'
         : 'Opened ${o.detail == 'store' || o.detail.startsWith('steam://store') ? 'the Steam store' : (r.rec.game.isEmpty ? 'the game' : r.rec.game)} for ${r.address}',
     'launcher' => 'Launcher opened, ${r.address} is in the clipboard',

@@ -811,9 +811,9 @@ void main() {
           expect(pickOut.detail, 'pickExe', reason: key);
         }
 
-        // 2b. Absent library entry when Steam client is present offers Install in Steam (steam://install/<app>).
+        // 2b. Absent library entry when Steam client is present offers Open in Steam (steam://store/<app>).
         {
-          final ui = _ScriptUi()..askDefault = 'Install in Steam';
+          final ui = _ScriptUi()..askDefault = 'Open in Steam';
           final launcher = _CapLauncher();
           final history = History();
           final flow = JoinFlow(
@@ -829,10 +829,10 @@ void main() {
             steamInstalled: (_) => false,
             hasSteamClient: () => true,
           );
-          final installOut = await flow.connect(row, asked: true);
-          expect(installOut.kind, 'steam', reason: key);
-          expect(installOut.detail, 'install', reason: key);
-          expect(launcher.opened.single, 'steam://install/$expectedApp', reason: key);
+          final storeOut = await flow.connect(row, asked: true);
+          expect(storeOut.kind, 'steam', reason: key);
+          expect(storeOut.detail, 'steam_store', reason: key);
+          expect(launcher.opened.single, 'steam://store/$expectedApp', reason: key);
           expect(history.all, isEmpty, reason: key);
         }
 
